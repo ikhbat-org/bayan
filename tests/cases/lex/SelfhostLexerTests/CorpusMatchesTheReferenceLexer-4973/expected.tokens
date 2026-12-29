@@ -84,7 +84,7 @@
 2:112 InterpolatedStringEnd `"`
 4:1 EndOfFile
 
-error BYN0005: identifier `ạ̇let` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇let` is not in Unicode normalization form C
 
   2 │ ạ̇let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │ ^^^^^^ same letters, different encoding
@@ -93,7 +93,7 @@ error BYN0005: identifier `ạ̇let` is not in Unicode normalization form C
     │ 2 │ ạ̇let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │   │ +
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ ạ̇let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                            ^^

@@ -1,4 +1,4 @@
-error BYN1016: `@link("m", os: .plan9)` is not allowed here
+error BYN1103: `@link("m", os: .plan9)` is not allowed here
 
   3 │ @link("m", os: .plan9)
     │ ^^^^^^^^^^^^^^^^^^^^^^
@@ -6,7 +6,7 @@ error BYN1016: `@link("m", os: .plan9)` is not allowed here
   help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal, optionally
         followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)
 
-error BYN1016: `@link(os: .linux, "m")` is not allowed here
+error BYN1103: `@link(os: .linux, "m")` is not allowed here
 
   8 │ @link(os: .linux, "m")
     │ ^^^^^^^^^^^^^^^^^^^^^^
@@ -14,7 +14,7 @@ error BYN1016: `@link(os: .linux, "m")` is not allowed here
   help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal, optionally
         followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)
 
-error BYN1016: `@link("m", os: .linux, os: .macos)` is not allowed here
+error BYN1103: `@link("m", os: .linux, os: .macos)` is not allowed here
 
   13 │ @link("m", os: .linux, os: .macos)
      │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -22,7 +22,7 @@ error BYN1016: `@link("m", os: .linux, os: .macos)` is not allowed here
   help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal, optionally
         followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)
 
-error BYN1016: `@link("m", os: "linux")` is not allowed here
+error BYN1103: `@link("m", os: "linux")` is not allowed here
 
   18 │ @link("m", os: "linux")
      │ ^^^^^^^^^^^^^^^^^^^^^^^
@@ -30,7 +30,7 @@ error BYN1016: `@link("m", os: "linux")` is not allowed here
   help: write `@link("m")` or `@link(framework: "AppKit")` with one string literal, optionally
         followed by `os: .macos` (`.linux`, `.macos`, `.windows`, `.wasi`)
 
-error BYN1016: `@link("m", os: .linux, "z")` is not allowed here
+error BYN1103: `@link("m", os: .linux, "z")` is not allowed here
 
   23 │ @link("m", os: .linux, "z")
      │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^

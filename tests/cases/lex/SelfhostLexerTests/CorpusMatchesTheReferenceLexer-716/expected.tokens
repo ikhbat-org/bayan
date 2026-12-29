@@ -19,7 +19,7 @@
 7:12 IntegerLiteral `2`
 8:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -29,19 +29,19 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ // �x
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │   = "ba� \q escape"
     │        ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │   = "ba� \q escape"
     │          ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   6 │ let café = 1;
     │     ^^^^^ same letters, different encoding

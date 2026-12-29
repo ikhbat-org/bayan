@@ -343,7 +343,7 @@ good() {
   cp "$root/cand/right.byn" "$t/reference/solution.byn"
   printf 'Write a program that prints a greeting and exits with code 3.\n' > "$t/prompt.md"
   if [ "$3" = repair ]; then
-    full "$2" "Repair BYN5005" repair > "$t/task.md"
+    full "$2" "Repair BYN5104" repair > "$t/task.md"
     mkdir -p "$t/starter"
     printf 'i64 sum(i64 a, by i64 b) => a + b\n\ni32 main() {\n    print("salam")\n    return i32(sum(1, 2))\n}\n' > "$t/starter/solution.byn"
   else
@@ -378,7 +378,7 @@ fails unformatted small-900-salam "format-stable false"
 fails header small-900-salam 'no `Revision:` line'
 fails name small-90-salam "not <category>-<NNN>-<slug>"
 fails compiles repair-900-greeting "starter/solution.byn compiles"
-fails other-code repair-900-greeting "not only BYN5005"
+fails other-code repair-900-greeting "not only BYN5104"
 fails leak small-900-salam "whole of checks/expected.stdout"
 recheck twice
 check "recheck: a number used twice fails both" "$code $(grep -c '^FAIL small-900-.*: number small-900 is also used by' "$root/rec/rc-twice")" "1 2"

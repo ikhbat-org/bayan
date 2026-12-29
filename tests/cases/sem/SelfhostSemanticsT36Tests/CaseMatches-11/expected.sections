@@ -1,13 +1,13 @@
 == x-defer
-BYN2612 11:9 `return` is not allowed in a panic handler ||remove it; panic handlers can't recover|
-BYN2612 15:13 `break` is not allowed in a panic handler ||remove it; panic handlers can't recover|
-BYN2606 23:5 `defer failing` in a function that cannot fail ||remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation, or add a `fails` clause to the function|
-BYN2612 27:9 `fail` is not allowed in a panic handler ||remove it; panic handlers can't recover|
-BYN2614 39:5 `Panic.handler` may be set only as the first statement of `main` |`setUp` is not the program's entry function|set it once, as the first statement of `main`|
-BYN2230 43:11 `onPanic` is now `handler` |the old name|rename it `handler`|fix 566..573 handler
-BYN2614 44:5 `Panic.handler` may be set only as the first statement of `main` |set again here|set it once, as the first statement of `main`|
-BYN2202 45:21 expected `void f(Panic p)`, found `void twoArgs(Panic, i64)` ||name a function declared `void f(Panic p)`|
-BYN2614 45:5 `Panic.handler` may be set only as the first statement of `main` |set again here|set it once, as the first statement of `main`|
+BYN4604 11:9 `return` is not allowed in a panic handler ||remove it; panic handlers can't recover|
+BYN4604 15:13 `break` is not allowed in a panic handler ||remove it; panic handlers can't recover|
+BYN4505 23:5 `defer failing` in a function that cannot fail ||remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation, or add a `fails` clause to the function|
+BYN4604 27:9 `fail` is not allowed in a panic handler ||remove it; panic handlers can't recover|
+BYN4603 39:5 `Panic.handler` may be set only as the first statement of `main` |`setUp` is not the program's entry function|set it once, as the first statement of `main`|
+BYN2801 43:11 `onPanic` is now `handler` |the old name|rename it `handler`|fix 566..573 handler
+BYN4603 44:5 `Panic.handler` may be set only as the first statement of `main` |set again here|set it once, as the first statement of `main`|
+BYN2300 45:21 expected `void f(Panic p)`, found `void twoArgs(Panic, i64)` ||name a function declared `void f(Panic p)`|
+BYN4603 45:5 `Panic.handler` may be set only as the first statement of `main` |set again here|set it once, as the first statement of `main`|
 fn main
 block 554..653
   setOnPanic 560..583

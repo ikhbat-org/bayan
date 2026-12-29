@@ -3,7 +3,7 @@
 3:3 InterpolationStart `{`
 3:4 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{
     │ ^^ this string never ends

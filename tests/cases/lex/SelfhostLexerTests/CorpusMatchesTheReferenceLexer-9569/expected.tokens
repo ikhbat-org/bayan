@@ -16,19 +16,19 @@
 8:1 IntegerLiteral `0x`
 8:4 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ �/* � *//// Doc line one.
     │ ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   5 │ �/* � *//// Doc line one.
     │  ^^^^^^^ block comment
@@ -38,7 +38,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │   +++
     │ 6 │ /// Doc line one.
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   5 │ �/* � *//// Doc line one.
     │     ^ invisible character that reorders how the text displays
@@ -48,21 +48,21 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 5 │ �/* � *//// Doc line one.
     │   │     -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{"
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{"
     │    ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x 
     │ ^^

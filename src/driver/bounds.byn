@@ -88,7 +88,7 @@ void boundAged(string path, by i64 minutes) uses alloc, clock, fs {
     Io.createDirectory(path) catch { panic($"cannot create {path}") }
     Fs.setModified(
         path,
-        to: Time.fromNanos(Time.now().nanos - minutes * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - minutes * 60 * 1000000000),
     ) catch { panic($"cannot age {path}") }
 }
 
@@ -639,7 +639,7 @@ string boundEvictCase(string name) uses alloc, clock, console, env, fs, process,
             let minutes = t9Digits(f[2], until: 9223372036854775807) ?? 0
             Fs.setModified(
                 path,
-                to: Time.fromNanos(Time.now().nanos - minutes * 60 * 1000000000),
+                to: Instant.fromNanos(Instant.now().nanos - minutes * 60 * 1000000000),
             ) catch { panic($"cannot age {path}") }
         } else if f[0] == "evict" {
             step += 1
@@ -742,10 +742,10 @@ test "bound: a build tags the cache data it owns as a cache directory" {
     let pointers = boundFiles(Path.combine(v1, "scripts"))
     assert(pointers.length == 1)
     let pointer = Path.combine(Path.combine(v1, "scripts"), pointers[0])
-    let old = Time.fromNanos(1577836800 * 1000000000)
+    let old = Instant.fromNanos(1577836800 * 1000000000)
     Fs.setModified(pointer, to: old) catch { panic($"cannot age {pointer}") }
     assert(boundStart(boundList([exe, "run", "sh/script.byn"]), at: root, as: none).exit == 0)
-    let kept = (Fs.modified(pointer) catch Time.now()).nanos
+    let kept = (Fs.modified(pointer) catch Instant.now()).nanos
     let tagged = Fs.fileExists(tag)
     deleteWorkDir(root)
     assert(kept == old.nanos)
@@ -839,7 +839,7 @@ bool keyBuildHit(string exe, at string root, by ReadOnlySpan<string> args, as in
 bool keyRunHit(string exe, at string root, by ReadOnlySpan<string> args, as in List<string> env, for string want)
         uses alloc, console, fs, process {
     let scripts = Path.combine(Path.combine(Path.combine(root, "cache"), "v1"), "scripts")
-    let old = Time.fromNanos(1577836800 * 1000000000)
+    let old = Instant.fromNanos(1577836800 * 1000000000)
     let before = boundFiles(scripts)
     for name in before {
         Fs.setModified(Path.combine(scripts, name), to: old) catch { panic($"cannot age {name}") }
@@ -855,7 +855,7 @@ bool keyRunHit(string exe, at string root, by ReadOnlySpan<string> args, as in L
     let after = boundFiles(scripts)
     return false if after.length != before.length
     for name in after {
-        return false if (Fs.modified(Path.combine(scripts, name)) catch Time.fromNanos(0)).nanos != old.nanos
+        return false if (Fs.modified(Path.combine(scripts, name)) catch Instant.fromNanos(0)).nanos != old.nanos
     }
     return true
 }
@@ -947,6 +947,93 @@ test "build-key: --cpu reaches the argv of the C compiler through build, run, te
     let text = t5Join(in got)
     print(text) if text != want
     assert(text == want)
+}
+
+/// The arguments before `-c` on the first line of `log` that has one (`cpuArgv`; the build asks for the compiler's version first).
+string argvFlags(string log) uses alloc {
+    for line in log.parts(by: "\n") {
+        if let at = line.position(" -c ") {
+            return $"{line[0..at]}"
+        }
+    }
+    return ""
+}
+
+test "L080: the C compiler gets the same flags from `bayan cc` and `bayan build`, for every target and mode" {
+    if Target.os is .windows {
+        todo("the stub compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("cc-flags")
+    boundSh("mkdir \"$1/bin1\"", at: root)
+    goldenWrite(root, for: "bin1/zig", as: "#!/bin/sh\necho \"$@\" >> \"$(dirname \"$0\")/argv.log\"\nexit 1\n")
+    boundSh("chmod +x \"$1/bin1/zig\"", at: root)
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/flags\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(root, for: "p/src/app/main.byn", as: "print(\"x\")\n")
+    var compared = 0
+    for target in targetNames() {
+        for mode in ["debug", "safe", "fast"] {
+            let options = boundList(["--target", target, "--mode", mode])
+            // the build's first compile is the runtime's: its flags end at `-c`
+            let build = cpuArgv(exe, at: root, by: boundList(["build"]), as: in options)
+            let ccOptions = boundList(["--target", target, "--mode", mode, "-c"])
+            let cc = cpuArgv(exe, at: root, by: boundList(["cc"]), as: in ccOptions)
+            let buildFlags = argvFlags(build)
+            let ccFlagsGot = argvFlags(cc)
+            print($"{target} {mode}: build `{buildFlags}`, cc `{ccFlagsGot}`") if buildFlags != ccFlagsGot
+            assert(buildFlags != "")
+            assert(buildFlags == ccFlagsGot)
+            compared += 1
+        }
+    }
+    deleteWorkDir(root)
+    assert(compared == targetNames().length * 3)
+}
+
+test "034 B5: `bayan build --link-object` links the object `bayan cc -c` made, and links it again when it changed" {
+    if Target.os is .windows {
+        todo("unproven on Windows")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("cc-object")
+    // Objective-C on macOS, whose compiler and frameworks have it; C elsewhere
+    let apple = Target.os is .macos
+    let glue = apple ? "glue.m" : "glue.c"
+    let object = Path.combine(root, "glue.o")
+    goldenWrite(
+        root,
+        for: "p/main.byn",
+        as: "@link(framework: \"Foundation\", os: .macos)\nextern c {\n    c_int bayan_glue(c_int x)\n}\n\nunsafe because \"the object of glue\" {\n    print($\"{i64(bayan_glue(c_int(20)))}\")\n}\n",
+    )
+    var got = List<string>()
+    for added in ["1", "2"] {
+        goldenWrite(
+            root,
+            for: glue,
+            as: apple
+                ? $"#import <Foundation/Foundation.h>\nint bayan_glue(int x) {{ return x + (int)[@\"{added == "1" ? "a" : "ab"}\" length]; }}\n"
+                : $"int bayan_glue(int x) {{ return x + {added}; }}\n",
+        )
+        let none = List<string>()
+        let cc = boundStart(
+            boundList([exe, "cc", "--target", targetHost() ?? "host", "-c", Path.combine(root, glue), "-o", object]),
+            at: root,
+            as: in none,
+        )
+        print(cc.stderr) if cc.exit != 0
+        let build = boundStart(
+            boundList([exe, "build", "p/main.byn", "-o", "app", "--link-object", "glue.o"]),
+            at: root,
+            as: in none,
+        )
+        print(build.stderr) if build.exit != 0
+        let run = boundStart(boundList([Path.combine(root, "app")]), at: root, as: in none)
+        got.append($"{cc.exit} {build.exit} {run.stdout.trimmed()}")
+    }
+    deleteWorkDir(root)
+    let text = t5Join(in got)
+    print(text)
+    assert(text == "0 0 21, 0 0 22")
 }
 
 test "build-key: dist records --cpu in BUILDINFO.json and the built line, and the native refusal names its target (Q1322)" {
@@ -1052,7 +1139,7 @@ test "build-key: a script with a module of its own is a hit on the second run an
     var warned = 0
     for _ in 0..2 {
         let r = boundStart(boundList([exe, "run", "s/tool.byn"]), at: root, as: in env)
-        warned += r.exit == 0 && r.stdout == "w\n" && r.stderr.contains("BYN2311") ? 1 : 0
+        warned += r.exit == 0 && r.stdout == "w\n" && r.stderr.contains("BYN3901") ? 1 : 0
     }
     got.append($"warned {warned}")
     deleteWorkDir(root)
@@ -1082,7 +1169,7 @@ test "build-key: a script's beside package.byn is a row: an edited grammar misse
     got.append($"second {keyRunHit(exe, at: root, by: [], as: in env, for: "1\n")}")
     goldenWrite(root, for: "s/package.byn", as: package.replaced("%", by: "regrind"))
     let edited = boundStart(boundList([exe, "run", "s/tool.byn"]), at: root, as: in env)
-    got.append($"edited {edited.exit == 0 && edited.stdout == "1\n" && edited.stderr.contains("BYN5014")}")
+    got.append($"edited {edited.exit == 0 && edited.stdout == "1\n" && edited.stderr.contains("BYN5921")}")
     let pkg = Path.combine(Path.combine(root, "s"), "package.byn")
     Io.remove(pkg) catch { panic($"cannot remove {pkg}") }
     Io.createDirectory(pkg) catch { panic($"cannot create {pkg}") }
@@ -1249,7 +1336,7 @@ test "sweep: a build leaves the fresh and the foreign seeded names in TMPDIR and
         Io.writeFile(file, "".bytes) catch { panic($"cannot write {file}") }
         Fs.setModified(
             file,
-            to: Time.fromNanos(Time.now().nanos - 120 * 60 * 1000000000),
+            to: Instant.fromNanos(Instant.now().nanos - 120 * 60 * 1000000000),
         ) catch { panic($"cannot age {file}") }
         // the C# seed ages the directories after creating `inside`, which touches its parent
         boundAged(Path.combine(temp, "bayan-coverage-old"), by: 120)
@@ -1322,7 +1409,7 @@ test "bound: a coverage work directory another process swept does not change the
 // Linux 670 (2026-12-07, spec 027): on Debian WSL x64 the driver at feat/027-effects 7902e09820 peaked at 637, 637 and 637 MB
 // checking this src/driver, the w2b merge (dbd058013e) at 637, 637 and 636 MB in three runs; the growth past 590 predates w2b.
 // 637 MB plus 5%, rounded up to the next 10.
-// Linux 630 (2026-12-06, BYN3004 rule (c)): src/driver at 2,103,461 bytes peaked at 591 MB in three runs on Debian WSL (wp1,
+// Linux 630 (2026-12-06, BYN3323 rule (c)): src/driver at 2,103,461 bytes peaked at 591 MB in three runs on Debian WSL (wp1,
 // c0d5e72a84); 591 MB plus 5%, rounded up to the next 10.
 // Linux 670 (2026-12-09, spec 030 generators on dev a3ddaf2851): src/driver at 2,176,533 bytes peaked at 632 MB in three runs
 // on Debian WSL (wp1, ab292d25ed); 632 MB plus 5%, rounded up to the next 10.
@@ -1356,6 +1443,8 @@ const string boundRssZig = "#!/bin/sh\nps -o rss= -p $PPID >> \"$Q31_RSS_LOG\"\n
 
 // measured on Linux (bayan-test01), the driver's resident set when the C compiler starts: 21 MB at `zig version`, 29 MB at the runtime
 // object (2026-11-14); without the frontend arena the whole compile is still resident, 788/801 MB (SelfhostDefaultBoundsTests `BuildAtCcBoundMb`).
+// 2026-12-27 (wp1): 48 MB with the one copy of the 25.6 MB of C a build needs; each more copy that lives until here adds 25 MB
+// (97 MB with three), so the bound went from 100 MB to 70 MB to catch one.
 test "bound: build frees the frontend before the C compiler starts" {
     if Target.os is not .linux {
         todo("Linux only: macOS keeps freed memory charged to the process")
@@ -1394,10 +1483,10 @@ test "bound: build frees the frontend before the C compiler starts" {
         peak = mb > peak ? mb : peak
     }
     print(
-        $"the driver held {peak} MB at the most when the C compiler started ({samples.length} samples), bound 100 MB\n{run.stderr}",
+        $"the driver held {peak} MB at the most when the C compiler started ({samples.length} samples), bound 70 MB\n{run.stderr}",
     )
     assert(samples.length > 0)
-    assert(peak < 100)
+    assert(peak < 70)
 }
 
 // measured after the arenas, 64 files of 4 MB: doctor 33 MB on macOS, 15 MB on Linux; before: 543 MB and 514 MB. bound = 3x the larger,

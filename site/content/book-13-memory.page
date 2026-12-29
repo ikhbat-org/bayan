@@ -66,25 +66,25 @@ template: docs
     print($"{xs.length}")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
 <span class="gut">  --&gt;</span> copy-list.byn:4:14
 
 <span class="gut">  4 │</span>     var ys = <span class="hl">xs</span>
 <span class="gut">    │</span>              <span class="hl">^^</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+<span class="gut">  help:</span> hand the value over with `move xs`; make an independent copy with `xs.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │ 4 │</span>     var ys = <span class="add">move </span>xs
 <span class="gut">    │   │</span>              <span class="add">+++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2780</span></pre>
+<span class="gut">  explain: bayan explain BYN3223</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>copy-list.byn</code>.</figcaption>
     </figure>
-<p>A type that owns storage is <em>unique</em>: one owner at a time. Every <code>List</code>, <code>Map</code>, <code>Set</code> and <code>StrBuf</code> is unique, as is a struct with a unique field. The error names the type, says why, and offers three fixes; pick by what you mean:</p>
+<p>A type that owns storage is <em>unique</em>: one owner at a time. Every <code>List</code>, <code>Map</code> and <code>StrBuf</code> is unique, as is a struct with a unique field. The error names the type, says why, and offers three fixes; pick by what you mean:</p>
 <ul>
 <li><code>move xs</code> hands the list to <code>ys</code> and leaves <code>xs</code> gone.</li>
-<li><code>xs.copy(to: alloc)</code> makes two independent lists.</li>
+<li><code>xs.copy()</code> makes two independent lists.</li>
 <li><code>ref</code> shares the one list for the duration of a call.</li>
 </ul>
 
@@ -102,16 +102,16 @@ template: docs
     print($"{xs.length}")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN2781:</span> `xs` is used after it was moved
+<pre><span class="err">error BYN3203:</span> `xs` is used after it was moved
 <span class="gut">  --&gt;</span> use-after-move.byn:5:14
 
 <span class="gut">  5 │</span>     print($"{<span class="hl">xs</span>.length}")
 <span class="gut">    │</span>              <span class="hl">^^ moved on line 4</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> assign `xs` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+<span class="gut">  help:</span> assign `xs` a new value before using it again, or move a `.copy()` of it instead
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2781</span></pre>
+<span class="gut">  explain: bayan explain BYN3203</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>use-after-move.byn</code>.</figcaption>
     </figure>
 <p>The help line fixes it: assign a new value, or move a copy.</p>
@@ -133,7 +133,7 @@ template: docs
 <h3 id="borrow-rules">The rules a borrow follows</h3>
 <p>The compiler infers every borrow's lifetime from what it points into. Three rules:</p>
 <ol>
-<li><strong>You cannot change a value while a borrow of it is in use:</strong> an append can move the buffer and leave the view pointing at freed memory.</li>
+<li><strong>You cannot change a value while a borrow of it is in use:</strong> an append can move the buffer and leave the view pointing at freed memory. A writable view goes further: while it is in use, you cannot even read the value another way (BYN3327).</li>
 <li><strong>A borrow cannot outlive what it points into.</strong> You cannot return a view of a local, or keep a view of an arena after the arena is gone.</li>
 <li><strong>Literals and <code>const</code> data are static</strong> and can be borrowed anywhere.</li>
 </ol>
@@ -146,7 +146,7 @@ template: docs
     print($"{first[0]}")
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN3004:</span> `xs` is modified while `first` still borrows it
+<pre><span class="err">error BYN3323:</span> `xs` is modified while `first` still borrows it
 <span class="gut">  --&gt;</span> modify-borrowed.byn:5:5
 
 <span class="gut">  5 │</span>     <span class="hl">xs.append(2)</span>
@@ -155,7 +155,7 @@ template: docs
 <span class="gut">  help:</span> finish using `first` first, or copy what it needs before changing `xs`
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3004</span></pre>
+<span class="gut">  explain: bayan explain BYN3323</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>modify-borrowed.byn</code>.</figcaption>
     </figure>
 <p>The caret names the later use. Finish with <code>first</code> before the <code>append</code>, or keep the value you need (<code>let first = xs[0]</code>); moving the <code>print</code> up is enough, because the compiler looks at the last <em>use</em> of a borrow, not the end of the block.</p>
@@ -176,7 +176,7 @@ void main() {
     }
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN3004:</span> `cart` is modified while the `for` loop still borrows it
+<pre><span class="err">error BYN3323:</span> `cart` is modified while the `for` loop still borrows it
 <span class="gut">  --&gt;</span> loop-borrow.byn:13:9
 
 <span class="gut">  13 │</span>         <span class="hl">cart.add(line)</span>
@@ -185,7 +185,7 @@ void main() {
 <span class="gut">  help:</span> collect the changes in another list and apply them to `cart` after the loop
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3004</span></pre>
+<span class="gut">  explain: bayan explain BYN3323</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>loop-borrow.byn</code>.</figcaption>
     </figure>
 <p>Borrows are tracked per variable, not per field: the call changes <code>cart</code> as a whole, so it conflicts with a borrow of <code>cart.lines</code>. Collect the changes in another list and apply them after the loop.</p>
@@ -209,19 +209,20 @@ void main() {
     print(kept)
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN3002:</span> arena `arena` does not live as long as `kept`, which borrows it
+<pre><span class="err">error BYN3305:</span> arena `arena` does not live as long as `kept`, which borrows it
 <span class="gut">  --&gt;</span> arena-escape.byn:5:16
 
 <span class="gut">  5 │</span>         kept = <span class="hl">"copied".copy(to: arena)</span>
 <span class="gut">    │</span>                <span class="hl">^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its block</span>
 <span class="gut">    │</span>
-<span class="gut">  help:</span> copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+<span class="gut">  help:</span> copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that
+        lives long enough
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3002</span></pre>
+<span class="gut">  explain: bayan explain BYN3305</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>arena-escape.byn</code>.</figcaption>
     </figure>
-<p>The fix is an allocator that outlives the data: <code>.copy(to: alloc)</code> into an outer arena or the default allocator. A function cannot return an arena-backed string either: the arena dies when it returns:</p>
+<p>The fix is an allocator that outlives the data: <code>.copy(to: outer)</code> into an outer arena, or <code>.copy()</code> into the default allocator. A function cannot return an arena-backed string either: the arena dies when it returns:</p>
 <pre><code class="byn">string label() {
     using var arena = Arena()
     let s = "abc".copy(to: arena)
@@ -232,7 +233,7 @@ void main() {
     print(label())
 }</code></pre>
     <figure class="diag">
-<pre><span class="err">error BYN3003:</span> cannot return a borrow of arena `arena`, which is freed when `label` returns
+<pre><span class="err">error BYN3306:</span> cannot return a borrow of arena `arena`, which is freed when `label` returns
 <span class="gut">  --&gt;</span> return-arena.byn:4:12
 
 <span class="gut">  4 │</span>     return <span class="hl">s</span>
@@ -241,14 +242,14 @@ void main() {
 <span class="gut">  help:</span> let the caller pass the buffer or allocator in, and borrow or allocate from that
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3003</span></pre>
+<span class="gut">  explain: bayan explain BYN3306</span></pre>
       <figcaption>Real output from the compiler. The path is shortened to <code>return-arena.byn</code>.</figcaption>
     </figure>
 <p>The usual shape lets the caller decide: the caller makes the arena (or not), wraps the call in <code>provide allocator: …</code>, and the function allocates from the current allocator and returns the result. <code>arena.reset()</code> frees everything in an arena but keeps it for reuse.</p>
 <note>Planned: not in the compiler yet. Pool and handle allocation, a <code>borrows</code> clause on functions and <code>stackalloc … uninit</code> are described in the specification but are not available today.</note>
 
 <h3 id="leaks">What still leaks, and the memory ceiling</h3>
-<p>A <code>List</code> or <code>Map</code> is freed when its owner's block ends, on every exit, and when an assignment replaces it. Strings are not freed yet: a program that builds a new string on every pass of a long loop grows until it ends. An arena per batch (above) is the fix, and rebuilding one string from itself (<code>s = $"{s}…"</code>) in a loop is warned (BYN3224): append to a <code>StrBuf</code> instead. As a backstop, every program panics with <code>memory limit exceeded</code> past 4 GiB; <code>BAYAN_MAX_MEMORY</code>, <code>memoryLimit</code> in <code>package.byn</code> and <code>Memory.setLimit</code> change it. The <a href="memory.html#freed">Memory guide</a> has the details.</p>
+<p>A <code>List</code> or <code>Map</code> is freed when its owner's block ends, on every exit, and when an assignment replaces it. Strings are not freed yet: a program that builds a new string on every pass of a long loop grows until it ends. An arena per batch (above) is the fix, and rebuilding one string from itself (<code>s = $"{s}…"</code>) in a loop is warned (BYN3903): append to a <code>StrBuf</code> instead. As a backstop, every program panics with <code>memory limit exceeded</code> past 4 GiB; <code>BAYAN_MAX_MEMORY</code>, <code>memoryLimit</code> in <code>package.byn</code> and <code>Memory.setLimit</code> change it. The <a href="memory.html#freed">Memory guide</a> has the details.</p>
 
 <h2 id="build">Putting it together</h2>
 <p>How the pieces choose for a real task:</p>
@@ -266,19 +267,19 @@ void main() {
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>1. In <code>book-13-copies</code>, why does <code>q.x = 10</code> leave <code>p.x</code> equal to 1, while appending to <code>ys</code> leaves <code>xs.length</code> at 1 only because of <code>.copy()</code>?</summary>
-<p>A struct is a value: <code>var q = p</code> makes a second whole value, independent of <code>p</code>. A <code>List</code> owns a buffer and is never copied implicitly: <code>var ys = xs</code> is BYN2780, while <code>.copy()</code> duplicates the buffer, so appending to <code>ys</code> cannot change <code>xs</code>. The output is <code>xs has 1, ys has 2</code>.</p>
+<p>A struct is a value: <code>var q = p</code> makes a second whole value, independent of <code>p</code>. A <code>List</code> owns a buffer and is never copied implicitly: <code>var ys = xs</code> is BYN3223, while <code>.copy()</code> duplicates the buffer, so appending to <code>ys</code> cannot change <code>xs</code>. The output is <code>xs has 1, ys has 2</code>.</p>
 <p>Sharing one list cannot happen, because the compiler refuses the assignment; "both would grow" is the aliasing bug Bayan rules out (<a href="#copy">details</a>).</p></details>
 <details class="quiz"><summary>2. After <code>let b = move a</code>, what does <code>print($"{a.length}")</code> do?</summary>
-<p>It does not compile: BYN2781, <code>a</code> is used after it was moved. <code>a</code> is dead, not empty; the compiler rejects it before any run, and assigning <code>a = List&lt;i64&gt;()</code> makes the name usable again (<a href="#move">details</a>).</p></details>
+<p>It does not compile: BYN3203, <code>a</code> is used after it was moved. <code>a</code> is dead, not empty; the compiler rejects it before any run, and assigning <code>a = List&lt;i64&gt;()</code> makes the name usable again (<a href="#move">details</a>).</p></details>
 <details class="quiz"><summary>3. In <code>book-13-moves</code>, the output has the line <code>taken 3, left 0</code>. Which call produced the 0, and could you write <code>let items = move batch.items</code> instead?</summary>
 <p><code>batch.items.take()</code>: it moves the list out and leaves an empty list, so <code>batch.items.length</code> is 0. <code>move batch.items</code> does not compile, because only a local or a <code>move</code> parameter can be moved from; moving out of a field would leave a half-empty struct, so <code>take()</code> is the way (<a href="#move">details</a>).</p></details>
 <details class="quiz"><summary>4. What is wrong with this loop, and what is a fix?
 <pre><code class="byn">for line in cart.lines {
     cart.add(line)
 }</code></pre></summary>
-<p>BYN3004: the loop borrows <code>cart.lines</code> while it runs, and <code>cart.add</code> is a <code>ref this</code> method that changes <code>cart</code>. Collect the new lines in a separate list and append them after the loop; an index loop still breaks the rule while the call changes <code>cart</code>, and <code>cart.lines.copy()</code> also works at the cost of an allocation (<a href="#borrow">details</a>).</p></details>
+<p>BYN3323: the loop borrows <code>cart.lines</code> while it runs, and <code>cart.add</code> is a <code>ref this</code> method that changes <code>cart</code>. Collect the new lines in a separate list and append them after the loop; an index loop still breaks the rule while the call changes <code>cart</code>, and <code>cart.lines.copy()</code> also works at the cost of an allocation (<a href="#borrow">details</a>).</p></details>
 <details class="quiz"><summary>5. A function builds a string inside <code>provide allocator: arena { … }</code> and returns it. Why does the compiler refuse, and what are two ways out?</summary>
-<p>The bytes live in the arena, freed when the function returns, so the string would point at freed memory (BYN3003). Either copy it into an allocator that outlives the call, <code>s.copy(to: alloc)</code>, or let the caller own the arena and wrap the call in <code>provide allocator</code>, so the memory lasts as long as the caller's block. <code>static</code> is no option for data built at run time: only literals and <code>const</code> data are static (<a href="#arenas">details</a>).</p></details>
+<p>The bytes live in the arena, freed when the function returns, so the string would point at freed memory (BYN3306). Either copy it into an allocator that outlives the call, <code>s.copy(to: outer)</code>, or let the caller own the arena and wrap the call in <code>provide allocator</code>, so the memory lasts as long as the caller's block. <code>static</code> is no option for data built at run time: only literals and <code>const</code> data are static (<a href="#arenas">details</a>).</p></details>
 
 <div class="next-box">
   <p>Next: <a href="book-14-effects.html">14. Effects and capabilities (<code>uses fs</code>, <code>provide</code>/<code>context</code>)</a>: what functions declare about the outside world, and how the compiler checks it.</p>

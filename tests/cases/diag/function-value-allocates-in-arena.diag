@@ -1,0 +1,198 @@
+error BYN3305: arena `a` does not live as long as `direct`, which borrows it
+
+  106 │             f(ref direct)
+      │             ^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `passed`, which borrows it
+
+   54 │     f(ref xs)
+      │     --------- `apply` stores what it allocates into `xs` here
+      │
+  107 │             apply(ref passed, with: fill)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `byLambda`, which borrows it
+
+   54 │     f(ref xs)
+      │     --------- `apply` stores what it allocates into `xs` here
+      │
+  108 │             apply(ref byLambda, with: (ref ys) => { ys.append($"built text number {7}") })
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena
+      │                                                                                            `a`
+      │                                                                                            is
+      │                                                                                            freed
+      │                                                                                            at
+      │                                                                                            the
+      │                                                                                            end
+      │                                                                                            of
+      │                                                                                            its
+      │                                                                                            block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `byNested`, which borrows it
+
+  109 │             all[0](ref byNested)
+      │             ^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `byField`, which borrows it
+
+  110 │             holder.run(ref byField)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `byView`, which borrows it
+
+   62 │     f(xs)
+      │     ----- `applyView` stores what it allocates into `xs` here
+      │
+  111 │             applyView(byView.mutableSpan(), with: fillView)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of
+      │                                                             its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `box`, which borrows it
+
+   58 │     f(ref b)
+      │     -------- `applyBox` stores what it allocates into `b` here
+      │
+  112 │             applyBox(helper, to: ref box)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `text`, which borrows it
+
+   66 │     f(out s)
+      │     -------- `applyOut` stores what it allocates into `s` here
+      │
+  113 │             applyOut(out text, with: fillOut)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `spans`, which borrows it
+
+  128 │     let List<Span<string>> spans = [items.mutableSpan()]
+      │                                    ^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of
+      │                                                          its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `named`, which borrows it
+
+   70 │     xs.append(f())
+      │               --- `put` stores what it allocates into `xs` here
+      │
+  132 │             put(ref named, with: made)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `byLambda`, which borrows it
+
+   70 │     xs.append(f())
+      │               --- `put` stores what it allocates into `xs` here
+      │
+  133 │             put(ref byLambda, with: () => $"built text number {7}")
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at
+      │                                                                     the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `forwarded`, which borrows it
+
+   76 │     xs.append(same(f))
+      │               ------- `putSame` stores what it allocates into `xs` here
+      │
+  134 │             putSame(ref forwarded, with: made)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `generic`, which borrows it
+
+   80 │     xs.append(f())
+      │               --- `putAny` stores what it allocates into `xs` here
+      │
+  135 │             putAny(ref generic, with: made)
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `box`, which borrows it
+
+   11 │         item = f(item)
+      │                ------- `set` stores what it allocates into `this` here
+      │
+  136 │             box.set(by: (t) => $"{t} built text number {7}")
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end
+      │                                                              of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `each`, which borrows it
+
+   15 │         f(ref item)
+      │         ----------- `each` stores what it allocates into `this` here
+      │
+  137 │             each.each(with: (ref s) => { s = $"built text number {7}" })
+      │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed
+      │                                                                          at the end of its
+      │                                                                          block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `doer`, which borrows it
+
+   88 │     d.go(with: (ref s) => { s = $"built text number {7}" })
+      │     ------------------------------------------------------- `doIt` stores what it allocates
+      │                                                             into `d` here
+      │
+  138 │             doIt(doer)
+      │             ^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `items`, which borrows it
+
+  139 │             let hit = spans.any((s) => {
+      │                       ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `xs`, which borrows it
+
+   36 │     xs.append($"built text number {7}")
+      │               ------------------------ `fill` stores what it allocates into `xs` here
+      │
+  156 │                 fill(ref xs)
+      │                 ^^^^^^^^^^^^ arena `a` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

@@ -83,27 +83,27 @@
 5:4 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\n'\u{110000}'\nerror set unit distinct type import as public private static readonly required const let var embed extern unsafe\n\n' \'' 'é' '\\' '\0O\n\n`
 12:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let c = � 3
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │  0x
     │  ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │    """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │    ^^^ raw string starts here

@@ -14,41 +14,41 @@
 4:28 RawStringLiteral `"""� ���� $"{{"\nlet café = 1\n `
 6:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                            ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  "tex*t" "esc \"q\" \\ \n" """� ���� $"{{"
     │                                    ^

@@ -1,4 +1,4 @@
-// BYN1076 at `.warning`: a body of 61 lines is over the bound of 60.
+// BYN1913 at `.warning`: a body of 61 lines is over the bound of 60.
 void main() {
     print("step 1")
     print("step 2")

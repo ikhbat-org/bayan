@@ -1,0 +1,21 @@
+union error ReadyError {
+    gone
+}
+
+bool ready() fails ReadyError => true
+
+bool missing() fails ReadyError {
+    fail .gone
+}
+
+bool pick(bool on) fails ReadyError {
+    return missing() catch (ReadyError.gone) (on || true)
+}
+
+void main() uses console {
+    let on = false
+    print($"{(ready() catch false) && on} {ready() catch (false && on)}")
+    print($"{(missing() catch true) || on} {missing() catch (on || !on)}")
+    print($"{(missing() catch false) == on} {missing() catch (!on == on)}")
+    print($"{pick(on) catch false}")
+}

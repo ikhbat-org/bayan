@@ -91,4 +91,10 @@ jobs:
           # the freeze commit: its FREEZE.tsv rows are the frozen files the flat replay reads
           freeze="$(sed -n 's/^freeze="\${REEXPORT_FREEZE:-\([0-9a-f]*\)}"$/\1/p' scripts/selfhost/reexport-check.sh)"
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$sha" "$freeze"
+          # The C# compiler prints the codes of before 0.5.9 (spec 038): this checkout goes back to them first.
+          if grep -q '"BYN2300"' src/semantics/codes.byn; then
+            bash scripts/docs/renumber-codes.sh --undo
+            git add -A
+            bash scripts/ci/freeze-check.sh --write
+          fi
           bash scripts/selfhost/reexport-check.sh $REEXPORT_FULL

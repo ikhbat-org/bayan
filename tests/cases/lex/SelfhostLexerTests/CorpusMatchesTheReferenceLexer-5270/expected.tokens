@@ -31,12 +31,12 @@
 8:2 RawStringLiteral `"""never closed\n oc `
 9:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE4)
+error BYN1004: source is not valid UTF-8 (byte 0xE4)
 
   2 │ if else unl�ss switch casu default for in while do break continue return yield defer errdefer using context
     │            ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   7 │ /* � */�
     │ ^^^^^^^ block comment
@@ -46,7 +46,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 8 │ �
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   7 │ /* � */�
     │    ^ invisible character that reorders how the text displays
@@ -56,7 +56,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 7 │ /* � */�
     │   │    -
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ /* � */�
     │        ^ invisible character that reorders how the text displays
@@ -66,7 +66,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 7 │ /* � */�
     │   │        -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │  """never closed
     │  ^^^ raw string starts here

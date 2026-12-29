@@ -11,12 +11,12 @@
 7:8 Identifier `S`
 9:14 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   1 │ let ac�or = 1
     │       ^
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   2 │  � 
     │  ^ invisible character that reorders how the text displays
@@ -26,35 +26,35 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 2 │  � 
     │   │  -
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ '\q'
     │  ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   4 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0013: `\u{510000}` is not a Unicode scalar value
+error BYN1015: `\u{510000}` is not a Unicode scalar value
 
   5 │ '\u{510000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   6 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   8 │  /* block
     │  ^^ comment starts here

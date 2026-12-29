@@ -75,27 +75,27 @@
 2:68 CheckedKeyword `checked`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{x}"}"}"}"}"}"}"}"}"}"}" ma�cro select become
     │ ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{x}"}"}"}"}"}"}"}"}"}"}" ma�cro select become
     │                                                   ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   1 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{x}"}"}"}"}"}"}"}"}"}"}" ma�cro select become
     │                                                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD6)
+error BYN1004: source is not valid UTF-8 (byte 0xD6)
 
   1 │ � $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"�$"{x}"}"}"}"}"}"}"}"}"}"}" ma�cro select become
     │                                                                                   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │  $"{ais and or not with move ref out this null true false comptime checked
     │  ^^ this string never ends

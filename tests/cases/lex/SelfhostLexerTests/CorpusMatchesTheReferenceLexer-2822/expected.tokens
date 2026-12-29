@@ -101,7 +101,7 @@
     doc `/// `
 8:5 EndOfFile
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   1 │ let café = 1;
     │     ^^^^^ same letters, different encoding
@@ -110,12 +110,12 @@ error BYN0005: identifier `café` is not in Unicode normalization form C
     │ 1 │ let café = 1;
     │   │        +
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!� $""
     │                                                                      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!� $""
     │                                                                          ^ string ends at the
@@ -123,26 +123,26 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   6 │  '\u{1r10000}'
     │  ^^^^^^^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0006: invalid escape sequence `\u{1`
+error BYN1014: invalid escape sequence `\u{1`
 
   6 │  '\u{1r10000}'
     │   ^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   7 │ ﻿let � = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   7 │ ﻿let � = 2
     │      ^

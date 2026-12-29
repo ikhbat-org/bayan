@@ -7,7 +7,7 @@ void main() {
         return
     }
     var lines = List<string>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         lines.append(line)
     }
     return if lines.isEmpty

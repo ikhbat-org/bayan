@@ -36,6 +36,16 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
     switch kindOf(type) {
         case .structType:
             let s = typeIndex(type)
+            if isNamespaceStruct(in c, for: s) {
+                let name = c.structs[s].name
+                reportNamespaceStruct(ref b, with: ref c, for: name, at: call.span)
+                bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+                return recordSyntaxNode(
+                    ref c,
+                    for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+                    at: syntaxOfCall(ref c, from: in call),
+                )
+            }
             if c.structs[s].constructors.length > 0 {
                 let ctor = c.structs[s].constructors[0]
                 checkAccess(
@@ -352,7 +362,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                     at: syntaxOfCall(ref c, from: in call),
                 )
             }
-            // `Uptime(x)` wraps nothing: BYN2206 for every `x` (spec 028 D-U6).
+            // `Uptime(x)` wraps nothing: BYN2304 for every `x` (spec 028 D-U6).
             return t21BindConversion(
                 ref b,
                 through: ref c,
@@ -392,6 +402,16 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 && call.args.length > 0
                 && call.args[0].name is null
         default: {}
+    }
+    if kindOf(type) == .builtin && isBuiltinNamespace(builtinName(builtinKindOf(typeIndex(type)))) {
+        let name = typeDisplay(ref c, by: type)
+        reportNamespaceStruct(ref b, with: ref c, for: name, at: call.span)
+        bindArgumentsForRecovery(ref b, through: ref c, for: in call)
+        return recordSyntaxNode(
+            ref c,
+            for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
+            at: syntaxOfCall(ref c, from: in call),
+        )
     }
     report(
         ref b,
@@ -497,10 +517,25 @@ BExpr bindIntegerText(ref Binder b, through ref Ctx c, for in parser.CallExpr ca
     )
 }
 
+/// The type of `x` for a constructor call `Owned(move x)` whose type comes from its argument. `x` is bound once: the
+/// argument binding takes it from `b.prebound`. Returns the bound value when it has no type to use, else -1.
+BExpr inferMoved(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to ref Type type) {
+    return -1 if call.args.length != 1 || call.args[0].name is not null || call.args[0].modifier != .moveKeyword
+    let value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+    type = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
+    return value if isError(type) || isNever(type)
+    b.prebound[call.args[0].span.start] = value
+    return -1
+}
+
 /// BinderCalls.cs:714 BindOwned: `Owned(value)` or `Owned<T>(value)`; the value's type comes from `inner`, else from the argument.
 BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
     var BExpr value = -1
+    if t == -1 {
+        let early = inferMoved(ref b, through: ref c, for: in call, to: ref t)
+        return early if early != -1
+    }
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
@@ -553,6 +588,10 @@ BExpr bindOwned(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as
 BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call, as Type inner) {
     var t = inner
     var BExpr value = -1
+    if t == -1 {
+        let early = inferMoved(ref b, through: ref c, for: in call, to: ref t)
+        return early if early != -1
+    }
     if t == -1 && call.args.length == 1 && call.args[0].name is null && call.args[0].modifier == .none {
         value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
         t = defaultType(ref b, through: ref c, for: value, from: in call.args[0].value)
@@ -585,6 +624,9 @@ BExpr bindUntrusted(ref Binder b, through ref Ctx c, for in parser.CallExpr call
         ) if t == -1
             || isError(t)
     }
+    // Marking twice is marking once: `Untrusted(x)` of an untrusted `x` is `x`, so a source can write
+    // `Untrusted(x).trustUnchecked()` whether or not `x` is already marked.
+    return value if inner == -1 && kindOf(t) == .untrusted
     return recordSyntaxNode(
         ref c,
         for: addCall(
@@ -752,7 +794,7 @@ BExpr bindTrust(ref Binder b, through ref Ctx c, for in parser.CallExpr call) {
 }
 
 /// BinderCalls.cs:780 BindTrustUnchecked: `x.trustUnchecked() because "…"`: `Untrusted<T>` to `T`, the canonical form of
-/// `trust` (BYN1062); a missing or empty reason is BYN8001 (`bindCall`, the parser).
+/// `trust` (BYN8801); a missing or empty reason is BYN8003 (`bindCall`, the parser).
 BExpr bindTrustUnchecked(ref Binder b, through ref Ctx c, for in parser.CallExpr call, by in parser.MemberExpr callee) {
     let value = bindExpr(ref b, through: ref c, for: in callee.target)
     let vt = exprType(in c, for: value)
@@ -997,7 +1039,7 @@ BExpr bindBuiltinMethodCall(
 }
 
 /// The unit `U` of `t.floor<U>()`, `t.ceiling<U>()` or `t.rounded<U>()` when it is strictly coarser than `t`'s unit
-/// `from` (spec 028 D-U5); otherwise BYN2023 for a missing type argument or BYN2244 with the reason, and an error type.
+/// `from` (spec 028 D-U5); otherwise BYN2703 for a missing type argument or BYN2345 with the reason, and an error type.
 Type unitRoundingTarget(ref Binder b, through ref Ctx c, for in parser.CallExpr call, from Type from, by string name) {
     var target = errorType()
     switch call.callee {
@@ -1070,7 +1112,7 @@ BExpr recordMoveSyntax(ref Ctx c, for BExpr n, at i64 syntax, by TextSpan span) 
 /// `bindMove` that records `syntax` as the C# `Syntax` of the nodes it builds (Q849).
 BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr operand, from i64 syntax) {
     return operand if isError(exprType(in c, for: operand))
-    // Moving a local ends the narrowing of each field path rooted at it (spec §7.2); a later read of the local itself is BYN2781.
+    // Moving a local ends the narrowing of each field path rooted at it (spec §7.2); a later read of the local itself is BYN3203.
     if boundKind(operand) == .local {
         let l = c.bLocals[boundIndex(operand)].local
         for i in 0..b.nonNullPaths.length {
@@ -1143,7 +1185,7 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
         if c.locals[l].isParameter && paramIsByRef(ref c, by: l) {
             let mod = c.locals[l].modifier == .refKeyword ? "ref" : c.locals[l].modifier == .outKeyword ? "out" : "in"
             what = $"`{mod}` parameter `{c.locals[l].name}`"
-            help = "copy it with `.copy(to: alloc)`; the caller still owns it"
+            help = $"copy it with `{t24CopyText(c, for: c.locals[l].type)}`; the caller still owns it"
         } else if c.locals[l].isParameter {
             what = $"parameter `{c.locals[l].name}`"
             help = $"declare it `move {c.locals[l].name}` to take ownership; a plain parameter is borrowed from the caller"
@@ -1156,20 +1198,20 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
             ref c,
             for: exprType(in c, for: operand),
             by: "take",
-        ) is not null ? "take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it" : "move the whole value, or copy the field with `.copy(to: alloc)`; its owner keeps it"
+        ) is not null ? $"take it with `.take()`, or copy it with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it" : $"move the whole value, or copy the field with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it"
     } else if k == .index || (k == .builtinCall && c.bBuiltinCalls[i].member == .mapIndex) {
         what = "an element"
         help = method(
             ref c,
             for: exprType(in c, for: operand),
             by: "take",
-        ) is not null ? "take it with `.take()`, or copy it with `.copy(to: alloc)`; its owner keeps it" : "copy the element with `.copy(to: alloc)`; the collection keeps it"
+        ) is not null ? $"take it with `.take()`, or copy it with `{t24CopyText(c, for: exprType(in c, for: operand))}`; its owner keeps it" : $"copy the element with `{t24CopyText(c, for: exprType(in c, for: operand))}`; the collection keeps it"
     } else if k == .tupleElement {
         what = "a tuple element"
         help = "move the whole tuple instead"
     } else if k == .thisRef {
         what = "`this`"
-        help = "move a `.copy(to: alloc)` of it instead; a method borrows `this`"
+        help = "move a `.copy()` of it instead; a method borrows `this`"
     } else if k is .call or .builtinCall or .structLiteral or .collection or .literal or .lambda {
         what = "a fresh value"
         help = "remove the `move`; a fresh value needs none"
@@ -1215,7 +1257,8 @@ SwitchSubjectResult t21SwitchSubject(
                         || lk == .varKeyword
                         || lk == .patternVariable
                         || (c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword) {
-                    let owns = !c.locals[l].borrowsSubject
+                    // Copies of an error value share its payload, so only a unique subject gives its parts away.
+                    let owns = !c.locals[l].borrowsSubject && isUnique(ref c, for: c.locals[l].type)
                     return SwitchSubjectResult {
                         value: t21BindMove(
                             ref b,
@@ -1366,16 +1409,8 @@ BExpr t21Checked(
         handled = h == span
     }
     if !handled {
-        // `take` before a null check; `b.covered.append` once the seed narrows fields.
-        let collecting = b.covered is not null
-        var covered = b.covered.take() ?? List<CoveredCall>()
-        if collecting {
-            covered.append(CoveredCall { span: span, name: c.structs[s].name, structLiteral: structLiteral })
-            b.covered = move covered
-        } else {
-            let name = c.structs[s].name
-            reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: structLiteral)
-        }
+        let name = c.structs[s].name
+        t20Unhandled(ref b, with: ref c, at: span, by: name, structLiteral: structLiteral)
     }
     return recordSyntaxNode(
         ref c,
@@ -1385,7 +1420,7 @@ BExpr t21Checked(
 }
 
 /// BinderCalls.cs:986 CheckConstant (J38): a literal whose fields are all constants is checked now; 1 when every rule
-/// holds, 0 after reporting each broken one (BYN2321), -1 when a rule is left to run time. A struct rule reading a field
+/// holds, 0 after reporting each broken one (BYN7104), -1 when a rule is left to run time. A struct rule reading a field
 /// whose own rule failed is skipped (J43). A private helper of the range (Q621).
 i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr literal, for i64 ci) {
     let li = boundIndex(literal)
@@ -1446,7 +1481,7 @@ i64 checkConstant(ref Binder b, through ref Ctx c, at TextSpan span, by BExpr li
             through: ref c,
             for: .requiresViolated,
             at: at,
-            by: (t15Text(in c, from: b.file, at: at), text, c.structs[s].name, "", ""),
+            by: (t15Text(in c, from: b.file, at: at), text, c.structs[s].name, "requires", ""),
             label: "fails the contract",
             help: $"pass a value that meets `requires {text}`",
         )

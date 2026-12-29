@@ -1,4 +1,4 @@
-error BYN2401: `big` must return `i64` on every path
+error BYN4003: `big` must return `i64` on every path
 
   8 │     }
     │     ^

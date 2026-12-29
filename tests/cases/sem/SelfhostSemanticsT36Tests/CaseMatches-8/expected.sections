@@ -1,2 +1,2 @@
 == duplicate-default
-BYN2409 5:5 `switch` has more than one `default` section |||
+BYN4102 5:5 `switch` has more than one `default` section |||

@@ -1,7 +1,7 @@
 # DiagnosticRenderer.RenderAll
 --- stdout ---
 --- stderr ---
-[1m[38;2;255;138;128merror BYN2104[0m: `total` is immutable
+[1m[38;2;255;138;128merror BYN3100[0m: `total` is immutable
 [38;2;180;178;169m  -->[0m src/ledger/ledger.byn:3:5
 
   [38;2;180;178;169m2[0m [38;2;180;178;169m|[0m     let total = 0

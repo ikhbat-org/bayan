@@ -19,7 +19,7 @@ void main() {
     }
     var roster = List<string>()
     var i64 day = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         day += 1
@@ -42,7 +42,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2780: implicit copy of a unique value: `List<string>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `List<string>` is unique: it owns its storage
   --> solution.byn:21:22
 
   21 │         let before = roster
@@ -54,7 +54,7 @@ error BYN2780: implicit copy of a unique value: `List<string>` is unique: it own
      │    │                      +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780
+  explain: bayan explain BYN3223
 ```
 
 Example input:

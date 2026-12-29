@@ -1,4 +1,6 @@
-# BYN2107: getter modifies its value
+# BYN3114: getter modifies its value
+
+*BYN311x: mutability and `ref this`, `ref this`.*
 
 **Why.** Reading a property must not change the value; otherwise `x.count` in a `let` would be an error at a distance.
 

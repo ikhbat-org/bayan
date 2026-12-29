@@ -85,7 +85,7 @@ test "express t29: literal suffixes, natural widths and constants converted to a
             """
     assert t29exIs(
         text,
-        as: "BYN2239 68+1 no unit has the symbol `q` | BYN2243 155+1 `d` is not a suffix | BYN2203 213+20 99999999999999999999 does not fit in `u64` | BYN2203 249+3 300 does not fit in `i8` | BYN2203 269+3 300 does not fit in `i8` | BYN2018 350+4 `this` is only available inside instance methods",
+        as: "BYN2331 68+1 no unit has the symbol `q` | BYN2803 155+1 `d` is not a suffix | BYN2313 213+20 99999999999999999999 does not fit in `u64` | BYN2313 249+3 300 does not fit in `i8` | BYN2313 269+3 300 does not fit in `i8` | BYN2024 350+4 `this` is only available inside instance methods",
     )
 }
 
@@ -111,7 +111,7 @@ test "express t29: a module, a union variant, a function and a builtin used as v
             """
     assert t29exIs(
         text,
-        as: "BYN2019 107+4 `std.json` is a module, not a value | BYN2705 124+10 variant `rect` carries a payload | BYN2019 147+3 `one` is a function, not a value | BYN2003 206+4 `trim` is not a member of `string`",
+        as: "BYN2004 107+4 `std.json` is a module, not a value | BYN2604 124+10 variant `rect` carries a payload | BYN2004 147+3 `one` is a function, not a value | BYN2021 206+4 `trim` is not a member of `string`",
     )
 }
 
@@ -166,7 +166,7 @@ test "express t29: functions passed where a function type is expected" {
             """
     assert t29exIs(
         text,
-        as: "BYN2202 486+4 expected `i64 -> i64`, found `i64 mods(ref i64, move string, out i64, in i64)` | BYN2202 500+5 expected `() -> void fails E, F`, found `void loose() fails` | BYN2602 496+10 `run` can fail; handle the error or pass it on | BYN2824 525+2 `id` cannot be used as a value: it is generic | BYN2824 571+5 `p.add` cannot be used as a value: it is a method | BYN2019 596+5 `Shape` is a type, not a value | BYN2824 622+10 `Shape.rect` cannot be used as a value: it is a union variant | BYN2780 312+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
+        as: "BYN2300 486+4 expected `i64 -> i64`, found `i64 mods(ref i64, move string, out i64, in i64)` | BYN2300 500+5 expected `() -> void fails E, F`, found `void loose() fails` | BYN4300 496+10 `run` can fail; handle the error or pass it on | BYN2516 525+2 `id` cannot be used as a value: it is generic | BYN2516 571+5 `p.add` cannot be used as a value: it is a method | BYN2004 596+5 `Shape` is a type, not a value | BYN2516 622+10 `Shape.rect` cannot be used as a value: it is a union variant | BYN3223 312+1 implicit copy of a unique value: type parameter `T` may stand for a unique type",
     )
 }
 
@@ -191,25 +191,25 @@ test "express t29: type arguments on a name that is not a generic function" {
             """
     assert t29exIs(
         $"{head}(i64, string) -> i64 uses alloc fails E>()\n}}\n",
-        as: "BYN2822 131+39 a function type is not supported as a type argument yet",
+        as: "BYN9207 131+39 a function type is not supported as a type argument yet",
     )
     assert t29exIs(
         $"{head}(i64, string) -> i64 uses alloc fails E>\n}}\n",
-        as: "BYN2822 131+39 a function type is not supported as a type argument yet",
+        as: "BYN9207 131+39 a function type is not supported as a type argument yet",
     )
-    assert t29exIs($"{head}dyn ref IFoo>()\n}}\n", as: "BYN2109 129+17 `G` needs a value for `v`")
-    assert t29exIs($"{head}dyn ref IFoo>\n}}\n", as: "BYN2019 129+15 `G<dyn ref IFoo>` is a type, not a value")
-    assert t29exIs($"{head}i64[4]>()\n}}\n", as: "BYN2109 129+11 `G` needs a value for `v`")
-    assert t29exIs($"{head}i64[4]>\n}}\n", as: "BYN2019 129+9 `G<i64[4]>` is a type, not a value")
-    assert t29exIs($"{head}i64[n]>()\n}}\n", as: "BYN2109 129+11 `G` needs a value for `v`")
-    assert t29exIs($"{head}i64[n]>\n}}\n", as: "BYN2019 129+9 `G<i64[4]>` is a type, not a value")
-    assert t29exIs($"{head}(i64, i64)>()\n}}\n", as: "BYN2109 129+15 `G` needs a value for `v`")
-    assert t29exIs($"{head}(i64, i64)>\n}}\n", as: "BYN2019 129+13 `G<(i64, i64)>` is a type, not a value")
-    assert t29exIs($"{head}i64?>()\n}}\n", as: "BYN2109 129+9 `G` needs a value for `v`")
-    assert t29exIs($"{head}i64?>\n}}\n", as: "BYN2019 129+7 `G<i64?>` is a type, not a value")
+    assert t29exIs($"{head}dyn ref IFoo>()\n}}\n", as: "BYN2203 129+17 `G` needs a value for `v`")
+    assert t29exIs($"{head}dyn ref IFoo>\n}}\n", as: "BYN2004 129+15 `G<dyn ref IFoo>` is a type, not a value")
+    assert t29exIs($"{head}i64[4]>()\n}}\n", as: "BYN2203 129+11 `G` needs a value for `v`")
+    assert t29exIs($"{head}i64[4]>\n}}\n", as: "BYN2004 129+9 `G<i64[4]>` is a type, not a value")
+    assert t29exIs($"{head}i64[n]>()\n}}\n", as: "BYN2203 129+11 `G` needs a value for `v`")
+    assert t29exIs($"{head}i64[n]>\n}}\n", as: "BYN2004 129+9 `G<i64[4]>` is a type, not a value")
+    assert t29exIs($"{head}(i64, i64)>()\n}}\n", as: "BYN2203 129+15 `G` needs a value for `v`")
+    assert t29exIs($"{head}(i64, i64)>\n}}\n", as: "BYN2004 129+13 `G<(i64, i64)>` is a type, not a value")
+    assert t29exIs($"{head}i64?>()\n}}\n", as: "BYN2203 129+9 `G` needs a value for `v`")
+    assert t29exIs($"{head}i64?>\n}}\n", as: "BYN2004 129+7 `G<i64?>` is a type, not a value")
     assert t29exIs(
         $"{head}i64 -> i64>\n}}\n",
-        as: "BYN2822 131+10 a function type is not supported as a type argument yet",
+        as: "BYN9207 131+10 a function type is not supported as a type argument yet",
     )
 }
 
@@ -253,7 +253,7 @@ test "express t29: constants and values converted to optional, float, span and l
             """
     assert t29exIs(
         text,
-        as: "BYN2202 240+1 expected `f32`, found `f64` | BYN2202 268+5 expected `Span<i64>`, found `i64[2]` | BYN2202 327+1 expected `rune`, found `i64` | BYN2202 364+1 expected `i64`, found `i64?` | BYN2203 381+42 999999999999999999999999999999999999999999 does not fit in `i8` | BYN2203 439+43 -999999999999999999999999999999999999999999 does not fit in `i8` | BYN2822 562+12 a function type is not supported as the value of an optional yet | BYN2218 580+6 `x => x` needs a known type here | BYN2218 603+6 `x => x` needs a known type here | BYN2219 628+7 a `const` must be a compile-time constant | BYN2310 94+9 `s` is never written through; use `ReadOnlySpan<i64>` | BYN2311 491+1 `p` is never reassigned; declare it with `let`",
+        as: "BYN2300 240+1 expected `f32`, found `f64` | BYN2300 268+5 expected `Span<i64>`, found `i64[2]` | BYN2300 327+1 expected `rune`, found `i64` | BYN2300 364+1 expected `i64`, found `i64?` | BYN2313 381+42 999999999999999999999999999999999999999999 does not fit in `i8` | BYN2313 439+43 -999999999999999999999999999999999999999999 does not fit in `i8` | BYN9207 562+12 a function type is not supported as the value of an optional yet | BYN2364 580+6 `x => x` needs a known type here | BYN2364 603+6 `x => x` needs a known type here | BYN2316 628+7 a `const` must be a compile-time constant | BYN3902 94+9 `s` is never written through; use `ReadOnlySpan<i64>` | BYN3901 491+1 `p` is never reassigned; declare it with `let`",
     )
 }
 
@@ -283,7 +283,7 @@ test "express t29: an unknown name inside a method lists members, constants and 
             """
     assert t29exIs(
         text,
-        as: "BYN2019 220+1 `Q` is a type, not a value | BYN2001 235+3 `jsn` is not defined | BYN2001 99+2 `vv` is not defined | BYN2001 121+6 `limitt` is not defined",
+        as: "BYN2004 220+1 `Q` is a type, not a value | BYN2001 235+3 `jsn` is not defined | BYN2001 99+2 `vv` is not defined | BYN2001 121+6 `limitt` is not defined",
     )
 }
 
@@ -345,7 +345,7 @@ test "express t29: distinct targets, overloads, static members, this and mismatc
             """
     assert t29exIs(
         text,
-        as: "BYN2006 192+2 `ov` is declared twice | BYN3204 312+1 `5` is not a `Meters` | BYN2202 334+7 expected `Meters`, found `i64` | BYN2202 356+1 expected `Q`, found `i32` | BYN2824 376+6 `Meters` cannot be used as a value: it is a constructor | BYN2824 424+7 `S.scale` cannot be used as a value: it is a method | BYN2824 451+7 `id<i64>` cannot be used as a value: it is generic | BYN2202 481+1 expected `string?`, found `i32` | BYN2203 520+21 -99999999999999999999 does not fit in `u64` | BYN2202 557+8 expected `u8`, found `rune` | BYN2202 605+2 expected `i64`, found `rune` | BYN2202 653+1 expected `string`, found `i64?` | BYN2202 701+3 expected `string`, found `List<i64>` | BYN2002 767+3 unknown type `loc` | BYN2018 131+4 `this` is only available inside instance methods | BYN2780 243+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN2311 713+1 `p` is never reassigned; declare it with `let`",
+        as: "BYN2002 192+2 `ov` is declared twice | BYN2353 312+1 `5` is not a `Meters` | BYN2300 334+7 expected `Meters`, found `i64` | BYN2300 356+1 expected `Q`, found `i32` | BYN2516 376+6 `Meters` cannot be used as a value: it is a constructor | BYN2516 424+7 `S.scale` cannot be used as a value: it is a method | BYN2516 451+7 `id<i64>` cannot be used as a value: it is generic | BYN2300 481+1 expected `string?`, found `i32` | BYN2313 520+21 -99999999999999999999 does not fit in `u64` | BYN2300 557+8 expected `u8`, found `rune` | BYN2300 605+2 expected `i64`, found `rune` | BYN2300 653+1 expected `string`, found `i64?` | BYN2300 701+3 expected `string`, found `List<i64>` | BYN2011 767+3 unknown type `loc` | BYN2024 131+4 `this` is only available inside instance methods | BYN3223 243+1 implicit copy of a unique value: type parameter `T` may stand for a unique type | BYN3901 713+1 `p` is never reassigned; declare it with `let`",
     )
 }
 
@@ -404,14 +404,14 @@ test "express t29: unit suffixes on a float literal, `m`, `d` and unknown symbol
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2240 a unit suffix needs an integer literal; write `1500ms`
-        BYN2240 a unit suffix needs an integer literal; write a whole number of `Nanoseconds`
-        BYN2240 a unit suffix needs an integer literal; write a whole number of `Seconds`
-        BYN2242 no unit has the symbol `m`; write minutes as `min`
-        BYN2243 `d` is not a suffix; write `1.0` for a double
-        BYN2243 `d` is not a suffix; write `1.0` for a double
-        BYN2239 no unit has the symbol `widgets`
-        BYN2203 9223372036854775808 does not fit in `Nanoseconds`; use a value from -9223372036854775808 to 9223372036854775807, the range of `i64`
+        BYN2343 a unit suffix needs an integer literal; write `1500ms`
+        BYN2343 a unit suffix needs an integer literal; write a whole number of `Nanoseconds`
+        BYN2343 a unit suffix needs an integer literal; write a whole number of `Seconds`
+        BYN2344 no unit has the symbol `m`; write minutes as `min`
+        BYN2803 `d` is not a suffix; write `1.0` for a double
+        BYN2803 `d` is not a suffix; write `1.0` for a double
+        BYN2331 no unit has the symbol `widgets`
+        BYN2313 9223372036854775808 does not fit in `Nanoseconds`; use a value from -9223372036854775808 to 9223372036854775807, the range of `i64`
 
         """
     let got = t028Diags(in c)

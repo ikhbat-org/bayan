@@ -26,36 +26,36 @@
 5:71 NumericSuffix `l`
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFB)
+error BYN1004: source is not valid UTF-8 (byte 0xFB)
 
   1 │ 0�x
     │  ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   4 │  �''
     │  ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   4 │  �''
     │   ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │  0 42 1_000_000 0xFF 0x�_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                      ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9E)
+error BYN1004: source is not valid UTF-8 (byte 0x9E)
 
   5 │  0 42 1_000_000 0xFF 0x�_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                        ^

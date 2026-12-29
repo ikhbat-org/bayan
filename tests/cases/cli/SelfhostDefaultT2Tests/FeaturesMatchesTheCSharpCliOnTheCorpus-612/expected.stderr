@@ -1,4 +1,4 @@
-error BYN1010: `goto` does not exist in Bayan
+error BYN1814: `goto` does not exist in Bayan
   --> <repo>/tests/cases/diag/goto-case.byn:4:13
 
   4 │             goto case 2

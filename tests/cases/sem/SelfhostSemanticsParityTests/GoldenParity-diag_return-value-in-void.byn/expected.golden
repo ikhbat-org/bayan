@@ -1,4 +1,4 @@
-error BYN2403: `log` returns nothing, but `return` has a value
+error BYN4005: `log` returns nothing, but `return` has a value
 
   2 │     return 1
     │            ^

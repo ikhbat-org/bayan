@@ -1,0 +1,11 @@
+interface IStore {
+    i64 put(i64 key, i64 value)
+}
+
+struct Counter : IStore {
+    i64 base
+    i64 put(i64 key, i64 amount) => this.base + key * 10 + amount
+}
+
+i64 save<S>(S store) where S : IStore => store.put(1, value: 2)
+print($"{save(Counter { base: 0 })}")

@@ -32,6 +32,8 @@ struct MutationCheck {
     FuncId function
     FuncId callee
     BExpr  receiver
+    /// A built-in call that empties the part of a value it is called on (`emptiesPart`).
+    bool   empties  = false
 }
 
 /// The C# `RequiresCheck(Source, Call, Callee, Arguments)`. `Call` is its span and the file and span
@@ -572,7 +574,7 @@ FuncId instantiateFunction(ref Ctx c, for FuncId template, by in List<Type> args
     // The template checked the calls in its own body, so a call in an instance is not checked again.
     let check = c.instantiating == 0
     let satisfied = t13DeclareAt(ref c, for: fn, by: template, to: in args, from: site, at: span, check: check)
-    // A body bound with a non-conforming argument would only repeat BYN2807 as unknown members.
+    // A body bound with a non-conforming argument would only repeat BYN2724 as unknown members.
     if !functionIsGeneric(ref c, by: fn) && satisfied {
         c.instantiationWork.append(
             Work { kind: .bindFunction, args: List<Type>(), instance: fn, file: site, span: span, memberIndex: fn },
@@ -665,7 +667,7 @@ void t13RunConstraint(ref Ctx c, for in Work work) {
     instantiatingEnd(ref c, by: scope)
 }
 
-/// Compilation.cs:1556 CheckConstraints: BYN2807 for each argument that does not conform to its
+/// Compilation.cs:1556 CheckConstraints: BYN2724 for each argument that does not conform to its
 /// parameter's `where` bounds; false when one does not.
 bool checkConstraints(
     ref Ctx c,
@@ -726,7 +728,7 @@ bool checkConstraints(
     return satisfied
 }
 
-/// One bound of CheckConstraints; true when it reported BYN2807. C# bounds are `NamedType` (Nodes.cs:108).
+/// One bound of CheckConstraints; true when it reported BYN2724. C# bounds are `NamedType` (Nodes.cs:108).
 bool t13CheckBound(
     ref Ctx c,
     for in parser.TypeSyntax bound,
@@ -828,7 +830,7 @@ bool t13Conforms(in Ctx c, for Type t, to InterfaceId i) {
     }
 }
 
-/// Compilation.cs:1604 MissingMember: the first abstract member of `i` that `t` does not have, for BYN2807.
+/// Compilation.cs:1604 MissingMember: the first abstract member of `i` that `t` does not have, for BYN2724.
 string t13MissingMember(ref Ctx c, for Type t, to InterfaceId i) {
     var members = copyIds(in c.interfaces[i].methods)
     for p in c.interfaces[i].properties {
@@ -865,7 +867,7 @@ string t13MissingMember(ref Ctx c, for Type t, to InterfaceId i) {
 /// end (Bayan only, L023: `struct G<T> { G<Owned<T>>? g }` otherwise recurses until the stack runs out).
 const i64 instantiationDepthLimit = 64
 
-/// True, after reporting BYN2745 once per template, when instantiating `template` now would nest it inside
+/// True, after reporting BYN2037 once per template, when instantiating `template` now would nest it inside
 /// itself past `instantiationDepthLimit`: each instance's members need a deeper instance of the same template.
 /// The report names the outermost instance of `template` being declared and the next one inside it
 /// (`declaringInstances`).
@@ -1068,7 +1070,7 @@ Type instantiateType(ref Ctx c, for Type template, by in List<Type> args, from F
 
 /// Compilation.cs:1670 FieldDefault: an instance's default is bound on first use, as a literal can
 /// need it before the worklist drains; so is any other struct's (Q1100), with -2 in `defaultValue`
-/// while it binds, and BYN2034 when a default reaches itself.
+/// while it binds, and BYN2035 when a default reaches itself.
 BExpr fieldDefault(ref Ctx c, for StructId s, by FieldId f, from FileId site, at TextSpan span) {
     if c.fields[f].defaultValue == -2 {
         report(
@@ -1442,14 +1444,31 @@ i64? t13Find(in List<i64> xs, for i64 x) {
 
 bool t13Contains(in List<i64> xs, for i64 x) => t13Find(in xs, for: x) is not null
 
+/// Whether `callee`, called in `fn`, is a built-in `close`, `wait` or `unlock` on part of a value (`link.sender.close()`),
+/// which it empties: a change of that value (Q1435). `t24CheckConsumed` refuses one on part of a borrowed value.
+bool emptiesPart(ref Ctx c, for BExpr receiver, by FuncId callee, from FuncId fn) {
+    return false if c.functions[callee].moveThis is null || c.functions[callee].builtin is .none or .taskJoin
+    let place = t24StripConversions(in c, for: receiver)
+    var root = place
+    while boundKind(root) is .field or .tupleElement or .index or .unionField or .conversion {
+        root = placeReceiver(c, for: root)
+    }
+    return false if root == place
+    return fn != -1 && c.functions[fn].refThis is not null if boundKind(root) == .thisRef
+    return false if boundKind(root) != .local
+    let l = c.bLocals[boundIndex(root)].local
+    return t24IsMovable(in c, for: root)
+        || (c.locals[l].isParameter && c.locals[l].modifier is .refKeyword or .outKeyword)
+}
+
 /// Compilation.cs:1885 CheckMutation: a method is mutating when it is declared `ref this`. Every call of one needs a
-/// writable receiver, and a method that writes `this` without `ref this` is BYN2115.
+/// writable receiver, and a method that writes `this` without `ref this` is BYN3113.
 void checkMutation(ref Ctx c) {
     for i in 0..c.mutationChecks.length {
         let callee = c.mutationChecks[i].callee
-        continue if !c.functions[callee].isMutating
         let fn = c.mutationChecks[i].function
         let receiver = c.mutationChecks[i].receiver
+        continue if !c.functions[callee].isMutating && !c.mutationChecks[i].empties
         var b = t13NewBinder(c.mutationChecks[i].source, fn: fn, owner: fn != -1 ? c.functions[fn].owner : -1)
         let why = $"`{c.functions[callee].name}` modifies it"
         if !(fn != -1 && functionIsInstance(ref c, by: fn)) {
@@ -1470,7 +1489,7 @@ void checkMutation(ref Ctx c) {
 }
 
 /// Compilation.cs:1862 CheckRequires: a `requires` clause that the call's constant arguments make
-/// false is BYN2321 at the argument.
+/// false is BYN7104 at the argument.
 void checkRequires(ref Ctx c) {
     for i in 0..c.requiresChecks.length {
         let callee = c.requiresChecks[i].callee
@@ -1523,9 +1542,9 @@ void checkRequires(ref Ctx c) {
                 for: .requiresViolated,
                 from: source,
                 at: span,
-                by: (t13Text(in c, from: source, at: span), text, name, "", ""),
+                by: (t13Text(in c, from: source, at: span), text, name, "expects", ""),
                 label: "fails the contract",
-                help: $"pass a value that meets `requires {text}`",
+                help: $"pass a value that meets `expects {text}`",
             )
         }
     }

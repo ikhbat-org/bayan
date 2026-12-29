@@ -1018,7 +1018,7 @@ test "emitter t29: become stores a negative state tag" {
         }
         """)
     assert t29Errors(in c) == ""
-    // A `states` block takes no `= value` (BYN1001), so the negative tag is set on the compiled variant.
+    // A `states` block takes no `= value` (BYN1000), so the negative tag is set on the compiled variant.
     for v in 0..c.unionVariants.length {
         if c.unionVariants[v].name == "off" {
             c.unionVariants[v].tag = -3

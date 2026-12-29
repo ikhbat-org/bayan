@@ -11,5 +11,5 @@ block 460..463
 local a 0 3
 local b 1 3
 requires 1 infers false
-BYN5011 32:41 this `expects` reads only `a`; a type with `requires` checks it once ||declare a type with `requires` for `a`|
-BYN2320 32:59 a `requires` clause must be `bool`, got `i32` ||write a condition the arguments must meet, such as `count > 0`|
+BYN7901 32:41 this `expects` reads only `a`; a type with `requires` checks it once ||declare a type with `requires` for `a`|
+BYN7103 32:59 the `expects` clause must be `bool`, got `i32` ||write a condition the arguments must meet, such as `count > 0`|

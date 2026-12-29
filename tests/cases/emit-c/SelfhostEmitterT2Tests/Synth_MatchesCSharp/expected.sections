@@ -5,7 +5,7 @@ i64 604 3 false false false true true false false effect=1 spill=1 temps=1 same=
 i64 839 5 false false true false true false false effect=1 spill=1 temps=1 same=false
 i64 620 12 false false false true true true true effect=1 spill=1 temps=1 same=false
 i32 753 6 true true false false true false false effect=0 spill=1 temps=1 same=false
-i64 753 6 true true false false true false false effect=0 spill=1 temps=1 same=false
+i64 753 6 true true true false true false false effect=0 spill=1 temps=1 same=false
 u32 775 7 true true false false true false false effect=0 spill=1 temps=1 same=false
 i64 775 7 true true false false true false false effect=0 spill=1 temps=1 same=false
 i64 576 1 false false false true true true true effect=1 spill=1 temps=1 same=false

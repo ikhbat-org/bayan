@@ -1,7 +1,7 @@
 1:1 Identifier `a`
 2:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   1 │ a /* never closeZd
     │   ^^ comment starts here

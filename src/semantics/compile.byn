@@ -22,7 +22,7 @@ public struct CompilationOptions {
     public List<StdSource>? std                = null
     /// The packages imports resolve by (spec §19.2, deps.byn `depCtxPackages`); empty for a compile outside any package.
     public List<DepPackage> packages           = []
-    /// `bayan fix`: BYN1080 is kept where BYN1093 is reported, for its typed fixes (#123, decision 023).
+    /// `bayan fix`: BYN1923 is kept where BYN1844 is reported, for its typed fixes (#123, decision 023).
     public bool             keepBindLints      = false
 }
 
@@ -94,7 +94,7 @@ public (string os, string arch) hostTargetSplit(string target) uses alloc {
     return (os: "", arch: "")
 }
 
-/// Spec 028 R16: BYN4003 at the first `Uptime.now()` when the build target's OS (the host's for a null target) has no
+/// Spec 028 R16: BYN9103 at the first `Uptime.now()` when the build target's OS (the host's for a null target) has no
 /// monotonic clock that counts suspend time. An allowlist: `wasm32` (`wasi`) and any free-form OS fail.
 void checkUptimeTarget(ref Ctx c) uses alloc {
     var os = $"{Target.os}"
@@ -312,15 +312,16 @@ Ctx t2Create(
     }
     reportIoDirectives(ref c)
     c.parseTime = Io.monotonicNanos() - clock
-    // Syntax errors stop here: binding a broken tree mostly reports their echoes. BYN1093's tree is whole (#123).
+    // Syntax errors stop here: binding a broken tree mostly reports their echoes. BYN1844's tree is whole (#123).
     for d in c.diagnostics {
-        return c if !d.isWarning && d.code != "BYN1093"
+        return c if !d.isWarning && d.code != "BYN1844"
     }
     clock = Io.monotonicNanos()
     // C# `Lexicon` is static (Lexicon.cs:9), built before anything reads it.
     buildLexicon(ref c)
     declare(ref c)
     t227CheckSendable(ref c)
+    t035CheckDiscardable(ref c)
     bindAll(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
@@ -348,7 +349,7 @@ void doctestImports(ref Ctx c) uses alloc {
     }
 }
 
-/// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN1084. The
+/// Spec 027 R12: `#:io` chooses the program's `Io`, so every `#:io` but the first in the entry file reports BYN6303. The
 /// parser reads the directives (`CompilationUnit.ioDirectives`); only the loader knows which file is the entry file.
 void reportIoDirectives(ref Ctx c) uses alloc {
     let entry = ioEntryFile(c)
@@ -382,7 +383,7 @@ void reportIoDirectives(ref Ctx c) uses alloc {
     }
 }
 
-/// The file `declare` will take `main` from, read from syntax so BYN1084 reports beside the syntax errors: the first
+/// The file `declare` will take `main` from, read from syntax so BYN6303 reports beside the syntax errors: the first
 /// entry-module file declaring a function `main` or holding a top-level statement that is not `const` (test files hold
 /// no entry statements); -1 when there is neither.
 FileId ioEntryFile(Ctx c) uses alloc {
@@ -438,19 +439,32 @@ List<string> t11ModuleFiles(string dir, bool includeTests) {
 
 /// Compilation.cs: StyleLintNames, the `lints` name of each style lint code. Every code in `Ctx.styleLints` is one of these.
 string styleLintName(string code) => code switch {
-    "BYN1072" => "guards.postfix",
-    "BYN1073" => "lambdas.it",
-    "BYN1074" => "conditions.named",
-    "BYN1075" => "nesting.depth",
-    "BYN1076" => "functions.length",
-    "BYN1077" => "sections.banner",
-    "BYN1078" => "conditions.patterns",
-    "BYN1079" => "literals.empty",
-    "BYN1080" => "optionals.bind",
-    "BYN1085" => "imports.qualified",
-    "BYN5108" => "particles.through",
-    "BYN5109" => "params.resultStruct",
+    "BYN1911" => "guards.postfix",
+    "BYN1931" => "lambdas.it",
+    "BYN1921" => "conditions.named",
+    "BYN1912" => "nesting.depth",
+    "BYN1913" => "functions.length",
+    "BYN1901" => "sections.banner",
+    "BYN1922" => "conditions.patterns",
+    "BYN1932" => "literals.empty",
+    "BYN1923" => "optionals.bind",
+    "BYN1941" => "imports.qualified",
+    "BYN5931" => "particles.through",
+    "BYN2931" => "params.resultStruct",
+    "BYN5932" => "particles.ownName",
     _         => "",
+}
+
+/// Whether `name` is a style lint, one `lints` in `package.byn` takes.
+public bool isStyleLint(string name) uses alloc => listContainsString(t10LintNames(), by: name)
+
+/// How often the style lint `name` fires in the compiled program, whatever its severity (`bayan check --count-lint`).
+public i64 styleLintCount(in Ctx c, for string name) {
+    var i64 n = 0
+    for d in c.styleLints {
+        n += 1 if styleLintName(d.code) == name
+    }
+    return n
 }
 
 /// Compilation.cs: StyleLintsAt, the style lints at the severity of `manifest`'s `lints` (the defaults without one): `.none`
@@ -459,8 +473,8 @@ public List<Diag> styleLintsAt(Ctx c, by Manifest? manifest, LintSeverity? quali
     var lints = List<Diag>()
     for d in c.styleLints {
         let name = styleLintName(d.code)
-        let offByDefault = name is "functions.length" or "imports.qualified" or "particles.through" or "params.resultStruct"
-        var severity = offByDefault ? LintSeverity.none : LintSeverity.suggestion
+        let offByDefault = name is "functions.length" or "imports.qualified" or "params.resultStruct"
+        var severity = offByDefault ? LintSeverity.none : name == "particles.through" ? LintSeverity.warning : LintSeverity.suggestion
         if manifest is not null {
             severity = manifest.lints[name]
         } else if name == "imports.qualified" {
@@ -547,7 +561,7 @@ ModId loadModule(
         parser.lintPatterns(ref p)
         parser.keepComments(ref p)
         let fileId = c.files.length
-        // Every lexer and parser code is an error (DiagnosticCodes.cs has no BYN0xxx/BYN1xxx warning).
+        // Every lexer and parser code is an error (their tables have no warning).
         var hasError = false
         for d in p.lexed.diagnostics {
             // A report the parser withdrew (`unreport`, Q440) is gone from the C# bag (Parser.cs:2627).
@@ -565,8 +579,8 @@ ModId loadModule(
                 fixReplacement: d.fixReplacement,
                 related: List<Related>(),
             })
-            // #123: BYN1093's form parses in full, and binding it gives `bayan fix` BYN1080's typed fixes.
-            hasError = hasError || d.code != "BYN1093"
+            // #123: BYN1844's form parses in full, and binding it gives `bayan fix` BYN1923's typed fixes.
+            hasError = hasError || d.code != "BYN1844"
         }
         // Spec 031: what the parser found about the file's `comptime if` chains (D1, D5, D6, D9).
         reportComptimeNotes(ref c, from: fileId, for: in unit.comptimeNotes)
@@ -574,7 +588,7 @@ ModId loadModule(
             c.hasComptime = true
             t031CheckBuildTarget(ref c, from: fileId, at: unit.comptimeSpan, as: buildTargetName(in c))
         }
-        // The line-join lint (BYN5103) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
+        // The line-join lint (BYN1902) is a warning the C# compilation adds after the tree's diagnostics; a doctest companion has no lints.
         for d in parser.lintLineJoins(ref p) {
             continue if origin >= 0
             addDiag(ref c, by: Diag {
@@ -591,7 +605,7 @@ ModId loadModule(
                 related: List<Related>(),
             })
         }
-        // Compilation.cs: LoadModule. The style lints (BYN1072–BYN1076) are kept apart for `bayan check`; the standard library has none.
+        // Compilation.cs: LoadModule. The style lints (BYN1911–BYN1921, BYN1931) are kept apart for `bayan check`; the standard library has none.
         if !std && origin < 0 {
             for d in p.styleLints {
                 c.styleLints.append(Diag {
@@ -649,13 +663,24 @@ ModId loadModule(
     for i in 0..files.length {
         continue if broken[i]
         let f = files[i]
-        for m in 0..c.files[f].unit.members.length {
-            switch c.files[f].unit.members[m] {
+        // Copies: loading a module adds files to `c`, whose syntax the loop must not hold (Q1436).
+        var imports = List<parser.ImportDecl>()
+        for member in c.files[f].unit.members {
+            switch member {
                 case .importDecl(let node):
-                    resolveImport(ref c, from: f, for: in node.value)
+                    imports.append(
+                        ImportDecl {
+                            span: node.value.span,
+                            path: node.value.path.span.copy(),
+                            alias: node.value.alias,
+                        },
+                    )
                 default:
                     continue
             }
+        }
+        for node in imports {
+            resolveImport(ref c, from: f, for: in node)
         }
     }
     var i64 at = 0
@@ -969,7 +994,7 @@ void declare(ref Ctx c) {
     // The `core` time units and `Duration` (spec 028 R12, R13). The file joins the builtin module's list only while
     // `declareUnits` reads it, so no pass over module files sees it. They come before the builtin variants, whose
     // `IoError.timeout` payload is a `Duration` (R17).
-    let core = t9Module(ref c)
+    let core = t9Create(ref c)
     let coreFile = t9CoreUnits(ref c, by: core)
     declareFile(ref c, for: coreFile)
     c.modules[core].files.append(coreFile)
@@ -1141,7 +1166,7 @@ void declare(ref Ctx c) {
         }
     }
     let main = c.modules[c.entryModule].main
-    // (blocked: Q720) Reports BYN2771 for every `main` until T38's `declareSignature` sets its `returnType`.
+    // (blocked: Q720) Reports BYN0205 for every `main` until T38's `declareSignature` sets its `returnType`.
     if main >= 0 && c.functions[main].kind == .function {
         t11CheckMainSignature(ref c, for: main)
     }
@@ -1182,7 +1207,7 @@ void t11LoadCoreUnits(ref Ctx c, from FileId coreFile, by ModId m) {
     }
 }
 
-/// BYN2241 at each `import` in `file` for each `public` unit it brings in whose symbol a unit of `file`'s own module or
+/// BYN2332 at each `import` in `file` for each `public` unit it brings in whose symbol a unit of `file`'s own module or
 /// from an earlier import already uses (spec 028 R5). Imported modules are declared before their importers, so their
 /// units are in the table.
 void t11CheckImportedUnitSymbols(ref Ctx c, for FileId file) {
@@ -1276,7 +1301,7 @@ void t11DeclareBuiltinVariants(ref Ctx c, for string name) {
 
 // ── Compilation.cs:260 CheckMainSignature ────────────────────────────────────
 
-/// `void` or `i32 main()`, optionally with `ReadOnlySpan<string> args` and `fails` (BYN2771).
+/// `void` or `i32 main()`, optionally with `ReadOnlySpan<string> args` and `fails` (BYN0205).
 void t11CheckMainSignature(ref Ctx c, for FuncId main) {
     let returns = c.functions[main].returnType
     let returnOk = isVoid(returns) || isError(returns) || returns == prim(.i32)
@@ -1579,7 +1604,7 @@ void t11CheckAttributeList(
         }
         if name is "pairwise" or "nightly" {
             t11CheckTestFlag(ref c, from: file, for: in attributes[ai], by: in decl, at: declIndex, as: anyCases)
-            // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1016 for them as well
+            // a rejected `@pairwise` on a test still names its parameters' cases: no BYN1103 for them as well
             hasPairwise = hasPairwise || name == "pairwise" && isTest
             continue
         }
@@ -1859,7 +1884,7 @@ void t11CheckAttributeList(
             hasCName = true
             c.externCNames[declKey(file, at: declIndex)] = t11StringArg(in attributes[ai])
         } else if name == "exportC" && !t11CIdentifier(t11StringArg(in attributes[ai])) {
-            // The symbol is the exported C name: only an identifier may be one (as for `@cName`, BYN2884).
+            // The symbol is the exported C name: only an identifier may be one (as for `@cName`, BYN8423).
             report(
                 ref c,
                 for: .cNameNotIdentifier,
@@ -1892,6 +1917,8 @@ void t11CheckAttributeList(
             if let typeName = nominal {
                 c.sendableMarks.append(SendableMark { file: file, declIndex: declIndex, attribute: ai, name: typeName })
             }
+        } else if name == "discardable" {
+            t035MarkDiscardable(ref c, from: file, for: in decl, at: span, bare: bare)
         } else {
             report(
                 ref c,
@@ -1899,7 +1926,7 @@ void t11CheckAttributeList(
                 from: file,
                 at: attributes[ai].name,
                 by: (name, "", "", "", ""),
-                help: "use `@exitCode(n)` on an error variant or `@cases(...)` on a test",
+                help: "use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`",
             )
         }
     }
@@ -1951,8 +1978,8 @@ void t11CheckAttributeList(
     }
 }
 
-/// §20 `@pairwise` and `@nightly` on `decl`: on a test block, with no arguments (an optional `because`), else BYN2837. An accepted
-/// `@nightly` marks the test; an accepted `@pairwise` needs parameters (BYN2851) and no `@cases` (`anyCases`, BYN2852). The
+/// §20 `@pairwise` and `@nightly` on `decl`: on a test block, with no arguments (an optional `because`), else BYN0324. An accepted
+/// `@nightly` marks the test; an accepted `@pairwise` needs parameters (BYN0313) and no `@cases` (`anyCases`, BYN0305). The
 /// parameter types are checked once enum members are declared (`t11DeclarePairwise`).
 void t11CheckTestFlag(
     ref Ctx c,
@@ -2016,12 +2043,60 @@ void t11CheckTestFlag(
     c.pairwise[declKey(file, at: declIndex)] = 1
 }
 
+// ── Decision 035 item 7b: `@discardable` ──────────────────────────────────────
+
+/// Records `@discardable` on a method, or reports where it cannot stand: it is for a builder, a `ref this` method that
+/// cannot fail (spec §4.4). `t035CheckDiscardable` checks the result's type once types are known.
+void t035MarkDiscardable(ref Ctx c, from FileId file, for in parser.Decl decl, at TextSpan span, bool bare) {
+    var help = "put `@discardable` on a `ref this` method that returns a handle to what it added"
+    switch decl {
+        case .functionDecl(let f):
+            if !bare {
+                help = "write `@discardable` with no arguments and no `because`"
+            } else if f.value.failsKeyword is not null {
+                help = "remove `@discardable`: a method that `fails` has a result to look at"
+            } else if f.value.refThis is not null {
+                c.discardable[declKey(file, at: f.value.name.start)] = span
+                return
+            }
+        default: break
+    }
+    report(ref c, for: .modifierNotAllowed, from: file, at: span, by: ("@discardable", "", "", "", ""), help: help)
+}
+
+/// A `@discardable` method returns a struct of plain values: a handle, whose loss releases nothing and hides no failure.
+void t035CheckDiscardable(ref Ctx c) {
+    return if c.discardable.length == 0
+    for f in 0..c.functions.length {
+        continue if c.functions[f].file == -1 || c.functions[f].template != -1
+        let span = c.discardable.tryGet(at: declKey(c.functions[f].file, at: c.functions[f].nameSpan.start)) ?? continue
+        let result = c.functions[f].returnType
+        continue if isError(result) || (kindOf(result) == .structType && t41PlainValue(ref c, for: result, at: 0))
+        report(
+            ref c,
+            for: .modifierNotAllowed,
+            from: c.functions[f].file,
+            at: span,
+            by: ("@discardable", "", "", "", ""),
+            help: $"`{c.functions[f].name}` returns `{typeDisplay(ref c, by: result)}`; only a struct of plain values, such as an id, may be dropped",
+        )
+    }
+}
+
+/// Whether `e` calls a `@discardable` method, so it may stand as a statement.
+bool t035IsDiscardable(in Ctx c, for BExpr e) {
+    return false if boundKind(e) != .call
+    let f = c.bCalls[boundIndex(e)].function
+    return c.functions[f].file != -1
+        && c.discardable.contains(declKey(c.functions[f].file, at: c.functions[f].nameSpan.start))
+}
+
 // ── Spec 027 P11: `@sendable` ─────────────────────────────────────────────────
 
 /// Spec 027 P11 (T227, T228): each type marked `@sendable`. Bare, the derivation must hold: where it does not is
 /// `SendableContractBroken` at the attribute, with the field path. With `because "…"` the type is sendable whatever
 /// thread-bound handles its fields hold (`sendable.byn` reads `sendableBecause`), but they must still hold no borrow
-/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8001,
+/// and be relocatable: a field that is not is `NotSendable` at the attribute. An empty reason is the parser's BYN8003,
 /// and marks nothing. On a generic type (Q1367), bare `@sendable` is checked with each type parameter taken as
 /// sendable, and `because` is `ModifierNotAllowed`. Runs after `declare`, when the fields have their types, and before
 /// anything asks the derivation.
@@ -2123,7 +2198,7 @@ string? t227Reason(in parser.AttributeSyntax a) {
 // ── Compilation.cs:322 CheckCases ────────────────────────────────────────────
 
 /// The cases of `@cases(...)` that fit `test`: a tuple per case, or a bare value when it takes one parameter, with
-/// one literal per parameter (BYN2773, BYN2774). Each case is the index of its argument in `a.args`; for `@cases(constList)`
+/// one literal per parameter (BYN0303, BYN0304). Each case is the index of its argument in `a.args`; for `@cases(constList)`
 /// (§20) it is the index of an element of the list, and `list` is set to the list's declaration index.
 List<i64> t11CheckCases(
     ref Ctx c,
@@ -2203,7 +2278,7 @@ List<i64> t11CheckCases(
 }
 
 /// Whether case `e` (a literal argument of `@cases` or an element of its `const` list) gives one literal per parameter of a test
-/// with `params` parameters named `joined`; reports BYN2773 or BYN2774 when not.
+/// with `params` parameters named `joined`; reports BYN0303 or BYN0304 when not.
 bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 params, as string joined) {
     let count = t11CaseValueCount(in e)
     if count != params {
@@ -2452,7 +2527,7 @@ void t11DeclarePairwise(ref Ctx c) {
     }
 }
 
-/// The cases of `@pairwise` test `declIndex` of `file`: each parameter must be a `bool` or an enum (BYN2851); each row of
+/// The cases of `@pairwise` test `declIndex` of `file`: each parameter must be a `bool` or an enum (BYN0313); each row of
 /// `t11PairwiseRows` is one test, titled with its values like a `@cases` case: `parse (c: .eur, negative: true)`.
 void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
     switch c.files[file].unit.members[declIndex] {
@@ -2538,7 +2613,7 @@ void t11ExpandPairwise(ref Ctx c, from FileId file, at i64 declIndex) {
 // ── §20 property ─────────────────────────────────────────────────────────────
 
 /// §20 `property` test `t`, declaration `declIndex` of `file`: one test whose parameters are generated when it runs. Each parameter
-/// needs a generator (BYN2873): its bounds go to `Ctx.propertyBounds`, two per parameter, and the test to its module's list.
+/// needs a generator (BYN0314): its bounds go to `Ctx.propertyBounds`, two per parameter, and the test to its module's list.
 void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
     let r = TypeResolver { file: file }
     let first = c.propertyBounds.length
@@ -2592,7 +2667,7 @@ void t11ExpandProperty(ref Ctx c, from FileId file, at i64 declIndex, for parser
 }
 
 /// §20 `fuzz` test `t`, declaration `declIndex` of `file`: one test whose one `string` parameter takes each generated input
-/// (BYN2875 for any other parameter list).
+/// (BYN0315 for any other parameter list).
 void t11ExpandFuzz(ref Ctx c, from FileId file, at i64 declIndex, for parser.TestDecl t) {
     if t.params.length > 1 {
         report(
@@ -2929,9 +3004,9 @@ void declareFile(ref Ctx c, for FileId file) {
         if staticsLeft > 0 {
             staticsLeft -= 1
         }
-        let decl = t8TakeDecl(ref c, from: file, at: d, by: .none)
-        t11CheckAttributes(ref c, from: file, for: in decl, at: d)
-        let _ = t8TakeDecl(ref c, from: file, at: d, by: move decl)
+        if let decl = c.files[file].unit.members.tryGet(at: d) {
+            t11CheckAttributes(ref c, from: file, for: in decl, at: d)
+        }
         switch c.files[file].unit.members[d] {
             case .structDecl(let s):
                 let name = t11Text(in c, from: file, at: s.value.name)
@@ -2971,7 +3046,7 @@ void declareFile(ref Ctx c, for FileId file) {
                 }
                 if s.value.typeParams.length == 0 && needsFields {
                     // J23: `T.Field`, reachable only through `T`, so it is not added to the module's types. Not for a
-                    // generic struct, whose `requires` is BYN2022 (Question 225). Its members are the struct's fields.
+                    // generic struct, whose `requires` is BYN9200 (Question 225). Its members are the struct's fields.
                     let fieldEnum = newEnum(ref c, by: EnumSymbol {
                         name: $"{name}_Field",
                         nameSpan: s.value.name,
@@ -3586,7 +3661,7 @@ void declareWhere(
 
 // ── Compilation.cs:614 ResolveInterface ──────────────────────────────────────
 
-/// A base or a `where` bound: an interface, or BYN2804.
+/// A base or a `where` bound: an interface, or BYN2713.
 InterfaceId resolveInterface(
     ref Ctx c,
     through in TypeResolver types,
@@ -3624,7 +3699,7 @@ InterfaceId resolveInterface(
 
 // ── Compilation.cs:631 RejectBases ───────────────────────────────────────────
 
-/// Interfaces listed on a union or enum (BYN2815): only structs conform yet.
+/// Interfaces listed on a union or enum (BYN9206): only structs conform yet.
 void t11RejectBases(ref Ctx c, from FileId file, for in List<parser.TypeSyntax> bases, by string name, as string kind) {
     if bases.length > 0 {
         let span = TextSpan.fromBounds(t8TypeSpan(in bases[0]).start, until: t8TypeSpan(in bases[bases.length - 1]).end)
@@ -3651,7 +3726,7 @@ bool addType(ref Ctx c, from FileId file, at TextSpan name, as Type type) {
 // ── Compilation.cs:645 AddFunction ───────────────────────────────────────────
 
 /// Q1370: whether the `static` function or constant `name` of enum `e` is new: a second static or constant of the name,
-/// or one named after a generated member (`count`, `values`, `fromOrdinal`, `parse`), is BYN2006. A clash with a member
+/// or one named after a generated member (`count`, `values`, `fromOrdinal`, `parse`), is BYN2002. A clash with a member
 /// is reported once the members are declared (`declareEnumMembers`).
 bool t11AddEnumStatic(ref Ctx c, for EnumId e, from FileId file, at TextSpan name) {
     let text = t11Text(in c, from: file, at: name)
@@ -3946,7 +4021,7 @@ void confirmTypedLints(ref Ctx c) uses alloc {
             c.styleLints.append(styleLintDiag(c.typedLints[i].lint, for: c.typedLints[i].file))
         } else {
             let otherwise = c.typedLints[i].otherwise
-            // An `if let` fallback waits on an optional operand, as `if let` binds only one (BYN2246).
+            // An `if let` fallback waits on an optional operand, as `if let` binds only one (BYN2327).
             var optional = c.typedLints[i].bounds.length > 0
             if c.typedLints[i].otherwiseOptional {
                 for b in c.typedLints[i].bounds {

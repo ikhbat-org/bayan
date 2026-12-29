@@ -1,4 +1,4 @@
-warning BYN2311: `s` is never reassigned; declare it with `let`
+warning BYN3901: `s` is never reassigned; declare it with `let`
   --> <repo>/tmp/t2-features/sample/main.byn:2:9
 
   2 │     var s = "abc"

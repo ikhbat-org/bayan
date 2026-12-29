@@ -25,7 +25,8 @@ flag.Parse()</code></pre>
 <h2 id="subcommands">Parse subcommands</h2>
 <p><strong>Runnable by hand.</strong> The first argument is the subcommand. Declare its failure modes as a <code>union error</code>, return it with <code>fail</code>, and turn it into a message with <code>catch switch</code>. Nothing is thrown, and the compiler checks that every case is covered.</p>
 <example name="cookbook-cli-subcommands"/>
-<p>A failing <code>main</code> exits nonzero; the spec lets each error case choose a code with <code>@exitCode(n)</code> (§8), which this page did not run.</p>
+<p>A failing <code>main</code> exits nonzero; an error case chooses its own code with <code>@exitCode(n)</code>.</p>
 
 <h2 id="env">Read environment variables</h2>
-<p><strong>Not in the standard library yet.</strong> The compiler defines no <code>Env</code>. The spec reserves <code>env</code> for "Environment variables and process-wide settings" (§14): a reader will declare <code>uses env</code>, but no read call is defined.</p>
+<p><code>Env.get(name)</code> reads an environment variable. It returns a <code>string?</code>, <code>null</code> when the variable is not set, and is the <code>env</code> effect.</p>
+<pre><code class="byn">let home = Env.get("HOME") ?? "/tmp"</code></pre>

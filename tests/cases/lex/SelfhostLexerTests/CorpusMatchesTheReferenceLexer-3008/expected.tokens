@@ -37,32 +37,32 @@
 9:89 AttributeKeyword `attribute`
 11:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   2 │ �et effect = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ // ok � in comment
     │       ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ let a = $ 1
     │         ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   7 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   8 │ let c = � 3
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA2)
+error BYN1004: source is not valid UTF-8 (byte 0xA2)
 
   9 │ struct uni�que union enum flags open extensible interface delegate extension derivation attribute
     │           ^

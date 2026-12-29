@@ -15,7 +15,7 @@
 2:9 RawStringLiteral `"""never closed\nfails try catch never noalloc nosuspend suspends async await\n\n   comment */ a\n  comment \u{202E} hidden\nfé = 1\n3let café = 2\n `
 9:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let c = """never closed
     │         ^^^ raw string starts here

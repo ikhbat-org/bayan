@@ -192,6 +192,7 @@ public enum BuiltinMember {
     enumName
     enumOrdinal
     enumField
+    errorName
     processExitCode
     processStdout
     processStderr
@@ -1385,6 +1386,9 @@ public struct BContext {
     public TextSpan span
     public BExpr    allocator
     public BStmt    body
+    /// It stands in an `unsafe because` block of the compiler's own package, where a callee's stores of what it allocates
+    /// are not checked. In any other program they are (Q1445).
+    public bool     isUnsafe = false
 }
 
 public struct BErrorStmt {

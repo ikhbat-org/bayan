@@ -10,7 +10,7 @@ string t29Render(string text, at TextSpan span, by string replacement, string la
     }
     var source = SourceText.create("t.byn", from: move bytes)
     let diagnostic = Diagnostic {
-        code: "BYN0002",
+        code: "BYN1003",
         span: span,
         message: "m",
         label: label,
@@ -26,7 +26,7 @@ string t29Render(string text, at TextSpan span, by string replacement, string la
 
 test "lexer t29: render a span past the line end and a label with a line break" {
     let got = t29Render("ab\r\ncd", at: TextSpan { start: 3, length: 1 }, by: "", label: "one\ntwo")
-    assert got == "error BYN0002: m\n\n  1 │ ab\n    │    ^ one\n    │      two\n"
+    assert got == "error BYN1003: m\n\n  1 │ ab\n    │    ^ one\n    │      two\n"
 }
 
 test "lexer t29: render fixes that end inside a UTF-8 sequence" {
@@ -36,28 +36,28 @@ test "lexer t29: render fixes that end inside a UTF-8 sequence" {
     sb.append(t29Render("ab", at: TextSpan { start: 0, length: 2 }, by: "a", hasFix: true))
     sb.append(t29Render("a", at: TextSpan { start: 0, length: 1 }, by: "ab", hasFix: true))
     let expected = """
-            error BYN0002: m
+            error BYN1003: m
 
               1 │ é
                 │ ^
                 │
                 │ 1 │ è
                 │   │ +
-            error BYN0002: m
+            error BYN1003: m
 
               1 │ é
                 │ ^
                 │
                 │ 1 │ ©
                 │   │ +
-            error BYN0002: m
+            error BYN1003: m
 
               1 │ ab
                 │ ^^
                 │
                 │ 1 │ ab
                 │   │  -
-            error BYN0002: m
+            error BYN1003: m
 
               1 │ a
                 │ ^
@@ -71,7 +71,7 @@ test "lexer t29: render fixes that end inside a UTF-8 sequence" {
 
 test "lexer t29: render shows a tab and hides DEL in the source line" {
     let got = t29Render("\tx\u{7F}y", at: TextSpan { start: 3, length: 1 }, by: "")
-    assert got == "error BYN0002: m\n\n  1 │ \tx\u{FFFD}y\n    │ \t  ^\n"
+    assert got == "error BYN1003: m\n\n  1 │ \tx\u{FFFD}y\n    │ \t  ^\n"
 }
 
 test "lexer t29: format keeps a stray brace" {
@@ -82,7 +82,7 @@ test "lexer t29: format keeps a stray brace" {
 
 test "lexer low041: render a fix that ends inside a line terminator" {
     let got = t29Render("ab\r\ncd", at: TextSpan { start: 2, length: 1 }, by: "x", hasFix: true)
-    assert got == "error BYN0002: m\n\n  1 │ ab\n    │   ^\n    │\n    │ 1 │ abx\n    │   │   +\n"
+    assert got == "error BYN1003: m\n\n  1 │ ab\n    │   ^\n    │\n    │ 1 │ abx\n    │   │   +\n"
 }
 
 string lowWrap(string text, by i64 width) uses alloc {

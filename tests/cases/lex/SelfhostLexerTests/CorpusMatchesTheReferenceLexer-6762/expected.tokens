@@ -29,7 +29,7 @@
 5:71 NumericSuffix `l`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │  1_
     │   ^
@@ -37,7 +37,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │  1_
     │   │   -
 
-error BYN0002: unexpected character `\u{11}`
+error BYN1003: unexpected character `\u{11}`
 
   5 │  0 42 1_000_000 0xFF 0x_ff 0b1�010 0B11 5s 250m3 4KiB 1u 0xFFu 0b1ul 7l
     │                               ^

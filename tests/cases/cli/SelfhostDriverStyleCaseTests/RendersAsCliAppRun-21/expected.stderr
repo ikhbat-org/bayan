@@ -1,4 +1,4 @@
-[1m[33mwarning BYN2311[0m: `x` is never reassigned; declare it with `let`
+[1m[33mwarning BYN3901[0m: `x` is never reassigned; declare it with `let`
 [2m  -->[0m <repo>/tmp/t7-style/diag-warning-always/tally/main.byn:2:9
 
   [2m2[0m [2m│[0m     var x = 1

@@ -23,12 +23,12 @@
 3:26 RawStringLiteral `"""\n\nb\n\n`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   1 │ 0 42 1_000_000 0xFF 0x_ff0b1010 0B11 5s 250ms 4KiB� 1u 0xFFu 0b1ul 7l
     │                                                   ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

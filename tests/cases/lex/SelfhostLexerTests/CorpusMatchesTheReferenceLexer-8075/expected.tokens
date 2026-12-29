@@ -149,12 +149,12 @@
 6:89 InterpolatedStringEnd `"`
 6:91 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   6 │ /* � */$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" 
     │ ^^^^^^^ block comment
@@ -164,7 +164,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" 
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   6 │ /* � */$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" 
     │    ^ invisible character that reorders how the text displays
@@ -174,7 +174,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 6 │ /* � */$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" 
     │   │    -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ /* � */$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" 
     │                          ^^ this string never ends

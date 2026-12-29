@@ -35,33 +35,33 @@
 8:2 Slash `/`
 8:4 EndOfFile
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   1 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ � + - * / % +% -% *% +| -| *| ++ --
     │ ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   4 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   6 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   7 │ let café = 1;$"{{"
     │     ^^^^^ same letters, different encoding

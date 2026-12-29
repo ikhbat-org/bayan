@@ -5,12 +5,12 @@
 1:10 StringLiteral `"bad \q escBpe"`
 2:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD3)
+error BYN1004: source is not valid UTF-8 (byte 0xD3)
 
   1 │ l�et b = "bad \q escBpe"
     │  ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ l�et b = "bad \q escBpe"
     │               ^^

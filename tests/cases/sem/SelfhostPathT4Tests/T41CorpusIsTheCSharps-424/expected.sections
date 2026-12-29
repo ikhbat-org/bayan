@@ -1,1 +1,7 @@
 == diags.run/validation-error-composed
+returns register
+returns requires
+returns requires
+store register -3 -4 388..413
+store requires -3 -4 108..176
+store requires -3 -4 178..238

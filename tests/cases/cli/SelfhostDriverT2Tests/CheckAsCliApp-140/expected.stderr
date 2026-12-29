@@ -1,4 +1,4 @@
-error BYN3004: `sb` is modified while `s` still borrows it
+error BYN3323: `sb` is modified while `s` still borrows it
   --> <repo>/tmp/t2/diag/strbuf-loan-refusals/strbuf-loan-refusals.byn:6:5
 
   6 │     sb.insert("b", at: 0)
@@ -6,7 +6,7 @@ error BYN3004: `sb` is modified while `s` still borrows it
     │
   help: finish using `s` first, or copy what it needs before changing `sb`
 
-error BYN3006: `sb` is moved while `s` still borrows it
+error BYN3324: `sb` is moved while `s` still borrows it
   --> <repo>/tmp/t2/diag/strbuf-loan-refusals/strbuf-loan-refusals.byn:14:13
 
   14 │     let t = sb.take()
@@ -15,4 +15,4 @@ error BYN3006: `sb` is moved while `s` still borrows it
   help: finish using `s` first, or copy what it needs before moving `sb`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

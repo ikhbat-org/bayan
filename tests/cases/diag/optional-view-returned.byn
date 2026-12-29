@@ -1,0 +1,21 @@
+// An optional view of a field cannot leave the method, so no caller can hold one past a change (0.5.9 review).
+struct Data {
+    public List<i64> xs
+    public i64 n
+
+    ReadOnlySpan<i64>? get(bool on) {
+        if on {
+            return xs.span
+        }
+        return null
+    }
+}
+
+void main() uses alloc, console {
+    var d = Data { xs: [1], n: 1 }
+    let s = d.get(on: true)
+    d.xs = []
+    if let v = s {
+        print($"{v[0]}")
+    }
+}

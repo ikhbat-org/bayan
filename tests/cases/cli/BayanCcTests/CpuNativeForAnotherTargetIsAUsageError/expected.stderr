@@ -1,0 +1,1 @@
+bayan: --cpu native is the CPU of this machine; it cannot be used with --target wasm32

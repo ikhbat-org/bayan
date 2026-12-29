@@ -1,0 +1,80 @@
+// docs/design/2026-12-24-moving-between-tasks.md: `send(move xs)` hands the storage of a list or map to the channel and `receive`
+// hands it on, for a list of plain values, of structs with text, of lists, and a map, whether sender and receiver allocate
+// in the general heap (`main`) or in an arena of their own (a child). Texts stay valid once the sender, its arena and the
+// buffer a text was read from are gone, and a received list grows and is freed as any other.
+struct Row {
+    i64 id
+    string name
+    List<string> tags
+}
+
+List<Row> rows(i64 n, by string kind) {
+    var xs = List<Row>()
+    for i in 0..n {
+        xs.append(Row { id: i, name: $"{kind}-{i}", tags: ["fixed", $"tag-{i}"] })
+    }
+    return xs
+}
+
+string describe(List<Row> xs) {
+    var sb = StrBuf()
+    for x in xs {
+        sb.append($"{x.id}:{x.name}:{x.tags[0]}+{x.tags[1]} ")
+    }
+    return sb.finish()
+}
+
+void produce(move Sender<List<Row>> sink, by i64 rounds) fails ChannelError {
+    for i in 0..rounds {
+        try sink.send(rows(2, by: $"child{i}"))
+        let xs = rows(1, by: $"moved{i}")
+        try sink.send(move xs)
+    }
+}
+
+void consume(move Receiver<List<Row>> source) {
+    while let got = source.receive() {
+        print($"child got {got.length}: {describe(got)}")
+    }
+}
+
+void main() fails ChannelError {
+    let ends = Channel<List<Row>>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope {
+                spawn produce(move tx, by: 2)
+                while let got = rx.receive() {
+                    print($"main got {describe(got)}")
+                }
+            }
+    }
+    let back = Channel<List<Row>>.open(capacity: 2)
+    switch move back {
+        case (let tx, let rx):
+            scope {
+                spawn consume(move rx)
+                for i in 0..3 {
+                    let xs = rows(i, by: "main")
+                    try tx.send(move xs)
+                }
+                tx.close()
+            }
+    }
+    let maps = Channel<Map<string, List<i64>>>.open(capacity: 1)
+    switch move maps {
+        case (let tx, let rx):
+            var m = Map<string, List<i64>>()
+            for i in 0..5 {
+                m[$"key-{i}"] = [i, i * i]
+            }
+            let _ = m.remove("key-1")
+            try tx.send(move m)
+            var got = rx.receive()
+            if got is not null {
+                var all = got.take()
+                all["key-9"] = [9]
+                print($"map {all.length} {all["key-3"][1]} {all["key-9"][0]} {all.contains("key-1")}")
+            }
+    }
+}

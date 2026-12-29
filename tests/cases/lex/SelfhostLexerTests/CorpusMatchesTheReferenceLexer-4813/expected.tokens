@@ -46,7 +46,7 @@
 5:19 Identifier `a`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 0xF__
     │    ^^
@@ -54,43 +54,43 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 0xF__
     │   │    --
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   3 │  let actor = 1
     │      ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{x}"0xFFs
     │                                              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{x}"0xFFs
     │                                                 ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{x}"0xFFs
     │                                                   ^^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{x}"0xFFs
     │                                                             ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   5 │  ��    comment */ a
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   5 │  ��    comment */ a
     │   ^

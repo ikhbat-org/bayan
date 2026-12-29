@@ -1,9 +1,9 @@
-error BYN2208: `==` cannot be applied to `Listed` and `Listed`
+error BYN2404: `==` cannot be applied to `Listed` and `Listed`
 
   26 │ bool sameListed(Listed a, to Listed b) => a == b
      │                                           ^^^^^^
 
-error BYN2831: `Measured` cannot be a `Map` key: field `r` is a `f64`
+error BYN2434: `Measured` cannot be a `Map` key: field `r` is a `f64`
 
   31 │     let measured = Map<Measured, i64>()
      │                        ^^^^^^^^

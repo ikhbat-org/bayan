@@ -1,12 +1,12 @@
-error BYN2781: `r` is used after it was moved
+error BYN3203: `r` is used after it was moved
   --> input.byn:17:12
 
   17 │     switch r {
      │            ^ moved on line 11
      │
-  help: assign `r` a new value before using it again, or move a `.copy(to: alloc)` of it instead
+  help: assign `r` a new value before using it again, or move a `.copy()` of it instead
 
-error BYN2783: `items` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `items` borrows from what it was bound to and cannot be changed or moved
   --> input.byn:23:32
 
   23 │             print($"{keep(move items)}")
@@ -16,4 +16,4 @@ error BYN2783: `items` borrows from what it was bound to and cannot be changed o
   help: move or copy the value it was bound to instead
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2781
+  explain: bayan explain BYN3203

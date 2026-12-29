@@ -41,17 +41,17 @@
 2:108 ContextKeyword `context`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   1 │ 1e& && | || ^~ ! = == != � <= > >= << >> >>=
     │                          ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │  ̈́ $"{{"if else unless switch case defaut for in while do break continue return yield defer errdefer using context
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   4 │ // ok � in comment
     │       ^

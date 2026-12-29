@@ -20,7 +20,7 @@ For every lex case in the freeze manifest, `bayan-lex` prints the frozen expecte
 Kept from the statement in force before 2026-11-20, for `bayan-lex` alone: it reads Unicode data from the generated tables in the repository and does not consult the system's ICU. Only the C# lexer's half of that clause goes away with the oracle. Dropped: the `--json` form. The frozen lex cases hold the token dump (`*.tokens`) only, so it is not covered.
 
 ## Counterexample looks like
-An input `let é = 1;` written with `e` + U+0301 where the C# JSON dump has a BYN0005 diagnostic with fix `é` and the Bayan JSON dump has none, or the two dumps differ in one token's span.
+An input `let é = 1;` written with `e` + U+0301 where the C# JSON dump has a BYN1043 diagnostic with fix `é` and the Bayan JSON dump has none, or the two dumps differ in one token's span.
 
 ## Proof since 019b
 Since spec 019b (2026-11-24) the proof is the `check:` command, which runs with no .NET (spec 019 R18). The C# test `src/tests/SelfhostLexerTests.cs` this law cited before is at the tag `csharp-final`.

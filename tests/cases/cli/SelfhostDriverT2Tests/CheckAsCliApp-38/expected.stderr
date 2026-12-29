@@ -1,4 +1,4 @@
-error BYN1060: `i64 length { get }` is an input form; write `i64 length`
+error BYN1825: `i64 length { get }` is an input form; write `i64 length`
   --> <repo>/tmp/t2/diag/interface-get-input/interface-get-input.byn:2:16
 
   2 │     i64 length { get }
@@ -9,4 +9,4 @@ error BYN1060: `i64 length { get }` is an input form; write `i64 length`
     │   │               --------
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1060
+  explain: bayan explain BYN1825

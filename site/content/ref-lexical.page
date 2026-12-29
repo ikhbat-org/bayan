@@ -9,12 +9,12 @@ template: docs
 <p>A source file is UTF-8 with the extension <code>.byn</code>; identifiers are normalized to NFC and may use any script, Arabic included. A bidirectional control character (U+202A to U+202E, U+2066 to U+2069) outside a string literal is an error: it would let the source show different text from what the compiler reads. An optional project lint, off by default, flags identifiers that mix scripts, such as a Cyrillic letter in a Latin word.</p>
 
 <h2 id="comments">Comments</h2>
-<p>A comment is <code>//</code> to the end of the line; there is no other form. <code>/* … */</code> is rejected with a fix that rewrites it as <code>//</code> lines (BYN1047).</p>
+<p>A comment is <code>//</code> to the end of the line; there is no other form. <code>/* … */</code> is rejected with a fix that rewrites it as <code>//</code> lines (BYN1804).</p>
 <pre><code class="byn">/* not allowed */
 let a = 1
 print($"{a}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1047:</span> `/* */` is an input form; write `//` lines
+<pre><span class="err">error BYN1804:</span> `/* */` is an input form; write `//` lines
   --&gt; block-comment.byn:1:1
 
 <span class="gut">  1 │</span> /* not allowed */
@@ -32,13 +32,13 @@ print($"{a}")</code></pre>
 <example name="ref-lexical-doc"/>
 
 <h2 id="integers">Integer literals</h2>
-<p>An integer is decimal, hexadecimal (<code>0x</code>) or binary (<code>0b</code>); an underscore may separate digits. A literal takes the type of its use, and one that does not fit is an error at the literal (BYN2203).</p>
+<p>An integer is decimal, hexadecimal (<code>0x</code>) or binary (<code>0b</code>); an underscore may separate digits. A literal takes the type of its use, and one that does not fit is an error at the literal (BYN2313).</p>
 <pre><code class="byn">void main() {
     let u8 b = 300
     print($"{b}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2203:</span> 300 does not fit in `u8`
+<pre><span class="err">error BYN2313:</span> 300 does not fit in `u8`
   --&gt; outofrange.byn:2:16
 
 <span class="gut">  2 │</span>     let u8 b = 300
@@ -55,7 +55,7 @@ print($"{a}")</code></pre>
 
 <h2 id="suffixes">Numeric suffixes</h2>
 <p>The suffixes <code>u</code>, <code>l</code>, <code>ul</code> and <code>f</code> are reserved for the built-in number types; a decimal literal is written <code>1.50dec</code>.</p>
-<note>Planned: the <code>dec</code> suffix is not in the compiler yet (BYN2022). Unit suffixes such as <code>5s</code> or <code>4KiB</code> (<a href="ref-types.html#units">Types</a>) are not in the compiler yet either.</note>
+<p>A literal with a unit suffix, such as <code>5s</code> or <code>4KiB</code>, is a value of that unit (<a href="ref-types.html#units">Types</a>).</p>
 <example name="ref-lexical-numbers"/>
 
 <h2 id="runes">Rune literals</h2>
@@ -64,14 +64,14 @@ print($"{a}")</code></pre>
 <h2 id="strings">String literals</h2>
 <p>A string literal is text in double quotes. The usual escapes work (<code>\n</code>, <code>\t</code>, <code>\"</code>, <code>\\</code>); text between triple quotes is raw and may span lines. A literal lives in read-only data and costs no allocation.</p>
 <example name="ref-lexical-text"/>
-<p>Strings do not join with <code>+</code>; that would hide an allocation. Use interpolation instead (BYN2209).</p>
+<p>Strings do not join with <code>+</code>; that would hide an allocation. Use interpolation instead (BYN2805).</p>
 <pre><code class="byn">void main() {
     let s = "a"
     let t = s + "b"
     print(t)
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
   --&gt; strplus.byn:3:13
 
 <span class="gut">  3 │</span>     let t = s + "b"
@@ -96,13 +96,13 @@ print($"{a}")</code></pre>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Group</th><th scope="col">Words</th></tr></thead>
   <tbody>
-    <tr><td>Declarations</td><td><code>struct unique union enum open extensible interface extension derivation attribute error unit distinct type effect law import as public private static readonly required const let var embed extern unsafe rest</code></td></tr>
+    <tr><td>Declarations</td><td><code>struct unique union enum interface extension import as public private static readonly required const let var extern unsafe</code></td></tr>
     <tr><td>Control</td><td><code>if else unless switch case default for in while do break continue return yield defer using context provide become</code></td></tr>
     <tr><td>Errors and effects</td><td><code>fails fail try catch never requires uses because</code></td></tr>
     <tr><td>Concurrency</td><td><code>async await</code></td></tr>
     <tr><td>Expressions</td><td><code>is and or not except with move ref out this null true false comptime checked</code></td></tr>
     <tr><td>Tests</td><td><code>test property fuzz model assert</code></td></tr>
-    <tr><td>Held back</td><td><code>actor macro select ensures Gc gc</code></td></tr>
+    <tr><td>Held back</td><td><code>actor macro</code></td></tr>
   </tbody>
 </table></div>
 <p>The primitive names <code>sbyte byte short ushort int uint long ulong nint nuint float double</code> are reserved in every project; lowercase type names belong to the language.</p>
@@ -111,7 +111,7 @@ print($"{a}")</code></pre>
     let int = 2
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN0012:</span> `int` is reserved and cannot be used as an identifier
+<pre><span class="err">error BYN1044:</span> `int` is reserved and cannot be used as an identifier
   --&gt; reserved.byn:3:9
 
 <span class="gut">  3 │</span>     let int = 2
@@ -120,10 +120,10 @@ print($"{a}")</code></pre>
   help: choose another name</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>There is no <code>goto</code>. <code>foreach</code>, <code>errdefer</code> and <code>delegate</code> are not keywords; <code>new</code> is accepted and removed by the formatter.</p>
+<p>There is no <code>goto</code>. <code>goto</code>, <code>foreach</code>, <code>errdefer</code>, <code>delegate</code>, <code>noalloc</code>, <code>nosuspend</code> and <code>suspends</code> are not part of the language, but they cannot be names either: the compiler reads them to say what to write instead. <code>new</code> cannot be a name; before a type it is accepted and removed by the formatter.</p>
 
 <h2 id="contextual">Words that are keywords in one place</h2>
-<p>These words are keywords only where a declaration needs them; elsewhere they are ordinary names of locals, parameters, fields, functions and variants: <code>error unit distinct open extensible type effect law derivation attribute embed</code>.</p>
+<p>These words are keywords only where a declaration needs them; elsewhere they are ordinary names of locals, parameters, fields, functions and variants: <code>error unit distinct open extensible type effect law derivation attribute embed</code>. <code>flags</code> and <code>set</code> are ordinary names too.</p>
 <p>More words are special in one position:</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Words</th><th scope="col">Special in</th></tr></thead>
@@ -136,20 +136,23 @@ print($"{a}")</code></pre>
     <tr><td><code>states</code></td><td>at the start of a member when a <code>{</code> follows</td></tr>
     <tr><td><code>becomes</code></td><td>after a parameter list</td></tr>
     <tr><td><code>pattern</code></td><td>after <code>=</code> in a <code>const</code> declaration</td></tr>
+    <tr><td><code>rest</code></td><td>before a parameter's type</td></tr>
+    <tr><td><code>expects</code></td><td>after a parameter list</td></tr>
+    <tr><td><code>when</code></td><td>after a <code>switch</code> arm's pattern</td></tr>
     <tr><td>the effect names <code>alloc suspend net fs clock random env process console</code></td><td>inside a <code>uses</code> clause</td></tr>
-    <tr><td>the particles <code>from to until through at by for as</code></td><td>labels, not keywords; <code>for</code> and <code>as</code> stay reserved and are allowed only in label position, as in <code>for:</code></td></tr>
+    <tr><td>the particles <code>from to until through at by for as with into</code></td><td>labels, not keywords; <code>for</code>, <code>as</code> and <code>with</code> stay reserved and are allowed only in label position, as in <code>for:</code></td></tr>
   </tbody>
 </table></div>
 <example name="ref-lexical-names"/>
 
 <h2 id="statement-end">Where a statement ends</h2>
-<p>There is no <code>;</code>: a newline after a complete statement ends it, and a semicolon is rejected with a fix that removes it (BYN1040).</p>
+<p>There is no <code>;</code>: a newline after a complete statement ends it, and a semicolon is rejected with a fix that removes it (BYN1801).</p>
 <pre><code class="byn">void main() {
     let a = 1;
     print($"{a}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1040:</span> `;` is an input form; a statement ends at the newline
+<pre><span class="err">error BYN1801:</span> `;` is an input form; a statement ends at the newline
   --&gt; semi.byn:2:14
 
 <span class="gut">  2 │</span>     let a = 1;
@@ -174,19 +177,19 @@ print($"{a}")</code></pre>
     -w
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1012:</span> this expression does nothing as a statement
+<pre><span class="err">error BYN1203:</span> this expression does nothing as a statement
   --&gt; neverjoin.byn:4:5
 
 <span class="gut">  4 │</span>     -w
 <span class="gut">    │</span>     <span class="hl">^^ the value is computed and discarded</span>
 <span class="gut">    │</span>
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
         alone</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <ul>
   <li>Comment lines do not break a continuation; outside brackets, a blank line always ends a statement.</li>
-  <li><code>return</code>, <code>break</code>, <code>continue</code> and <code>fail</code> take their operand on the same line, and a postfix <code>if</code> or <code>unless</code> stays on its statement's line (BYN1042).</li>
+  <li><code>return</code>, <code>break</code>, <code>continue</code> and <code>fail</code> take their operand on the same line, and a postfix <code>if</code> or <code>unless</code> stays on its statement's line (BYN1803).</li>
 </ul>
 <pre><code class="byn">void main() {
     let x = 3
@@ -194,7 +197,7 @@ print($"{a}")</code></pre>
         if x &gt; 1
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1042:</span> a postfix `if` must be on the line of its statement
+<pre><span class="err">error BYN1803:</span> a postfix `if` must be on the line of its statement
   --&gt; postfix-line.byn:4:9
 
 <span class="gut">  4 │</span>         if x &gt; 1
@@ -206,14 +209,14 @@ print($"{a}")</code></pre>
 <span class="gut">    │</span>   │ -------</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p><code>else</code> follows <code>}</code> on the same line (BYN1041).</p>
+<p><code>else</code> follows <code>}</code> on the same line (BYN1802).</p>
 <pre><code class="byn">void main() {
     var n = 1
     if n &gt; 0 { n += 1 }
     else { n = 0 }
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1041:</span> `else` must follow `}` on the same line
+<pre><span class="err">error BYN1802:</span> `else` must follow `}` on the same line
   --&gt; else.byn:4:5
 
 <span class="gut">  4 │</span>     else { n = 0 }
@@ -227,14 +230,14 @@ print($"{a}")</code></pre>
 </figure>
 
 <h2 id="unused-values">Unused values</h2>
-<p>A call whose value is not used is BYN3201; a bare expression that is not a call, an assignment or <code>++</code>/<code>--</code> is BYN1012, above. Together they catch a line split by mistake; to drop a value, assign it to <code>_</code>.</p>
+<p>A call whose value is not used is BYN3403; a bare expression that is not a call, an assignment or <code>++</code>/<code>--</code> is BYN1203, above. Together they catch a line split by mistake; to drop a value, assign it to <code>_</code>.</p>
 <pre><code class="byn">i32 f() =&gt; 1
 
 void main() {
     f()
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3201:</span> the value of this `f()` is unused
+<pre><span class="err">error BYN3403:</span> the value of this `f()` is unused
   --&gt; unused.byn:4:5
 
 <span class="gut">  4 │</span>     f()
@@ -246,10 +249,10 @@ void main() {
 <pre><code class="byn">_ = f()</code></pre>
 
 <h2 id="separators">Separators</h2>
-<p>Declarations are separated by newlines: fields, union cases, enum entries and states. A one-line <code>union U { a, b }</code> is rejected, and <code>bayan format</code> rewrites it (BYN1053). Entries in literals and argument lists are separated by commas.</p>
+<p>Declarations are separated by newlines: fields, union cases, enum entries and states. A one-line <code>union U { a, b }</code> is rejected, and <code>bayan format</code> rewrites it (BYN1105). Entries in literals and argument lists are separated by commas.</p>
 <pre><code class="byn">union U { a, b }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN1053:</span> `U` declares its cases on one line; write one per line
+<pre><span class="err">error BYN1105:</span> `U` separates its cases with commas; write one per line, without commas
   --&gt; oneline-union.byn:1:12
 
 <span class="gut">  1 │</span> union U { a, b }

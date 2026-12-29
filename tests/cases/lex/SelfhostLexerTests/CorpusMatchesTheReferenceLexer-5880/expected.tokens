@@ -80,12 +80,12 @@
 3:109 InterpolatedStringEnd `"`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   1 │ let c = � 3
     │         ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^

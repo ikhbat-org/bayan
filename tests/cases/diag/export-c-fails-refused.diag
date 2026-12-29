@@ -1,4 +1,4 @@
-error BYN2881: `fails` cannot cross the C boundary in the signature of `check`
+error BYN8404: `fails` cannot cross the C boundary in the signature of `check`
 
   8 │ public i64 check(i64 a) fails Bad {
     │                         ^^^^^^^^^

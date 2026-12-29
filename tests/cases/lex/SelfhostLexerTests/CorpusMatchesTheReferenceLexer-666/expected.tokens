@@ -31,27 +31,27 @@
 5:16 StringLiteral `"`
 6:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   2 │ l�t b = ` 2
     │  ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │ l�t b = ` 2
     │         ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   3 │  ̈́
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ s" "" "\us{48}i"
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ s" "" "\us{48}i"
     │                ^ string ends at the end of the line

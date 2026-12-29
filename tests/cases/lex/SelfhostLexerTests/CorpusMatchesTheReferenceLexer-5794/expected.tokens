@@ -14,12 +14,12 @@
 4:1 Identifier `a`
 9:2 EndOfFile
 
-error BYN0002: unexpected character `\u{7F}`
+error BYN1003: unexpected character `\u{7F}`
 
   2 │ test assert property fuzz model forea� new goto
     │                                      ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ a /* never closedx
     │   ^^ comment starts here

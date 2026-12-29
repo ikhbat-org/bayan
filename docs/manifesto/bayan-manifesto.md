@@ -4,7 +4,7 @@
 
 *Syntax is a contract. Ten axioms for a language that says what it means, explained for developers who have never written Bayān or studied Arabic.*
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 Edition 1 · November 2026 · written against the Bayān specification at commit 821afa40 (revisions 0001–0019) and compiler 0.2.0
 
@@ -242,11 +242,11 @@ The grammar guide gives a decision tree. Take the first question that answers ye
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN2115 | A member changes `this` without saying so | `push` modifies `this` but is not declared `ref this` |
-| BYN2104 | A `ref this` member is called on a `let` | `xs` is immutable (fix: `var`) |
-| BYN5001 | An `-ed` name changes `this` | `sorted` changes `this`; name it `sort` |
-| BYN5003 | A hand-written `tryX` returns the wrong shape | `tryParse` must return `Money?` or `bool` |
-| BYN5102 | A `bool` property lacks `is`/`has`/`can` | lint with a fix-it |
+| BYN3113 | A member changes `this` without saying so | `push` modifies `this` but is not declared `ref this` |
+| BYN3100 | A `ref this` member is called on a `let` | `xs` is immutable (fix: `var`) |
+| BYN5905 | An `-ed` name changes `this` | `sorted` changes `this`; name it `sort` |
+| BYN5005 | A hand-written `tryX` returns the wrong shape | `tryParse` must return `Money?` or `bool` |
+| BYN5902 | A `bool` property lacks `is`/`has`/`can` | lint with a fix-it |
 
 **Status:** Naming checks `built` · Derived `tryX`, `xInto` → `x()`, `xOp` `partial` (hand-written forms are checked; automatic derivation is coming)
 
@@ -353,7 +353,7 @@ public Order.shipped ship(move Order.paid order, by Carrier carrier)
 ```csharp
 var order = try cart.checkout()     // Order.placed
 try order.pay(card)                 // now Order.paid
-let url = order.trackingUrl()       // ✗ BYN7001
+let url = order.trackingUrl()       // ✗ BYN7003
 ```
 
 > `trackingUrl` needs `order` to be `.shipped`, but it is `Order.paid`
@@ -386,12 +386,12 @@ stateDiagram-v2
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN7001 | A value in the wrong state | `trackingUrl` needs `order` to be `.shipped`, but it is `Order.paid` |
-| BYN7002 | Reading a payload the state does not guarantee | `tracking` is a payload of `.shipped`; `o` is not known to be `.shipped` |
-| BYN7003 | `become` without a matching `becomes` | `become` needs `becomes .paid` on `pay` |
-| BYN7004 | A state switch misses a state | the switch does not handle state `.cancelled` |
-| BYN7005 | A literal of a stateful struct names no state | `Order` has states; a literal must name one |
-| BYN7009 | A `becomes` method can return without `become` | `pay` declares `becomes .paid` but returns here without `become` |
+| BYN7003 | A value in the wrong state | `trackingUrl` needs `order` to be `.shipped`, but it is `Order.paid` |
+| BYN7004 | Reading a payload the state does not guarantee | `tracking` is a payload of `.shipped`; `o` is not known to be `.shipped` |
+| BYN7016 | `become` without a matching `becomes` | `become` needs `becomes .paid` on `pay` |
+| BYN7005 | A state switch misses a state | the switch does not handle state `.cancelled` |
+| BYN7006 | A literal of a stateful struct names no state | `Order` has states; a literal must name one |
+| BYN7017 | A `becomes` method can return without `become` | `pay` declares `becomes .paid` but returns here without `become` |
 
 **Status:** Typestate (`states`, `becomes`, `become`, `T.s` types) `built`, with fourteen diagnostics
 
@@ -457,7 +457,7 @@ union error Retryable = CarrierError except .rejected
 *Bayān (rejected by the compiler)*
 
 ```csharp
-let big = orders except o.total > 100     // ✗ BYN1052: takes a pattern
+let big = orders except o.total > 100     // ✗ BYN1414: takes a pattern
 let big = orders.where(it.total <= 100)   // the job of `where`
 ```
 
@@ -506,7 +506,7 @@ const n: number = legacy.value   // a description after it is optional
 *Bayān*
 
 ```csharp
-@allow(BYN5102) because "mirrors the flag name in the C header"
+@allow(BYN5902) because "mirrors the flag name in the C header"
 public bool verbose
 
 unsafe because "sqlite3_open writes the handle through its out parameter" {
@@ -530,7 +530,7 @@ Ordinary attributes such as `@derive(Json)` take no reason: they bypass nothing.
 ```mermaid
 flowchart LR
     A["source with<br/>because clauses"] --> B{compiler}
-    B -- "bypass without a reason" --> X["✗ BYN8001"]
+    B -- "bypass without a reason" --> X["✗ BYN8003"]
     B -- "every reason present" --> C[binary]
     B --> D["bayan audit"]
     D --> E["review: each unsafe block,<br/>extern, @allow and<br/>unchecked call, with its reason"]
@@ -541,7 +541,7 @@ flowchart LR
 ```text
 $ bayan audit
 src/db/sqlite.byn:41  unsafe     sqlite3_open writes the handle through its out parameter
-src/cli/flags.byn:12  @allow     BYN5102: mirrors the flag name in the C header
+src/cli/flags.byn:12  @allow     BYN5902: mirrors the flag name in the C header
 src/web/auth.byn:88   unchecked  trustUnchecked: HMAC checked by the gateway
 3 bypasses, 3 reasons
 ```
@@ -552,9 +552,9 @@ src/web/auth.byn:88   unchecked  trustUnchecked: HMAC checked by the gateway
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN1052 | `except` given a condition | `except` takes a pattern, not a condition |
-| BYN1051 | `except` inside a `case` | `except` is not allowed in a `case` pattern (fix: `case not .x`) |
-| BYN8001 | A bypass with no reason | `trustUnchecked` bypasses a safety rule and needs `because "…"` |
+| BYN1414 | `except` given a condition | `except` takes a pattern, not a condition |
+| BYN1413 | `except` inside a `case` | `except` is not allowed in a `case` pattern (fix: `case not .x`) |
+| BYN8003 | A bypass with no reason | `trustUnchecked` bypasses a safety rule and needs `because "…"` |
 
 **Status:** `because` `built` · `except` on error sets `built`, on sequences `partial` (parsed, binding in progress)
 
@@ -645,7 +645,7 @@ The safety net is a second rule: **an unused value is a compile error.** If a li
 
 ```csharp
 let x = a                        // مـ  complete: the statement ends here
--b                               // ✗ BYN3201: this value is unused
+-b                               // ✗ BYN3403: this value is unused
 ```
 
 ![How the parser decides whether a statement ends at a newline.](assets/ladder-waqf.svg)
@@ -663,10 +663,10 @@ A few more rules keep lines honest:
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN1040 | A `;` in source | `;` is an input form; a statement ends at the newline |
-| BYN3201 | A mis-split line leaves a value unused | the value of this expression is unused |
-| BYN1041 | `else` on a new line | `else` must follow `}` on the same line |
-| BYN1042 | An operand or modifier on the next line | `return` takes its value on the same line |
+| BYN1801 | A `;` in source | `;` is an input form; a statement ends at the newline |
+| BYN3403 | A mis-split line leaves a value unused | the value of this expression is unused |
+| BYN1802 | `else` on a new line | `else` must follow `}` on the same line |
+| BYN1803 | An operand or modifier on the next line | `return` takes its value on the same line |
 
 **Status:** Newline termination and waqf rules `built`
 
@@ -758,7 +758,7 @@ xs.remove(from: 2, until: 5)
 *Bayān (rejected by the compiler)*
 
 ```csharp
-copy(a, b)                       // ✗ BYN5005: `a` needs its particle `from:`
+copy(a, b)                       // ✗ BYN5104: `a` needs its particle `from:`
 ledger.transfer(amount, aisha, bilal)
 ```
 
@@ -776,10 +776,10 @@ The rules are short:
 | Code | When it fires | Message |
 |---|---|---|
 | BYN5004 | Two unlabeled parameters | `copy` has 2 unlabeled parameters; give each but one a particle |
-| BYN5005 | A call omits a particle | `a` is passed without its particle `from:` |
-| BYN5008 | A label that is not a particle | `into` is not a particle |
-| BYN5009 | A member named with a particle | `at` is a particle; name the member with a verb or a noun |
-| BYN5013 | A particle used twice | `merge` uses the particle `from` twice |
+| BYN5104 | A call omits a particle | `a` is passed without its particle `from:` |
+| BYN5101 | A label that is not a particle | `into` is not a particle |
+| BYN5014 | A member named with a particle | `at` is a particle; name the member with a verb or a noun |
+| BYN5102 | A particle used twice | `merge` uses the particle `from` twice |
 
 **Status:** Argument particles `built`
 
@@ -815,7 +815,7 @@ The kind of thing comes first; what makes it special follows.
 | `distinct type UserId` | `type distinct UserId = i64` | A new type, not an alias |
 | `error union ParseError` | `union error ParseError` | A union used as an error set |
 
-The familiar spellings still work in your editor: `bayan format` rewrites them, and the compiler explains the preferred form (BYN1044).
+The familiar spellings still work in your editor: `bayan format` rewrites them, and the compiler explains the preferred form (BYN1822).
 
 ## Head-first statements: the `defer` family
 
@@ -901,10 +901,10 @@ struct Parcel {
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN1044 | A modifier before its head | `unique struct` is an input form; write `struct unique` |
-| BYN1020 | `errdefer` from Zig habit | `errdefer` is now `defer failing` |
-| BYN2606 | `defer failing` where nothing can fail | `defer failing` in a function that cannot fail |
-| BYN2601 | `try` inside a deferred body | `try` is not allowed in `defer` |
+| BYN1822 | A modifier before its head | `unique struct` is an input form; write `struct unique` |
+| BYN4805 | `errdefer` from Zig habit | `errdefer` is now `defer failing` |
+| BYN4505 | `defer failing` where nothing can fail | `defer failing` in a function that cannot fail |
+| BYN4503 | `try` inside a deferred body | `try` is not allowed in `defer` |
 
 **Status:** Head-first declarations `built` · `defer`, `defer failing`, `defer panicking` `built`
 
@@ -940,18 +940,18 @@ You may type habits from other languages in your editor. `bayan format` rewrites
 
 | You type | Bayān writes | Code |
 |---|---|---|
-| `x != null` | `x is not null` | BYN2027 |
-| `foreach (var x in xs)` | `for x in xs` | BYN1019 |
-| `if (ready) {` | `if ready {` | BYN1017 |
-| `/* … */` | `//` lines | BYN1047 |
-| `"Salam " + name` | `$"Salam {name}"` | BYN2209 |
-| `(u8)x` | `u8(x)` | BYN1057 |
-| `User!EmailError f()` | `User f() fails EmailError` | BYN1031 |
-| `errdefer` | `defer failing` | BYN1020 |
-| `[Derive(Json)]` | `@derive(Json)` | BYN1045 |
-| `params T[] items` | `rest ReadOnlySpan<T> items` | BYN1058 |
-| `toString()` | `format()`, or `string(x)` | BYN2031 |
-| trailing `;` | a newline | BYN1040 |
+| `x != null` | `x is not null` | BYN2804 |
+| `foreach (var x in xs)` | `for x in xs` | BYN1812 |
+| `if (ready) {` | `if ready {` | BYN1811 |
+| `/* … */` | `//` lines | BYN1804 |
+| `"Salam " + name` | `$"Salam {name}"` | BYN2805 |
+| `(u8)x` | `u8(x)` | BYN1842 |
+| `User!EmailError f()` | `User f() fails EmailError` | BYN4802 |
+| `errdefer` | `defer failing` | BYN4805 |
+| `[Derive(Json)]` | `@derive(Json)` | BYN1823 |
+| `params T[] items` | `rest ReadOnlySpan<T> items` | BYN1826 |
+| `toString()` | `format()`, or `string(x)` | BYN2802 |
+| trailing `;` | a newline | BYN1801 |
 
 ## How other languages handle this
 
@@ -1152,12 +1152,12 @@ fun ship(order : order) : <exn,io> order
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN6002 | A function uses an effect it does not declare | `book` uses `net` but does not declare it |
-| BYN6003 | An unknown effect name | `db2` is not an effect |
+| BYN6003 | A function uses an effect it does not declare | `book` uses `net` but does not declare it |
+| BYN6001 | An unknown effect name | `db2` is not an effect |
 | BYN6004 | A package exceeds its capabilities | `fetch` uses `net`, which package `acme/report` does not declare in `capabilities` |
 | BYN6005 | An implementation exceeds a declared bound | `price` uses `fs`, beyond the bound `net, alloc` declared by `IPricer` |
-| BYN2603 | Failing with an undeclared error | `.timeout` is not in the `fails` clause of `handle` |
-| BYN1065 | Clauses out of order | `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`, `fails` |
+| BYN4203 | Failing with an undeclared error | `.timeout` is not in the `fails` clause of `handle` |
+| BYN1104 | Clauses out of order | `uses` must come before `fails`; the order is `where`, `expects`, `uses`, `becomes`, `fails` |
 
 **Status:** `uses` and effect checking `built` · `fails`, `try`, `catch` `built` · `provide` `partial` (the `alloc` and `io` handlers today; the effect handlers for `net`, `fs`, `clock` and the rest are coming)
 
@@ -1259,7 +1259,7 @@ flowchart TB
     C -- "no" --> D["fails ValidationError<br/>all violations listed"]
     C -- "yes" --> E["SignupForm<br/>trusted"]
     E --> F["db.execute(sql&quot;…&quot;, …)"]
-    A -. "passed straight to a sink" .-> G["✗ BYN2786<br/>it is Untrusted"]
+    A -. "passed straight to a sink" .-> G["✗ BYN8103<br/>it is Untrusted"]
     A -. "filtered with where / except" .-> H["still Untrusted"]
 ```
 
@@ -1273,11 +1273,11 @@ flowchart TB
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN3207 | Building a checked type without `try` | a literal of `SignupForm` can fail its `requires`; write `try SignupForm { … }` |
-| BYN3208 | Assigning one checked field | fields of `SignupForm` cannot be assigned one at a time |
-| BYN3218 | A rule mixing `it` and other fields | this `requires` reads `it` and other fields |
-| BYN2786 | Untrusted data reaching a process sink | `arg` cannot be passed to `run`: it is `Untrusted` |
-| BYN8006 | A precondition reading untrusted data | `expects` reads `body`, which is `Untrusted` |
+| BYN7107 | Building a checked type without `try` | a literal of `SignupForm` can fail its `requires`; write `try SignupForm { … }` |
+| BYN7108 | Assigning one checked field | fields of `SignupForm` cannot be assigned one at a time |
+| BYN7106 | A rule mixing `it` and other fields | this `requires` reads `it` and other fields |
+| BYN8103 | Untrusted data reaching a process sink | `arg` cannot be passed to `run`: it is `Untrusted` |
+| BYN8104 | A precondition reading untrusted data | `expects` reads `body`, which is `Untrusted` |
 
 **Status:** `requires`, `expects`, `Untrusted<T>`, `distinct` types `built` · units `built` · sink types and `Secret<T>` are specified; their compiler status was not verified for this edition
 
@@ -1298,7 +1298,7 @@ In Sūrat an-Naml (27:20–22), Solomon reviews the birds and finds the hoopoe m
 ## Anatomy of a diagnostic
 
 ```text
-error[BYN6002]: `book` uses `net` but does not declare it
+error[BYN6003]: `book` uses `net` but does not declare it
   --> src/shipping/book.byn:14:20
    |
 14 |     let resp = try carrier.post(label)
@@ -1312,7 +1312,7 @@ error[BYN6002]: `book` uses `net` but does not declare it
 
 | Part | Answers | In the example |
 |---|---|---|
-| Code | Which rule | `BYN6002`, explained offline by `bayan explain BYN6002` |
+| Code | Which rule | `BYN6003`, explained offline by `bayan explain BYN6003` |
 | Message | What | `book` uses `net` but does not declare it |
 | Span | Where | file, line, column, underline |
 | Why | Why the rule exists | callers must see effects |
@@ -1325,9 +1325,9 @@ Rules drawn from Arabic grammar are phrased without Arabic: "nouns name values, 
 When you type a habit from another language, the compiler recognizes it and teaches the Bayān form instead of reporting a confusing parse error:
 
 ```text
-error[BYN1020]: `errdefer` is now `defer failing`
-error[BYN1019]: `for (let x in xs)` is an input form; write `for x in xs`
-error[BYN2209]: strings cannot be joined with `+`; use interpolation
+error[BYN4805]: `errdefer` is now `defer failing`
+error[BYN1812]: `for (let x in xs)` is an input form; write `for x in xs`
+error[BYN2805]: strings cannot be joined with `+`; use interpolation
 ```
 
 ## For tools
@@ -1415,7 +1415,7 @@ Written against the specification snapshot at commit `821afa40` (9 November 2026
 | Automatic derivation of `tryX`, `x()` from `xInto`, `xOp` | I | `partial` |
 | Typestate: `states`, `becomes`, `become`, `T.s` | II | `built` |
 | `except` on error sets / on sequences | III | `built` / `partial` |
-| `because` and BYN8001 | III | `built` |
+| `because` and BYN8003 | III | `built` |
 | Newline termination and waqf rules | IV | `built` |
 | Argument particles | V | `built` |
 | Head-first declarations, `defer` family | VI | `built` |
@@ -1437,6 +1437,6 @@ The first draft of this manifesto proposed four axioms with sketch syntax. The s
 | `processInto()` "writes to target" | `xInto(ref dst)` writes into the caller's buffer; `x()` is derived from it and adds `uses alloc` | The allocation becomes visible |
 | `processed()` "a pure, untouched copy" | `xed()` is a view if possible, otherwise a copy | Copying is a cost; a view is free |
 | `void authorize(ref this is .draft) becomes .authorized` | The same idea, with clauses in a fixed order: `where`, `expects`, `uses`, `becomes`, `fails` | One order, by when each clause applies |
-| Leading `.` keeps a statement open | Kept, plus `except`, `where`, `uses`, `fails`, `catch`, `and`, `or` and others; lines ending in an operator continue; `(`, `[`, `-` never join | Every mis-split line becomes BYN3201 |
+| Leading `.` keeps a statement open | Kept, plus `except`, `where`, `uses`, `fails`, `catch`, `and`, `or` and others; lines ending in an operator continue; `(`, `[`, `-` never join | Every mis-split line becomes BYN3403 |
 | `because` on raw pointer reads, exported as JSON | `because` on four kinds of bypass; `bayan audit` lists them all | One mechanism for every bypass |
 | Four axioms | Ten axioms | Particles, head-first order, one spelling, effects, validation and diagnostics were settled after the draft |

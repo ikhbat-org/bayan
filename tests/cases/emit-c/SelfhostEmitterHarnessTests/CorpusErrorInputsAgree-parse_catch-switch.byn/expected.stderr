@@ -16,7 +16,7 @@ error BYN2001: `EmailError` is not defined
   2 │     EmailError => .badRequest("Invalid email"),
     │     ^^^^^^^^^^
 
-error BYN2218: `badRequest` needs a known type here
+error BYN2364: `badRequest` needs a known type here
   --> input.byn:2:19
 
   2 │     EmailError => .badRequest("Invalid email"),
@@ -28,19 +28,19 @@ error BYN2001: `DbError` is not defined
   3 │     DbError.timeout => .unavailable,
     │     ^^^^^^^
 
-error BYN2218: `unavailable` needs a known type here
+error BYN2364: `unavailable` needs a known type here
   --> input.byn:3:24
 
   3 │     DbError.timeout => .unavailable,
     │                        ^^^^^^^^^^^^
 
-error BYN2002: unknown type `DbError`
+error BYN2011: unknown type `DbError`
   --> input.byn:4:5
 
   4 │     DbError e => .serverError(e),
     │     ^^^^^^^
 
-error BYN2218: `serverError` needs a known type here
+error BYN2364: `serverError` needs a known type here
   --> input.byn:4:18
 
   4 │     DbError e => .serverError(e),
@@ -58,7 +58,7 @@ error BYN2001: `x` is not defined
   6 │ save(x) catch switch {
     │      ^
 
-error BYN2202: expected `string`, found `IoError`
+error BYN2300: expected `string`, found `IoError`
   --> input.byn:7:22
 
   7 │     IoError e => log(e),

@@ -21,14 +21,14 @@
 10:9 IntegerLiteral `1`
 11:2 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -38,7 +38,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ // comment � hidden
     │   │            -
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │  $"stray } here"
     │          ^
@@ -46,7 +46,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 4 │  $"stray }} here"
     │   │           +
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   8 │ �    comment */ a
     │ ^ invisible character that reorders how the text displays

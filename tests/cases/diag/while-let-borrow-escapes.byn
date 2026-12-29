@@ -1,0 +1,43 @@
+List<i64>? make(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+List<i64> made(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+struct Bag { public List<i64> items }
+
+Bag? bagged(i64 n) => n == 0 ? null : Bag { items: made(n) }
+
+i64 total(ReadOnlySpan<i64> xs) {
+    var i64 t = 0
+    for x in xs {
+        t += x
+    }
+    return t
+}
+
+ReadOnlySpan<i64> tail(ReadOnlySpan<i64> xs) => xs[1..]
+i64 consume(move List<i64> xs) => xs.length
+
+void main() uses alloc, console {
+    let z = [i64(1)]
+    var ReadOnlySpan<i64> prev = z.span
+    var k = 4
+    while let a = make(k) {
+        k -= 1
+        let noise = made(4)
+        print($"{total(prev)}")
+        prev = a.span
+    }
+}

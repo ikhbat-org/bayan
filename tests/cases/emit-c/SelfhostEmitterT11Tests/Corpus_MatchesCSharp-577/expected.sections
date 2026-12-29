@@ -3,7 +3,7 @@
 1 (l0_input.err.code == 0)
 2 bynh_value_res_str(l0_input, byn_file_0, 4).len
 3 bynh_value_res_str(l0_input, byn_file_0, 4)
-4 bynh_eq_err(bynh_error_res_str(l0_input, byn_file_0, 6), ((byn_err){ .code = UINT32_C(3) }))
-5 bynh_error_res_str(l0_input, byn_file_0, 6)
+4 bynh_value_res_str(l0_input, byn_file_0, 4)
+5 bynh_eq_err(bynh_error_res_str(l0_input, byn_file_0, 6), ((byn_err){ .code = UINT32_C(3) }))
 6 bynh_error_res_str(l0_input, byn_file_0, 6)
-count 7
+count 8

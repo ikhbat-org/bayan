@@ -1,4 +1,4 @@
-error BYN2102: `total` is used before it is assigned
+error BYN3004: `total` is used before it is assigned
 
   6 │ print($"{total}")
     │          ^^^^^ declared without a value on line 2

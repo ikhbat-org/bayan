@@ -3,29 +3,29 @@
 1:7 RawStringLiteral `""" c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"\n\n' '\0'\n 0xF__\n\n`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �1.   """ c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ �1.   """ c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"
     │       ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ �1.   """ c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"
     │                              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ �1.   """ c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"
     │                               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD5)
+error BYN1004: source is not valid UTF-8 (byte 0xD5)
 
   1 │ �1.   """ c"text" u16"wide" "�� allowed in strings" "} "\u{48}i"
     │                               ^

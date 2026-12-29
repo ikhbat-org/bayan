@@ -1,4 +1,4 @@
-error BYN2822: a function type is not supported as an array element yet
+error BYN9207: a function type is not supported as an array element yet
   --> input.byn:5:15
 
   5 │     let xs = [f, f]
@@ -6,7 +6,7 @@ error BYN2822: a function type is not supported as an array element yet
     │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as an array element yet
+error BYN9207: a function type is not supported as an array element yet
   --> input.byn:8:15
 
   8 │     let ys = [g]
@@ -14,7 +14,7 @@ error BYN2822: a function type is not supported as an array element yet
     │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a tuple element yet
+error BYN9207: a function type is not supported as a tuple element yet
   --> input.byn:9:17
 
   9 │     let t = (1, g)
@@ -22,7 +22,7 @@ error BYN2822: a function type is not supported as a tuple element yet
     │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a map value yet
+error BYN9207: a function type is not supported as a map value yet
   --> input.byn:10:19
 
   10 │     let m = ["a": f]
@@ -30,7 +30,7 @@ error BYN2822: a function type is not supported as a map value yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a tuple element yet
+error BYN9207: a function type is not supported as a tuple element yet
   --> input.byn:11:15
 
   11 │     let (i64, i64 -> i64) u = (1, f)
@@ -39,4 +39,4 @@ error BYN2822: a function type is not supported as a tuple element yet
   help: take the function as a parameter instead
 
 ✗ build failed: 5 errors, 0 warnings
-  explain: bayan explain BYN2822
+  explain: bayan explain BYN9207

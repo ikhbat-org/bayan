@@ -14,17 +14,17 @@
 4:23 Greater `>`
 6:1 EndOfFile
 
-error BYN0002: unexpected character `\u{4}`
+error BYN1003: unexpected character `\u{4}`
 
   1 │ 1�ms
     │  ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x
     │ ^^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ '\q'
     │  ^^

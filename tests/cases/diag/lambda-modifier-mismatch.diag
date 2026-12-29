@@ -1,4 +1,4 @@
-error BYN2853: the lambda parameter `a` must be written `ref a`, as `(ref App, i64) -> void`
+error BYN2517: the lambda parameter `a` must be written `ref a`, as `(ref App, i64) -> void`
 declares it
 
   17 │     let Clicked missing = (a, n) => print($"{a.total + n}")
@@ -6,7 +6,7 @@ declares it
      │
   help: write `ref a`
 
-error BYN2853: the lambda parameter `a` must be written `a`, with no modifier, as
+error BYN2517: the lambda parameter `a` must be written `a`, with no modifier, as
 `(App, i64) -> void` declares it
 
   18 │     let Plain extra = (ref a, n) => print($"{a.total + n}")
@@ -14,14 +14,14 @@ error BYN2853: the lambda parameter `a` must be written `a`, with no modifier, a
      │
   help: write `a`, with no modifier
 
-error BYN2202: expected `(App, i64) -> void`, found `void add(ref App, i64)`
+error BYN2300: expected `(App, i64) -> void`, found `void add(ref App, i64)`
 
   19 │     let Plain wrong = add
      │                       ^^^
      │
   help: pass a function of type `(App, i64) -> void`
 
-error BYN2306: argument for `_0` must be passed as `ref`
+error BYN2507: argument for `_0` must be passed as `ref`
 
   21 │     fine(app, 1)
      │          ^^^

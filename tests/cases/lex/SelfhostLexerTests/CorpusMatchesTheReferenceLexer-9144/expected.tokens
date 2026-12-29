@@ -11,24 +11,24 @@
 6:13 Identifier `beome`
 7:2 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   2 │ macro select beome
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x﻿
     │ ^^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ 0x﻿
     │   ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   6 │ macro selct beome
     │ ^^^^^ reserved for a future version of Bayan

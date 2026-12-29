@@ -1,0 +1,25 @@
+// Q1420: the name `if let` binds to a call's result owns it, so a `move this` call or a `move` ends it.
+struct Bag {
+    List<i64> items
+
+    public i64 drain(move this) => items.length
+}
+
+Bag? make(i64 n) => n == 0 ? null : Bag { items: [n] }
+
+i64 twice() {
+    if let bag = make(1) {
+        return bag.drain() + bag.drain()
+    }
+    return 0
+}
+
+i64 given() {
+    while let bag = make(1) {
+        let other = move bag
+        return bag.drain() + other.drain()
+    }
+    return 0
+}
+
+void main() {}

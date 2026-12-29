@@ -31,17 +31,12 @@ test "ctx t29: a call whose second argument has a modifier" {
 
         void main() {
             var i64 x = 0
-            f(1, ref x)
+            f(1, b: ref x)
             print($"{x}")
         }
         """
     let c = t29s2bCompile(text)
-    let expected = """
-        BYN5004 `f` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `b` is a required parameter besides the object and needs a particle
-
-        """
-    assert t29s2bDiags(in c) == expected
+    assert t29s2bDiags(in c) == ""
 }
 
 test "ctx t29: a unit entry holds its fields and both micro signs normalize" {

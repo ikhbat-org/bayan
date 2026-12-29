@@ -1,3 +1,6 @@
 == diags.run/io-run-directory
 returns describe
 returns listIn
+returns main
+store listIn -3 -4 250..291
+store main -3 -4 1026..1053

@@ -17,27 +17,27 @@
 8:7 StringLiteral `"quoted"`
 9:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x
     │ ^^
 
-error BYN0002: unexpected character `\u{4}`
+error BYN1003: unexpected character `\u{4}`
 
   3 │  line� one.
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   5 │ struct S�
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 1u 0x 0x
     │    ^^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 1u 0x 0x
     │       ^^

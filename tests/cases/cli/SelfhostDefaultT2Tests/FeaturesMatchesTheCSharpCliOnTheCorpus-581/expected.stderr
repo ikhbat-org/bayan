@@ -1,4 +1,4 @@
-error BYN3004: `digits` is modified while the `for` loop still borrows it
+error BYN3323: `digits` is modified while the `for` loop still borrows it
   --> <repo>/tests/cases/diag/for-user-modified-while-iterating.byn:34:9
 
   34 │         digits.grow()
@@ -6,7 +6,7 @@ error BYN3004: `digits` is modified while the `for` loop still borrows it
      │
   help: collect the changes in another list and apply them to `digits` after the loop
 
-error BYN3004: `steps` is modified while the `for` loop still borrows it
+error BYN3323: `steps` is modified while the `for` loop still borrows it
   --> <repo>/tests/cases/diag/for-user-modified-while-iterating.byn:38:17
 
   38 │         let _ = steps.moveNext()

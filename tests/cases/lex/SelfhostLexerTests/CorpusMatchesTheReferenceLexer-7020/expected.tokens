@@ -53,22 +53,22 @@
 4:1 IntegerLiteral `0b102`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   1 │ is an� or not with �move ref out t�his null true false comptime checked
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCB)
+error BYN1004: source is not valid UTF-8 (byte 0xCB)
 
   1 │ is an� or not with �move ref out t�his null true false comptime checked
     │                    ^
 
-error BYN0002: unexpected character `\u{7F}`
+error BYN1003: unexpected character `\u{7F}`
 
   1 │ is an� or not with �move ref out t�his null true false comptime checked
     │                                   ^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   4 │ 0b102
     │     ^

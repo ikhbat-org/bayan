@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Folds change fragments into the two shared history files, so concurrent branches never edit the same lines.
 #   changelog.d/<YYYY-MM-DD>-<slug>.md   first line `section: Added|Changed|Fixed|Removed|…`, then the bullet(s);
+#   changelog.d/summary.md   the release summary; left alone here, scripts/release/cut.sh puts it above the sections;
 #   docs/progress-log.d/<YYYY-MM-DD>-<slug>.md   one progress-log entry, written as it should appear.
 # usage: assemble-fragments.sh [--check | --write]   (default --check)
 #   --check  validate fragment syntax only; prints one `fragments: …` line per problem and exits 1 on any.
@@ -17,7 +18,7 @@ cl="$root/CHANGELOG.md"; pl="$root/docs/bayan-progress-log.md"
 failed=0
 bad() { echo "fragments: $*"; failed=1; }
 
-list() { [ -d "$1" ] && find "$1" -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | LC_ALL=C sort || true; }
+list() { [ -d "$1" ] && find "$1" -maxdepth 1 -type f -name '*.md' ! -name 'README.md' ! -name 'summary.md' | LC_ALL=C sort || true; }
 nameok() { [[ "$(basename "$1")" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Za-z0-9._-]+\.md$ ]]; }
 # body <file>: the lines after the first, blank edges trimmed.
 trim() { awk 'NF { last = NR } { l[NR] = $0 } END { for (i = 1; i <= last; i++) if (s || l[i] != "") { s = 1; print l[i] } }'; }

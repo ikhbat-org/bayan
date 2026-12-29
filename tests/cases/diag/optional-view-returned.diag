@@ -1,0 +1,6 @@
+error BYN3306: cannot return a borrow of the temporary on line 8, which is freed when `get` returns
+
+  8 │             return xs.span
+    │                    ^^^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

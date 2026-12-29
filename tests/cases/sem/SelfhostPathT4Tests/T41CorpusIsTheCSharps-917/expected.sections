@@ -1,2 +1,5 @@
 == diags.run/validation-violations
+returns requires
 returns signup
+store requires -3 -4 112..332
+store signup -3 -4 423..474

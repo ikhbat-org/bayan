@@ -3,7 +3,7 @@
 1:48 StringLiteral `"quoted"`
 2:2 EndOfFile
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ "a�b" /* s = $"{$"{$"{$"{"$"{$"{$"/* � */  raw "quoted"
     │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ block comment
@@ -13,7 +13,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │        +++++++++++++++++++++++++++++++
     │ 2 │   raw "quoted"
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ "a�b" /* s = $"{$"{$"{$"{"$"{$"{$"/* � */  raw "quoted"
     │                                      ^ invisible character that reorders how the text displays

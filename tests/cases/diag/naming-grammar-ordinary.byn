@@ -1,4 +1,4 @@
-// NamingGrammarTests.OrdinaryWordsAreNotParticiples: none of these members on `ref this` is BYN5001.
+// NamingGrammarTests.OrdinaryWordsAreNotParticiples: none of these members on `ref this` is BYN5905.
 struct Words {
     i64 n
 

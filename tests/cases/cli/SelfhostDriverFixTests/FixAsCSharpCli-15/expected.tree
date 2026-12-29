@@ -1,5 +1,5 @@
 == main.byn
-// BYN1079: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
+// BYN1932: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
 struct Point {
     i32 x = 3
     i32 y = 4

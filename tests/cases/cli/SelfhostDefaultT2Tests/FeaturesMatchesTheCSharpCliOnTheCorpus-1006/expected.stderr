@@ -1,7 +1,8 @@
-error BYN2032: no std module `std.nope`
+error BYN2051: no std module `std.nope`
   --> <repo>/tests/cases/diag/unknown-std-module.byn:1:8
 
   1 │ import std.nope
     │        ^^^^^^^^
     │
-  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.time`
+  help: import one of `std.encoding`, `std.fs`, `std.json`, `std.path`, `std.regex`, `std.text`,
+        `std.time`

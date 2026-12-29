@@ -1,4 +1,4 @@
-error BYN6002: `undeclaredName` uses `alloc` but does not declare it
+error BYN6003: `undeclaredName` uses `alloc` but does not declare it
   --> <repo>/tmp/t2/diag/path-needs-alloc/path-needs-alloc.byn:4:12
 
   4 │     return Path.fileName(p)
@@ -8,7 +8,7 @@ error BYN6002: `undeclaredName` uses `alloc` but does not declare it
     │ 3 │ public string undeclaredName(string p) uses alloc {
     │   │                                       +++++++++++
 
-error BYN6002: `undeclaredRelative` uses `alloc` but does not declare it
+error BYN6003: `undeclaredRelative` uses `alloc` but does not declare it
   --> <repo>/tmp/t2/diag/path-needs-alloc/path-needs-alloc.byn:8:12
 
   8 │     return Path.relative(from: from, to: target)
@@ -19,4 +19,4 @@ error BYN6002: `undeclaredRelative` uses `alloc` but does not declare it
     │   │                                                                +++++++++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003

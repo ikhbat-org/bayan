@@ -1,0 +1,68 @@
+// Release 0.5.9: a temporary borrowed by the value of a `var` local is released at the end of its block when the local is
+// only read, in part (`xs[i]`, `r.views`) or passed as `ref` to a function with nowhere else to put a view of it.
+
+const i64 rounds = 2000
+
+interface IRead {
+    i64 first()
+}
+
+struct Views : IRead {
+    List<ReadOnlySpan<i64>> views
+    i64 at = 0
+
+    i64 first() => views[0][0]
+
+    i64 next(ref this) {
+        at += 1
+        return views[0][at]
+    }
+}
+
+List<i64> fresh(i64 n) => [n, n + 1, n + 2]
+
+dyn(() -> i64) reader(ReadOnlySpan<i64> s) => move () => s[0]
+
+List<dyn(() -> i64)> readers(ReadOnlySpan<i64> s) {
+    var xs = List<dyn(() -> i64)>()
+    xs.append(reader(s))
+    xs.append(reader(s))
+    return move xs
+}
+
+Views viewsOf(ReadOnlySpan<i64> s) => Views { views: [s] }
+
+Owned<dyn IRead> boxed(ReadOnlySpan<i64> s) => Owned(viewsOf(s))
+
+i64 read(ref dyn(() -> i64) f) => f()
+
+i64 size(ref List<ReadOnlySpan<i64>> xs) => xs[0].length
+
+void more(ref List<dyn(() -> i64)> xs) {
+    xs.append(move () => 1)
+}
+
+i64 early(i64 n) {
+    var f = reader(fresh(n).span)
+    if n % 2 == 0 {
+        return read(ref f)
+    }
+    return 0
+}
+
+void main() {
+    var i64 sum = 0
+    for i in 0..rounds {
+        var fs = readers(fresh(i).span)
+        more(ref fs)
+        for k in 0..fs.length {
+            sum += read(ref fs[k])
+        }
+        continue if i % 3 == 0
+        var v = viewsOf(fresh(i).span)
+        sum += v.next() + v.next() + size(ref v.views) + v.views[0][0]
+        var b = boxed(fresh(i).span)
+        sum += b.first() + early(i)
+    }
+    print($"{sum}")
+}

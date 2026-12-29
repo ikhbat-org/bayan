@@ -1,0 +1,44 @@
+Usage: bayan bundle --dev [<dir>] [--id <identifier>] [options]
+
+Build the package in <dir> (default: the current directory) into a macOS app
+for testing, out/<mode>/<target>/<name>.app, signed ad hoc, so it can use what
+macOS gives only to apps (notifications, the Dock, permissions). A `locales`
+directory of the package goes with it, beside the executable. Needs macOS.
+An app this command made before is replaced once the new one is complete;
+anything else at that path is left alone.
+
+Options:
+  --dev                make a development app; required, since release bundles
+                       are not built yet
+  --id <identifier>    the app's identifier, e.g. org.example.tally; default:
+                       `bundle: Bundle { id: "…" }` in package.byn
+  --mode debug|safe|fast
+                       the build mode (default: safe)
+  --cpu baseline|native
+                       the CPU to build for, as in `bayan build`
+  --link-object <file> link this object file or static library; repeatable
+  --dep <name>=<path>  read the dependency <name> from <path> (absolute)
+                       instead of its `path`; repeatable
+  --dep-unpinned <name>
+                       skip the `rev` check of <name> while you work on both;
+                       repeatable
+  --all                show every error instead of the first 20 (JSON is never
+                       capped)
+  --diagnostics json   print each diagnostic to stderr as one JSON object per
+                       line (code, severity, file, span, message, label, help,
+                       fixes)
+
+Exit codes:
+  0  success
+  1  compile errors
+  2  usage errors (unknown command or option, missing path)
+  3  test failures, or a coverage or mutation score below its minimum
+  4  toolchain problems (no C compiler, unwritable cache, C compiler failure)
+
+General options:
+  --color auto|always|never
+                       color for terminals (auto: on unless piped or NO_COLOR
+                       is set; FORCE_COLOR turns it on, TERM=dumb off)
+  --ascii              use ASCII symbols instead of ◆ ✗ │ (also with
+                       TERM=dumb or a non-UTF-8 locale)
+  -h, --help           print this help

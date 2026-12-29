@@ -10,24 +10,24 @@
 3:9 RawStringLiteral `"""never closed\n`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   2 │ l��et b = "bad \q escape"
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x92)
+error BYN1004: source is not valid UTF-8 (byte 0x92)
 
   2 │ l��et b = "bad \q escape"
     │   ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   2 │ l��et b = "bad \q escape"
     │                ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here

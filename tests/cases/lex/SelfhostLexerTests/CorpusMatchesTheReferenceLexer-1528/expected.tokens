@@ -43,24 +43,24 @@
 4:1 Identifier `a`
 9:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"�" ( ) [ ] { }
     │                                     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"�" ( ) [ ] { }
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"�" ( ) [ ] { }
     │                                                             ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"�" ( ) [ ] { }
     │                                                              ^^^^^^^^^^^^^ string ends at the
@@ -68,7 +68,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   4 │ a /* never closed
     │   ^^ comment starts here

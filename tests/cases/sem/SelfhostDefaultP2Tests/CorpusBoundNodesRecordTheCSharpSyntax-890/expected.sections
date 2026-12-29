@@ -1,14 +1,14 @@
 == tests/cases/diag/time-now-needs-clock.byn
-120..151 blockStmt
-126..149 returnStmt value 133..149
-133..149 memberExpr
-133..143 callExpr
-186..217 blockStmt
-192..215 returnStmt value 199..215
-199..215 memberExpr
-199..209 callExpr
-231..250 blockStmt
-237..248 exprStmt
-237..248 callExpr
-243..247 literalExpr string
-237..248 callExpr
+123..157 blockStmt
+129..155 returnStmt value 136..155
+136..155 memberExpr
+136..149 callExpr
+192..226 blockStmt
+198..224 returnStmt value 205..224
+205..224 memberExpr
+205..218 callExpr
+240..259 blockStmt
+246..257 exprStmt
+246..257 callExpr
+252..256 literalExpr string
+246..257 callExpr

@@ -79,22 +79,22 @@
 10:4 NumericSuffix `ms`
 11:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                  ^^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   6 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   7 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   8 │ 1__
     │  ^^
@@ -102,7 +102,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 8 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   9 │ 0xF__
     │    ^^
@@ -110,7 +110,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 9 │ 0xF__
     │   │    --
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   10 │ 0b1ms
      │    ^^

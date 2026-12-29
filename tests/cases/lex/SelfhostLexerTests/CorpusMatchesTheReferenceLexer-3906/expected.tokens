@@ -41,7 +41,7 @@
 4:1 Identifier `ạ̇`
 4:4 EndOfFile
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	^ invisible character that reorders how the text displays
@@ -51,34 +51,34 @@ error BYN0001: bidirectional control character U+2066 is not allowed outside str
     │ 1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │   │ 	-
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	   ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ 	� � ̈́ $"total {x!" $"a {fF$"b {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $""
     │ 	                                                                               ^ string ends
@@ -87,12 +87,12 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   2 │ �let law = 3
     │ ^
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   4 │ ạ̇
     │ ^^^ same letters, different encoding

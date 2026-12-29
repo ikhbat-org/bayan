@@ -78,7 +78,7 @@
 5:3 RawStringLiteral `""" c"text" u1"wide" "\u{202E} allowed in stri�gs" "" "\u{48}i"\n `
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"$"open {x";
     │                                                                     ^^ string ends at the end
@@ -86,39 +86,39 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │                ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  ��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}" let café = 1
     │                                                            ^^^^^^^^^^^^^^^ string ends at the
@@ -126,14 +126,14 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │   """ c"text" u1"wide" "� allowed in stri�gs" "" "\u{48}i"
     │   ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xDC)
+error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
   5 │   """ c"text" u1"wide" "� allowed in stri�gs" "" "\u{48}i"
     │                                          ^

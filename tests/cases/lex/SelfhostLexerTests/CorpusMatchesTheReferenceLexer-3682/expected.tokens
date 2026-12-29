@@ -2,12 +2,12 @@
 1:8 Identifier `S`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC6)
+error BYN1004: source is not valid UTF-8 (byte 0xC6)
 
   1 │ sQruc� S
     │      ^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ /* lock
     │ ^^ comment starts here

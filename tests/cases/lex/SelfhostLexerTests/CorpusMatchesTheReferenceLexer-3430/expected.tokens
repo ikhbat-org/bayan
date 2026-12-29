@@ -10,19 +10,19 @@
 2:8 Identifier `_`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   1 │ } l�et b = "bad \q escape"
     │    ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ } l�et b = "bad \q escape"
     │                 ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0x85)
+error BYN1004: source is not valid UTF-8 (byte 0x85)
 
   2 │ $"{{" �_
     │       ^

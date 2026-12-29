@@ -31,22 +31,22 @@
 3:17 InterpolatedStringEnd `"`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ �e5 2.5e-3 6E+2 1.50dec 1..21..=3 5e x.y 2.5f
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ �e5 2.5e-3 6E+2 1.50dec 1..21..=3 5e x.y 2.5f
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ �e5 2.5e-3 6E+2 1.50dec 1..21..=3 5e x.y 2.5f
     │  ^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   2 │ /* � */var x.: List<List<i64>>
     │ ^^^^^^^ block comment
@@ -56,7 +56,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │  +++
     │ 3 │ var x.: List<List<i64>>
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   2 │ /* � */var x.: List<List<i64>>
     │    ^ invisible character that reorders how the text displays
@@ -66,12 +66,12 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 2 │ /* � */var x.: List<List<i64>>
     │   │    -
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  �$"stray } here"
     │  ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │  �$"stray } here"
     │           ^

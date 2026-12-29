@@ -21,19 +21,19 @@
 2:101 ContextKeyword `context`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{ �� ///'\q'
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ $"{ �� ///'\q'
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ $"{ �� ///'\q'
     │      ^

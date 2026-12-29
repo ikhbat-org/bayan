@@ -1,5 +1,5 @@
 == x-generic
-BYN2221 25:14 `T` cannot be iterated ||use `for` over ranges (`0..n`), spans, lists, arrays, strings, or a type conforming to `IIndexable` or `IEnumerator`|
+BYN2423 25:14 `T` cannot be iterated ||use `for` over ranges (`0..n`), spans, lists, arrays, strings, or a type conforming to `IIndexable` or `IEnumerator`|
 fn none
 block 352..401
   forStmt 358..399

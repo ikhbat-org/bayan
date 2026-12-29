@@ -9,14 +9,14 @@
 2:5 NumericSuffix `s`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │ 0xFFs
     │     ^

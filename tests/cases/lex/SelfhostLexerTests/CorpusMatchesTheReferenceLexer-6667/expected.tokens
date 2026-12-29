@@ -1,48 +1,48 @@
 9:1 EndOfFile
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   1 │ /* �block
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ /* �block
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC1)
+error BYN1004: source is not valid UTF-8 (byte 0xC1)
 
   3 │ $"total {x}" $"a {f($"b {c}")} d" $"{{literal�}}" $"{Point { x = 1 }}!" $""
     │                                              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   4 │  �_ � 0b__
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   4 │  �_ � 0b__
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   4 │  �_ � 0b__
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │  �_ � 0b__
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │  �_ � 0b__
     │      ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   6 │ let x� = 1
     │      ^ invisible character that reorders how the text displays

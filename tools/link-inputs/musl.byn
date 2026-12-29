@@ -1,0 +1,347 @@
+#!/usr/bin/env bayan
+// Builds the static link inputs of a linux target from upstream sources, without running anything from the source archive
+// (spec 034 C3, R5): musl's headers, start files and `libc.a`, and compiler-rt's `libclang_rt.builtins.a`. The file sets
+// and flags are those of musl's Makefile and of compiler-rt's `lib/builtins/CMakeLists.txt`, read from the sources given.
+//
+//   bayan tools/link-inputs/musl.byn --musl <dir> --builtins <dir> --arch x64|arm64 --clang <path> --ar <path> --out <dir>
+//
+// --musl: an unpacked musl release; --builtins: `compiler-rt/lib/builtins` of the LLVM release of --clang; --ar: llvm-ar.
+// Writes <out>/include, <out>/lib/{crt1,crti,crtn}.o, <out>/lib/libc.a and <out>/lib/libclang_rt.builtins.a, and prints
+// the number of objects in each library. Exit 0, 1 when a step fails, 2 usage. docs/specs/034-bayan-cc/034-toolchain.md
+// has the pinned versions and checksums.
+
+import std.fs
+import std.path
+
+struct Options {
+    string musl     = ""
+    string builtins = ""
+    string arch     = ""
+    string clang    = ""
+    string ar       = ""
+    string dest     = ""
+}
+
+/// The command line; null when an option is unknown, missing or empty.
+Options? parseOptions(ReadOnlySpan<string> args) uses alloc {
+    var o = Options {}
+    var i64 i = 0
+    while i + 1 < args.length {
+        let value = args[i + 1]
+        switch args[i] {
+            case "--musl":
+                o.musl = value
+            case "--builtins":
+                o.builtins = value
+            case "--arch":
+                o.arch = value
+            case "--clang":
+                o.clang = value
+            case "--ar":
+                o.ar = value
+            case "--out":
+                o.dest = value
+            default:
+                return null
+        }
+        i += 2
+    }
+    let missing = o.musl == "" || o.builtins == "" || o.clang == "" || o.ar == "" || o.dest == ""
+    return null if missing || i != args.length || !(o.arch is "x64" or "arm64")
+    return o
+}
+
+/// musl's name of `arch`.
+string muslArch(string arch) => arch == "x64" ? "x86_64" : "aarch64"
+
+/// `mkalltypes.sed`: a `TYPEDEF`, `STRUCT` or `UNION` line as its guarded C definition, any other line as is.
+string allTypes(string text) uses alloc {
+    var sb = StrBuf()
+    for line in text.parts(by: "\n") {
+        let end = line.lastPosition(";") ?? -1
+        if line.startsWith("TYPEDEF ") && end > 0 {
+            let space = line.lastPosition(" ") ?? 0
+            let name = line[space + 1..end]
+            sb.append($"#if defined(__NEED_{name}) && !defined(__DEFINED_{name})\ntypedef {line[8..space]} {name};\n#define __DEFINED_{name}\n#endif\n\n")
+        } else if (line.startsWith("STRUCT ") || line.startsWith("UNION ")) && end > 0 {
+            let kind = line.startsWith("STRUCT ") ? "struct" : "union"
+            let rest = line[kind.length + 1..end]
+            let space = rest.position(" ") ?? 0
+            let name = rest[0..space]
+            sb.append($"#if defined(__NEED_{kind}_{name}) && !defined(__DEFINED_{kind}_{name})\n{kind} {name} {rest[space + 1..rest.length]};\n#define __DEFINED_{kind}_{name}\n#endif\n\n")
+        } else {
+            sb.append(line)
+            sb.append("\n")
+        }
+    }
+    return sb.finish()
+}
+
+/// `syscall.h.in` with a `SYS_` copy of each `__NR_` line, as the Makefile makes it.
+string syscalls(string text) uses alloc {
+    var sb = StrBuf()
+    sb.append(text)
+    for line in text.parts(by: "\n") {
+        if line.contains("__NR_") {
+            sb.append($"{line.replaced("__NR_", by: "SYS_")}\n")
+        }
+    }
+    return sb.finish()
+}
+
+/// The words of the `set(<name>` list of a CMake file that end in `.c`, without the files its comments name.
+List<string> cmakeList(string text, for string name) uses alloc {
+    var files = List<string>()
+    var inside = false
+    for line in text.parts(by: "\n") {
+        let word = line.trimmed()
+        if word == $"set({name}" {
+            inside = true
+        } else if inside && word.startsWith(")") {
+            return files
+        } else if inside && !word.startsWith("#") && word.endsWith(".c") {
+            files.append($"{word}")
+        }
+    }
+    return files
+}
+
+/// Copies the headers of `from` (one directory level, and `sys`-like subdirectories) into `to`, not the `.in` templates.
+void copyHeaders(string from, to string to) uses alloc, fs fails IoError {
+    try Io.createDirectory(to)
+    for name in try Io.listDir(from) {
+        let path = Path.combine(from, name)
+        if name.endsWith(".h") {
+            try Io.writeFile(Path.combine(to, name), (try Io.readFile(path)).span)
+        } else if !name.contains(".") {
+            try copyHeaders(path, to: Path.combine(to, name))
+        }
+    }
+}
+
+/// `file` without its directory and extension.
+string stem(string file) uses alloc {
+    let name = Path.fileName(file)
+    return $"{name[0..(name.lastPosition(".") ?? name.length)]}"
+}
+
+/// The files of `dir` that end in one of `.c`, `.s`, `.S`, sorted; none when it does not exist.
+List<string> sources(string dir) uses alloc, fs {
+    var found = List<string>()
+    var names = Io.listDir(dir) catch return found
+    names.sort()
+    for name in names {
+        if name.endsWith(".c") || name.endsWith(".s") || name.endsWith(".S") {
+            found.append(Path.combine(dir, name))
+        }
+    }
+    return found
+}
+
+/// The sources of one directory: its `.c` files, each replaced by the one of the same name in `<dir>/<arch>`, and the
+/// other files of `<dir>/<arch>` (`REPLACED_OBJS` of the Makefile).
+List<string> muslSources(string dir, for string arch) uses alloc, fs {
+    var own = sources(Path.combine(dir, arch))
+    var Map<string, bool> replaced = []
+    for file in own {
+        replaced[stem(file)] = true
+    }
+    for file in sources(dir) {
+        if file.endsWith(".c") && !replaced.contains(stem(file)) {
+            own.append(file)
+        }
+    }
+    return own
+}
+
+/// Runs `program`; prints its output and gives false when it fails.
+bool runStep(string program, by in List<string> args) uses alloc, console, process {
+    let r = Io.run(program, args.span) catch {
+        Io.stderr.write($"musl: cannot run {program}\n")
+        return false
+    }
+    if r.exitCode != 0 {
+        Io.stderr.write($"musl: {program} failed (exit {r.exitCode}): {args[args.length - 3]}\n{r.stderr}")
+    }
+    return r.exitCode == 0
+}
+
+/// Compiles `source` with `flags` to `object`.
+bool compile(string clang, by in List<string> flags, from string source, to string object) uses alloc, console, process {
+    var args = List<string>()
+    for f in flags {
+        args.append(f)
+    }
+    args.append("-c")
+    args.append(source)
+    args.append("-o")
+    args.append(object)
+    return runStep(clang, by: args)
+}
+
+/// `objects` as the archive `library`, without timestamps or owners.
+bool archive(string ar, by in List<string> objects, to string library) uses alloc, console, fs, process {
+    Io.remove(library) catch {}
+    // `ar` reads the names from a file: Windows caps a command line at 32,767 characters
+    var names = StrBuf()
+    for o in objects {
+        names.append($"{o}\n")
+    }
+    let list = $"{library}.names"
+    Io.writeFile(list, names.finish().bytes) catch return false
+    let done = runStep(ar, by: ["rcsD", library, $"@{list}"])
+    Io.remove(list) catch {}
+    return done
+}
+
+/// The headers of the target and the generated ones; `<out>/obj/internal/version.h` is private to the build.
+void writeHeaders(in Options o) uses alloc, fs fails IoError {
+    let arch = muslArch(o.arch)
+    let include = Path.combine(o.dest, "include")
+    let bits = Path.combine(include, "bits")
+    let source = Path.combine(Path.combine(o.musl, "arch"), arch)
+    try copyHeaders(Path.combine(o.musl, "include"), to: include)
+    try copyHeaders(Path.combine(o.musl, "arch/generic/bits"), to: bits)
+    try copyHeaders(Path.combine(source, "bits"), to: bits)
+    let own = try Io.readText(Path.combine(source, "bits/alltypes.h.in"))
+    let common = try Io.readText(Path.combine(o.musl, "include/alltypes.h.in"))
+    try Io.writeFile(Path.combine(bits, "alltypes.h"), allTypes($"{own}{common}").bytes)
+    let calls = try Io.readText(Path.combine(source, "bits/syscall.h.in"))
+    try Io.writeFile(Path.combine(bits, "syscall.h"), syscalls(calls).bytes)
+    let internal = Path.combine(o.dest, "obj/internal")
+    try Io.createDirectory(internal)
+    let number = (try Io.readText(Path.combine(o.musl, "VERSION"))).trimmed()
+    try Io.writeFile(Path.combine(internal, "version.h"), $"#define VERSION \"{number}\"\n".bytes)
+}
+
+/// Builds musl's start files and `libc.a`; false after reporting a failure.
+bool buildMusl(in Options o, by string triple) uses alloc, console, fs, process {
+    let arch = muslArch(o.arch)
+    let root = o.musl
+    let List<string> flags = [
+        "-target", triple, "-std=c99", "-ffreestanding", "-nostdinc", "-D_XOPEN_SOURCE=700",
+        "-I", $"{root}/arch/{arch}", "-I", $"{root}/arch/generic", "-I", $"{o.dest}/obj/internal",
+        "-I", $"{root}/src/include", "-I", $"{root}/src/internal", "-I", $"{o.dest}/include",
+        "-O2", "-fno-strict-aliasing", "-frounding-math", "-fomit-frame-pointer", "-fno-unwind-tables",
+        "-fno-asynchronous-unwind-tables", "-ffunction-sections", "-fdata-sections", "-Wa,--noexecstack", "-w",
+        $"-ffile-prefix-map={root}=musl",
+    ]
+    var crt = List<string>()
+    for f in flags {
+        crt.append(f)
+    }
+    crt.append("-DCRT")
+    for file in muslSources(Path.combine(root, "crt"), for: arch) {
+        let name = stem(file)
+        continue if !(name is "crt1" or "crti" or "crtn")
+        return false if !compile(o.clang, by: crt, from: file, to: Path.combine(o.dest, $"lib/{name}.o"))
+    }
+    var dirs = Io.listDir(Path.combine(root, "src")) catch return false
+    dirs.sort()
+    dirs.append("malloc/mallocng")
+    var objects = List<string>()
+    for dir in dirs {
+        for file in muslSources(Path.combine(Path.combine(root, "src"), dir), for: arch) {
+            let object = Path.combine(o.dest, $"obj/{objects.length}-{stem(file)}.o")
+            return false if !compile(o.clang, by: flags, from: file, to: object)
+            objects.append(object)
+        }
+    }
+    print($"libc.a: {objects.length} objects")
+    return archive(o.ar, by: objects, to: Path.combine(o.dest, "lib/libc.a"))
+}
+
+/// Builds compiler-rt's builtins, with the outlined atomics clang calls on arm64; false after reporting a failure.
+bool buildBuiltins(in Options o, by string triple) uses alloc, console, fs, process {
+    let root = o.builtins
+    let cmake = Io.readText(Path.combine(root, "CMakeLists.txt")) catch {
+        Io.stderr.write($"musl: cannot read {root}/CMakeLists.txt\n")
+        return false
+    }
+    var List<string> flags = [
+        "-target", triple, "-nostdinc", "-isystem", $"{o.dest}/include", "-isystem", resourceHeaders(o.clang), "-std=c11",
+        "-O2", "-fno-builtin", "-fvisibility=hidden", "-fomit-frame-pointer", "-ffunction-sections", "-w",
+        "-DVISIBILITY_HIDDEN", $"-ffile-prefix-map={root}=builtins", "-I", root,
+    ]
+    var objects = List<string>()
+    var files = cmakeList(cmake, for: "GENERIC_SOURCES")
+    for f in cmakeList(cmake, for: "GENERIC_TF_SOURCES") {
+        files.append(f)
+    }
+    if files.length == 0 {
+        Io.stderr.write("musl: no GENERIC_SOURCES in compiler-rt's CMakeLists.txt\n")
+        return false
+    }
+    files.append(o.arch == "x64" ? "cpu_model/x86.c" : "cpu_model/aarch64.c")
+    for file in files {
+        let object = Path.combine(o.dest, $"obj/rt-{objects.length}-{stem(file)}.o")
+        return false if !compile(o.clang, by: flags, from: Path.combine(root, file), to: object)
+        objects.append(object)
+    }
+    if o.arch == "arm64" {
+        flags.append("-DHAS_ASM_LSE")
+        for operation in ["cas", "swp", "ldadd", "ldclr", "ldeor", "ldset"] {
+            for size in ["1", "2", "4", "8", "16"] {
+                continue if size == "16" && operation != "cas"
+                for order in ["1", "2", "3", "4", "5"] {
+                    var own = List<string>()
+                    for f in flags {
+                        own.append(f)
+                    }
+                    own.append($"-DL_{operation}")
+                    own.append($"-DSIZE={size}")
+                    own.append($"-DMODEL={order}")
+                    let object = Path.combine(o.dest, $"obj/lse-{operation}{size}-{order}.o")
+                    return false if !compile(o.clang, by: own, from: Path.combine(root, "aarch64/lse.S"), to: object)
+                    objects.append(object)
+                }
+            }
+        }
+    }
+    print($"libclang_rt.builtins.a: {objects.length} objects")
+    return archive(o.ar, by: objects, to: Path.combine(o.dest, "lib/libclang_rt.builtins.a"))
+}
+
+/// The directory of the headers clang brings itself (`stddef.h`).
+string resourceHeaders(string clang) uses alloc, process {
+    let r = Io.run(clang, ["-print-resource-dir"]) catch return ""
+    return Path.combine($"{r.stdout.trimmed()}", "include")
+}
+
+/// Prints the usage; the exit code of a wrong command line.
+i32 usage() uses console {
+    Io.stderr.write("usage: musl.byn --musl <dir> --builtins <dir> --arch x64|arm64 --clang <path> --ar <path> --out <dir>\n")
+    return 2
+}
+
+i32 main(ReadOnlySpan<string> args) uses alloc, console, env, fs, process {
+    let o = parseOptions(args) ?? return usage()
+    Io.createDirectory(Path.combine(o.dest, "lib")) catch return 1
+    writeHeaders(o) catch switch {
+        IoError e => {
+            Io.stderr.write($"musl: cannot write the headers: {e}\n")
+            return 1
+        },
+    }
+    let triple = $"{muslArch(o.arch)}-linux-musl"
+    return 1 if !buildMusl(o, by: triple) || !buildBuiltins(o, by: triple)
+    return 0
+}
+
+test "allTypes guards a typedef and a struct as mkalltypes.sed does" {
+    let typedef = allTypes("TYPEDEF unsigned _Int64 size_t;")
+    assert(typedef == "#if defined(__NEED_size_t) && !defined(__DEFINED_size_t)\ntypedef unsigned _Int64 size_t;\n#define __DEFINED_size_t\n#endif\n\n")
+    let made = allTypes("STRUCT iovec { void *iov_base; size_t iov_len; };")
+    assert(made == "#if defined(__NEED_struct_iovec) && !defined(__DEFINED_struct_iovec)\nstruct iovec { void *iov_base; size_t iov_len; };\n#define __DEFINED_struct_iovec\n#endif\n\n")
+    assert(allTypes("#define X 1") == "#define X 1\n")
+}
+
+test "syscalls adds a SYS_ line for each __NR_ line" {
+    assert(syscalls("#define __NR_read 0\n") == "#define __NR_read 0\n#define SYS_read 0\n")
+}
+
+test "cmakeList reads one list and stops at its end" {
+    let text = "set(GENERIC_SOURCES\n  a.c\n  # b.c\n  c.c\n)\nset(OTHER\n  d.c\n)\n"
+    let got = cmakeList(text, for: "GENERIC_SOURCES")
+    assert(got.length == 2 && got[0] == "a.c" && got[1] == "c.c")
+}

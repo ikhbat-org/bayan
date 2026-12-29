@@ -53,21 +53,21 @@
 9:2 Identifier `l`
 10:2 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   3 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"
     │                                                 ^^

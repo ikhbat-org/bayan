@@ -95,7 +95,7 @@ template: docs
   </li>
   <li>
     <h2 id="particles">18. Particles</h2>
-    <p>A required parameter after the first carries a role word (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>), repeated at the call, so swapped accounts show.</p>
+    <p>A required parameter after the first carries a role word (<code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code>, <code>into</code>), repeated at the call, so swapped accounts show. A parameter with no role word is labeled by its own name.</p>
     <example name="tour-particles"/>
   </li>
   <li>

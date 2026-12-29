@@ -1,4 +1,4 @@
-error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64`
+error BYN3205: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64`
   --> <repo>/tmp/l006/take-on-i64/main.byn:14:15
 
   14 │     let a = n.take()
@@ -8,4 +8,4 @@ error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniq
         leave behind
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2788
+  explain: bayan explain BYN3205

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "nodes": [
+    "BlockStmt",
+    "FunctionDecl",
+    "ReturnStmt"
+  ],
+  "builtins": [],
+  "diagnostics": []
+}

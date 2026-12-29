@@ -85,7 +85,7 @@
 6:70 NumericSuffix `l`
 7:1 EndOfFile
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   1 │ 각{ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │ ^^^ same letters, different encoding
@@ -94,7 +94,7 @@ error BYN0005: identifier `각` is not in Unicode normalization form C
     │ 1 │ 각{ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │   │ +
 
-error BYN0005: identifier `ạ̇macro` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇macro` is not in Unicode normalization form C
 
   3 │ ạ̇macro select become
     │ ^^^^^^^^ same letters, different encoding
@@ -103,14 +103,14 @@ error BYN0005: identifier `ạ̇macro` is not in Unicode normalization form C
     │ 3 │ ạ̇macro select become
     │   │ ++
 
-error BYN0011: unit suffix `uE0b` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `uE0b` is not allowed on a hexadecimal literal
 
   6 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFuE0b�1ul 7l
     │                                                            ^^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0002: unexpected character `\u{12}`
+error BYN1003: unexpected character `\u{12}`
 
   6 │ 0 42 1_000_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFuE0b�1ul 7l
     │                                                                ^

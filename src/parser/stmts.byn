@@ -9,7 +9,7 @@
 
 import lexer
 
-/// What the last BYN1018 report of a body carried: its index and its own braces fix, so `parseUnless`
+/// What the last BYN1205 report of a body carried: its index and its own braces fix, so `parseUnless`
 /// can hand the fix back when the header fix is dropped (the C# `_bracesReport`, `_bracesFix`).
 struct BracesReport {
     i64      report         = -1
@@ -68,7 +68,7 @@ Stmt parseStatement(ref Parser p) {
             return Stmt.errorStmt(Owned(ErrorStmt { span: p.spanFrom(start), attributes: move attributes }))
         }
         // C# sets `with { Span = SpanFrom(start), Attributes = attributes }` on the result, but a built node is
-        // read-only (BYN2782, Q471): the node takes both when it is built (`statementSpan`, `takeStatementAttributes`),
+        // read-only (BYN3204, Q471): the node takes both when it is built (`statementSpan`, `takeStatementAttributes`),
         // after the statement's end (`;`, a rejected postfix) is consumed.
         let key = p.current().start
         p.statementAttributeKeys.append(key)
@@ -281,7 +281,7 @@ Stmt parseLocal(ref Parser p, from i64 start) {
     var TypeSyntax type = .none
     var name = TextSpan { start: 0, length: 0 }
     if isNameThenType(ref p, at: p.pos) {
-        // The input form `let x: T` (BYN1043); the normal form is `let T x`.
+        // The input form `let x: T` (BYN1821); the normal form is `let T x`.
         name = expectName(ref p, "a variable name")
         let _ = p.advance()
         type = parseType(ref p, fatArrow: true, lists: true)
@@ -337,7 +337,7 @@ Stmt parseLocal(ref Parser p, from i64 start) {
     }))
 }
 
-/// The word of a local binding's keyword, as the BYN1043 fixes write it.
+/// The word of a local binding's keyword, as the BYN1821 fixes write it.
 string bindingWord(BindingKind kind) => kind switch {
     .letKeyword   => "let",
     .constKeyword => "const",
@@ -368,7 +368,7 @@ bool isParenthesized(ref Parser p, at TextSpan type) {
     return false
 }
 
-/// The input form `let x: T` of a local binding (BYN1043); the fix writes `let T x`, keeping the keyword written.
+/// The input form `let x: T` of a local binding (BYN1821); the fix writes `let T x`, keeping the keyword written.
 void reportNameFirstLocal(
     ref Parser p,
     as BindingKind kind,
@@ -393,7 +393,7 @@ void reportNameFirstLocal(
     )
 }
 
-/// The input form `T x` of a local binding with no keyword (BYN1043); the fix writes `let T x`, or `var T x` when the
+/// The input form `T x` of a local binding with no keyword (BYN1821); the fix writes `let T x`, or `var T x` when the
 /// binding is assigned later (`isWrittenLater`).
 void reportTypeFirstLocal(
     ref Parser p,
@@ -420,8 +420,8 @@ void reportTypeFirstLocal(
 }
 
 /// Whether the rest of the enclosing block assigns `name`, increments it or passes it as `ref` or `out`, so
-/// the BYN1043 fix declares it `var` (J55). A write through a mutating method is not seen here; the binder
-/// reports it (BYN2104) with a fix to `var`.
+/// the BYN1821 fix declares it `var` (J55). A write through a mutating method is not seen here; the binder
+/// reports it (BYN3100) with a fix to `var`.
 bool isWrittenLater(ref Parser p, for TextSpan name) {
     var i64 depth = 0
     for i in p.pos..p.count {
@@ -481,7 +481,7 @@ bool isAssignmentKind(TokenKind kind) => kind switch {
     _ => false,
 }
 
-/// The input form `(c)`; the parentheses are reported (BYN1017) unless a top-level `{` needs them.
+/// The input form `(c)`; the parentheses are reported (BYN1811) unless a top-level `{` needs them.
 Expr parseParenCondition(ref Parser p, to ref i64 parens) {
     parens = -1
     let open = p.current()
@@ -519,20 +519,20 @@ Expr parseParenCondition(ref Parser p, to ref i64 parens) {
 bool isTrimmed(u8 b) => b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 0x0B || b == 0x0C
 
 /// The body of `keyword` after a parenthesized condition: a block, or the input form of a single statement,
-/// reported (BYN1018) with a fix that wraps it in `{ }`.
+/// reported (BYN1205) with a fix that wraps it in `{ }`.
 Stmt parseBody(ref Parser p, by Token keyword) {
     var i64 header = -1
     return parseBody(ref p, by: keyword, to: ref header)
 }
 
-/// `header` is the report on the header (BYN1017, BYN1007, BYN1019, …), whose fix also needs the braces to
+/// `header` is the report on the header (BYN1811, BYN1214, BYN1812, …), whose fix also needs the braces to
 /// parse; updated to the report that replaces it.
 Stmt parseBody(ref Parser p, by Token keyword, to ref i64 header) {
     var braces = BracesReport {}
     return parseBody(ref p, by: keyword, to: ref header, for: ref braces)
 }
 
-/// `parseBody` that also fills `braces` with its BYN1018 report, for `parseUnless`.
+/// `parseBody` that also fills `braces` with its BYN1205 report, for `parseUnless`.
 Stmt parseBody(ref Parser p, by Token keyword, to ref i64 header, for ref BracesReport braces) {
     return parseBlock(ref p) if p.kind() == .openBrace
     let gapStart = p.prevEnd
@@ -543,7 +543,7 @@ Stmt parseBody(ref Parser p, by Token keyword, to ref i64 header, for ref Braces
     return body if p.errorCount() != errors && isErrorStmt(in body)
     // At the end of the file the statement takes no token: there is no text to wrap in braces.
     return body if p.pos == bodyPos && p.kind() == .endOfFile
-    // Only an inner fix overlaps the braces fix; a diagnostic without one (e.g. BYN1006) leaves it applicable.
+    // Only an inner fix overlaps the braces fix; a diagnostic without one (e.g. BYN1213) leaves it applicable.
     var clean = true
     for i in seen..p.lexed.diagnostics.length {
         if !p.lexed.diagnostics[i].code.isEmpty && p.lexed.diagnostics[i].hasFix {
@@ -562,8 +562,8 @@ Stmt parseBody(ref Parser p, by Token keyword, to ref i64 header, for ref Braces
     return body
 }
 
-/// BYN1018 on `body`, a single statement after `keyword`. A `header` fix takes the braces too, so that fix
-/// parses applied alone and BYN1018 has none of its own. Returns the header's report.
+/// BYN1205 on `body`, a single statement after `keyword`. A `header` fix takes the braces too, so that fix
+/// parses applied alone and BYN1205 has none of its own. Returns the header's report.
 i64 reportBraceless(
     ref Parser p,
     by Token keyword,
@@ -607,7 +607,7 @@ i64 reportBraceless(
         let hReplacement = p.lexed.diagnostics[header].fixReplacement
         let merged = TextSpan.fromBounds(hSpan.start, until: fixSpan.end)
         // The merged fix copies the source up to this body (an `if`'s `then` block before a braceless `else`); a
-        // fix in there would overlap it, so the header loses its fix and BYN1018 keeps its own.
+        // fix in there would overlap it, so the header loses its fix and BYN1205 keeps its own.
         var overlaps = false
         if hasFix {
             for i in 0..p.lexed.diagnostics.length {
@@ -656,7 +656,7 @@ i64 reportBraceless(
 }
 
 /// The condition of `if`, `unless`, `while` or `switch`. `(c)` followed by a statement is the parenthesized
-/// input form (`parenthesized`); otherwise the condition is bare and its body a block. `parens` is the BYN1017
+/// input form (`parenthesized`); otherwise the condition is bare and its body a block. `parens` is the BYN1811
 /// report on the parentheses, if any, for a caller whose own fix removes them.
 Expr parseCondition(ref Parser p, to ref bool parenthesized, for ref i64 parens) {
     parens = -1
@@ -770,7 +770,7 @@ Stmt parseScope(ref Parser p, at i64 start) {
     }))
 }
 
-/// `unsafe because "…" { … }` (spec §18); a missing reason is BYN8001. Pointer types are allowed in the block.
+/// `unsafe because "…" { … }` (spec §18); a missing reason is BYN8003. Pointer types are allowed in the block.
 Stmt parseUnsafe(ref Parser p, at i64 start) {
     let keyword = p.advance()
     let reason = parseBecause(ref p, for: "unsafe", at: spanOf(keyword))
@@ -839,7 +839,7 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
     let condition = parseCondition(ref p, to: ref parenthesized, for: ref parens)
     let conditionEnd = p.prevEnd
     lintWrappedCondition(ref p, from: keywordIndex, for: condition)
-    // The BYN1017 fix leaves a bare condition, after which `then` and `else` must both be blocks: it braces both.
+    // The BYN1811 fix leaves a bare condition, after which `then` and `else` must both be blocks: it braces both.
     let then = parenthesized ? parseBody(ref p, by: keyword, to: ref parens) : parseBlock(ref p)
     var Stmt otherwise = .none
     if p.kind() == .elseKeyword {
@@ -892,7 +892,7 @@ Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
     let _ = p.advance()
     let variable = expectName(ref p, "a variable name")
     let _ = p.expect(.equals)
-    // One value (plan 028 rule 3): a top-level `&&`, `||` or `,` before the body is BYN1086, and the rest is skipped.
+    // One value (plan 028 rule 3): a top-level `&&`, `||` or `,` before the body is BYN1233, and the rest is skipped.
     let extra = ifLetExtra(ref p)
     var Expr value = .none
     if extra >= 0 && p.kindAt(extra) != .comma {
@@ -1017,8 +1017,8 @@ bool isNullTest(in Expr e) {
     }
 }
 
-/// After `unless` (statement or postfix): the input forms `unless !x` (BYN1007), `unless a && b` (BYN1022) and
-/// `unless x is null` (BYN1023), each fixed to an `if` over `fixSpan`. Returns the report, or -1.
+/// After `unless` (statement or postfix): the input forms `unless !x` (BYN1214), `unless a && b` (BYN1215) and
+/// `unless x is null` (BYN1216), each fixed to an `if` over `fixSpan`. Returns the report, or -1.
 i64 checkUnlessCondition(ref Parser p, from in Expr condition, at TextSpan fixSpan) {
     switch condition {
         case .parenExpr(let n):
@@ -1065,7 +1065,7 @@ i64 checkUnlessCondition(ref Parser p, from in Expr condition, at TextSpan fixSp
     return -1
 }
 
-/// A likelihood word after `unless` (BYN1033), removed by the fix.
+/// A likelihood word after `unless` (BYN1217), removed by the fix.
 void skipUnlessLikelihood(ref Parser p) {
     return if !(p.kind() == .neverKeyword && p.peek(1) != .openBrace && canStartExpression(p.peek(1)))
         && !atUnlikely(ref p)
@@ -1084,7 +1084,7 @@ void skipUnlessLikelihood(ref Parser p) {
 Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
     let keyword = p.advance()
     if p.kind() == .letKeyword {
-        // No `unless let` (plan 028 rule 3): BYN1087, then parsed as `if let` so the rest still checks.
+        // No `unless let` (plan 028 rule 3): BYN1218, then parsed as `if let` so the rest still checks.
         let _ = p.report(
             .unlessLet,
             at: TextSpan.fromBounds(keyword.start, until: p.current().start + p.current().length),
@@ -1098,7 +1098,7 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
     var i64 parens = -1
     let condition = parseCondition(ref p, to: ref parenthesized, for: ref parens)
     lintWrappedCondition(ref p, from: keywordIndex, for: condition)
-    // The `if` fix spans the parentheses and drops them, so it replaces the BYN1017 report.
+    // The `if` fix spans the parentheses and drops them, so it replaces the BYN1811 report.
     let check = checkUnlessCondition(
         ref p,
         from: in condition,
@@ -1110,7 +1110,7 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
     var header = check >= 0 ? check : parens
     var braces = BracesReport {}
     let body = parenthesized ? parseBody(ref p, by: keyword, to: ref header, for: ref braces) : parseBlock(ref p)
-    // `braces` holds this body's own BYN1018, the C# `_bracesReport?.Span == body.Span`.
+    // `braces` holds this body's own BYN1205, the C# `_bracesReport?.Span == body.Span`.
     let bracesReport = parenthesized ? braces.report : -1
     if p.kind() == .elseKeyword {
         let _ = p.report(
@@ -1120,11 +1120,11 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
             help: "use `if` with the opposite condition, so both branches read positively",
         )
         let _ = p.advance()
-        // The `if` fix of BYN1007/1022/1023 leaves a bare condition, which needs a block after `else`.
+        // The `if` fix of BYN1214/1215/1216 leaves a bare condition, which needs a block after `else`.
         let otherwise = parseEmbedded(ref p)
         if !isBlockStmt(in otherwise) && check >= 0 && header >= 0 && p.lexed.diagnostics[header].hasFix {
             p.lexed.diagnostics[header].hasFix = false
-            // The braces the header fix carried go back to BYN1018, so one fix still applies alone.
+            // The braces the header fix carried go back to BYN1205, so one fix still applies alone.
             if bracesReport >= 0 && !p.lexed.diagnostics[bracesReport].hasFix && braces.hasFix {
                 p.lexed.diagnostics[bracesReport].hasFix = true
                 p.lexed.diagnostics[bracesReport].fixSpan = braces.fixSpan
@@ -1171,7 +1171,7 @@ Stmt parseFor(ref Parser p, from i64 start) {
             names = List<TextSpan>()
         }
     } else if isNameThenType(ref p, at: p.pos) {
-        // `for x: T in e` is the input form (BYN1043); the normal form is `for T x in e`.
+        // `for x: T in e` is the input form (BYN1821); the normal form is `for T x in e`.
         variable = expectName(ref p, "a loop variable")
         let _ = p.advance()
         type = parseType(ref p)
@@ -1218,7 +1218,7 @@ bool isTupleLoopVariables(ref Parser p) =>
     !inGroup(ref p, at: p.pos, for: .letKeyword) && !inGroup(ref p, at: p.pos, for: .varKeyword)
     && !inGroup(ref p, at: p.pos, for: .inKeyword) && !inGroup(ref p, at: p.pos, for: .semicolon)
 
-/// The input form `for (let x in xs)`, `foreach (var x in xs)`, reported (BYN1019) with a fix to `for x in xs`.
+/// The input form `for (let x in xs)`, `foreach (var x in xs)`, reported (BYN1812) with a fix to `for x in xs`.
 /// `tryKeyword` is the C# `with { Try = isTry }`, set before the node is wrapped.
 Stmt parseParenFor(ref Parser p, from i64 start, by Token keyword, bool tryKeyword = false) {
     let open = p.expect(.openParen)

@@ -1,4 +1,4 @@
-// `HashMap` with the wrong number of type arguments is BYN2830, then `Map`'s argument count (BYN2023).
+// `HashMap` with the wrong number of type arguments is BYN9208, then `Map`'s argument count (BYN2703).
 void main() {
     let HashMap<i32> m = []
 }

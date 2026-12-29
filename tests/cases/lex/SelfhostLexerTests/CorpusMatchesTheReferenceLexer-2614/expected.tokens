@@ -21,7 +21,7 @@
 1:68 NumericSuffix `l`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   1 │ 0 42 1_00_000 0xFF 0x_ff 0b1010 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul�7l
     │                                                                  ^

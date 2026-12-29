@@ -1,4 +1,4 @@
-error BYN2102: `total` is used before it is assigned
+error BYN3004: `total` is used before it is assigned
   --> input.byn:6:10
 
   6 │ print($"{total}")
@@ -7,4 +7,4 @@ error BYN2102: `total` is used before it is assigned
   help: assign it on every path before this, or give the declaration a value
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2102
+  explain: bayan explain BYN3004

@@ -1,4 +1,4 @@
-error BYN2806: `Self` has no member `name` in its constraints (`IShape`)
+error BYN2723: `Self` has no member `name` in its constraints (`IShape`)
   --> tmp/t26-tests/cli/diag_constraint-member.byn/constraint-member.byn:3:34
 
   3 │     string describe() => $"{this.name()}: {area()}"
@@ -6,7 +6,7 @@ error BYN2806: `Self` has no member `name` in its constraints (`IShape`)
     │
   help: declare `name` in `IShape`; a default method sees only its interface's members
 
-error BYN2806: `T` has no member `perimeter` in its constraints (`IShape`)
+error BYN2723: `T` has no member `perimeter` in its constraints (`IShape`)
   --> tmp/t26-tests/cli/diag_constraint-member.byn/constraint-member.byn:7:20
 
   7 │     print($"{shape.perimeter()}")
@@ -14,7 +14,7 @@ error BYN2806: `T` has no member `perimeter` in its constraints (`IShape`)
     │
   help: add an interface declaring `perimeter` to the `where` clause
 
-error BYN2744: `area` is not a member of type parameter `T`
+error BYN2708: `area` is not a member of type parameter `T`
   --> tmp/t26-tests/cli/diag_constraint-member.byn/constraint-member.byn:11:20
 
   11 │     print($"{value.area()}")
@@ -23,4 +23,4 @@ error BYN2744: `area` is not a member of type parameter `T`
   help: add `where T : …` naming an interface that declares `area`, or use a concrete type
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2806
+  explain: bayan explain BYN2723

@@ -1,4 +1,4 @@
-error BYN6017: `Owned<string>` can't move to another thread: `Owned<string>` is `Owned<string>`
+error BYN6403: `Owned<string>` can't move to another thread: `Owned<string>` is `Owned<string>`
 
   24 │     let ends = Channel<Owned<string>>.open(capacity: 1)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber
@@ -6,7 +6,7 @@ error BYN6017: `Owned<string>` can't move to another thread: `Owned<string>` is 
      │
   help: send owned data instead (a `string`, a `List<T>`, a struct of them)
 
-error BYN6017: `Holder` can't move to another thread: `Holder.inner` is `Owned<string>`
+error BYN6403: `Holder` can't move to another thread: `Holder.inner` is `Owned<string>`
 
   28 │     let ends = Channel<Holder>.open(capacity: 1)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
@@ -14,7 +14,7 @@ error BYN6017: `Holder` can't move to another thread: `Holder.inner` is `Owned<s
      │
   help: send owned data instead (a `string`, a `List<T>`, a struct of them)
 
-error BYN6017: `() -> i64` can't move to another thread: `() -> i64` is `() -> i64`
+error BYN6403: `() -> i64` can't move to another thread: `() -> i64` is `() -> i64`
 
   32 │     let ends = Channel<() -> i64>.open(capacity: 1)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
@@ -22,7 +22,7 @@ error BYN6017: `() -> i64` can't move to another thread: `() -> i64` is `() -> i
      │
   help: send owned data instead (a `string`, a `List<T>`, a struct of them)
 
-error BYN6017: `Order` can't move to another thread: `Order` is `Order`
+error BYN6403: `Order` can't move to another thread: `Order` is `Order`
 
   36 │     let ends = Channel<Order>.open(capacity: 1)
      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or

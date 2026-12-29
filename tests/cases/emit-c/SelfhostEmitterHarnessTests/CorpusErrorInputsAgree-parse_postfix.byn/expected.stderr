@@ -1,4 +1,4 @@
-error BYN2003: `notFound` is not a member of `i64`
+error BYN2021: `notFound` is not a member of `i64`
   --> input.byn:3:13
 
   3 │     return .notFound unless db.find(id) is { } order
@@ -20,7 +20,7 @@ error BYN2001: `id` is not defined
     │ 3 │     return .notFound unless db.find(Io) is { } order
     │   │                                     ++
 
-error BYN1093: `is { } order` is not Bayān; bind the optional with `if let order = …`
+error BYN1844: `is { } order` is not Bayān; bind the optional with `if let order = …`
   --> input.byn:3:44
 
   3 │     return .notFound unless db.find(id) is { } order
@@ -56,7 +56,7 @@ error BYN2001: `keep` is not defined
   5 │     total = 0 unless keep
     │                      ^^^^
 
-error BYN2202: expected `string`, found `i64`
+error BYN2300: expected `string`, found `i64`
   --> input.byn:7:9
 
   7 │     log(n) if verbose
@@ -68,7 +68,7 @@ error BYN2001: `verbose` is not defined
   7 │     log(n) if verbose
     │               ^^^^^^^
 
-error BYN2406: `break` outside a loop
+error BYN4013: `break` outside a loop
   --> input.byn:8:5
 
   8 │     break if done
@@ -80,7 +80,7 @@ error BYN2001: `done` is not defined
   8 │     break if done
     │              ^^^^
 
-error BYN2406: `continue` outside a loop
+error BYN4013: `continue` outside a loop
   --> input.byn:9:5
 
   9 │     continue unless ready
@@ -93,4 +93,4 @@ error BYN2001: `ready` is not defined
     │                     ^^^^^
 
 ✗ build failed: 14 errors, 0 warnings
-  explain: bayan explain BYN2003
+  explain: bayan explain BYN2021

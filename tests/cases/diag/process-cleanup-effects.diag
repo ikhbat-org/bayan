@@ -1,18 +1,18 @@
-error BYN2612: allocation is not allowed in a panic handler
+error BYN4604: allocation is not allowed in a panic handler
 
   3 │ void restore() uses alloc, suspend, console {
     │      ^^^^^^^
     │
   help: `Process.cleanup` runs in a signal handler and past the memory limit; remove the effect
 
-error BYN2612: suspension is not allowed in a panic handler
+error BYN4604: suspension is not allowed in a panic handler
 
   3 │ void restore() uses alloc, suspend, console {
     │      ^^^^^^^
     │
   help: `Process.cleanup` runs in a signal handler and past the memory limit; remove the effect
 
-error BYN2612: allocation is not allowed in a panic handler
+error BYN4604: allocation is not allowed in a panic handler
 
   4 │     let text = $"{40 + 2}"
     │                ^^^^^^^^^^^

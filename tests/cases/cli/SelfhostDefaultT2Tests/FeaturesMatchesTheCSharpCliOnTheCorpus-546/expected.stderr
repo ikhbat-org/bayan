@@ -1,4 +1,4 @@
-error BYN1051: `except` is not allowed in a `case` pattern
+error BYN1413: `except` is not allowed in a `case` pattern
   --> <repo>/tests/cases/diag/except-in-case.byn:3:16
 
   3 │         case _ except .circle: return s

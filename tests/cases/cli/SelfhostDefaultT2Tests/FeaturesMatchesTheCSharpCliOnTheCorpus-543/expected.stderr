@@ -1,4 +1,4 @@
-error BYN2705: variant `timeout` carries a payload
+error BYN2604: variant `timeout` carries a payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:7:10
 
   7 │     fail .timeout
@@ -6,7 +6,7 @@ error BYN2705: variant `timeout` carries a payload
     │
   help: pass it: `.timeout(after)`
 
-error BYN2706: variant `closed` has no payload
+error BYN2605: variant `closed` has no payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:11:10
 
   11 │     fail .closed(1)
@@ -14,25 +14,25 @@ error BYN2706: variant `closed` has no payload
      │
   help: write `.closed` without parentheses
 
-error BYN2021: `timeout` has no parameter `before`
+error BYN2501: `timeout` has no parameter `before`
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:15:19
 
   15 │     fail .timeout(before: 1)
      │                   ^^^^^^
 
-error BYN2202: expected `i64`, found `string`
+error BYN2300: expected `i64`, found `string`
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:19:26
 
   19 │     fail .timeout(after: "soon")
      │                          ^^^^^^
 
-error BYN2302: `timeout` takes 1 argument(s)
+error BYN2504: `timeout` takes 1 argument(s)
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:23:34
 
   23 │     fail CarrierError.timeout(1, 2)
      │                                  ^
 
-error BYN2706: variant `closed` has no payload
+error BYN2605: variant `closed` has no payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:27:26
 
   27 │     let CarrierError e = .closed()
@@ -40,7 +40,7 @@ error BYN2706: variant `closed` has no payload
      │
   help: write `.closed` without parentheses
 
-error BYN2705: variant `timeout` carries a payload
+error BYN2604: variant `timeout` carries a payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:31:26
 
   31 │     let CarrierError e = .timeout
@@ -48,7 +48,7 @@ error BYN2705: variant `timeout` carries a payload
      │
   help: pass it: `.timeout(after)`
 
-error BYN2705: variant `timeout` carries a payload
+error BYN2604: variant `timeout` carries a payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:32:13
 
   32 │     let f = CarrierError.timeout
@@ -56,7 +56,7 @@ error BYN2705: variant `timeout` carries a payload
      │
   help: pass it: `.timeout(after)`
 
-error BYN2705: variant `timeout` carries a payload
+error BYN2604: variant `timeout` carries a payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:38:10
 
   38 │     take(.timeout)
@@ -64,7 +64,7 @@ error BYN2705: variant `timeout` carries a payload
      │
   help: pass it: `.timeout(after)`
 
-error BYN2705: variant `timeout` carries a payload
+error BYN2604: variant `timeout` carries a payload
   --> <repo>/tests/cases/diag/error-payload-mismatch.byn:42:12
 
   42 │     return .timeout

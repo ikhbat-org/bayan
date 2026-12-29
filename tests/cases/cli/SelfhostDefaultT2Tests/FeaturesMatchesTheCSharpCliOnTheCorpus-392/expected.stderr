@@ -1,4 +1,4 @@
-error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
+error BYN1812: `for (let x in xs)` is an input form; write `for x in xs`
   --> <repo>/tests/cases/parse/for-input-form-missing-name.byn:2:9
 
   2 │     for (let  in xs) {
@@ -8,7 +8,7 @@ error BYN1019: `for (let x in xs)` is an input form; write `for x in xs`
     │ 2 │     for <missing> in xs {
     │   │         +++++++++++++++
 
-error BYN1001: expected a loop variable, found keyword `in`
+error BYN1000: expected a loop variable, found keyword `in`
   --> <repo>/tests/cases/parse/for-input-form-missing-name.byn:2:15
 
   2 │     for (let  in xs) {

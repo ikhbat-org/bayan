@@ -1,4 +1,6 @@
-# BYN2212: not indexable
+# BYN2413: not indexable
+
+*BYN241x: operators, indexing, collections, indexing and ranges.*
 
 **Why.** Indexing works on arrays, spans and lists.
 

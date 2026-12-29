@@ -1,5 +1,5 @@
 // Spec §18.1 rule 15: a `Reserved` and a `Registration` are dropped on the worker that registered the handler, so neither
-// moves to another thread (BYN6017), and neither is copied (BYN2780).
+// moves to another thread (BYN6403), and neither is copied (BYN3223).
 interface ITick {
     void tick(ref this)
 }

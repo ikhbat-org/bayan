@@ -7,12 +7,12 @@
 2:12 Identifier `h3`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCC)
+error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
   1 │ x́�#b
     │   ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let0 c = � h3
     │          ^

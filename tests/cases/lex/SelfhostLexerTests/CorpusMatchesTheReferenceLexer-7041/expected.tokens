@@ -2,7 +2,7 @@
 1:6 Dot `.`
 2:2 EndOfFile
 
-error BYN0005: identifier `ạ̇1` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇1` is not in Unicode normalization form C
 
   1 │ ạ̇1�.// comment � h�tdden
     │ ^^^^ same letters, different encoding
@@ -11,12 +11,12 @@ error BYN0005: identifier `ạ̇1` is not in Unicode normalization form C
     │ 1 │ ạ̇1�.// comment � h�tdden
     │   │ ++
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   1 │ ạ̇1�.// comment � h�tdden
     │     ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ ạ̇1�.// comment � h�tdden
     │                  ^ invisible character that reorders how the text displays
@@ -26,7 +26,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ ạ̇1�.// comment � h�tdden
     │   │                  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFA)
+error BYN1004: source is not valid UTF-8 (byte 0xFA)
 
   1 │ ạ̇1�.// comment � h�tdden
     │                     ^

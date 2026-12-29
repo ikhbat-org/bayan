@@ -8,7 +8,7 @@
 3:9 RawStringLiteral `"""eve[r closed\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """eve[r closed
     │         ^^^ raw string starts here

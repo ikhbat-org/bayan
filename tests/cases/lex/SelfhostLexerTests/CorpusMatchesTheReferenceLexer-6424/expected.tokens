@@ -10,19 +10,19 @@
 3:9 RawStringLiteral `"""never closed\n0*/ `
 4:5 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let a = $ 1
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ "a�b""
     │      ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """never closed
     │         ^^^ raw string starts here

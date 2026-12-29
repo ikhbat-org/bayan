@@ -1,5 +1,5 @@
 // Spec 026 R7: a composition that inherits a mark still checks its closed members outside the mark case by case;
-// the missing `Deeper.d` arm is BYN2410 next to the BYN2412 for `Marked`.
+// the missing `Deeper.d` arm is BYN4100 next to the BYN4104 for `Marked`.
 union error Closed {
     a
 }

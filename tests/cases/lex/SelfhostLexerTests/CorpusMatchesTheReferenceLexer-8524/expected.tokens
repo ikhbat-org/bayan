@@ -34,22 +34,22 @@
 3:76 StringLiteral `"`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   1 │ � = 1
     │ ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │  $"total {x}" $K"a {f($"b {c}")} d" $"{{literal}} $"{Poin�t { x = 1 }}!" $""
     │               ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   3 │  $"total {x}" $K"a {f($"b {c}")} d" $"{{literal}} $"{Poin�t { x = 1 }}!" $""
     │                                                          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"total {x}" $K"a {f($"b {c}")} d" $"{{literal}} $"{Poin�t { x = 1 }}!" $""
     │                                                                            ^ string ends at
@@ -58,7 +58,7 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   4 │ �
     │ ^ invisible character that reorders how the text displays

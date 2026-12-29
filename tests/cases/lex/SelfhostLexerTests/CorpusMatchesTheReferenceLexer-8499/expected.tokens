@@ -12,19 +12,19 @@
 3:11 InterpolatedStringEnd
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ �$"a{b}� b
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ �$"a{b}� b
     │  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0xB3)
+error BYN1004: source is not valid UTF-8 (byte 0xB3)
 
   3 │ �$"a{b}� b
     │        ^

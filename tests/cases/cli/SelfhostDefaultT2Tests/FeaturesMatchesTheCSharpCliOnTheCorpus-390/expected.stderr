@@ -1,4 +1,4 @@
-error BYN2800: `I` must start with `I` and an uppercase letter
+error BYN5205: `I` must start with `I` and an uppercase letter
   --> <repo>/tests/cases/parse/fails-bare-line-end.byn:1:11
 
   1 │ interface I {
@@ -8,7 +8,7 @@ error BYN2800: `I` must start with `I` and an uppercase letter
     │ 1 │ interface II {
     │   │            +
 
-error BYN2002: unknown type `Token`
+error BYN2011: unknown type `Token`
   --> <repo>/tests/cases/parse/fails-bare-line-end.byn:3:5
 
   3 │     Token next()

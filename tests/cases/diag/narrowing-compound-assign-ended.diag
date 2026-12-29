@@ -1,4 +1,4 @@
-error BYN2208: `+` cannot be applied to `i64?` and `i64`
+error BYN2404: `+` cannot be applied to `i64?` and `i64`
 
   8 │         x += clearAndOne(ref x) // x is null when += reads it
     │         ^^^^^^^^^^^^^^^^^^^^^^^

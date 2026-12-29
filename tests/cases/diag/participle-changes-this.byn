@@ -1,8 +1,8 @@
-struct Words {
+public struct Words {
     string text
 
     // `-ed` names the changed copy; the member that changes `this` is `sort`.
-    void sorted(ref this) {
+    public void sorted(ref this) {
         text = text
     }
 
@@ -12,12 +12,21 @@ struct Words {
     Words reversed => Words { text: text }
 
     // `trimmed` undoes the doubled consonant: the verb is `trim`.
-    void trimmed(ref this, i64 times) {
+    public void trimmed(ref this, i64 times) {
         text = text
     }
 
     // Words that only end in `-ed` and math vocabulary are not participles.
-    void need(ref this) {
+    public void need(ref this) {
+        text = text
+    }
+
+    // A name the module keeps to itself is not checked.
+    void joinedAll(ref this) {
+        text = text
+    }
+
+    void sliced(ref this) {
         text = text
     }
 

@@ -3,14 +3,14 @@
 1:8 InterpolatedStringEnd
 1:8 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a.b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   1 │ $"a.b}c
     │      ^

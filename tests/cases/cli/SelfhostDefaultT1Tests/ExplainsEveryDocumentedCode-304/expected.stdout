@@ -1,4 +1,6 @@
-# BYN5003: `tryX` with the wrong return type
+# BYN5005: `tryX` with the wrong return type
+
+*BYN500x: derived forms and reserved words, derived forms.*
 
 **What.** A hand-written `tryX` returns something other than `T?` or `bool`, and the type has an `x()` that `fails`.
 
@@ -26,3 +28,5 @@ struct Reader {
 ```
 
 **Where this comes from.** `tryX` follows Arabic verb Form X (istafʿala), which adds the sense of attempting the act. See the [grammar guide](../bayan-grammar.md) §12.
+
+Before 0.5.9, BYN5005 was ArgumentNeedsParticle, now BYN5104.

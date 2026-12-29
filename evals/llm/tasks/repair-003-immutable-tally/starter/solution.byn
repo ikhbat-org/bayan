@@ -6,7 +6,7 @@ void main() {
     }
     let readers = 0
     let i64 pages = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
             fields.append(part)

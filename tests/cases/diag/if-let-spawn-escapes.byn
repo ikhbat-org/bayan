@@ -1,0 +1,21 @@
+List<i64>? make(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+i64 last(List<i64> xs) uses suspend {
+    Fiber.sleep(for: 20ms)
+    return xs[xs.length - 1]
+}
+
+void main() uses alloc, console, suspend {
+    scope {
+        var tasks = List<Task<i64>>()
+        if let a = make(3) { tasks.append(spawn last(a)) }
+        for t in tasks { print($"{t.join()}") }
+    }
+}

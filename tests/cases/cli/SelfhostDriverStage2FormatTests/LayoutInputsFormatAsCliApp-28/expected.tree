@@ -469,7 +469,7 @@ i32!Foo? f() {
     return 1
 }
 == case107.byn
-BYN1031== case108.byn
+BYN4802== case108.byn
 passes== case109.byn
 still changing after 1 passes== case110.byn
 passes-thread== case111.byn
@@ -561,7 +561,7 @@ ab== case171.byn
 aXb== case172.byn
 diag== case173.byn
 hashmap-not-supported.byn== case174.byn
-BYN2830== case175.byn
+BYN9208== case175.byn
 HashMap<== case176.byn
 line-join-member== case177.byn
 line-join-enum-shorthand== case178.byn
@@ -573,17 +573,17 @@ fix-== case183.byn
 tests== case184.byn
 cases== case185.byn
 style-sections-banner== case186.byn
-BYN1077== case187.byn
+BYN1901== case187.byn
 style-conditions-patterns== case188.byn
-BYN1078== case189.byn
+BYN1922== case189.byn
 style-literals-empty== case190.byn
-BYN1079== case191.byn
+BYN1932== case191.byn
 style-optionals-bind== case192.byn
-BYN1080== case193.byn
+BYN1923== case193.byn
 style-guards-postfix== case194.byn
-BYN1072== case195.byn
+BYN1911== case195.byn
 style-lambdas-it== case196.byn
-BYN1073== case197.byn
+BYN1931== case197.byn
 ^fixed .*main.byn (d+)
 $== case198.byn
 style-fix-keeps-comments== case199.byn
@@ -629,7 +629,7 @@ void f(bool c) {
     let x = (1 +
 }
 == case220.byn
-error BYN1002== case221.byn
+error BYN1300== case221.byn
 fix-abandoned== case222.byn
 void f(bool c) {
     if c {
@@ -642,7 +642,7 @@ style-severity-error== case224.byn
 == case225.byn
 --package
 == case226.byn
-error BYN1072== case227.byn
+error BYN1911== case227.byn
 m== case228.byn
 !== case229.byn
 m0!== case230.byn

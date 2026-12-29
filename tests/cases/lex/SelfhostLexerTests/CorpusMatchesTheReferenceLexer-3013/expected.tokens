@@ -8,26 +8,26 @@
 2:10 StringLiteral `";`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ y }here"
     │        ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {�";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{F}`
+error BYN1003: unexpected character `\u{F}`
 
   2 │ $"open {�";
     │         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {�";
     │          ^^ string ends at the end of the line

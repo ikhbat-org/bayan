@@ -17,29 +17,29 @@
     doc `/// Doc lin ạ̇ is and or not with move ref out �this null true false ��mptime checked`
 10:1 EndOfFile
 
-error BYN0002: unexpected character `\u{0}`
+error BYN1003: unexpected character `\u{0}`
 
   2 │  � s
     │  ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   6 │ 1__
     │  ^^
@@ -47,7 +47,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 6 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 0xF__
     │    ^^
@@ -55,17 +55,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 7 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   9 │ /// Doc lin ạ̇ is and or not with move ref out �this null true false ��mptime checked
     │                                                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB5)
+error BYN1004: source is not valid UTF-8 (byte 0xB5)
 
   9 │ /// Doc lin ạ̇ is and or not with move ref out �this null true false ��mptime checked
     │                                                                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF3)
+error BYN1004: source is not valid UTF-8 (byte 0xF3)
 
   9 │ /// Doc lin ạ̇ is and or not with move ref out �this null true false ��mptime checked
     │                                                                        ^

@@ -53,7 +53,7 @@ public sealed class SelfhostSemanticsT40Tests
     private static readonly Lazy<Dictionary<string, List<string>>> Sections = new(() =>
         SelfhostSemanticsHarness.RunSections(MainSource(), Programs.SelectMany(p => new[] { p.Name, Dir(p.Name) }).ToArray()));
 
-    /// <summary><c>bayan-check</c> on the case reports BYN2005 at the iterable and exits like <c>bayan check</c>.</summary>
+    /// <summary><c>bayan-check</c> on the case reports BYN2028 at the iterable and exits like <c>bayan check</c>.</summary>
     [Fact]
     public void CheckReportsAtTheIterable() => SelfhostSemanticsTests.CheckSame(Case);
 
@@ -133,7 +133,7 @@ public sealed class SelfhostSemanticsT40Tests
             var related = List<Related>()
             related.append(Related { span: name, label: "" })
             related.append(Related { span: TextSpan { start: 2, length: 1 }, label: "" })
-            addDiag(ref c, by: Diag { code: "BYN2005", file: -1, span: name, message: "", hasFix: true, fixSpan: name, related: move related })
+            addDiag(ref c, by: Diag { code: "BYN2028", file: -1, span: name, message: "", hasFix: true, fixSpan: name, related: move related })
             print("== map")
             for d in c.diagnostics {
                 print($"span {d.span.start}..{d.span.end} fix {d.fixSpan.start}..{d.fixSpan.end} related {d.related[0].span.start}..{d.related[0].span.end} {d.related[1].span.start}..{d.related[1].span.end}")

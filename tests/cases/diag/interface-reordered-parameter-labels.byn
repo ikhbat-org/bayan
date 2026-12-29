@@ -1,0 +1,8 @@
+interface IShape {
+    i64 area(i64 scale, i64 width, i64 height)
+}
+
+struct Rectangle : IShape {
+    i64 base
+    i64 area(i64 scale, i64 height, i64 width) => this.base + scale * 100 + width * 10 + height
+}

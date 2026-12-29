@@ -12,7 +12,7 @@
 4:11 StringLiteral `"bad \q esape"`
 5:2 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   3 │ $"stray } here"
     │         ^
@@ -20,7 +20,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 3 │ $"stray }} here"
     │   │          +
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   4 │  let bB = "bad \q esape"
     │                ^^

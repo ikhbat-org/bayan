@@ -1,11 +1,11 @@
-error BYN2844: the `for` iterable is a `Bag`, which a generator cannot hold in v1
+error BYN9213: the `for` iterable is a `Bag`, which a generator cannot hold in v1
 
   22 │     for x in makeBags()[0] { yield x }
      │              ^^^^^^^^^^^^^
      │
   help: do the work that needs this value in the loop that steps the generator
 
-error BYN2843: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
+error BYN4715: the `for` iterable, a `ReadOnlySpan<Trio>`, may borrow, and a `yield` follows in its
 scope
 
   27 │     for x in arr[0..1][0] { yield x }

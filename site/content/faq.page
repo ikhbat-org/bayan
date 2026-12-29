@@ -8,25 +8,25 @@ template: docs
 <h2 id="syntax">Syntax</h2>
 
 <h3 id="semicolons">Why does the compiler reject my semicolons?</h3>
-<p>A newline ends a statement, so <code>;</code> adds nothing; the compiler recognises it as an input form and says so (<a href="ref-diagnostics.html#byn1040">BYN1040</a>). <code>bayan format</code> removes them.</p>
+<p>A newline ends a statement, so <code>;</code> adds nothing; the compiler recognises it as an input form and says so (<a href="ref-diagnostics.html#byn1801">BYN1801</a>). <code>bayan format</code> removes them.</p>
 
 <h3 id="char">Why is there no <code>char</code>?</h3>
-<p>The name hides whether it means a byte, 16-bit unit or character; Bayan's type is <code>rune</code>, a Unicode scalar value (<a href="ref-diagnostics.html#byn1048">BYN1048</a>).</p>
+<p>The name hides whether it means a byte, 16-bit unit or character; Bayan's type is <code>rune</code>, a Unicode scalar value (<a href="ref-diagnostics.html#byn1831">BYN1831</a>).</p>
 
 <h3 id="plus">Why can't I join strings with <code>+</code>?</h3>
-<p>Each <code>+</code> would allocate a new string; use interpolation or one literal (<a href="ref-diagnostics.html#byn2209">BYN2209</a>).</p>
+<p>Each <code>+</code> would allocate a new string; use interpolation or one literal (<a href="ref-diagnostics.html#byn2805">BYN2805</a>).</p>
 
 <h3 id="null">Why is <code>== null</code> an error?</h3>
-<p>Null is tested with <code>is null</code> or <code>is not null</code> (<a href="ref-diagnostics.html#byn2027">BYN2027</a>).</p>
+<p>Null is tested with <code>is null</code> or <code>is not null</code> (<a href="ref-diagnostics.html#byn2804">BYN2804</a>).</p>
 
 <h3 id="for">Where is the C-style <code>for</code> loop?</h3>
-<p>There isn't one (<a href="ref-diagnostics.html#byn1015">BYN1015</a>); loop over a range or collection, or use <code>while</code>.</p>
+<p>There isn't one (<a href="ref-diagnostics.html#byn1815">BYN1815</a>); loop over a range or collection, or use <code>while</code>.</p>
 
 <h3 id="named">Why must I name my arguments?</h3>
-<p>Two same-typed arguments are easy to write backwards; a name or particle such as <code>from</code> or <code>to</code> makes the call readable (<a href="ref-diagnostics.html#byn2305">BYN2305</a>).</p>
+<p>Two same-typed arguments are easy to write backwards; a name or particle such as <code>from</code> or <code>to</code> makes the call readable. Every required parameter after the first is labeled, and a call that leaves the label out is refused (<a href="ref-diagnostics.html#byn5104">BYN5104</a>).</p>
 
 <h3 id="mut">Why do I write <code>ref this</code> instead of <code>mut</code>?</h3>
-<p>A method that changes its receiver must say so; otherwise the compiler refuses (<a href="ref-diagnostics.html#byn2115">BYN2115</a>).</p>
+<p>A method that changes its receiver must say so; otherwise the compiler refuses (<a href="ref-diagnostics.html#byn3113">BYN3113</a>).</p>
 
 <h2 id="errors">Errors</h2>
 
@@ -34,7 +34,7 @@ template: docs
 <p>Failure is in the signature (<code>fails E</code>); the caller writes <code>try</code> or <code>catch</code>, so no failure is hidden. See <a href="errors.html">Errors</a>.</p>
 
 <h3 id="return-error">Why can't I <code>return .missing</code> from a failing function?</h3>
-<p>Use <code>fail .missing</code> (<a href="ref-diagnostics.html#byn1056">BYN1056</a>); <code>return</code> is for success values.</p>
+<p>Use <code>fail .missing</code> (<a href="ref-diagnostics.html#byn4801">BYN4801</a>); <code>return</code> is for success values.</p>
 
 <h3 id="unused">Why is ignoring a result an error?</h3>
 <p>Ignored results are how failures disappear; bind it, or write <code>let _ =</code> to say you meant it.</p>
@@ -49,13 +49,13 @@ template: docs
 <h2 id="safety">Safety and memory</h2>
 
 <h3 id="let">Why can't I assign to a <code>let</code>?</h3>
-<p>It is bound once (<a href="ref-diagnostics.html#byn2104">BYN2104</a>); use <code>var</code> if the value changes.</p>
+<p>It is bound once (<a href="ref-diagnostics.html#byn3100">BYN3100</a>); use <code>var</code> if the value changes.</p>
 
 <h3 id="because">What is <code>because</code> for?</h3>
 <p>Every bypass of a safety rule states its reason; <code>bayan audit</code> lists them. See <a href="ref-cli.html#audit">audit</a>.</p>
 
-<h3 id="trust">The spec says <code>trust(value, "reason")</code>. Why does the compiler want something else?</h3>
-<p>The compiler spells it <code>x.trustUnchecked() because "…"</code> (<a href="ref-diagnostics.html#byn2787">BYN2787</a>); the spec text lags behind.</p>
+<h3 id="trust">Why doesn't <code>trust(value, reason: "…")</code> work?</h3>
+<p>The compiler spells it <code>x.trustUnchecked() because "…"</code>; the old form is refused with the fix (<a href="ref-diagnostics.html#byn8801">BYN8801</a>).</p>
 
 <h3 id="gc">Is there a garbage collector?</h3>
 <p>Not today; owned values and arenas manage memory, and a program that grows past 4 GiB stops with a panic (<code>BAYAN_MAX_MEMORY</code>). See <a href="memory.html">Memory</a>.</p>
@@ -69,13 +69,16 @@ template: docs
 <p>It is <code>bayan format</code>; the error message says so.</p>
 
 <h3 id="lint">Is there a linter, a REPL or a package manager?</h3>
-<p>Style lints run with every <code>check</code> and <code>build</code>, and <code>bayan fix</code> applies their fixes. The language server ships as <code>bayan-lsp</code> beside <code>bayan</code>. A package can use libraries on disk through <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a>), but there is no registry yet. <code>lint</code>, <code>repl</code>, <code>lsp</code> and <code>pkg</code> as commands are rejected with exit status 2; see the <a href="ref-cli.html#planned">planned section</a>.</p>
+<p>Style lints run with every <code>check</code> and <code>build</code>, and <code>bayan fix</code> applies their fixes. The language server ships as <code>bayan-lsp</code> beside <code>bayan</code>. A package can use libraries on disk through <code>deps</code> (<a href="book-11-modules.html#deps">Modules</a>), but there is no registry yet. <code>bayan lsp</code> runs an experimental language server. <code>lint</code>, <code>repl</code> and <code>pkg</code> as commands are rejected with exit status 2; see the <a href="ref-cli.html#planned">planned section</a>.</p>
+
+<h3 id="codes">What do the digits of an error code mean?</h3>
+<p>The first digit is the kind of mistake, the next two narrow it down; see <a href="ref-diagnostics.html#codes">Reading a code</a>. A number from before 0.5.9 is in <a href="ref-old-codes.html">Old and new diagnostic codes</a>.</p>
 
 <h3 id="dir-module">Why do two files in one directory clash?</h3>
-<p>A directory is one module; two files with top-level statements make the compiler report <a href="ref-diagnostics.html#byn2015">BYN2015</a>.</p>
+<p>A directory is one module; two files with top-level statements make the compiler report <a href="ref-diagnostics.html#byn0204">BYN0204</a>.</p>
 
-<h3 id="list-fn">Why doesn't a List have <code>first</code> or <code>contains</code>?</h3>
-<p>Not in the compiler yet; <a href="ref-std.html#planned">the planned list</a> names what is missing.</p>
+<h3 id="list-fn">Why doesn't a List have <code>contains</code>?</h3>
+<p>It is not in the compiler yet; the <a href="book-07-collections.html#planned">planned list</a> names what is missing. <code>first</code>, <code>any</code> and <code>count</code> take a predicate, such as <code>xs.any(it == 3)</code>.</p>
 
 <h3 id="padded">Why does <code>padded</code> pad on the right?</h3>
 <p>It pads at the end: <code>"7".padded(to: 3, by: '0')</code> gives <code>700</code>.</p>

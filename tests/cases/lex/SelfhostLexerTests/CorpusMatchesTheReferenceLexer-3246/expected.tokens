@@ -20,53 +20,53 @@
 6:2 Identifier `her`
 6:6 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{"var xs: List<List<i64>>
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{"var xs: List<List<i64>>
     │    ^^^^^^^^^^^^^^^^^^^^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   3 │  �' '\\' '\0'
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  �' '\\' '\0'
     │      ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  �' '\\' '\0'
     │       ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   3 │  �' '\\' '\0'
     │           ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │  �' '\\' '\0'
     │             ^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 0x
     │ ^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 1_
     │  ^

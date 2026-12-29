@@ -1,0 +1,1 @@
+bayan: `bayan cc` compiles C and Objective-C, not Bayān: build `glue.byn` with `bayan build`, and link C objects into it with `bayan build --link-object`

@@ -1,0 +1,10 @@
+// Q1315: a struct whose members are all `static` is never constructed.
+struct Tools {
+    static i64 count() => 2
+}
+
+void main() uses console {
+    let a = Tools {}
+    let b = Tools()
+    print($"{Tools.count()}")
+}

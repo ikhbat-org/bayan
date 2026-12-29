@@ -1,4 +1,4 @@
-warning BYN2311: `scores` is never reassigned; declare it with `let`
+warning BYN3901: `scores` is never reassigned; declare it with `let`
 
   10 │     var List<i32> scores = [72, 91, 85]
      │                   ^^^^^^
@@ -7,7 +7,7 @@ warning BYN2311: `scores` is never reassigned; declare it with `let`
      │ 10 │     let List<i32> scores = [72, 91, 85]
      │    │     +++
 
-warning BYN2311: `marks` is never reassigned; declare it with `let`
+warning BYN3901: `marks` is never reassigned; declare it with `let`
 
   11 │     var List<i32> marks = [1, 2, 3]
      │                   ^^^^^

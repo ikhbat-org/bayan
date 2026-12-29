@@ -1,2 +1,2 @@
 == diags.diag/nested-optional
-BYN2024 2:5 `i64??` is already optional
+BYN2323 2:5 `i64??` is already optional

@@ -95,22 +95,22 @@
 5:32 Greater `>`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ � struct S
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │ � let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │ ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ � let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                ^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │  $"x{ $"{var xs: List<List<i64>>
     │       ^^ this string never ends

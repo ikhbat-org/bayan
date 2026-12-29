@@ -54,37 +54,37 @@
 3:61 StringLiteral `"a\u{2067}b"`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   1 │ $"{}" ̈́ ( ) [ ] { }
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   2 │  ����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   2 │  ����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  ����
     │     ^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}" "a�b"
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ ﻿$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}" "a�b"
     │                          ^^ this string never ends

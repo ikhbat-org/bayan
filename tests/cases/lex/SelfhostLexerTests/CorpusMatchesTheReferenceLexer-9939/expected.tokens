@@ -20,19 +20,19 @@
 3:9 RawStringLiteral `"""neve cloed\n\n`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   1 │ struct uni�que union enum flags open extensible interface delegate extension derivation attribute
     │           ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ q escape"
     │         ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let c = """neve cloed
     │         ^^^ raw string starts here

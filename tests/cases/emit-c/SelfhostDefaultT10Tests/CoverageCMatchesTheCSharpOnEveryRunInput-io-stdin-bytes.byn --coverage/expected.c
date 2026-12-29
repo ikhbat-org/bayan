@@ -66,7 +66,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -119,9 +119,10 @@ void byn_main__main(void) {
     bynt_list_u8 l0_input = {0};
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
-    uint8_t l3_b = {0};
-    bynt_list_u8 t4 = {0};
-    int64_t t5 = {0};
+    bynt_list_u8 l3_bytes = {0};
+    uint8_t l4_b = {0};
+    bynt_list_u8 t5 = {0};
+    int64_t t6 = {0};
 #line 3 "io-stdin-bytes.byn"
     (void)byn_cov[0]++;
 #line 3 "io-stdin-bytes.byn"
@@ -153,37 +154,41 @@ void byn_main__main(void) {
 #line 8 "io-stdin-bytes.byn"
     (void)byn_cov[4]++;
 #line 8 "io-stdin-bytes.byn"
-    t4 = l0_input;
-#line 8 "io-stdin-bytes.byn"
-    t5 = INT64_C(0);
-#line 8 "io-stdin-bytes.byn"
+    l3_bytes = l0_input;
+#line 9 "io-stdin-bytes.byn"
+    (void)byn_cov[5]++;
+#line 9 "io-stdin-bytes.byn"
+    t5 = l3_bytes;
+#line 9 "io-stdin-bytes.byn"
+    t6 = INT64_C(0);
+#line 9 "io-stdin-bytes.byn"
     for (;;) {
-#line 8 "io-stdin-bytes.byn"
-        if ((!(t5 < t4.len))) {
-#line 8 "io-stdin-bytes.byn"
+#line 9 "io-stdin-bytes.byn"
+        if ((!(t6 < t5.len))) {
+#line 9 "io-stdin-bytes.byn"
             goto break_1;
         }
-#line 8 "io-stdin-bytes.byn"
-        l3_b = t4.ptr[t5];
-#line 8 "io-stdin-bytes.byn"
-        (void)byn_cov[5]++;
-#line 8 "io-stdin-bytes.byn"
+#line 9 "io-stdin-bytes.byn"
+        l4_b = t5.ptr[t6];
+#line 9 "io-stdin-bytes.byn"
+        (void)byn_cov[6]++;
+#line 9 "io-stdin-bytes.byn"
         {
             uint8_t wb[256];
-            byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 8};
+            byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 9};
             byn_writer* w = &wv;
-            byn_w_u64(w, (uint64_t)(l3_b));
+            byn_w_u64(w, (uint64_t)(l4_b));
             byn_w_println(w);
         }
     continue_2:;
-#line 8 "io-stdin-bytes.byn"
-        t5 = byn_addw_i64(t5, INT64_C(1));
+#line 9 "io-stdin-bytes.byn"
+        t6 = byn_addw_i64(t6, INT64_C(1));
     }
 break_1:;
-#line 3 "io-stdin-bytes.byn"
-    bynh_rel_list_u8(&l0_input);
+#line 8 "io-stdin-bytes.byn"
+    bynh_rel_list_u8(&l3_bytes);
 }
-#line 187 "main.c"
+#line 192 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

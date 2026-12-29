@@ -1,6 +1,6 @@
 // Q367 (e): a builder that only calls its plain function parameter (`body(ref this)`) keeps what the lambda's captures
 // borrow, never its environment, even when `this` can hold function values (a `List<dyn F>` field), so the nested
-// builder is accepted in a loop. A named function or a lambda that captures nothing may be kept anywhere.
+// builder is accepted in a loop, also when the lambda is first held in a local (decision 035 item 1).
 struct Ui {
     List<string>          lines
     List<dyn (() -> i64)> handlers
@@ -23,20 +23,8 @@ void section(ref Ui ui, by ((ref Ui) -> void) body) {
     ui.column(by: body)
 }
 
-struct Row {
-    (() -> void uses console) f
-}
-
-void stash(ref Row r, by (() -> void uses console) g) {
-    r.f = g
-}
-
-void keep(ref List<() -> void uses console> xs, by (() -> void uses console) g) {
-    xs.append(g)
-}
-
-void hello() {
-    print("hello")
+void fill(ref Ui ui, by ((ref Ui) -> void uses alloc) body) {
+    body(ref ui)
 }
 
 void main() {
@@ -51,16 +39,14 @@ void main() {
         print(line)
     }
     print($"{ui.handlers[0]()}")
-    var row = Row { f: hello }
-    var xs = List<() -> void uses console>()
+    var held = Ui { lines: [], handlers: [] }
     for i in 0..2 {
-        stash(ref row, by: hello)
-        stash(ref row, by: () => print("quiet"))
-        keep(ref xs, by: hello)
-        keep(ref xs, by: () => print("bye"))
+        let n = $"held {i}"
+        let ((ref Ui) -> void uses alloc) f = (ref u) => u.text(n)
+        fill(ref held, by: f)
+        fill(ref held, by: f)
     }
-    row.f()
-    for x in xs {
-        x()
+    for line in held.lines {
+        print(line)
     }
 }

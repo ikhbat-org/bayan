@@ -48,12 +48,12 @@
 5:26 LessEquals `<=`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD5)
+error BYN1004: source is not valid UTF-8 (byte 0xD5)
 
   1 │ error set unit distinct type import as public private static readonly�required const let var embed extern unsafe
     │                                                                      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │   a = "ope is and or not with move ref out this null true false comptime checked
     │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string ends
@@ -62,21 +62,21 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  {$"{$"{$"{$"{$"{$"
     │               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  {$"{$"{$"{$"{$"{$"
     │                  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `\u{8}`
+error BYN1003: unexpected character `\u{8}`
 
   5 │ += -= *= /= %= &= |= ^= �<=
     │                         ^

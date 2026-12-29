@@ -1,13 +1,13 @@
-error BYN2783: `xs` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `xs` borrows from what it was bound to and cannot be changed or moved
   --> <repo>/tmp/t2/diag/unique-borrowed-mutation/unique-borrowed-mutation.byn:10:23
 
   10 │     for xs in lists { xs.append(1) }
      │                       ^^ `append` modifies it
      │
-  help: change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a
-        unique type borrows from its subject
+  help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique
+        type borrows from its subject
 
-error BYN2783: `xs` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `xs` borrows from what it was bound to and cannot be changed or moved
   --> <repo>/tmp/t2/diag/unique-borrowed-mutation/unique-borrowed-mutation.byn:12:27
 
   12 │         let stolen = move xs
@@ -15,14 +15,14 @@ error BYN2783: `xs` borrows from what it was bound to and cannot be changed or m
      │
   help: move or copy the value it was bound to instead
 
-error BYN2783: `items` borrows from what it was bound to and cannot be changed or moved
+error BYN3325: `items` borrows from what it was bound to and cannot be changed or moved
   --> <repo>/tmp/t2/diag/unique-borrowed-mutation/unique-borrowed-mutation.byn:15:35
 
   15 │     if slot is .full(var items) { items.append(2) }
      │                                   ^^^^^ `append` modifies it
      │
-  help: change the subject itself, or work on a `.copy(to: alloc)`; a loop or pattern variable of a
-        unique type borrows from its subject
+  help: change the subject itself, or work on a `.copy()`; a loop or pattern variable of a unique
+        type borrows from its subject
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2783
+  explain: bayan explain BYN3325

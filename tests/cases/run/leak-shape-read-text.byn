@@ -1,0 +1,27 @@
+// mode: debug
+// Leak shapes (release 0.5.9): the text `Io.readText` returns, read in the statement that made it, and the text of the
+// path, on success and on failure.
+// 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable.
+i64 size(string text) => text.length
+
+void main() uses fs, console, alloc fails IoError {
+    let dir = "leak-shape-read-text.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile($"{dir}/a", "0123456789".bytes)
+    try Io.writeFile($"{dir}/empty", "".bytes)
+    var i64 t = 0
+    for i in 0..2000 {
+        t += (try Io.readText($"{dir}/a")).length
+        t += size(try Io.readText($"{dir}/a"))
+        t += 1 if (try Io.readText($"{dir}/a")) == "0123456789"
+        t += (try Io.readText($"{dir}/empty")).length
+        let none = Io.readText($"{dir}/missing-{i}") catch "none"
+        t += none.length
+        let kept = Io.readText($"{dir}/empty") catch "none"
+        t += kept.length
+    }
+    try Io.remove($"{dir}/a")
+    try Io.remove($"{dir}/empty")
+    try Io.removeDirectory(dir)
+    print($"read-text {t}")
+}

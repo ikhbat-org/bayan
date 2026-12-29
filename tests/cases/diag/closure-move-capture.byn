@@ -1,0 +1,7 @@
+i64 consume(move List<i64> xs) => xs.length
+
+void main() uses alloc, console {
+    let List<i64> items = [1, 2, 3]
+    var dyn(() -> i64) f = move () => consume(move items)
+    print($"{f()}")
+}

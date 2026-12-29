@@ -1,6 +1,6 @@
 # Bayan: terminal style
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 Most people meet Bayan in a terminal, not on a website. This guide defines how `bayan` output looks and behaves. It applies to every command and complements the diagnostic format in the spec (§21.1) and `docs/bayan-contributing.md` (Diagnostics).
 
@@ -79,7 +79,7 @@ A v0.1 program is one C translation unit, so `-v` reports phases, not modules; t
 
 Failure:
 ```
-error BYN2104: `x` is immutable
+error BYN3100: `x` is immutable
   --> src/main.byn:3:5
 
   3 │     x = 2;
@@ -90,7 +90,7 @@ error BYN2104: `x` is immutable
     │   │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100
 ```
 
 `check` prints the same footer on failure and `◆ checked <name> in <s>s` on success. `run` prints only build diagnostics and the footer; the footer's `explain:` line names the first error's code.

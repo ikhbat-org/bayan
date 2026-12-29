@@ -2,7 +2,7 @@ CompilationUnit
   Struct S
     Field i64 w
 
-error BYN1043: `w: i64` is an input form; write `i64 w`
+error BYN1821: `w: i64` is an input form; write `i64 w`
 
   1 │ struct S { w: i64 }
     │            ^^^^^^ name before type

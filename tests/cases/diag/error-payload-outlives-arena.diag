@@ -1,0 +1,135 @@
+error BYN3305: arena `a` does not live as long as `sink`, which borrows it
+
+  58 │         sink.append(Bad.text($"built text number {7}"))
+     │                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its
+     │                                                        block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `b` does not live as long as `e`, which borrows it
+
+  67 │             e = Bad.text($"built text number {7}")
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `b` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `c` does not live as long as `sink`, which borrows it
+
+  48 │     sink.append(Bad.text($"built text number {7}"))
+     │                 ---------------------------------- `add` stores what it allocates into `sink`
+     │                                                    here
+     │
+  76 │         add(into: ref sink)
+     │         ^^^^^^^^^^^^^^^^^^^ arena `c` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `d` does not live as long as `sink`, which borrows it
+
+  52 │     f(ref sink)
+     │     ----------- `via` stores what it allocates into `sink` here
+     │
+  83 │         via(into: ref sink, with: add)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `d` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3306: cannot return a borrow of arena `e`, which is freed when `failed` returns
+
+  90 │         fail Bad.text($"built text number {n}") if n > 0
+     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `f`, which is freed when `tried` returns
+
+  97 │         try make(n)
+     │         ^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `g`, which is freed when `triedInChain` returns
+
+  104 │         let port = try load(n).port
+      │                        ^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `h`, which is freed when `triedArgument` returns
+
+  113 │         try pass(work[0])
+      │         ^^^^^^^^^^^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `i`, which is freed when `triedValue` returns
+
+  120 │         try f(n)
+      │         ^^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `j`, which is freed when `triedMethod` returns
+
+  127 │         try doer.go(n)
+      │         ^^^^^^^^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3305: arena `k` does not live as long as `sink`, which borrows it
+
+  135 │             Bad e => sink.append(e),
+      │                                  ^ arena `k` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `l` does not live as long as `sink`, which borrows it
+
+  144 │             Worse e => sink.append(e),
+      │                                    ^ arena `l` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3306: cannot return a borrow of arena `m`, which is freed when `failedAgain` returns
+
+  154 │             Bad e => fail e,
+      │                           ^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `o`, which is freed when `seenByDefer` returns
+
+  165 │         fail Bad.text($"built text number {n}") if n > 0
+      │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of arena `p`, which is freed when `result` returns
+
+  172 │         return Bad.text($"built text number {n}") if n > 0
+      │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3305: arena `q` does not live as long as `sink`, which borrows it
+
+  182 │             sink.append(Bad.text($"built text number {7}"))
+      │                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `q` is freed at the end of
+      │                                                            its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `q` does not live as long as `s`, which borrows it
+
+  185 │     if sink[0] is .text(let s) {
+      │                         ^^^ arena `q` is freed at the end of its block
+      │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

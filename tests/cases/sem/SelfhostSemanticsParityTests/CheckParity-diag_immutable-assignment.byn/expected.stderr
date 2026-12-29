@@ -1,4 +1,4 @@
-error BYN2104: `total` is immutable
+error BYN3100: `total` is immutable
   --> tmp/t26-tests/cli/diag_immutable-assignment.byn/immutable-assignment.byn:2:1
 
   2 │ total += 1
@@ -8,7 +8,7 @@ error BYN2104: `total` is immutable
     │ 1 │ var total = 0
     │   │ +++
 
-error BYN2104: `n` is immutable
+error BYN3100: `n` is immutable
   --> tmp/t26-tests/cli/diag_immutable-assignment.byn/immutable-assignment.byn:5:5
 
   5 │     n = n + 1
@@ -16,7 +16,7 @@ error BYN2104: `n` is immutable
     │
   help: copy it into a local `var`, or take it by `ref` if the caller's value should change
 
-error BYN2104: `i` is immutable
+error BYN3100: `i` is immutable
   --> tmp/t26-tests/cli/diag_immutable-assignment.byn/immutable-assignment.byn:9:5
 
   9 │     i = 0
@@ -25,4 +25,4 @@ error BYN2104: `i` is immutable
   help: copy it into a local `var` to change it
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

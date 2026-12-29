@@ -4,7 +4,7 @@
 2:16 BecomeKeyword `become`
 6:1 EndOfFile
 
-error BYN0005: identifier `Å0b__` is not in Unicode normalization form C
+error BYN1043: identifier `Å0b__` is not in Unicode normalization form C
 
   1 │ Å0b__
     │ ^^^^^^ same letters, different encoding
@@ -13,19 +13,19 @@ error BYN0005: identifier `Å0b__` is not in Unicode normalization form C
     │ 1 │ Å0b__
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ � macro select become
     │ ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   2 │ � macro select become
     │   ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   4 │ // �x
     │    ^ invisible character that reorders how the text displays

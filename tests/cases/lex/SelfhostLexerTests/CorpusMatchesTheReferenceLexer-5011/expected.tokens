@@ -39,7 +39,7 @@
 7:1 Identifier `각`
 7:4 EndOfFile
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   1 │ é = 1
     │ ^^ same letters, different encoding
@@ -48,12 +48,12 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 1 │ é = 1
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   2 │ let caf� let effect = 2
     │        ^
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   7 │ 각
     │ ^^^ same letters, different encoding

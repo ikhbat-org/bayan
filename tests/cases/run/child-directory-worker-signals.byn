@@ -1,0 +1,43 @@
+// os: unix
+// §13.7: a child started with `directory:` on a compute worker leaves the process's signal masks alone. On macOS
+// `sigprocmask` sets every thread's mask, so the fork path used to leave all of them blocked: the child's exit never
+// woke `wait()`, and the process ignored SIGTERM from then on.
+import std.time
+
+extern c {
+    @cName("getpid") c_int ownPid()
+    @cName("kill") c_int signal(c_int pid, c_int number)
+}
+
+void startInDirectory() uses alloc, process, suspend, console {
+    let child = Io.start("/bin/sh", args: ["-c", "exit 3"], directory: "/") catch {
+        print("start failed")
+        return
+    }
+    let code = child.wait() catch {
+        print("wait failed")
+        return
+    }
+    print($"exit {code}")
+}
+
+void receive(SignalReceiver r) uses alloc, suspend, console fails DeadlineError {
+    scope(timeout: 5s) {
+        if let s = r.receive() {
+            print($"got {s}")
+        }
+    }
+}
+
+void main() fails IoError {
+    provide io: Io.Evented(workers: 1) {
+        let r = try Signals.open([.terminate])
+        scope(workers: .compute) { spawn startInDirectory() }
+        unsafe because "SIGTERM to this process, which its receiver claims" {
+            let _ = signal(ownPid(), c_int(15))
+        }
+        receive(r) catch switch {
+            .exceeded => print("SIGTERM never arrived"),
+        }
+    }
+}

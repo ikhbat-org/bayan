@@ -1,0 +1,15 @@
+error BYN2036: `SelfStruct` contains itself by value: SelfStruct → SelfStruct
+
+  3 │ struct SelfStruct {
+    │        ^^^^^^^^^^
+    │
+  help: store the inner one as `Owned<SelfStruct>` (or in a `List<SelfStruct>`); a value cannot
+        contain itself
+
+error BYN2036: `SelfUnion` contains itself by value: SelfUnion → SelfUnion
+
+  7 │ union SelfUnion {
+    │       ^^^^^^^^^
+    │
+  help: store the inner one as `Owned<SelfUnion>` (or in a `List<SelfUnion>`); a value cannot
+        contain itself

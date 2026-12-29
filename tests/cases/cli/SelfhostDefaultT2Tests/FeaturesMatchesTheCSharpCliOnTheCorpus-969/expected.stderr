@@ -1,4 +1,4 @@
-error BYN2744: `length` is not a member of type parameter `T`
+error BYN2708: `length` is not a member of type parameter `T`
   --> <repo>/tests/cases/diag/type-parameter-member.byn:1:23
 
   1 │ i64 size<T>(T x) => x.length
@@ -6,7 +6,7 @@ error BYN2744: `length` is not a member of type parameter `T`
     │
   help: add `where T : …` naming an interface that declares `length`, or use a concrete type
 
-error BYN2744: `toString` is not a member of type parameter `T`
+error BYN2708: `toString` is not a member of type parameter `T`
   --> <repo>/tests/cases/diag/type-parameter-member.byn:2:27
 
   2 │ string label<T>(T x) => x.toString()
@@ -14,7 +14,7 @@ error BYN2744: `toString` is not a member of type parameter `T`
     │
   help: add `where T : …` naming an interface that declares `toString`, or use a concrete type
 
-error BYN2744: `count` is not a member of type parameter `T`
+error BYN2708: `count` is not a member of type parameter `T`
   --> <repo>/tests/cases/diag/type-parameter-member.byn:7:26
 
   7 │     i64 width() => value.count

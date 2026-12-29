@@ -1,4 +1,4 @@
-error BYN5005: `end` is passed without its particle `until:`
+error BYN5104: `end` is passed without its particle `until:`
 
   6 │ print($"{width(end, start)}")
     │                     ^^^^^ needs `until:`

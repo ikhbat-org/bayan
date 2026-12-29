@@ -1,0 +1,10 @@
+offline, exists, tooBig, badName, lost
+exists: Something is there already.
+tooBig: tooBig
+a:b is a bad name
+lost: lost
+tooBig 9, lost, copied
+false tooBig tooBig
+notFound
+8 12
+true true

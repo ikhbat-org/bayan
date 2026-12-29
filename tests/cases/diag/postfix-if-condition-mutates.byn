@@ -1,0 +1,23 @@
+struct Check { string path }
+struct S { Arc<Check>? b = null }
+
+bool drop(ref S s) uses alloc {
+    s.b = null
+    return true
+}
+
+void eat(ref S s, by string path) uses alloc, console {
+    s.b = null
+    print(path)
+}
+
+void f(ref S s) uses alloc, console {
+    if let p = s.b {
+        print(p.value.path) if drop(ref s)
+    }
+}
+
+void main() uses alloc, console {
+    var s = S { b: Arc(Check { path: $"a long enough path number {1}" }) }
+    f(ref s)
+}

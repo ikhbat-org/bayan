@@ -110,12 +110,15 @@ SwitchLabel parseSwitchLabel(ref Parser p) {
     return SwitchLabel { span: p.spanFrom(start), pattern: move pattern, guard: move guard }
 }
 
-/// The pattern of a `case` or a switch arm: `except` is not allowed there (BYN1051).
+/// The pattern of a `case` or a switch arm: `except` is not allowed there (BYN1413).
 Pattern parseArmPattern(ref Parser p, for string head) {
     let outer = p.armPattern
+    let outerLabel = p.caseLabel
     p.armPattern = true
+    p.caseLabel = !head.isEmpty
     let pattern = parseArmPatternBody(ref p, for: head)
     p.armPattern = outer
+    p.caseLabel = outerLabel
     return move pattern
 }
 
@@ -214,7 +217,7 @@ bool atContextual(ref Parser p, as string word) => p.kind() == .identifier && p.
 
 // ── Provide / context ────────────────────────────────────────────────────────
 
-/// `provide allocator: a { … }`, or the input form `context (allocator: a) { … }` (BYN6006).
+/// `provide allocator: a { … }`, or the input form `context (allocator: a) { … }` (BYN6802).
 Stmt parseContext(ref Parser p, at i64 start) {
     let keyword = p.advance()
     let parenthesized = keyword.kind == .contextKeyword
@@ -306,7 +309,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
         case .returnKeyword:
             let keyword = p.advance()
             var hasValue = canStartExpression(p.kind()) && !breaksLine(ref p, at: p.pos)
-            // A value alone on the next line, or indented past `return`, reads as the operand that wandered off (BYN1042).
+            // A value alone on the next line, or indented past `return`, reads as the operand that wandered off (BYN1803).
             let valueOnly = endsBefore(ref p, at: p.pos + 1) || lexer.isStringLiteral(p.kind())
                 || p.kind() is .integerLiteral or .floatLiteral or .charLiteral or .interpolatedStringStart or .dot
                 || indentAt(ref p, at: p.current().start).length > indentAt(ref p, at: keyword.start).length
@@ -443,7 +446,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
             .invalidExpressionStatement,
             at: exprSpan(in expr),
             label: "the value is computed and discarded",
-            help: "write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand alone",
+            help: "write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand alone",
         )
     }
     let span = p.spanFrom(start)
@@ -465,7 +468,7 @@ i64 simpleKey(ref Parser p, at i64 start, to ref bool ended) {
     return start
 }
 
-/// The label of `break`/`continue`: on its line, or alone on the next (BYN1042).
+/// The label of `break`/`continue`: on its line, or alone on the next (BYN1803).
 TextSpan? parseJumpLabel(ref Parser p, for Token keyword) {
     return null if p.kind() != .identifier
     return nameOf(p.advance()) if !p.current().hasNewlineBefore
@@ -476,7 +479,7 @@ TextSpan? parseJumpLabel(ref Parser p, for Token keyword) {
     return nameOf(p.advance())
 }
 
-/// BYN1042: the operand of `keyword` starts the next line; the fix joins it to the keyword's line.
+/// BYN1803: the operand of `keyword` starts the next line; the fix joins it to the keyword's line.
 void reportOnNewLine(ref Parser p, for Token keyword) {
     let _ = p.reportFix(
         .onNewLine,
@@ -611,7 +614,7 @@ Stmt finishSimpleStatement(ref Parser p, at i64 start, for move Stmt statement) 
     }))
 }
 
-/// A postfix `if`/`unless` alone on the next line, which still attaches (BYN1042).
+/// A postfix `if`/`unless` alone on the next line, which still attaches (BYN1803).
 bool strandedPostfix(ref Parser p) =>
     (p.kind() is .ifKeyword or .unlessKeyword) && breaksLine(ref p, at: p.pos) && !hasBlankLineBefore(ref p, at: p.pos)
     && p.peek(1) != .openParen && p.peek(1) != .letKeyword && !bodyBraceFirst(ref p, from: p.pos + 1)

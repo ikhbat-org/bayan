@@ -40,22 +40,22 @@
 1:59 StringLiteral `"}b`
 3:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"}"}"}b
     │ ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ 0x$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"}"}"}b
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF5)
+error BYN1004: source is not valid UTF-8 (byte 0xF5)
 
   1 │ 0x$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"}"}"}b
     │                                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ 0x$"{${$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}�}"}"}"}"}"}"}"}"}"}b
     │                                                           ^^^ string ends at the end of the

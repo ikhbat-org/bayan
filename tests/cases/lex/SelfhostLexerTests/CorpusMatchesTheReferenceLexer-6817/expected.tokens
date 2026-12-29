@@ -5,7 +5,7 @@
 1:18 IntegerLiteral `2`
 5:1 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇ �let ffect = 2
     │ ^^^ same letters, different encoding
@@ -14,7 +14,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇ �let ffect = 2
     │   │ +
 
-error BYN0015: source is not valid UTF-8 (byte 0x91)
+error BYN1004: source is not valid UTF-8 (byte 0x91)
 
   1 │ ạ̇ �let ffect = 2
     │     ^

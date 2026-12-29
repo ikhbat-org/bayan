@@ -13,31 +13,31 @@
 3:7 IntegerLiteral `1`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   1 │ "a��b" "{
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   1 │ "a��b" "{
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "a��b" "{
     │        ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"a{b}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `\u{12}`
+error BYN1003: unexpected character `\u{12}`
 
   4 │ �
     │ ^

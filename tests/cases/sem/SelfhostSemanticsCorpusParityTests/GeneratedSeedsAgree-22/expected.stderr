@@ -1,4 +1,4 @@
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
   --> tmp/semantics-corpus/parity/seeds/valid-seed-002/main.byn:49:5
 
   49 │     if n < 0 { fail .badDigit(n) }
@@ -8,7 +8,7 @@ note BYN1072: an early exit in a block can be a postfix guard
      │ 49 │     fail .badDigit(n) if n < 0
      │    │     ++++++++++++++++++++++++++
 
-note BYN1075: blocks nested more than 4 deep; flatten them with early exits
+note BYN1912: blocks nested more than 4 deep; flatten them with early exits
   --> tmp/semantics-corpus/parity/seeds/valid-seed-002/main.byn:85:35
 
   85 │                     if total >= 0 {

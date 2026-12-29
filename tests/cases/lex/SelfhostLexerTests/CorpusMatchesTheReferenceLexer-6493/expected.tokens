@@ -39,19 +39,19 @@
 4:1 IntegerLiteral `0xF__`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}" x_
     │                                     ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   2 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 1__
     │  ^^
@@ -59,7 +59,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 0xF__
     │    ^^

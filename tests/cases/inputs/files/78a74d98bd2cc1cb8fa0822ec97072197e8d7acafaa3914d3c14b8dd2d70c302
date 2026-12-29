@@ -1,4 +1,0 @@
-error BYN2034: the default of field `A.b` depends on itself
-
-  1 │ struct A { Owned<Box<i64>>? b = Owned(Box<i64> {}) }
-    │                             ^

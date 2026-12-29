@@ -102,6 +102,7 @@ would format <repo>/tests/cases/run/plain-field-write.byn
 would format <repo>/tests/cases/run/ref-and-value-element-copy.byn
 would format <repo>/tests/cases/run/ref-list-element-in-loop.byn
 would format <repo>/tests/cases/run/ref-out-copy-only.byn
+would format <repo>/tests/cases/run/ref-out-lambda-block.byn
 would format <repo>/tests/cases/run/ref-this.byn
 would format <repo>/tests/cases/run/requires.byn
 would format <repo>/tests/cases/run/self-hosting-lambdas.byn

@@ -1,4 +1,4 @@
-error BYN3216: `SignupForm.password` can be written only by `SignupForm`'s own methods or with
+error BYN3105: `SignupForm.password` can be written only by `SignupForm`'s own methods or with
 `with`: `SignupForm` has `requires`
 
   7 │     form.password = "x"

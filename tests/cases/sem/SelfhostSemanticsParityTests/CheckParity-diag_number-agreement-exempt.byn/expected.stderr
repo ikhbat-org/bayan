@@ -1,4 +1,4 @@
-warning BYN5104: `draft` holds a collection; name it with a plural, `drafts`
+warning BYN5911: `draft` holds a collection; name it with a plural, `drafts`
   --> tmp/t26-tests/cli/diag_number-agreement-exempt.byn/number-agreement-exempt.byn:12:34
 
   12 │     public Untrusted<List<Line>> draft
@@ -8,13 +8,14 @@ warning BYN5104: `draft` holds a collection; name it with a plural, `drafts`
      │ 12 │     public Untrusted<List<Line>> drafts
      │    │                                       +
 
-error BYN2770: unknown attribute `json`
+error BYN1501: unknown attribute `json`
   --> tmp/t26-tests/cli/diag_number-agreement-exempt.byn/number-agreement-exempt.byn:22:6
 
   22 │     @json(name: "line")
      │      ^^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
 ✗ build failed: 1 error, 1 warning
-  explain: bayan explain BYN2770
+  explain: bayan explain BYN1501

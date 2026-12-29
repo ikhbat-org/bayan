@@ -12,7 +12,7 @@ void main() {
     }
     var number = 0
     var count = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         number += 1
         for m in time.findAll(line) {
             count += 1

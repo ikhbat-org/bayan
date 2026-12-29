@@ -4,7 +4,7 @@
 1:15 Identifier `a`
 3:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE6)
+error BYN1004: source is not valid UTF-8 (byte 0xE6)
 
   3 │ �� 
     │  ^

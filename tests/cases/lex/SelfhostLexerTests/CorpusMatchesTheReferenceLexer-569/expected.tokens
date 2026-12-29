@@ -34,24 +34,24 @@
 10:1 CharLiteral `'x`
 12:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  ' += -= *= /= %= &= |= ^= <<=
     │  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ } �� hidden
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   3 │ } �� hidden
     │    ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -61,35 +61,35 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 4 │ let x� = 1
     │   │      -
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   6 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │  '
     │  ^
     │
   help: close it with `'`
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   8 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   9 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   10 │ 'x
      │ ^^

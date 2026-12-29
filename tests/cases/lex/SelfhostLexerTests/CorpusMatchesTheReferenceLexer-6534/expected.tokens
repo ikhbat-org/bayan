@@ -10,19 +10,19 @@
 5:1 IntegerLiteral `0x`
 5:5 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"op"n {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x� 
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC7)
+error BYN1004: source is not valid UTF-8 (byte 0xC7)
 
   5 │ 0x� 
     │   ^

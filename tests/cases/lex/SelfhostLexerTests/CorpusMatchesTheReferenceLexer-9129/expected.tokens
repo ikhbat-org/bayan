@@ -4,19 +4,19 @@
 2:4 Greater `>`
 3:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   2 │ a >> ��
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   2 │ a >> ��
     │       ^

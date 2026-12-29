@@ -25,7 +25,7 @@
 4:1 RawStringLiteral `""" mment"{\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"`
 5:67 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ """ mment"{
     │ ^^^ raw string starts here

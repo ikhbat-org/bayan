@@ -1,4 +1,4 @@
-error BYN2104: `total` is immutable
+error BYN3100: `total` is immutable
   --> <repo>/tmp/t7-style/diag-error-fix-no-color/tally/main.byn:3:5
 
   3 │     total += 1
@@ -9,4 +9,4 @@ error BYN2104: `total` is immutable
     │   │     +++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100

@@ -11,7 +11,7 @@ void main() {
     }
     let readers = 0
     let i64 pages = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
             fields.append(part)
@@ -28,7 +28,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2104: `readers` is immutable
+error BYN3100: `readers` is immutable
   --> solution.byn:15:9
 
   15 │         readers += 1
@@ -38,7 +38,7 @@ error BYN2104: `readers` is immutable
      │  7 │     var readers = 0
      │    │     +++
 
-error BYN2104: `pages` is immutable
+error BYN3100: `pages` is immutable
   --> solution.byn:16:9
 
   16 │         pages += i64.tryParse(fields[1]) ?? 0
@@ -49,7 +49,7 @@ error BYN2104: `pages` is immutable
      │    │     +++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2104
+  explain: bayan explain BYN3100
 ```
 
 Example input:

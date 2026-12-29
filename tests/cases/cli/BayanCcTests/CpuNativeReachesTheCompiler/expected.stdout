@@ -1,0 +1,7 @@
+cc
+-mcpu=native
+-std=c11
+-fwrapv
+-ffp-contract=off
+-c
+x.c

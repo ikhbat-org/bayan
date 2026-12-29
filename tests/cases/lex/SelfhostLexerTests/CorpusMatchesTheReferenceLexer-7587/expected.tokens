@@ -50,32 +50,32 @@
 4:66 StringLiteral `" `
 4:68 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   1 │ � _�0b__
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   1 │ � _�0b__
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   1 │ � _�0b__
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   1 │ � _�0b__
     │    ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   1 │ � _�0b__
     │     ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1__
     │  ^^
@@ -83,7 +83,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   3 │ 0xF__
     │    ^^
@@ -91,14 +91,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 3 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{x}"}"}"}"}"}"}"}"" 
     │                       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{x}"}"}"}"}"}"}"}"" 
     │                                                                  ^^ string ends at the end of

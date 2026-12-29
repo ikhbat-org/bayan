@@ -1,0 +1,126 @@
+List<i64>? make(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+List<i64> made(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+struct Bag { public List<i64> items }
+
+Bag? bagged(i64 n) => n == 0 ? null : Bag { items: made(n) }
+
+i64 total(ReadOnlySpan<i64> xs) {
+    var i64 t = 0
+    for x in xs {
+        t += x
+    }
+    return t
+}
+
+ReadOnlySpan<i64> tail(ReadOnlySpan<i64> xs) => xs[1..]
+i64 consume(move List<i64> xs) => xs.length
+
+union error E { bad }
+
+List<i64>? mayFail(i64 n) fails E {
+    fail .bad if n == 1
+    return make(n)
+}
+
+i64 num(i64 n) fails E {
+    fail .bad if n == 1
+    return n
+}
+
+List<i64> mk(i64 n) fails E {
+    fail .bad if n == 1
+    return made(n)
+}
+
+struct Sack { public List<i64> items
+
+    public i64 drain(move this) => items.length }
+
+Sack sack(i64 n) => Sack { items: made(n) }
+Sack? maybeSack(i64 n) => n == 0 ? null : sack(n)
+
+Sack failSack(i64 n) fails E {
+    fail .bad if n == 1
+    return sack(n)
+}
+
+struct Conn {
+    i64 id
+
+    states {
+        idle
+        opened(List<i64> buf)
+        closed(List<i64> old, i64 n)
+    }
+
+    void start(ref this is .idle) uses alloc becomes .opened {
+        become .opened(buf: [1, 2])
+    }
+
+    void stop(ref this is .opened) uses alloc becomes .closed {
+        become .closed(old: buf.take(), n: id)
+    }
+
+    void restart(ref this) uses alloc becomes .opened {
+        become .opened(buf: [id, id, id])
+    }
+
+    void reset(ref this) becomes .idle {
+        become .idle
+    }
+
+    i64 size(this is .opened) => buf.length
+}
+
+i64 eatr(Conn c) => c switch { .opened(let b) => b.length, _ => 0 }
+Conn.opened mk2(i64 n) => Conn.opened { id: 7, buf: made(n) }
+i64 eat(move Conn c) => c switch { .idle => 0, .opened(let b) => b.length, .closed(let o, let n) => o.length }
+
+struct Box { public Conn c
+    public List<i64> xs }
+
+void main() uses alloc, console {
+    print($"{mk2(3).buf.length} {mk2(2).buf[1]} {mk2(4).size()}")
+    for x in mk2(3).buf {
+        print($"{x}")
+    }
+    var c = Conn.idle { id: 1 }
+    c.start()
+    print($"{c.size()}")
+    c.stop()
+    print($"{c.old.length} {c.n}")
+    c.restart()
+    c.restart()
+    print($"{c.buf[0]}")
+    c.reset()
+    c.restart()
+    var all = List<Conn>()
+    all.append(move c)
+    all.append(Conn.opened { id: 5, buf: made(3) })
+    all[0].restart()
+    all[0] = Conn.opened { id: 6, buf: made(4) }
+    print($"{eat(all.removeLast())}")
+    let bx = Box { c: Conn.opened { id: 7, buf: made(4) }, xs: made(2) }
+    let d = Conn.opened { id: 7, buf: made(4) }
+    print($"{eat(move d)}")
+    print($"{eatr(bx.c)}")
+    var Conn? o = Conn.opened { id: 9, buf: made(1) }
+    if let x = o.take() {
+        print($"{eat(move x)}")
+    }
+}

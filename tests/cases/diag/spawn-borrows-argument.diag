@@ -1,4 +1,4 @@
-error BYN3220: `x` is used while the task `mutate` holds `ref` to it
+error BYN6214: `x` is used while the task `mutate` holds `ref` to it
 
   12 │         print($"{x}")
      │                  ^ the task holds `ref` to it

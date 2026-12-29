@@ -122,12 +122,12 @@
 7:1 CharLiteral `'\u{110000}'`
 8:1 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}""a�b" 1_
     │                                                      ^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ $"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}""a�b" 1_
     │                                                                                                          ^
@@ -135,14 +135,14 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ $"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}""a�b" 1_
     │   │                                                                                                          -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ + - * /$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" += -= *= /= %= &= |= ^= <<=
     │                                                  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ + - * /$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" += -= *= /= %= &= |= ^= <<=
     │                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string
@@ -156,26 +156,26 @@ error BYN0003: unterminated string literal
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   6 │ '\u{D800�}'
     │ ^^^^^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0006: invalid escape sequence `\u{D800`
+error BYN1014: invalid escape sequence `\u{D800`
 
   6 │ '\u{D800�}'
     │  ^^^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0015: source is not valid UTF-8 (byte 0xE0)
+error BYN1004: source is not valid UTF-8 (byte 0xE0)
 
   6 │ '\u{D800�}'
     │         ^
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   7 │ '\u{110000}'
     │  ^^^^^^^^^^

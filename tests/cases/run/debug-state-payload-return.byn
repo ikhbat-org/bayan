@@ -1,0 +1,53 @@
+// mode: debug
+// A returned value whose owning storage is in a state's payload: under the debug-build ownership checker the helper for
+// the return releases the payload of the state the value is in, behind its tag.
+struct Parcel {
+    i64 id
+
+    states {
+        empty
+        packed(List<i64> items)
+        labeled(List<i64> parts, List<i64> marks)
+    }
+}
+
+Parcel pack(i64 first) {
+    var items = List<i64>()
+    items.append(first)
+    let parcel = Parcel.packed { id: 1, items: move items }
+    return parcel
+}
+
+Parcel label(i64 mark) {
+    var parts = List<i64>()
+    parts.append(5)
+    var marks = List<i64>()
+    marks.append(mark)
+    let parcel = Parcel.labeled { id: 2, parts: move parts, marks: move marks }
+    return parcel
+}
+
+Parcel nothing() {
+    let parcel = Parcel.empty { id: 3 }
+    return parcel
+}
+
+string describe(Parcel parcel) {
+    switch parcel {
+        case .empty:
+            return $"{parcel.id} empty"
+        case .packed(let items):
+            return $"{parcel.id} packed {items[0]}"
+        case .labeled(let parts, let marks):
+            return $"{parcel.id} labeled {parts[0]} {marks[0]}"
+    }
+}
+
+void main() {
+    let first = pack(7)
+    print(describe(first))
+    let second = label(9)
+    print(describe(second))
+    let third = nothing()
+    print(describe(third))
+}

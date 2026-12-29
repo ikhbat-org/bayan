@@ -1,1 +1,6 @@
 == diags.run/lambda-fails
+returns check
+returns main$lambda1
+returns parse
+store check 0 -4 289..297
+store check 1 -4 289..297

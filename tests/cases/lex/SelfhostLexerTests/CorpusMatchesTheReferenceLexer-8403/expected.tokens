@@ -24,17 +24,17 @@
 14:9 RawStringLiteral `"""never cloif elseunless switch case default for in while do break continue return yield defer errdefer using context\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{x}"}"}"}"}"}"}"}"}" _ `
 15:79 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   2 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   3 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^
@@ -42,7 +42,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 0xF__
     │    ^^
@@ -50,34 +50,34 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 0xF__
     │   │    --
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │  et a = $ 1
     │         ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   7 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   8 │ let c = � 3
     │         ^
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   11 │ 0b102
      │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   13 │ escape"
      │       ^ string ends at the end of the line
      │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   14 │ let c = """never cloif elseunless switch case default for in while do break continue return yield defer errdefer using context
      │         ^^^ raw string starts here

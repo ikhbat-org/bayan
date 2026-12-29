@@ -28,14 +28,14 @@
 5:60 InterpolatedStringEnd
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"x{ $"{  {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $"
     │      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"x{ $"{  {c}")} d" $"{{literal}}" $"{Point { x = 1 }}!" $"
     │                                                          ^^ this string never ends

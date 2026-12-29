@@ -80,19 +80,19 @@
 2:110 InterpolatedStringEnd `"`
 6:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                          ^^
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   3 │  /* block
     │  ^^ comment starts here

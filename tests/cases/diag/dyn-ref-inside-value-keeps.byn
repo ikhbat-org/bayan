@@ -1,0 +1,54 @@
+// A writable `dyn ref`, or a function value, inside a tuple, a list or an optional is written through as one passed
+// directly is; so is one a local holds.
+interface ISink {
+    void put(ref this, string v)
+}
+
+struct Box : ISink {
+    string item
+
+    void put(ref this, string v) {
+        item = v
+    }
+}
+
+void byTuple((dyn ref ISink sink, i64 tag) p, with string v) {
+    p.sink.put(v)
+}
+
+void byList(List<dyn ref ISink> sinks, with string v) {
+    sinks[0].put(v)
+}
+
+void byOptional(dyn ref ISink? sink, with string v) {
+    if let d = sink {
+        d.put(v)
+    }
+}
+
+void byFunctions(List<(string) -> void> fs, with string v) {
+    for f in fs {
+        f(v)
+    }
+}
+
+void main() uses alloc {
+    var b1 = Box { item: "init" }
+    var b2 = Box { item: "init" }
+    var b3 = Box { item: "init" }
+    var b4 = Box { item: "init" }
+    var b5 = Box { item: "init" }
+    {
+        using let a = Arena()
+        let t = "temporary heap text that is long".copy(to: a)
+        byTuple((sink: b1, tag: 0), with: t)
+        byList([b2], with: t)
+        let dyn ref ISink d3 = b3
+        byOptional(d3, with: t)
+        let dyn ref ISink d = b4
+        d.put(t)
+        let (dyn ref ISink sink, i64 tag) held = (sink: b5, tag: 0)
+        held.sink.put(t)
+    }
+    print($"{b1.item} {b2.item} {b3.item} {b4.item} {b5.item}")
+}

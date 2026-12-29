@@ -1,0 +1,5 @@
+Package {
+    name: "local/tally",
+    version: "0.1.0",
+    bundle: Bundle { id: "org.example.my-app2" },
+}

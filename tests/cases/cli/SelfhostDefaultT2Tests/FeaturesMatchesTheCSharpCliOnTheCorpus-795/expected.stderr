@@ -1,8 +1,9 @@
-error BYN3002: arena `arena` does not live as long as `head`, which borrows it
+error BYN3305: arena `arena` does not live as long as `head`, which borrows it
   --> <repo>/tests/cases/diag/owned-escapes-arena.byn:11:20
 
   11 │             head = Owned(Node { item: 1, next: move head })
      │                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end
      │                                                             of its block
      │
-  help: copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

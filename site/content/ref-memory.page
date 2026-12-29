@@ -8,7 +8,7 @@ template: docs
 <h2 id="allocators">Allocators</h2>
 <ul>
   <li>Lists, maps and growing strings allocate from the current allocator; a function that allocates declares <code>uses alloc</code> (see <a href="ref-effects.html">Effects</a>).</li>
-  <li><code>Arena()</code> frees everything at once. Create it with <code>var</code>; <code>reset()</code> on a <code>let</code> is BYN2104.</li>
+  <li><code>Arena()</code> frees everything at once. Create it with <code>var</code>; <code>reset()</code> on a <code>let</code> is BYN3100.</li>
   <li><code>provide allocator: arena { … }</code> makes the arena the allocator for the block.</li>
 </ul>
 <example name="ref-memory-arena"/>
@@ -17,10 +17,10 @@ template: docs
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Written</th><th scope="col">What it does</th><th scope="col">Diagnostic</th></tr></thead>
   <tbody>
-    <tr><td><code>let b = a</code></td><td>A <code>List</code> has one owner; this is a compile error.</td><td>BYN2780; the help suggests <code>move</code>.</td></tr>
-    <tr><td><code>move a</code></td><td>Hands the value over.</td><td>BYN2781 when <code>a</code> is used afterwards.</td></tr>
+    <tr><td><code>let b = a</code></td><td>A <code>List</code> has one owner; this is a compile error.</td><td>BYN3223; the help suggests <code>move</code>.</td></tr>
+    <tr><td><code>move a</code></td><td>Hands the value over.</td><td>BYN3203 when <code>a</code> is used afterwards.</td></tr>
     <tr><td><code>f(move a)</code></td><td>A parameter marked <code>move</code> takes ownership.</td><td></td></tr>
-    <tr><td><code>x.take()</code></td><td>Moves a field out and leaves it empty; collections, not structs.</td><td>BYN2788 on a struct.</td></tr>
+    <tr><td><code>x.take()</code></td><td>Moves a value out of a field and leaves it empty: a collection, or an optional of a unique type, such as a struct that holds a <code>List</code>.</td><td>BYN3205 on anything else.</td></tr>
     <tr><td><code>x.copy()</code></td><td>Makes an independent owned value.</td><td></td></tr>
   </tbody>
 </table></div>
@@ -30,13 +30,13 @@ a.append(2)
 let b = a
 print($"{b.length}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
   --&gt; mm-implicit.byn:3:9
 
 <span class="gut">  3 │</span> let b = a
 <span class="gut">    │</span>         <span class="hl">^</span>
 <span class="gut">    │</span>
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │</span> 3 │ let b = move a
 <span class="gut">    │</span>   │         +++++</pre>
@@ -47,13 +47,13 @@ a.append(2)
 let b = move a
 print($"{a.length}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2781:</span> `a` is used after it was moved
+<pre><span class="err">error BYN3203:</span> `a` is used after it was moved
   --&gt; mm-moved.byn:4:10
 
 <span class="gut">  4 │</span> print($"{a.length}")
 <span class="gut">    │</span>          <span class="hl">^ moved on line 3</span>
 <span class="gut">    │</span>
-  help: assign `a` a new value before using it again, or move a `.copy(to: alloc)` of it instead</pre>
+  help: assign `a` a new value before using it again, or move a `.copy()` of it instead</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
 <pre><code class="byn">struct P { i64 x }
@@ -61,7 +61,7 @@ var p = P { x: 1 }
 p.x = 2
 let q = p.take()</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2788:</span> `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `P`
+<pre><span class="err">error BYN3205:</span> `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `P`
   --&gt; mm-take.byn:4:11
 
 <span class="gut">  4 │</span> let q = p.take()
@@ -75,7 +75,8 @@ let q = p.take()</code></pre>
 <h2 id="borrowing">Borrowing</h2>
 <ul>
   <li>A slice such as <code>s[1..3]</code> or <code>xs.span</code> borrows from its owner and owns nothing.</li>
-  <li>Changing the owner while a borrow is still used is BYN3004.</li>
+  <li>Changing the owner while a borrow is still used is BYN3323, also through a writable view, a called method, a function value or a task.</li>
+  <li>While a writable view (<code>mutableSpan()</code>, a writable slice or <code>dyn ref</code>) is still used, reading or viewing what it came from another way is BYN3327.</li>
   <li><code>copy()</code> turns a borrowed slice into an owned value.</li>
 </ul>
 <example name="ref-memory-borrow"/>
@@ -84,7 +85,7 @@ let s = xs.span
 xs.append(4)
 print($"{s.length}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3004:</span> `xs` is modified while `s` still borrows it
+<pre><span class="err">error BYN3323:</span> `xs` is modified while `s` still borrows it
   --&gt; mm-borrow.byn:3:1
 
 <span class="gut">  3 │</span> xs.append(4)
@@ -113,20 +114,19 @@ panic: index out of range
 <p>A slice with an end past the length panics the same way: <code>xs[1..9]</code> on a three-element list prints <code>panic: slice out of range</code>.</p>
 
 <h2 id="unsafe">unsafe</h2>
-<p>Safe code has no undefined behavior. An <code>unsafe because "…" { … }</code> block allows what can break that: calls to <code>extern c</code> functions, reads of extern constants, <code>bitcast&lt;T&gt;(x)</code> (which reinterprets the bytes of <code>x</code> as a <code>T</code> of the same size) and a span's <code>.pointer</code>. Each of these outside the block is BYN8007, and the block without a reason, or with an empty one, is BYN8001. A lambda written outside the block is outside it, wherever it is called. <code>bayan audit</code> lists every block with its reason.</p>
+<p>Safe code has no undefined behavior. An <code>unsafe because "…" { … }</code> block allows what can break that: calls to <code>extern c</code> functions, reads of extern constants, <code>bitcast&lt;T&gt;(x)</code> (which reinterprets the bytes of <code>x</code> as a <code>T</code> of the same size) and a span's <code>.pointer</code>. Each of these outside the block is BYN8005, and the block without a reason, or with an empty one, is BYN8003. A lambda written outside the block is outside it, wherever it is called. <code>bayan audit</code> lists every block with its reason.</p>
 <pre><code class="byn">unsafe because "f64 and u64 are both 8 bytes" {
     let bits = bitcast&lt;u64&gt;(1.5)
     print($"{bits}")    // 4609434218613702656
 }</code></pre>
-<p>Pointer types (<code>T*</code>, <code>T*?</code>, <code>readonly T*</code>) are written only in <code>extern</code> declarations (BYN1067). The C types, NULL and callbacks are in <a href="ref-types.html#c-types">Types</a>; <a href="book-19-c.html">Talking to C</a> teaches them.</p>
+<p>Pointer types (<code>T*</code>, <code>T*?</code>, <code>readonly T*</code>) are written only in <code>extern</code> declarations (BYN1113). The C types, NULL and callbacks are in <a href="ref-types.html#c-types">Types</a>; <a href="book-19-c.html">Talking to C</a> teaches them.</p>
 <note>Planned: not in the compiler yet. Pointer arithmetic, and a private <code>T*</code> field of a <code>struct unique</code> touched only in <code>unsafe</code>.</note>
 
-<h2 id="gc">The optional collector</h2>
-<p>No garbage collector today. The specification allows one later as an allocator plus a <code>Gc&lt;T&gt;</code> handle that a package opts into with the <code>gc</code> capability; it would never be a build mode. The names <code>Gc</code> and <code>gc</code> are reserved now.</p>
-<note>Planned: not in the compiler, and not in v1. <code>Gc&lt;i64&gt;</code> is an unknown type (BYN2002).</note>
+<h2 id="gc">No garbage collector</h2>
+<p>There is no garbage collector and no collected tier: no <code>Gc&lt;T&gt;</code> handle, and <code>Gc</code> and <code>gc</code> are ordinary names. <code>Gc&lt;i64&gt;</code> is an unknown type (BYN2011).</p>
 
 <h2 id="planned">Other planned features</h2>
-<note>Planned: not in the compiler. <code>stackalloc u8[16] uninit</code> is BYN1005; <code>Pool</code> and <code>Handle</code> are BYN2002.</note>
+<note>Planned: not in the compiler. <code>stackalloc u8[16] uninit</code> is BYN1206; <code>Pool</code> and <code>Handle</code> are BYN2011.</note>
 <pre><code class="byn">let buf = stackalloc u8[16] uninit
 Pool&lt;Node&gt; nodes
 </code></pre>

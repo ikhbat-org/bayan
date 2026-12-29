@@ -1,4 +1,6 @@
-# BYN2806: member not found in the constraints
+# BYN2723: member not found in the constraints
+
+*BYN272x: generics and interfaces, constraints.*
 
 **What.** Generic code uses a member on a type parameter, and no interface in the parameter's `where` clause declares it. Inside a default method, `this` stands for the interface's `Self`, whose only constraint is that interface.
 
@@ -28,3 +30,5 @@ void show<T>(ref T shape) where T : IShape {
     print($"{shape.perimeter()}")
 }
 ```
+
+Before 0.5.9, BYN2723 was EnumArgumentNotConstant, now BYN2634.

@@ -1,0 +1,30 @@
+List<i64>? make(i64 n) {
+    return null if n == 0
+    return [n, n + 1]
+}
+
+struct Box { List<i64>? own }
+
+void main() uses alloc, console {
+    let List<i64> first = [7]
+    let List<i64>? held = make(5)
+    let box = Box { own: make(8) }
+    var ReadOnlySpan<i64> kept = first.span
+    if let a = held {
+        kept = a.span
+    }
+    print($"{kept[0]}")
+    if let a = box.own {
+        kept = a.span
+    }
+    print($"{kept[0]}")
+    let on = kept.length > 1
+    if let a = on ? held : box.own {
+        kept = a.span
+    }
+    print($"{kept[0]}")
+    if let a = held ?? box.own {
+        kept = a.span
+    }
+    print($"{kept[0]}")
+}

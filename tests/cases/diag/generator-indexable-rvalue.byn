@@ -1,4 +1,4 @@
-// Neon 030 #3: the `for` keeps its rvalue `Bag` in a lowering temp across the `yield`; as a `let` local it is BYN2844.
+// Neon 030 #3: the `for` keeps its rvalue `Bag` in a lowering temp across the `yield`; as a `let` local it is BYN9213.
 struct Bag : IIndexable {
     type Item = i32
     List<i32> items

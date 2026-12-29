@@ -8,21 +8,21 @@
 6:9 RawStringLiteral `"""never closed\n "text" "esc \"q\" \\ \n" &""\n ạ̇\u{110000}'\n'x\nlKet x\u{2067} = 1\n`
 11:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ }'
     │  ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ let c = """never closed
     │         ^^^ raw string starts here

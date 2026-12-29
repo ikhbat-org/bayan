@@ -9,14 +9,14 @@
 5:2 Identifier `x́́`
 6:1 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ 	let b = "bad \q scape"
     │ 	             ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   4 │  � μετρητής x_1 é
     │  ^

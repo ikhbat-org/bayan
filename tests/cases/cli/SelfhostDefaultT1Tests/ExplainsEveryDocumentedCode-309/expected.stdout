@@ -1,4 +1,6 @@
-# BYN5008: not a particle
+# BYN5101: not a particle
+
+*BYN510x: particles.*
 
 **Why.** A parameter may start with a particle that names its role: `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`. Any other word in that position, followed by a passing mode or a type and a name, is not one.
 
@@ -39,8 +41,10 @@ The diagnostic has no machine-applicable fix.
 | `for` | For whom, or to what end? | beneficiary, purpose, the action a control triggers | the real object pushed out by a context |
 | `as` | In what form or role? | format, role, mode (`as: .hex`) | a settings struct (`with`) |
 | `with` | What does the callee use alongside, unconsumed and unfilled? | service, context, scratch state, configuration, partner | a replacement or fill value (`by`), a filled container (`into`) |
-| own name (from the release with Q1312) | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
+| own name | none of the above | counts, sizes, flags, keys, policies | `source`/`src`, `destination`/`dest`, `via`/`using` |
 
 The same table, with worked examples, is in the grammar guide §8.
 
 See GRAMMAR: Role marks (docs/bayan-grammar.md §15).
+
+Before 0.5.9, BYN5101 was NounOnMutator, now BYN5901.

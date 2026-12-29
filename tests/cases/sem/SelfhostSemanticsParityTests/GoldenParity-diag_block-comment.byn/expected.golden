@@ -1,4 +1,4 @@
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ /* Prices are in cents.
     │ ^^^^^^^^^^^^^^^^^^^^^^^ block comment
@@ -9,7 +9,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 2 │ // Discounts round down.
     │   │ ++++++++++++++++++++++++
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   6 │     let x = 1 /* inline */ + 2
     │               ^^^^^^^^^^^^ block comment

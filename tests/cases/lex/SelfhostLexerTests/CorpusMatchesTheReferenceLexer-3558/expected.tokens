@@ -8,22 +8,22 @@
 3:3 Identifier `ra`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �1e
     │ ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ 1e \\ \n" """
     │    ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ 1e \\ \n" """
     │     ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ 1e \\ \n" """
     │       ^

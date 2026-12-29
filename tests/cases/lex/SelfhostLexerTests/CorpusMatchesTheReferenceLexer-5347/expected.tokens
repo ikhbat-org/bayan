@@ -12,17 +12,17 @@
 4:19 Identifier `a`
 5:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │ ��1B    commen */ a
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │ ��1B    commen */ a
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE9)
+error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
   4 │ ��1B    commen */ a
     │  ^

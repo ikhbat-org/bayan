@@ -1,5 +1,5 @@
 // Spec §18: an extern call, an extern constant read, `bitcast` and a span's `.pointer` need `unsafe because "…"`
-// (BYN8007); a lambda written outside the block is outside it too.
+// (BYN8005); a lambda written outside the block is outside it too.
 extern c {
     c_int abs(c_int x)
     c_int kFoo

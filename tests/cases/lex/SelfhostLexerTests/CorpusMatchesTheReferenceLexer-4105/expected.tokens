@@ -1,11 +1,11 @@
 4:1 EndOfFile
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │  ̈́
     │  ^
 
-error BYN0001: bidirectional control character U+2066 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
   3 │ �
     │ ^ invisible character that reorders how the text displays

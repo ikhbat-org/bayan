@@ -1,0 +1,204 @@
+union error Bad {
+    low
+}
+
+struct Deep {
+    List<i64> xs
+    i64       v = 0
+
+    i64 plus(move this, i64 n) => xs.length + n
+}
+
+struct Range {
+    List<i64> xs
+    i64       v = 0
+
+    requires v < 10
+}
+
+List<i64> items(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Deep deep(i64 n) fails Bad {
+    fail .low if n < 0
+    return Deep { xs: items(n), v: n }
+}
+
+Deep plain(i64 n) => Deep { xs: items(n), v: n }
+
+i64 num(i64 n) fails Bad {
+    fail .low if n < 0
+    return n
+}
+
+Range ranged(i64 n) fails => try Range { xs: items(n), v: 1 }
+
+i64 pick(move Deep d, by i64 n) => d.xs.length + n
+
+i64 pickAll(move Deep a, by move Deep b, i64 n) => a.xs.length + b.xs.length + n
+
+i64 readOnly(Deep d, by i64 n) => d.xs.length + n
+
+Deep withParts(i64 n, by i64 bad) fails Bad => try deep(n) with { v: try num(bad) }
+
+Deep withParens(i64 n, by i64 bad) fails Bad => (try deep(n)) with { v: try num(bad) }
+
+Deep withPlain(i64 n, by i64 bad) fails Bad => plain(n) with { v: try num(bad) }
+
+Deep withList(i64 n, by i64 bad) fails Bad => plain(n) with { xs: items(n), v: try num(bad) }
+
+i64 moved(i64 n, by i64 bad) fails Bad {
+    let d = plain(n)
+    return pick(move d, by: try num(bad))
+}
+
+i64 movedWith(i64 n, by i64 bad) fails Bad {
+    let d = plain(n)
+    let e = move d with { v: try num(bad) }
+    return e.xs.length + e.v
+}
+
+i64 update(ref Deep d, by i64 bad) fails Bad {
+    d = d with { v: try num(bad) }
+    return d.v
+}
+
+i64 updateLocal(i64 n, by i64 bad) fails Bad {
+    var d = plain(n)
+    d = d with { v: try num(bad) }
+    return d.xs.length + d.v
+}
+
+i64 argument(i64 n, by i64 bad) fails Bad => pick(try deep(n), by: try num(bad))
+
+i64 arguments(i64 n, by i64 bad) fails Bad => pickAll(try deep(n), by: plain(n), n: try num(bad))
+
+i64 borrowed(i64 n, by i64 bad) fails Bad => readOnly(try deep(n), by: try num(bad))
+
+i64 receiver(i64 n, by i64 bad) fails Bad => (try deep(n)).plus(try num(bad))
+
+i64 receiverChain(i64 n, by i64 bad) fails Bad => try deep(n).plus(try num(bad))
+
+i64 leaves(i64 n, by i64? bad) {
+    return pick(plain(n), by: bad ?? return -5)
+}
+
+i64 inLoop(i64 n) {
+    var total = 0
+    for i in 0..3 {
+        total += pick(plain(n), by: num(1 - i) catch {
+            break
+        })
+    }
+    return total
+}
+
+Range checkedWith(i64 n, by i64 v) fails => try ranged(n) with { v: v }
+
+Range checkedLiteral(i64 n, by i64 v) fails => try Range { xs: items(n), v: v }
+
+Range backup() => ranged(2) catch panic("no backup")
+
+i64 caughtLiteral(i64 n, by i64 v) {
+    let r = Range { xs: items(n), v: v } catch backup()
+    return r.xs.length + r.v
+}
+
+i64 caughtReturn(i64 n, by i64 v) {
+    let r = Range { xs: items(n), v: v } catch return -7
+    return r.xs.length + r.v
+}
+
+(List<i64> xs, i64 v) tuple(i64 n, by i64 bad) fails Bad => (xs: items(n), v: try num(bad))
+
+List<List<i64>> nested(i64 n, by i64 bad) fails Bad => [items(n), [try num(bad)], items(n)]
+
+Map<i64, List<i64>> mapped(i64 n, by i64 bad) fails Bad => [1: items(n), 2: [try num(bad)]]
+
+Deep literal(i64 n, by i64 bad) fails Bad => Deep { xs: items(n), v: try num(bad) }
+
+i64 size(Deep d) => d.xs.length + d.v + d.xs[d.xs.length - 1]
+
+i64 extent(Range r) => r.xs.length + r.v + r.xs[r.xs.length - 1]
+
+i64 withPartsSize(i64 n, by i64 bad) fails Bad => size(try withParts(n, by: bad))
+
+i64 withParensSize(i64 n, by i64 bad) fails Bad => size(try withParens(n, by: bad))
+
+i64 withPlainSize(i64 n, by i64 bad) fails Bad => size(try withPlain(n, by: bad))
+
+i64 withListSize(i64 n, by i64 bad) fails Bad => size(try withList(n, by: bad))
+
+i64 literalSize(i64 n, by i64 bad) fails Bad => size(try literal(n, by: bad))
+
+i64 tupleSize(i64 n, by i64 bad) fails Bad {
+    let t = try tuple(n, by: bad)
+    return t.xs.length + t.v
+}
+
+i64 nestedSize(i64 n, by i64 bad) fails Bad {
+    let t = try nested(n, by: bad)
+    return t[0].length + t[1][0] + t[2].length
+}
+
+i64 mappedSize(i64 n, by i64 bad) fails Bad {
+    let t = try mapped(n, by: bad)
+    return t[1].length + t[2].length
+}
+
+i64 checkedWithSize(i64 n, by i64 v) fails => extent(try checkedWith(n, by: v))
+
+i64 checkedLiteralSize(i64 n, by i64 v) fails => extent(try checkedLiteral(n, by: v))
+
+i64 updated(i64 n, by i64 bad) {
+    var d = plain(n)
+    let v = update(ref d, by: bad) catch -1
+    return size(d) + v
+}
+
+/// Every form once: `bad` is negative when a later part fails.
+void show(i64 n, by i64 bad, bool shown) {
+    var got = List<i64>()
+    got.append(moved(n, by: bad) catch -1)
+    got.append(movedWith(n, by: bad) catch -1)
+    got.append(updateLocal(n, by: bad) catch -1)
+    got.append(argument(n, by: bad) catch -1)
+    got.append(arguments(n, by: bad) catch -1)
+    got.append(borrowed(n, by: bad) catch -1)
+    got.append(receiver(n, by: bad) catch -1)
+    got.append(receiverChain(n, by: bad) catch -1)
+    got.append(withPartsSize(n, by: bad) catch -1)
+    got.append(withParensSize(n, by: bad) catch -1)
+    got.append(withPlainSize(n, by: bad) catch -1)
+    got.append(withListSize(n, by: bad) catch -1)
+    got.append(literalSize(n, by: bad) catch -1)
+    got.append(tupleSize(n, by: bad) catch -1)
+    got.append(nestedSize(n, by: bad) catch -1)
+    got.append(mappedSize(n, by: bad) catch -1)
+    got.append(updated(n, by: bad))
+    got.append(leaves(n, by: bad < 0 ? null : bad))
+    got.append(inLoop(n))
+    got.append(checkedWithSize(n, by: bad < 0 ? 10 : bad) catch -1)
+    got.append(checkedLiteralSize(n, by: bad < 0 ? 10 : bad) catch -1)
+    got.append(caughtLiteral(n, by: bad < 0 ? 10 : bad))
+    got.append(caughtReturn(n, by: bad < 0 ? 10 : bad))
+    if shown {
+        for v in got {
+            print($"{v}")
+        }
+    }
+}
+
+const i64 rounds = 200
+
+void main() {
+    for k in 0..rounds {
+        show(40, by: 1, shown: k == 0)
+        show(40, by: -1, shown: k == 0)
+    }
+}

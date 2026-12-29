@@ -1,0 +1,19 @@
+// The block of a script's statements ends after the last one: a `defer` there runs after them all, so what it reads may not
+// be changed by any of them.
+
+var List<i64> first = [1]
+let view = first.span
+defer print($"{view[0]}")
+first.append(2)
+
+i64? next() => 3
+
+var List<i64> rows = [1]
+let kept = rows.span
+defer {
+    print($"{kept[0]}")
+}
+if let more = next() {
+    rows.append(more)
+}
+rows = [4]

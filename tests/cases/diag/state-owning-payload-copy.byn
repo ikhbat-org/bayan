@@ -1,0 +1,24 @@
+struct Connection {
+    i64 id
+
+    states {
+        idle
+        opened(List<i64> buffer)
+    }
+}
+
+Connection makeOpen() => Connection.opened { id: 1, buffer: [7] }
+
+void finish(move Connection conn) {
+    switch move conn {
+        case .idle: return
+        case .opened(let buffer): return
+    }
+}
+
+void main() {
+    let first = makeOpen()
+    let second = first
+    finish(move first)
+    finish(move second)
+}

@@ -1,4 +1,4 @@
-error BYN3004: `total` is modified while the task `bump` still borrows it
+error BYN3323: `total` is modified while the task `bump` still borrows it
 
   9 │         spawn bump(ref total)
     │                        ^^^^^ the task still holds it

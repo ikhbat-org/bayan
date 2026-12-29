@@ -35,7 +35,7 @@ static bynt_res_str bynh_chk_set_res_str_e(bynt_res_str* p, bynt_res_str v, byn_
 }
 helper bynh_chk_move_res_str_e
 static bynt_res_str* bynh_chk_move_res_str_e(bynt_res_str* p, byn_own_slot* s, const char* file, int line) {
-    if (s) byn_own_read(s, "Result<string, IoError>", file, line);
+    if (s) byn_own_read(s, "Result<Untrusted<string>, IoError>", file, line);
     if (s) {
         s->file = file;
         s->line = line;

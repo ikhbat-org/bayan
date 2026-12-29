@@ -1,6 +1,6 @@
 # repair-004-missing-prayer
 
-Title: Repair BYN2410
+Title: Repair BYN4100
 Category: repair
 Tier: 2
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2410: a `switch` over an enum leaves out `maghrib`. The prompt gives the rak'ahs of `maghrib`. The input covers: every prayer, a blank line, spaces around a word, a word that is not a prayer, a capitalised prayer name, a repeated prayer. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN4100: a `switch` over an enum leaves out `maghrib`. The prompt gives the rak'ahs of `maghrib`. The input covers: every prayer, a blank line, spaces around a word, a word that is not a prayer, a capitalised prayer name, a repeated prayer. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

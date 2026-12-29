@@ -1,4 +1,4 @@
-error BYN2115: `reset` modifies `this` but is not declared `ref this`
+error BYN3113: `reset` modifies `this` but is not declared `ref this`
 
   9 │         value = 0
     │         ^^^^^ `this` is modified here

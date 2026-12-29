@@ -1,3 +1,7 @@
 == diags.context-builtins
+BYN3306 4:17 cannot return a borrow of arena `arena`, which is freed when `runs` returns
+  help let the caller pass the buffer or allocator in, and borrow or allocate from that
+BYN3306 5:18 cannot return a borrow of arena `arena`, which is freed when `runs` returns
+  help let the caller pass the buffer or allocator in, and borrow or allocate from that
 returns runs
 returns texts

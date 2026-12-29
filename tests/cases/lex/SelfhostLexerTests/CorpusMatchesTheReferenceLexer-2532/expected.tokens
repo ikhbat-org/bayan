@@ -9,12 +9,12 @@
 2:14 InterpolatedStringEnd
 2:14 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   1 │ f/// Doc �ne one.
     │          ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{a 600}' ' 
     │ ^^ this string never ends

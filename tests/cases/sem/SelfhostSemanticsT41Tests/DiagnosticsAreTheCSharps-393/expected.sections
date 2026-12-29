@@ -1,2 +1,4 @@
 == diags.run/struct-field-enum
 returns describe
+returns requires
+store requires -3 -4 0..109

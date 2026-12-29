@@ -1,4 +1,4 @@
-error BYN2884: `@exportC("bayan-fill")` does not name a C identifier
+error BYN8423: `@exportC("bayan-fill")` does not name a C identifier
 
   2 │ @exportC("bayan-fill")
     │ ^^^^^^^^^^^^^^^^^^^^^^

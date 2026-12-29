@@ -1,0 +1,52 @@
+interface IStore {
+    i64 put(i64 key, by i64 value)
+
+    i64 fill(i64 start, until i64 end)
+}
+
+interface IFlag<T> {
+    i64 set(T value, i64 n)
+}
+
+struct A : IStore {
+    i64 base
+
+    i64 put(i64 id, to i64 value) => -1
+
+    i64 put(i64 id, by i64 v) => base + id * 10 + v
+
+    i64 fill(i64 a, until i64 z) => a * 1000 + z
+}
+
+struct F : IFlag<bool> {
+    i64 set(bool value, i64 n) => value ? n : -n
+}
+
+i64 run<S>(S s) where S : IStore {
+    return s.fill(
+        1,
+        until: 2,
+    ) + s.fill(until: 4, start: 3) + s.put(key: 1, by: 2) + s.put(by: 2, key: 1) + s.put(1, by: 2)
+}
+
+i64 flag<S>(S s) where S : IFlag<bool> => s.set(true, n: 5) + s.set(value: false, n: 3)
+i64 viaDyn(dyn ref IStore s) => s.put(key: 4, by: 2)
+
+void wrap<T>(T value, i64 n) {
+    print($"{n}")
+}
+
+struct M<T> {
+    T held
+
+    i64 first(T value, i64 n) => n
+}
+
+void main() {
+    var a = A { base: 100 }
+    print($"{run(a)} {flag(F { })} {viaDyn(a)}")
+    wrap(3, n: 5)
+    wrap(true, n: 6)
+    let k = M<bool> { held: true }
+    print($"{k.first(true, n: 3)}")
+}

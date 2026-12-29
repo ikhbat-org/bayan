@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Sender<i32>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Sender<i32>` is unique: it owns its storage
 
   3 │     let other = s
     │                 ^

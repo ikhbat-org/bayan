@@ -9,12 +9,12 @@
 2:12 Identifier `Is`
 3:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   2 │ c >>= �0xF�Is
     │       ^
 
-error BYN0002: unexpected character `\u{11}`
+error BYN1003: unexpected character `\u{11}`
 
   2 │ c >>= �0xF�Is
     │           ^

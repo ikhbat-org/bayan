@@ -1,0 +1,48 @@
+#!/usr/bin/env bayan
+// A deferred write to a callback-key local runs on block exit and must keep the outer registration owner live (Q1444).
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+
+struct Sink : IHandler {
+    string saved
+
+    void save(ref this, string s) {
+        saved = s
+    }
+
+    string current() => saved
+}
+
+struct Tag {
+    i64 id
+}
+
+void detach(Tag tag) {
+    let _ = tag.id
+}
+
+void main() uses alloc, console {
+    let Reserved<UnregisterKey<IHandler>> outside = Callbacks.reserve(Owned(Sink { saved: "outer" }))
+    let outsideKey = outside.key
+    let outsideReg = outside.arm(Tag { id: 1 }, unregister: detach)
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let Reserved<UnregisterKey<IHandler>> inside = Callbacks.reserve(Owned(Sink { saved: "inner" }))
+            let insideKey = inside.key
+            let insideReg = inside.arm(Tag { id: 2 }, unregister: detach)
+            var key = insideKey
+            {
+                defer { key = outsideKey }
+            }
+            len = Callbacks.call(key, else: i64(0), h => {
+                h.save($"scoped-{1}")
+                return h.current().length
+            })
+        }
+    }
+    print($"{len}")
+}

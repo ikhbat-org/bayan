@@ -95,7 +95,7 @@
 4:106 UnsafeKeyword `unsafe`
 5:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // �x
     │    ^ invisible character that reorders how the text displays
@@ -105,12 +105,12 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // �x
     │   │    -
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                          ^^
 
-error BYN0002: unexpected character `\u{1D}`
+error BYN1003: unexpected character `\u{1D}`
 
   4 │ errr set unit distinct type import as public private stat�c readonly required const let var embed extern unsafe
     │                                                          ^

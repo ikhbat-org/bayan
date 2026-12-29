@@ -78,42 +78,42 @@
 3:11 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n "a\u{2067}b"\n"""`
 5:5 EndOfFile
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�$"{x}"�}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�$"{x}"�}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �C�����   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │       ^

@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Color`
+error BYN4100: `switch` does not handle every `Color`
 
   7 │ i64 code(Color c) => c switch {
     │                      ^ not covered: .green, .blue

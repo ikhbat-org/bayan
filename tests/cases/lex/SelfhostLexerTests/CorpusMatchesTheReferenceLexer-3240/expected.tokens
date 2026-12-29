@@ -13,29 +13,29 @@
 4:13 CloseBrace `}`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xA3)
+error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
   1 │ le�t � = 2
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ le�t � = 2
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ �
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ {'x
     │  ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\u{5}`
+error BYN1003: unexpected character `\u{5}`
 
   4 │  (j) [ ] { �}
     │            ^

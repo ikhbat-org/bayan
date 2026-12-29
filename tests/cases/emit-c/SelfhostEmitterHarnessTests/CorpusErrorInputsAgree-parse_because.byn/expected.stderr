@@ -1,12 +1,13 @@
-error BYN2770: unknown attribute `allow`
+error BYN1501: unknown attribute `allow`
   --> input.byn:1:2
 
   1 │ @allow(unusedValue) because "the cache is warmed for its effect"
     │  ^^^^^
     │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN1016: `@cases` is not allowed here
+error BYN1103: `@cases` is not allowed here
   --> input.byn:2:1
 
   2 │ @cases(1) because "x"
@@ -27,4 +28,4 @@ error BYN2001: `xs` is not defined
     │                            ^^
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2770
+  explain: bayan explain BYN1501

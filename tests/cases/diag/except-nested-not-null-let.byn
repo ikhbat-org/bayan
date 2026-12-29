@@ -1,0 +1,7 @@
+// `not null let x` binds nothing after `except`; an `except` inside the pattern does not change that (Q1387).
+i64? find(i64 n) => n > 0 ? n : null
+
+void main() {
+    let plain = find(1) except > 1 or not null let a
+    let nested = find(2) except > (find(3) except 1 ? 2 : 3) or not null let b
+}

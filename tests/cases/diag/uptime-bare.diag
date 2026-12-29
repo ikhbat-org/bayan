@@ -1,4 +1,4 @@
-error BYN3203: `1` has no unit; `Nanoseconds` needs a unit literal
+error BYN2346: `1` has no unit; `Nanoseconds` needs a unit literal
 
   3 │ Uptime next(Uptime start) => start + 1
     │                                      ^

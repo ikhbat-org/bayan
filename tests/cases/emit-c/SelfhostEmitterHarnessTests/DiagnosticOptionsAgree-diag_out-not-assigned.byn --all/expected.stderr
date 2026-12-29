@@ -1,4 +1,4 @@
-error BYN2103: `out` parameter `value` is not assigned on every path
+error BYN3005: `out` parameter `value` is not assigned on every path
   --> input.byn:3:9
 
   3 │         return false
@@ -6,7 +6,7 @@ error BYN2103: `out` parameter `value` is not assigned on every path
     │
   help: assign `value` before every `return`
 
-error BYN2103: `out` parameter `value` is not assigned on every path
+error BYN3005: `out` parameter `value` is not assigned on every path
   --> input.byn:10:5
 
   10 │     return false
@@ -15,4 +15,4 @@ error BYN2103: `out` parameter `value` is not assigned on every path
   help: assign `value` before every `return`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN2103
+  explain: bayan explain BYN3005

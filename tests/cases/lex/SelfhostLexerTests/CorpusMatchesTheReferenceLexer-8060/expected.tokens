@@ -7,7 +7,7 @@
 5:9 IntegerLiteral `2`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 0xF__
     │    ^^
@@ -15,17 +15,17 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 0xF__
     │   │    --
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   3 │ ��
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ ��
     │  ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   4 │ $"stray } here"
     │         ^
@@ -33,12 +33,12 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 4 │ $"stray }} here"
     │   │          +
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   5 │ let � = 2
     │     ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   7 │ �
     │ ^ invisible character that reorders how the text displays

@@ -74,24 +74,24 @@
 8:9 StringLiteral `"bad \q escape"`
 10:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ / ok � in comment
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"x}"}"}"}"}"if else unless switch case default for in while do break continue return yield defer errdefer using context
     │                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"x}"}"}"}"}"if else unless switch case default for in while do break continue return yield defer errdefer using context
     │                                     ^
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"x}"}"}"}"}"if else unless switch case default for in while do break continue return yield defer errdefer using context
     │                                             ^
@@ -99,7 +99,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"x}}"}"}"}"}"if else unless switch case default for in while do break continue return yield defer errdefer using context
     │   │                                              +
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   8 │ let b = "bad \q escape"
     │              ^^

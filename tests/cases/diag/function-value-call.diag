@@ -1,19 +1,19 @@
-error BYN2302: `f` takes 1 argument(s)
+error BYN2504: `f` takes 1 argument(s)
 
   6 │     let a = f(x, x)
     │                  ^
 
-error BYN2021: `f` has no parameter `x`
+error BYN2501: `f` has no parameter `x`
 
   7 │     let b = f(x: x)
     │               ^
 
-error BYN2021: `f` has no parameter `to`
+error BYN2501: `f` has no parameter `to`
 
   8 │     let c = f(to: x)
     │               ^^
 
-error BYN2602: `f` can fail; handle the error or pass it on
+error BYN4300: `f` can fail; handle the error or pass it on
 
   13 │     return f(1)
      │            ^^^^

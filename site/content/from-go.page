@@ -42,7 +42,7 @@ template: docs
 <tr><td>Parse an integer</td><td><code>strconv.Atoi(s)</code></td><td><code>i64.tryParse(s)</code> (<code>i64?</code>) or <code>i64.parse(s)</code> (fails)</td></tr>
 <tr><td>Sort</td><td><code>sort.Ints(xs)</code></td><td><code>xs.sort()</code></td></tr>
 <tr><td>Command-line arguments</td><td><code>os.Args[1:]</code></td><td><code>void main(ReadOnlySpan&lt;string&gt; args)</code></td></tr>
-<tr><td>Run a command</td><td><code>exec.Command("echo", "hi").Output()</code></td><td><code>try Io.run("echo", args.span)</code></td></tr>
+<tr><td>Run a command</td><td><code>exec.Command("echo", "hi").Output()</code></td><td><code>try Io.run("echo", args: args.span)</code></td></tr>
 <tr><td>Exit code</td><td><code>os.Exit(3)</code></td><td><code>i32 main()</code> returns it</td></tr>
 <tr><td>A test</td><td><code>func TestX(t *testing.T)</code></td><td><code>test "x" { assert … }</code></td></tr>
 <tr><td>Module file</td><td><code>go.mod</code></td><td><code>package.byn</code></td></tr>
@@ -65,7 +65,7 @@ func (s *Stack) Pop() (int, bool) {
 }</code></pre>
 <example name="guide-go-basics"/>
 <p><code>Pop</code> returns an <code>i32?</code> where Go returns a pair. The caller must handle <code>null</code> before use, so the "was there one" half is not optional; <code>?? -1</code> is the empty-stack fallback.</p>
-<p>A struct literal must set every defaultless field; leave one out and the compiler stops: <code>P needs a value for y</code> (BYN2109). Go fills zero values silently.</p>
+<p>A struct literal must set every defaultless field; leave one out and the compiler stops: <code>P needs a value for y</code> (BYN2203). Go fills zero values silently.</p>
 
 <h2 id="ref">Pointers become ref and spans</h2>
 <p>Pass a variable by <code>ref</code> when the callee must change it; write <code>ref</code> at the call too, so the change is visible. For a copy-free view of part of a collection, use a span: a slice-like view that cannot grow.</p>
@@ -112,7 +112,7 @@ func Total[T Shape](shapes []T) float64 {
 <example name="guide-go-iface"/>
 <p><code>name</code> is an interface property (no parentheses), so <code>r.name</code> reads like a field. A type with the methods but not <code>: IShape</code> fails when passed to <code>total</code>:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2807:</span> `S` does not conform to `IShape`: missing `area`
+<pre><span class="err">error BYN2724:</span> `S` does not conform to `IShape`: missing `area`
   --&gt; conform.byn:10:14
 
   10 │     print($"{total(S { a: 1.0 })}")
@@ -121,11 +121,11 @@ func Total[T Shape](shapes []T) float64 {
   help: add `: IShape` to `S` and provide `area`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2807</pre>
+  explain: bayan explain BYN2724</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><b>Why:</b> a matching method name is not a promise; a declaration is, and readers look there for every implementer.</p>
-<p>Generics are checked at definition: inside <code>total</code>, <code>T</code> is limited by its bound. A bare <code>T</code> can be copied, compared with <code>==</code>, passed and returned, nothing more. No <code>constraints.Ordered</code> yet, so a generic <code>max</code> is not writable.</p>
+<p>Generics are checked at definition: inside <code>total</code>, <code>T</code> is limited by its bound. A bare <code>T</code> can be compared with <code>==</code>, passed, and handed on with <code>move</code>; it may stand for a unique type, so it is not copied. No <code>constraints.Ordered</code> yet, so a generic <code>max</code> is not writable.</p>
 
 <h2 id="defer">defer</h2>
 <p><code>defer</code> runs at scope end, last registered first. The scope is the enclosing block, not the whole function, so one in a loop body runs at each pass's end, not when the function returns.</p>
@@ -163,19 +163,19 @@ for _, w := range strings.Fields("a b a c a b") {
 <h3 id="s-copy">A list is moved or copied by name</h3>
 <p><code>b := a</code> on a slice shares memory. In Bayan, <code>var b = a</code> on a <code>List</code> does not compile:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i64&gt;` is unique: it owns its storage
   --&gt; copy.byn:3:13
 
   3 │     var b = a
     │             ^
     │
-  help: hand the value over with `move a`; make an independent copy with `a.copy(to: alloc)`; pass
+  help: hand the value over with `move a`; make an independent copy with `a.copy()`; pass
         it by `ref` to share it instead
     │ 3 │     var b = move a
     │   │             +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2780</pre>
+  explain: bayan explain BYN3223</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><code>move a</code> gives the list away, <code>a.copy()</code> makes another, <code>ref</code> shares it. Numbers and booleans copy freely. Two names for one buffer cause Go's data races and spooky edits. See <a href="memory.html">Memory and ownership</a>.</p>
@@ -183,7 +183,7 @@ for _, w := range strings.Fields("a b a c a b") {
 <h3 id="s-unused">A value you drop is an error</h3>
 <p>Go ignores results but rejects unused variables; Bayan reverses this:</p>
 <figure class="diag">
-<pre><span class="err">error BYN3201:</span> the value of this `load()` is unused
+<pre><span class="err">error BYN3403:</span> the value of this `load()` is unused
   --&gt; unused.byn:3:5
 
   3 │     load()
@@ -192,7 +192,7 @@ for _, w := range strings.Fields("a b a c a b") {
   help: assign it with `let _ = …`, or remove the expression
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3201</pre>
+  explain: bayan explain BYN3403</pre>
 <figcaption>Real output from the compiler. The path is shortened.</figcaption>
 </figure>
 <p><code>let _ = load()</code> says you mean it; an unreassigned <code>var</code> warns and asks for <code>let</code>.</p>
@@ -205,7 +205,7 @@ for _, w := range strings.Fields("a b a c a b") {
 
 <h3 id="s-concurrency">Goroutines live in a scope</h3>
 <p>There is no bare <code>go f()</code>. <code>spawn f()</code> starts a task inside a <code>scope { … }</code> block, and the block waits for every task it started, so a task cannot outlive its block. <code>join()</code> returns a task's result or its failure; the first failure cancels the others. Tasks are fibers on one thread by default, and <code>scope(workers: .compute)</code> runs them on other cores. A function is not declared async, and <code>async</code> and <code>await</code> are not keywords.</p>
-<p>Channels are <code>Channel&lt;T&gt;.open(capacity: n)</code>, which returns a sender and a receiver; <code>receive()</code> returns <code>null</code> when every sender is gone, so <code>while let</code> reads to the end. For shared memory, <code>Arc</code> counts handles, and <code>Mutex</code>, <code>AsyncMutex</code> and <code>Atomic</code> guard the value; only values safe to send across threads are accepted (BYN6017). See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</p>
+<p>Channels are <code>Channel&lt;T&gt;.open(capacity: n)</code>, which returns a sender and a receiver; <code>receive()</code> returns <code>null</code> when every sender is gone, so <code>while let</code> reads to the end. For shared memory, <code>Arc</code> counts handles, and <code>Mutex</code>, <code>AsyncMutex</code> and <code>Atomic</code> guard the value; only values safe to send across threads are accepted (BYN6403). See <a href="book-17-concurrency.html">Concurrency</a> and the <a href="cookbook-concurrency.html">Concurrency cookbook</a>.</p>
 
 <h3 id="s-names">Names and labels</h3>
 <p>Types are <code>PascalCase</code>, the rest <code>camelCase</code>, public or not. Visibility is a keyword, not exported-by-capital:</p>

@@ -1,4 +1,4 @@
-error BYN3004: `w` is modified while `w.items.span` still borrows it
+error BYN3323: `w` is modified while `w.items.span` still borrows it
   --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:37:56
 
   37 │     let ReadOnlySpan<i64> sp = first(w.items.span, at: w.grow())
@@ -7,7 +7,7 @@ error BYN3004: `w` is modified while `w.items.span` still borrows it
      │
   help: store the argument that changes `w` in a local before the call
 
-error BYN3004: `b` is modified while `b.items[0]` still borrows it
+error BYN3323: `b` is modified while `b.items[0]` still borrows it
   --> <repo>/tmp/t2/diag/borrow-then-mutated-in-initializer/borrow-then-mutated-in-initializer.byn:41:49
 
   41 │     let dyn ref IThing d = pick(b.items[0], at: b.grow())
@@ -17,4 +17,4 @@ error BYN3004: `b` is modified while `b.items[0]` still borrows it
   help: store the argument that changes `b` in a local before the call
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

@@ -5,12 +5,12 @@
 1:14 Identifier `é`
 1:15 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   1 │ ετρη�3�ς x_1 é
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   1 │ ετρη�3�ς x_1 é
     │       ^

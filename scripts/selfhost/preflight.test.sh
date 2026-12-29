@@ -44,7 +44,7 @@ printf '#!/bin/bash\necho dotnet >> "$AUX/dotnet-called"\n' > "$aux/bin/dotnet"
 cat > "$aux/bayan" <<'EOF'
 #!/bin/bash
 [ "$1" = test ] && { echo "bayan $*" >> "$AUX/runs.txt"; [ -f "$AUX/nomatch" ] && { echo "bayan: no case name contains \`${@: -1}\`" >&2; exit 2; }; exit 0; }
-[ -f "$AUX/tool-fail" ] && { echo "BYN1001 message missing"; exit 1; }; echo ok
+[ -f "$AUX/tool-fail" ] && { echo "BYN1000 message missing"; exit 1; }; echo ok
 EOF
 chmod +x "$aux/bin/dotnet" "$aux/bayan"
 export AUX=$aux PINNED_BAYAN=$aux/bayan  # scripts/bayan-tool.sh runs it for plan-strings-check
@@ -138,7 +138,7 @@ has "$zero" "FAIL tests: emit/ matched no tests" || fail "a selector matching no
 has "$skipped" "FAIL tests: bayan was skipped (tmp/preflight/t99/test-1.txt)" || fail "a skipped part passed" "$skipped"
 has "$failed" "FAIL tests: bayan failed, exit 1 (tmp/preflight/t99/test-1.txt)" || fail "a failed part passed" "$failed"
 grep -q '^FAIL tests: build failed — bootstrap-build.sh: stage 1 failed$' <<< "$build" || fail "a build error passed" "$build"
-grep -q '^FAIL tests: plan-strings-check --base base failed — BYN1001 message missing$' <<< "$tool" || fail "a plan-strings failure passed" "$tool"
+grep -q '^FAIL tests: plan-strings-check --base base failed — BYN1000 message missing$' <<< "$tool" || fail "a plan-strings failure passed" "$tool"
 has "$nocs" "skip plan-strings: no csharp/ (retired by spec 019b)" && ! grep '^FAIL' <<< "$nocs" | grep -q plan-strings || fail "a tree without csharp/ ran plan-strings-check" "$nocs"
 has "$writer" 'FAIL files: 1 changed outside T99'"'"'s files list; append to its files: in docs/specs/012-self-hosted-bootstrap/012-tasks.md: `csharp/c.c`' || fail "on the branch's checkout an untracked file is not checked" "$writer"
 grep -q '^FAIL wp1: the working tree has uncommitted changes' <<< "$writer" || fail "uncommitted changes did not make wp1 fail" "$writer"

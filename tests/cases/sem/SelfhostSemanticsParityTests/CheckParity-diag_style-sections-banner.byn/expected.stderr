@@ -1,4 +1,4 @@
-note BYN1077: a banner comment ends at column 17; fill it with `─` to column 80
+note BYN1901: a banner comment ends at column 17; fill it with `─` to column 80
   --> tmp/t26-tests/cli/diag_style-sections-banner.byn/style-sections-banner.byn:3:13
 
   3 │ // ── Short ─────
@@ -8,7 +8,7 @@ note BYN1077: a banner comment ends at column 17; fill it with `─` to column 8
     │ 3 │ // ── Short ────────────────────────────────────────────────────────────────────
     │   │                  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-note BYN1077: a banner comment ends at column 88; fill it with `─` to column 80
+note BYN1901: a banner comment ends at column 88; fill it with `─` to column 80
   --> tmp/t26-tests/cli/diag_style-sections-banner.byn/style-sections-banner.byn:6:12
 
   6 │ // ── Long ─────────────────────────────────────────────────────────────────────────────

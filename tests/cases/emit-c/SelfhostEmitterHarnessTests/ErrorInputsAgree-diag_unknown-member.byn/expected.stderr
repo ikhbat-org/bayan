@@ -1,4 +1,4 @@
-error BYN2003: `size` is not a member of `string`
+error BYN2021: `size` is not a member of `string`
   --> input.byn:2:14
 
   2 │ let n = name.size
@@ -7,4 +7,4 @@ error BYN2003: `size` is not a member of `string`
   help: use `length` for the size of anything
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2003
+  explain: bayan explain BYN2021

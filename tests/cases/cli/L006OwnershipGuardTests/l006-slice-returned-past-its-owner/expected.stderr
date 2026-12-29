@@ -1,4 +1,4 @@
-error BYN3003: cannot return a borrow of the `stackalloc` buffer on line 14, which is freed when
+error BYN3306: cannot return a borrow of the `stackalloc` buffer on line 14, which is freed when
 `leak` returns
   --> <repo>/tmp/l006/slice-returned-past-its-owner/main.byn:15:12
 
@@ -8,4 +8,4 @@ error BYN3003: cannot return a borrow of the `stackalloc` buffer on line 14, whi
   help: let the caller pass the buffer or allocator in, and borrow or allocate from that
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3003
+  explain: bayan explain BYN3306

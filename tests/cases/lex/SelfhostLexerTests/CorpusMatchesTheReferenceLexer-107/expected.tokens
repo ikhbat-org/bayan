@@ -16,7 +16,7 @@
 1:42 NumericSuffix `ms`
 3:1 EndOfFile
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   1 │ 10 0B11 5s 250ms 4KiB 1u 0xFFu 0b1ul  0b1ms
     │                                          ^^

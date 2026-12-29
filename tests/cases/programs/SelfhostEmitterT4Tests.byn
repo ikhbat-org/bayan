@@ -10,6 +10,11 @@ i32 main(ReadOnlySpan<string> args) {
     var ok = false
     var c = semantics.t26Compile(in o, by: in symbols, to: ref reported, through: ref ok)
     var l = LCtx {}
+    // The program-wide passes `lower` runs before it lowers a function.
+    if ok {
+        ldComputeFreshText(ref c, to: ref l)
+        ldComputeFreshErrors(ref c, to: ref l)
+    }
     let m = args[0]
     if m == "expr" || m == "spread" || m == "failing" || m == "void" || m == "show" || m == "showran" {
         Io.stdout.write(t4PrintExprs(ref c, through: ref l, for: args[1], at: args[2], by: args[0]))

@@ -6,12 +6,12 @@
 1:18 RawStringLiteral `"""never coseX\n̈́ `
 2:3 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xEC)
+error BYN1004: source is not valid UTF-8 (byte 0xEC)
 
   1 │ �각 ạ̇ let c = """never coseX
     │ ^
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   1 │ �각 ạ̇ let c = """never coseX
     │  ^^^ same letters, different encoding
@@ -20,7 +20,7 @@ error BYN0005: identifier `각` is not in Unicode normalization form C
     │ 1 │ �각 ạ̇ let c = """never coseX
     │   │  +
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ �각 ạ̇ let c = """never coseX
     │      ^^^ same letters, different encoding
@@ -29,7 +29,7 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ �각 ạ̇ let c = """never coseX
     │   │      +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ �각 ạ̇ let c = """never coseX
     │                  ^^^ raw string starts here

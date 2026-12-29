@@ -28,41 +28,41 @@
 4:57 RawStringLiteral `"""\n\n`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFB)
+error BYN1004: source is not valid UTF-8 (byte 0xFB)
 
   1 │ error set unit distinct type import as public private static readonly required const le� v�r embed extern unsafe
     │                                                                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   1 │ error set unit distinct type import as public private static readonly required const le� v�r embed extern unsafe
     │                                                                                           ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   4 │   """ c"text" u16"wide" "� all"text" "esc \"q\" \�\ \n" """
     │                                           ^
 
-error BYN0006: invalid escape sequence `\�`
+error BYN1014: invalid escape sequence `\�`
 
   4 │   """ c"text" u16"wide" "� all"text" "esc \"q\" \�\ \n" """
     │                                                 ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xFC)
+error BYN1004: source is not valid UTF-8 (byte 0xFC)
 
   4 │   """ c"text" u16"wide" "� all"text" "esc \"q\" \�\ \n" """
     │                                                  ^
 
-error BYN0006: invalid escape sequence `\ `
+error BYN1014: invalid escape sequence `\ `
 
   4 │   """ c"text" u16"wide" "� all"text" "esc \"q\" \�\ \n" """
     │                                                   ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"text" u16"wide" "� all"text" "esc \"q\" \�\ \n" """
     │                                                         ^^^ raw string starts here

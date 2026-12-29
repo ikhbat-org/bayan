@@ -1,4 +1,4 @@
-error BYN5008: `over` is not a particle
+error BYN5101: `over` is not a particle
   --> <repo>/tests/cases/diag/unknown-particle.byn:1:11
 
   1 │ void copy(over Buf src, to Buf dst) {

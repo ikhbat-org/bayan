@@ -34,7 +34,7 @@ void main() {
     }
     var pilgrims = List<Pilgrim>()
     var group = List<string>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         var fields = List<string>()
@@ -62,7 +62,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN3004: `group` is modified while the `for` loop still borrows it
+error BYN3323: `group` is modified while the `for` loop still borrows it
   --> solution.byn:47:9
 
   47 │         group.append(companion)
@@ -71,7 +71,7 @@ error BYN3004: `group` is modified while the `for` loop still borrows it
   help: collect the changes in another list and apply them to `group` after the loop
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323
 ```
 
 Example input:

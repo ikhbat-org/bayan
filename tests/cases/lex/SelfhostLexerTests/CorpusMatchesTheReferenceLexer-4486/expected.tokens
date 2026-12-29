@@ -90,27 +90,27 @@
 7:43 StringLiteral `$"{x}"`
 7:49 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                              ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                   ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA9)
+error BYN1004: source is not valid UTF-8 (byte 0xA9)
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{x}"�"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__
     │ ^^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"
     │                                  ^^ this string never ends

@@ -1,0 +1,10 @@
+// `Io.stdin.readAllBytes()` returns standard input as bytes, not checked for UTF-8.
+void main() {
+    let input = Io.stdin.readAllBytes() catch {
+        print("read failed")
+        return
+    }
+    print($"{input.length} bytes")
+    let bytes = (move input).trustUnchecked() because "the test prints them"
+    for b in bytes { print($"{b}") }
+}

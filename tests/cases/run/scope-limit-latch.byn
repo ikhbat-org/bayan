@@ -2,7 +2,7 @@
 // while counted, so the cap is reached and held. A coordinator in the outer scope takes the arrivals, sees exactly 3
 // in each round and no fourth within 20 ms while they wait (a cap that lets 4 in shows a fourth), then opens the
 // latch. A round that never reaches 3 (a cap that runs children one by one) stops at the 2 s timeout instead of
-// hanging. Siblings share no counter in phase 1 (BYN3220), so each child sends its own latch sender to the
+// hanging. Siblings share no counter in phase 1 (BYN6214), so each child sends its own latch sender to the
 // coordinator, and phase 1 runs every fiber on one worker.
 import std.time
 

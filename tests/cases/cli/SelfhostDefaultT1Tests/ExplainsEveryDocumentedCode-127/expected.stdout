@@ -1,4 +1,6 @@
-# BYN2110: field set twice
+# BYN2202: field set twice
+
+*BYN220x: structs and construction, struct literals and construction.*
 
 **Why.** Each field gets one value in a struct literal; a second one would silently win.
 
@@ -12,3 +14,5 @@ let p = Point { x: 1, x: 2 }
 ```
 
 **Fix.** Remove one of them.
+
+Before 0.5.9, BYN2202 was TypeMismatch, now BYN2300.

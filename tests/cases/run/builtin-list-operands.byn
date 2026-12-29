@@ -1,0 +1,28 @@
+// Q1415: a list nothing names, passed to `Hex.encode` or `Io.run`, is released at the end of the statement: the text and
+// the output they return are new. The ownership verifier, which golden runs turn on, checks it.
+
+List<string> names(i64 n) {
+    var xs = List<string>()
+    for i in 0..n {
+        xs.append(i % 2 == 0 ? "even" : "odd")
+    }
+    return xs
+}
+
+List<u8> bytes(i64 n) {
+    var xs = List<u8>()
+    for i in 0..n {
+        xs.append(u8(i & 0xFF))
+    }
+    return xs
+}
+
+void main() {
+    print(Hex.encode(bytes(20).span))
+    for _ in 0..2 {
+        let r = Io.run("echo", names(2).span) catch switch {
+            IoError e => panic($"{e}"),
+        }
+        print($"{r.exitCode} {r.stdout.length > 8}")
+    }
+}

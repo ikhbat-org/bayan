@@ -1,4 +1,4 @@
-error BYN2227: `.invalid` is ambiguous; it exists in `MoneyError`, `ParseError`
+error BYN2622: `.invalid` is ambiguous; it exists in `MoneyError`, `ParseError`
 
   10 │     fail .invalid if n < 0
      │          ^^^^^^^^

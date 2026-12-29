@@ -1,0 +1,62 @@
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  15 │         this.steps.append(f)
+     │                           ^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  19 │         this.kept.append(move n => f(n))
+     │                               ^^^^^^^^^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  28 │     row.step = f
+     │                ^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  32 │     g = f
+     │         ^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  35 │ Row wrap(by Step f) => Row { step: f }
+     │                        ^^^^^^^^^^^^^^^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  39 │     row.step = g
+     │                ^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  43 │     let row = Row { step: f }
+     │               ^^^^^^^^^^^^^^^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  48 │     steps["a"] = f
+     │                  ^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that
+
+error BYN3318: `f` is a plain function value, borrowed for the call, and cannot be kept
+
+  62 │     row.step = give()
+     │                ^^^^^^
+     │
+  help: write `move dyn` before the function type of `f`, and keep that

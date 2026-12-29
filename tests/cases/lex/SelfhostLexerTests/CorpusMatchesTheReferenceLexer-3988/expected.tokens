@@ -28,14 +28,14 @@
 4:1 CharLiteral `'`
 4:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ let b = "bad \q escae"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   4 │ '
     │ ^

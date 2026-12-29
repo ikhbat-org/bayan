@@ -1,13 +1,13 @@
-error BYN1012: this expression does nothing as a statement
+error BYN1203: this expression does nothing as a statement
   --> input.byn:1:1
 
   1 │ i32!() f() { return 1 }
     │ ^^^ the value is computed and discarded
     │
-  help: write `_ = f()` to discard a call's result; only calls, assignments and `++`/`--` can stand
-        alone
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
 
-error BYN1005: expected a line break after the statement
+error BYN1206: expected a line break after the statement
   --> input.byn:1:4
 
   1 │ i32!() f() { return 1 }
@@ -18,4 +18,4 @@ error BYN1005: expected a line break after the statement
     │ 2 │ !() f() { return 1 }
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1012
+  explain: bayan explain BYN1203

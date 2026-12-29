@@ -1,0 +1,8 @@
+// Q1332: a float constant converts at compile time exactly where the run-time check would not trap.
+const f64 almost = 255.9
+const i64 full = 255
+
+void main() uses console {
+    print($"{u8(-0.5)} {u8(almost)} {i8(-128.9)} {i8(127.9)}")
+    print($"{i64(-9223372036854775808.0)} {u64(18446744073709549568.0)} {u8(full)} {u8(200 + 55)}")
+}

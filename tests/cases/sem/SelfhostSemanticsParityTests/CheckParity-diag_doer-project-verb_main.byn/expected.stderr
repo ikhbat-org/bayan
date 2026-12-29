@@ -1,4 +1,4 @@
-warning BYN5106: `RowUpserter` is named for the act `upsert` but has no `upsert` member
+warning BYN5903: `RowUpserter` is named for the act `upsert` but has no `upsert` member
   --> tmp/t26-tests/cli/diag_doer-project-verb_main.byn/main.byn:6:15
 
   6 │ public struct RowUpserter {

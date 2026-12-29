@@ -1,6 +1,8 @@
-# BYN2234: `while let` on a value that cannot be null
+# BYN2326: `while let` on a value that cannot be null
 
-**What.** `while let x = e { … }` loops while `e` is non-null and binds `x` to its value. Here `e`'s declared type is not an optional (`T?`), so the loop would never stop on its own. A path declared `T?` that a null check or an assignment has narrowed to `T` is not this error: the `while let` compiles with warning BYN2248.
+*BYN232x: types and conversions, optionals.*
+
+**What.** `while let x = e { … }` loops while `e` is non-null and binds `x` to its value. Here `e`'s declared type is not an optional (`T?`), so the loop would never stop on its own. A path declared `T?` that a null check or an assignment has narrowed to `T` is not this error: the `while let` compiles with warning BYN2921.
 
 **Why.** The loop's only exit test is "is the value null?"; a value that cannot be null makes the test meaningless and the loop endless.
 
@@ -11,4 +13,4 @@ i64 next() => 1
 while let n = next() { print($"{n}") }
 ```
 
-**Fix.** Return `T?` from the source (`i64? next()`) so the loop ends at `null`, or loop with a condition: `while n < 10 { … }`. To bind a value once, write `let n = next();`.
+**Fix.** Return `T?` from the source (`i64? next()`) so the loop ends at `null`, or loop with a condition: `while n < 10 { … }`. To bind a value once, write `let n = next()`.

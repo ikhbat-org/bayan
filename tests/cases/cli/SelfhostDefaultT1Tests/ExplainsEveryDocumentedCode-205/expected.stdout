@@ -1,4 +1,6 @@
-# BYN2615: panic handler reads a local moved after it
+# BYN4606: panic handler reads a local moved after it
+
+*BYN460x: panic handler.*
 
 **What.** A `defer panicking` body reads a local that is moved, on some path, after the handler is registered.
 

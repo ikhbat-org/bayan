@@ -18,7 +18,7 @@
 3:63 CheckedKeyword `checked`
 4:2 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏
     │ ^

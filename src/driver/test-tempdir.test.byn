@@ -373,7 +373,7 @@ test "bayan test --mutate: each run of a block gets the run id and a fresh Test.
     assert(failure == "")
     assert(o.exitCode == 0)
     // the unmutated run passed (no `does not pass unmutated`) and a mutant run started from an empty directory, so it was killed by the sum
-    assert(o.stderr == "")
+    assert(goldenLf(o.stderr) == "mutate: 1 sites in 1 files\nmutate: type-checking mutant 1/1\n")
     assert(goldenLf(o.stdout).contains("\n1 killed, 0 survived, 0 timeout, 0 not reached, 0 marked, 0 not emitted\n"))
     assert(left == "")
 }

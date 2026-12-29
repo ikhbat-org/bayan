@@ -1,4 +1,4 @@
-error BYN1001: expected a lambda parameter name, found `i32 x`
+error BYN1000: expected a lambda parameter name, found `i32 x`
   --> input.byn:2:14
 
   2 │     let f = (i32 x) => x
@@ -7,7 +7,7 @@ error BYN1001: expected a lambda parameter name, found `i32 x`
   help: write the parameter's name only; a lambda takes its parameter types from the function type
         it is passed to
 
-error BYN1001: expected a lambda parameter name, found `by x`
+error BYN1000: expected a lambda parameter name, found `by x`
   --> input.byn:3:14
 
   3 │     let g = (by x) => x
@@ -17,4 +17,4 @@ error BYN1001: expected a lambda parameter name, found `by x`
         it is passed to
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN1001
+  explain: bayan explain BYN1000

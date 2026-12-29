@@ -1,4 +1,4 @@
-error BYN3218: this `requires` reads `it` and other fields
+error BYN7106: this `requires` reads `it` and other fields
 
   3 │     i64 high requires it > 0 && it >= low
     │              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^

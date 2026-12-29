@@ -34,22 +34,22 @@
 11:8 StringLiteral `"q�oted"`
 12:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   1 │ // ok � in comment
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ �� hidden
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAE)
+error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
   3 │ �� hidden
     │  ^
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   4 │ let x�
     │      ^ invisible character that reorders how the text displays
@@ -59,12 +59,12 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 4 │ let x�
     │   │      -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   5 │ 0x_
     │ ^^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   6 │  // comment � hidden
     │             ^ invisible character that reorders how the text displays
@@ -74,28 +74,28 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 6 │  // comment � hidden
     │   │             -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ } here"
     │       ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ $"open{x";
      │ ^^ this string never ends
      │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ $"open{x";
      │         ^^ string ends at the end of the line
      │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xCE)
+error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
   11 │    raw "q�oted"
      │          ^

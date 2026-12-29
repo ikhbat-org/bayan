@@ -4,7 +4,7 @@ CompilationUnit
   Else
     Block
 
-error BYN1041: `else` must follow `}` on the same line
+error BYN1802: `else` must follow `}` on the same line
 
   3 │ else {
     │ ^^^^ on a new line

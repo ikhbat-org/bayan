@@ -31,7 +31,7 @@
 3:63 CheckedKeyword `checked`
 5:1 EndOfFile
 
-error BYN0002: unexpected character `\u{12}`
+error BYN1003: unexpected character `\u{12}`
 
   3 │  is and�or not with move ref out this ull true false comptime checked
     │        ^

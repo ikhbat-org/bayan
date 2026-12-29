@@ -7,14 +7,14 @@
 2:9 Semicolon `;`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ } here"
     │       ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `\u{3}`
+error BYN1003: unexpected character `\u{3}`
 
   2 │ $"ope x";�
     │          ^

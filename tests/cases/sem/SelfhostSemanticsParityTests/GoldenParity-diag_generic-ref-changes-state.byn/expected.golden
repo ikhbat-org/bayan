@@ -1,4 +1,4 @@
-error BYN7012: `x` would change state here; a state changes only through `become`
+error BYN7014: `x` would change state here; a state changes only through `become`
 
   11 │     x = move v
      │     ---------- in `put`

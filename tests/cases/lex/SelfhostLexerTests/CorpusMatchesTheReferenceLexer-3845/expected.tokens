@@ -7,7 +7,7 @@
 1:18 Plus `+`
 1:19 EndOfFile
 
-error BYN0002: unexpected character `\u{19}`
+error BYN1003: unexpected character `\u{19}`
 
   1 │   R co�mment */ a+
     │       ^

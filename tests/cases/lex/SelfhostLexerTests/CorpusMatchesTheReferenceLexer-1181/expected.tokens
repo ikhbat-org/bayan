@@ -16,7 +16,7 @@
 2:1 RawStringLiteral `"""\nlet b =  2\n`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ """
     │ ^^^ raw string starts here

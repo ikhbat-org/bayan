@@ -109,9 +109,8 @@ void lowerStatementNode(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             ldMarkTemporary(ref c, through: ref l, for: c.bExprStmts[i].expr)
             var value = lowerExpr(ref c, through: ref l, for: c.bExprStmts[i].expr)
             // A discarded `File` (or value holding one) that nothing names closes at the end of the statement.
-            if !ldNamed(in c, for: c.bExprStmts[i].expr) {
-                value = ldHoldFile(ref c, through: ref l, as: value, at: span, holders: true)
-            }
+            let source = c.bExprStmts[i].expr
+            value = ldHoldFile(ref c, through: ref l, from: source, as: value, at: span, holders: true)
             emitEffect(ref c, through: ref l, for: value)
         case .assertStmt:
             // T5's `lowerAssert` reads the condition's syntax through T21's `exprSyntax` (Q778).
@@ -394,11 +393,18 @@ void lowerIf(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         }
         return
     }
+    // Q1417: `if let ys = f()` holds the value to the end of the `if`. Not `readOnly`: the bodies run inside the statement.
+    let bound = ldLetValue(c, for: c.bIfs[i].condition)
+    ldMarkTemporary(ref c, through: ref l, for: bound, readOnly: false) if bound != -1
     let condition = lowerExpr(ref c, through: ref l, for: c.bIfs[i].condition)
     return if isNeverExpr(condition)
     captureBegin(ref l)
     if !isNeverIf {
+        l.scopes.append(LScope {})
+        ldOwnLetBinding(ref c, through: ref l, for: c.bIfs[i].condition)
         lowerStatement(ref c, through: ref l, for: thenStmt)
+        emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+        l.scopes.remove(at: l.scopes.length - 1)
     } else {
         // The panic is a cleanup of the block, so a `return`, `break`, `continue` or failure inside it still panics.
         l.scopes.append(LScope {})
@@ -499,8 +505,21 @@ void lowerWhile(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     let loopBody = c.bWhiles[i].body
     let labels = enterLoop(ref l, for: c.bWhiles[i].target)
     captureBegin(ref l)
+    // Q1417: the value `while let ys = f()` binds is held in a scope of its own round each pass, so the pass's end,
+    // `continue`, `break` and every exit release it. A pass that finds null leaves nothing to release.
+    l.scopes.append(LScope {})
+    let bound = ldLetValue(c, for: condition)
+    if bound != -1 {
+        let outer = l.tempsOn
+        l.tempsOn = l.fiberScopes.length == 0 && l.generator < 0
+        ldMarkTemporary(ref c, through: ref l, for: bound, keepForBlock: true, readOnly: false)
+        l.tempsOn = outer
+    }
     exitUnless(ref c, through: ref l, for: condition, to: labels.brk)
+    ldOwnLetBinding(ref c, through: ref l, for: condition)
     lowerStatement(ref c, through: ref l, for: loopBody)
+    emitCleanups(ref c, through: ref l, at: l.scopes.length - 1, for: -1)
+    l.scopes.remove(at: l.scopes.length - 1)
     t3Label(ref l, at: span, for: labels.cont)
     let body = captureEnd(ref l)
     t3Loop(ref c, through: ref l, at: span, for: move body)
@@ -861,7 +880,11 @@ void lowerUserFor(ref Ctx c, through ref LCtx l, for BStmt s, at BExpr variable,
         ldHoldSpill(ref c, through: ref l, at: span, for: iterableExpr, as: subject)
     } else {
         let inPlace = isLvalueShape(ref c, through: ref l, for: iterableExpr)
-        subject = inPlace ? lowerLvalue(ref c, through: ref l, for: iterableExpr) : lowerExpr(ref c, through: ref l, for: iterableExpr)
+        subject = inPlace ? lowerLvalue(
+            ref c,
+            through: ref l,
+            for: iterableExpr,
+        ) : lowerExpr(ref c, through: ref l, for: iterableExpr)
         return if isNeverExpr(subject)
         subject = lowerStable(ref c, through: ref l, for: subject)
         if !isLvalue(in c, through: in l, for: subject) {
@@ -994,7 +1017,11 @@ void lowerSwitch(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     if !isRepeatable(in c, through: in l, for: value) {
         value = spill(ref c, through: ref l, for: value)
     }
-    let owner = ldSwitchOwner(c, through: in l, for: si, at: value)
+    var patterns = List<BPattern>()
+    for section in c.bSwitches[si].sections {
+        patterns.append(section.pattern)
+    }
+    let owner = ldSwitchOwner(c, with: in l, for: c.bSwitches[si].value, at: value, by: patterns)
     let end = newLabel(ref l, for: "switch_end")
     l.targets[c.bSwitches[si].target] = LTarget { breakLabel: end, depth: l.scopes.length }
     var fallback = -1
@@ -1083,6 +1110,27 @@ public BExpr lowerLvalue(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc 
                     receiver: held,
                     field: c.bFields[i].field,
                     type: c.bFields[i].type,
+                },
+            )
+        // `take()` and a built-in `close` of a state's payload act on it in place.
+        case .unionField:
+            let receiver = c.bUnionFields[i].receiver
+            let owner = isLvalueShape(
+                ref c,
+                through: ref l,
+                for: receiver,
+            ) ? lowerLvalue(
+                ref c,
+                through: ref l,
+                for: receiver,
+            ) : spill(ref c, through: ref l, for: lowerExpr(ref c, through: ref l, for: receiver))
+            return ltree.addLUnionField(
+                ref l.tree,
+                from: LUnionField {
+                    span: c.bUnionFields[i].span,
+                    unionValue: owner,
+                    variant: c.bUnionFields[i].variant,
+                    index: c.bUnionFields[i].index,
                 },
             )
         case .tupleElement:
@@ -1179,6 +1227,8 @@ public bool isLvalueShape(ref Ctx c, through ref LCtx l, for BExpr e) {
             return isLvalueShape(ref c, through: ref l, for: c.bFields[i].receiver)
         case .tupleElement:
             return isLvalueShape(ref c, through: ref l, for: c.bTupleElements[i].receiver)
+        case .unionField:
+            return isLvalueShape(ref c, through: ref l, for: c.bUnionFields[i].receiver)
         case .conversion:
             return c.bConversions[i].kind == .narrow
                 && isLvalueShape(ref c, through: ref l, for: c.bConversions[i].operand)

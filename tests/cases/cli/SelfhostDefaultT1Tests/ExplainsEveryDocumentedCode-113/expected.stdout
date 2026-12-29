@@ -1,4 +1,6 @@
-# BYN2029: nested `it`
+# BYN2025: nested `it`
+
+*BYN202x: lookup, scope, modules, members, `this`, visibility.*
 
 **Why.** `it` names the parameter of the one-parameter lambda being written. Inside a lambda that already uses `it`, a second `it` could mean either parameter, so the shorthand stops at one level. A `requires` rule counts as that level, since its `it` is the field.
 
@@ -19,3 +21,5 @@ void main() {
 ```
 let found = first(xss, by: any(it, by: x => x > 1))
 ```
+
+Before 0.5.9, BYN2025 was VoidValue, now BYN2305.

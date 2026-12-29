@@ -15,12 +15,12 @@
 2:6 NumericSuffix `s`
 4:1 EndOfFile
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   2 │ ‏0xFFs
     │ ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   2 │ ‏0xFFs
     │      ^

@@ -1,4 +1,4 @@
-error BYN1063: `requires` on a function is an input form; write `expects`
+error BYN7812: `requires` on a function is an input form; write `expects`
   --> <repo>/tests/cases/diag/requires-on-function.byn:1:17
 
   1 │ i64 half(i64 n) requires n >= 0 {

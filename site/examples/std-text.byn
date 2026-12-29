@@ -1,0 +1,13 @@
+import std.text
+
+void main() {
+    print(Text.uppercased("Straße"))
+    print(Text.lowercased("ΟΔΟΣ"))
+    print(Text.titlecased("annual REPORT"))
+    print($"{Text.equalsCaseless("Straße", to: "STRASSE")}")
+    let name = "Cafe\u{301}"
+    print($"{name.runeCount} {Text.normalized(name, as: .nfc).runeCount}")
+    for g in Text.graphemes("🇲🇾e\u{301}!") {
+        print($"{g.length}")
+    }
+}

@@ -15,7 +15,7 @@ timeout: 300
 For every input in the stated corpus (every golden, the generator's seeds, and random byte and token mutations of them, nesting bounded as in L018's proof), `bayan-check` terminates without a panic, and every diagnostic span lies within its file.
 
 ## Counterexample looks like
-`bayan-check --many` over a corpus directory exits 134 with `panic: index out of range` and `at semantics/<file>.byn:<line>` on stderr after the `== <input>` header of the input it died on (as `run/suq-money.test.byn` did before Q661's fix), prints `exit 2` after an input, or prints `span out of range: BYN2101 00628.byn 5..11 (size 10)` for a diagnostic whose span ends past the file.
+`bayan-check --many` over a corpus directory exits 134 with `panic: index out of range` and `at semantics/<file>.byn:<line>` on stderr after the `== <input>` header of the input it died on (as `run/suq-money.test.byn` did before Q661's fix), prints `exit 2` after an input, or prints `span out of range: BYN3003 00628.byn 5..11 (size 10)` for a diagnostic whose span ends past the file.
 
 ## Proof notes
 Proof (spec 019 T31c): `src/driver/nopanic-l023.test.byn`, one test block named `L023: …`, run without .NET by
@@ -56,7 +56,7 @@ Break-tests for the Bayan proof (one line changed, block run, line edited back, 
 
 | line as it stands | change | first difference |
 |---|---|---|
-| `src/semantics/diag.byn:28` `span: span,` | `span: TextSpan { start: span.start, length: span.length + 1 },` | `golden: lex-invalid-utf8.byn …: span out of range: BYN2014 lex-invalid-utf8.byn 0..1 (size 0)` |
+| `src/semantics/diag.byn:28` `span: span,` | `span: TextSpan { start: span.start, length: span.length + 1 },` | `golden: lex-invalid-utf8.byn …: span out of range: BYN0203 lex-invalid-utf8.byn 0..1 (size 0)` |
 | `src/semantics/main.byn:86` `return exitOk` (end of `golden`) | `return exitUsage` | `golden: exit 2 after diag-ambiguous-variant.byn` |
 
 History, the C# proof until T31c: `src/tests/SelfhostSemanticsNoPanicLawTests.cs`, two facts tagged `Law=L023`. The binary is
@@ -132,6 +132,6 @@ restored with `cp`; `cmp` or `git diff --quiet` clean afterwards; the worker hoo
 
 | line as it stands | change | fails | first difference |
 |---|---|---|---|
-| `src/semantics/diag.byn:22` `span: span,` | `span: TextSpan { start: span.start, length: span.length + 1 },` | `BayanCheckNeverPanicsAndEveryDiagnosticSpanLiesInItsFile` (42 s) | `random/00628.byn` (a compared input, not a replacement): `span out of range: BYN2101 00628.byn 5..11 (size 10)` |
+| `src/semantics/diag.byn:22` `span: span,` | `span: TextSpan { start: span.start, length: span.length + 1 },` | `BayanCheckNeverPanicsAndEveryDiagnosticSpanLiesInItsFile` (42 s) | `random/00628.byn` (a compared input, not a replacement): `span out of range: BYN3003 00628.byn 5..11 (size 10)` |
 | `src/semantics/compile.byn:690` `…, declIndex: declIndex, returnType: prim(.void) })` | drop `returnType: prim(.void)` | both facts (44 s) | reproducer exit 134 `panic: index out of range at semantics/symbols.byn:605`; corpus: `golden/run-suq-money.test.byn` panics |
 | `src/semantics/main.byn:336` `return exitOk` (end of `golden`) | `return exitUsage` | both facts (23 s) | corpus: `golden: exit 2 after typed-unconstrained-i32.byn`; reproducer: exit 2 |

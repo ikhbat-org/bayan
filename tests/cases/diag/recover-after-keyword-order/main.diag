@@ -1,4 +1,4 @@
-error BYN1044: `distinct type` is an input form; write `type distinct`
+error BYN1822: `distinct type` is an input form; write `type distinct`
   --> main.byn:1:1
 
   1 │ distinct type Meter = i64
@@ -8,7 +8,7 @@ error BYN1044: `distinct type` is an input form; write `type distinct`
     │ 1 │ type distinct Meter = i64
     │   │ +++++++++++++
 
-error BYN1001: expected `}`, found `=`
+error BYN1000: expected `}`, found `=`
   --> main.byn:4:11
 
   4 │     green = = =
@@ -16,7 +16,7 @@ error BYN1001: expected `}`, found `=`
     │
   help: close the enum opened on line 2
 
-error BYN1001: expected a declaration or statement, found `}`
+error BYN1000: expected a declaration or statement, found `}`
   --> main.byn:5:1
 
   5 │ }

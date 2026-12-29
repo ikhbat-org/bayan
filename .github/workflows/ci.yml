@@ -843,19 +843,23 @@ jobs:
         shell: bash
         env:
           COMPILER_RESULT: ${{ needs.compiler-win-x64.result }}
+          OTHER_RESULT: ${{ needs.other-win-x64.result }}
           GOLDEN_RESULT: ${{ needs.golden-win-x64.result }}
         # The hosted Windows image names its Python `python`; `python3` is not guaranteed there. The parts are the Windows
-        # jobs': other-win-x64 and golden-win-x64's shards 1 to 12.
+        # jobs': other-win-x64 and golden-win-x64's shards 1 to 12. With a job skipped or cancelled, or a report missing, the
+        # list is not compared (every listed test of an absent shard would read as "now passes"): "not checked", still failing.
         run: |
           missing=""; reports=""
           for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do
             if [ -f "test-report-$p.txt" ]; then reports="$reports test-report-$p.txt"; else missing="$missing $p"; fi
           done
-          rc=0; python -I scripts/ci/known-failures.py tests/windows-known-failures.txt $reports || rc=$?
-          case "$COMPILER_RESULT" in (skipped|cancelled) echo "known-failures: compiler-win-x64 $COMPILER_RESULT"; rc=1 ;; esac
-          case "$GOLDEN_RESULT" in (skipped|cancelled) echo "known-failures: golden-win-x64 $GOLDEN_RESULT"; rc=1 ;; esac
-          if [ -n "$missing" ]; then echo "known-failures: no report from the win-x64 job(s):$missing"; exit 1; fi
-          exit $rc
+          why=""
+          case "$COMPILER_RESULT" in (skipped|cancelled) why="$why; compiler-win-x64 $COMPILER_RESULT" ;; esac
+          case "$OTHER_RESULT" in (skipped|cancelled) why="$why; other-win-x64 $OTHER_RESULT" ;; esac
+          case "$GOLDEN_RESULT" in (skipped|cancelled) why="$why; golden-win-x64 $GOLDEN_RESULT" ;; esac
+          if [ -n "$missing" ]; then why="$why; no report from the win-x64 job(s):$missing"; fi
+          if [ -n "$why" ]; then echo "known-failures: not checked${why}"; exit 1; fi
+          python -I scripts/ci/known-failures.py tests/windows-known-failures.txt $reports
 
   # Memory-safety hardening on every CI build: compiles and runs every non-fiber run/ case and runtime test under Fil-C
   # (pinned in scripts/hardening/versions.env, cached via actions/cache@v5). Reuses compiler-linux-x64 to avoid a second bootstrap.

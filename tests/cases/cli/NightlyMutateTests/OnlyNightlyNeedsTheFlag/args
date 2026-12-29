@@ -1,0 +1,4 @@
+test
+--only
+nightly
+<repo>/tmp/nightly-mutate/OnlyNightlyNeedsTheFlag/lib.byn

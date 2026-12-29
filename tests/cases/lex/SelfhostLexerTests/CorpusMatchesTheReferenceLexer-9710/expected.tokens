@@ -18,19 +18,19 @@
 4:23 RawStringLiteral `"""never closed\n\nlet a = $ 1\n ''\n $"{"\n`
 9:1 EndOfFile
 
-error BYN0012: `actor` is reserved and cannot be used as an identifier
+error BYN1044: `actor` is reserved and cannot be used as an identifier
 
   4 │ let actor = 1�let c = """never closed
     │     ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `\u{13}`
+error BYN1003: unexpected character `\u{13}`
 
   4 │ let actor = 1�let c = """never closed
     │              ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let actor = 1�let c = """never closed
     │                       ^^^ raw string starts here

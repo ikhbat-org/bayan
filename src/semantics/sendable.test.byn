@@ -236,13 +236,19 @@ test "sendable t278: a type parameter may stand for any type, so it is neither" 
     assert !isSendable(ref c, for: t) && !isShareable(ref c, for: t)
 }
 
-test "sendable t278: answers are memoized per type" {
+test "sendable t278: a passing answer is memoized per type, a failing one is made again" {
     var c = t278Compile()
+    let plain = t278Type(in c, for: "pPlain")
+    assert isSendable(ref c, for: plain)
+    assert c.sendableMemo.contains(plain) && !c.shareableMemo.contains(plain)
     let outer = t278Type(in c, for: "pOuter")
     let first = sendableCheck(ref c, for: outer)
-    assert c.sendableMemo.contains(outer) && !c.shareableMemo.contains(outer)
+    // Its path is text of the caller's allocator, which a region run frees with its arena.
+    assert !first.ok && !c.sendableMemo.contains(outer)
     let again = sendableCheck(ref c, for: outer)
     assert first.path == again.path && first.type == again.type
+    let call = t278Type(in c, for: "pFunction")
+    assert !isShareable(ref c, for: call) && !c.shareableMemo.contains(call)
 }
 
 // Spec 027 phase 2 (T270): the relocation shapes P10 adds to `t68Shape`.

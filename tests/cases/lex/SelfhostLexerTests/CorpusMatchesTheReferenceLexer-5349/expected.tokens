@@ -5,21 +5,21 @@
 4:1 CharLiteral `'Eu{110000}'`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{{z''
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'ab
     │ ^^^
     │
   help: close it with `'`
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   4 │ 'Eu{110000}'
     │ ^^^^^^^^^^^^

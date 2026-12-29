@@ -79,17 +79,17 @@
 7:35 CharLiteral `'\0'`
 8:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ $"x{ $"{ 0x /// Doc line one.
     │          ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   3 │ // o � in comment
     │      ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   5 │ 0xF__
     │    ^^
@@ -97,24 +97,24 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 5 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct S
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct S
     │                                           ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   7 │ 'a' '\n' '\u{1F600}' \'' 'é' '\\' '\0'
     │                      ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   7 │ 'a' '\n' '\u{1F600}' \'' 'é' '\\' '\0'
     │                       ^^

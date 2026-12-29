@@ -3,7 +3,7 @@ CompilationUnit
     Field i64 lo
     Field i64 hi
 
-error BYN3218: this `requires` reads `it` and other fields
+error BYN7106: this `requires` reads `it` and other fields
 
   3 │     i64 hi requires it >= lo
     │            ^^^^^^^^^^^^^^^^^

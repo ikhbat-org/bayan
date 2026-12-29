@@ -1,4 +1,4 @@
-error BYN2002: unknown type `Regex`
+error BYN2011: unknown type `Regex`
   --> main.byn:4:12
 
   4 │ bool whole(Regex pattern, for string text) uses alloc => pattern.matches(text)

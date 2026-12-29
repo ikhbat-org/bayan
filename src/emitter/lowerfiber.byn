@@ -240,10 +240,24 @@ bool t56MakesHandle(Ctx c, for BExpr e) {
     return c.functions[fn].builtin is .none or .cancelSourceNew or .cancelSourceShare
 }
 
+/// Release 0.5.9: whether argument `k` of the spawned call `call` is a new list or map (`ldFreshPart`: no other
+/// place owns any part of it) that the child only borrows and cannot keep past its end: the parameter is a plain one
+/// passed by value, the result can hold no borrow, and the callee stores none of the argument.
+bool t56LendsFresh(ref Ctx c, for BExpr call, at i64 k) uses alloc {
+    let i = i64(call & 0xFFFFFFFF)
+    let p = c.functions[c.bCalls[i].function].parameters[k]
+    let argument = c.bCalls[i].arguments[k]
+    return false if !(semantics.kindOf(c.locals[p].type) is .list or .map)
+    return false if !(c.locals[p].modifier is .none or .inKeyword) || semantics.paramByPointer(ref c, by: p)
+    return false if !ldFreshPart(c, for: argument, at: 0) || semantics.typeMayBorrow(ref c, for: c.bCalls[i].type)
+    return !ldCallStores(ref c, for: call, at: k)
+}
+
 /// Release 0.5.6: a `CancelSource` made by the argument itself (`t56MakesHandle`) for a parameter that
 /// neither takes it (`move`) nor points at it, in a `spawn` of the scope body's own block, is held in a temporary and
 /// dropped once the scope has joined its children (as a body local is, `t81NoteDrop`); the child only borrows it. One
 /// in a block nested inside the body is not (the old leak stays: the block may run again before the join).
+/// Release 0.5.9: so is a fresh list or map made by the argument (`t56LendsFresh`), released there.
 /// Returns the call to spawn: `lowered`, or a copy of it naming the temporaries.
 BExpr t56HoldSpawnHandles(ref Ctx c, through ref LCtx l, for BExpr call, as BExpr lowered, at i64 depth) uses alloc {
     return lowered if l.scopes.length - 1 != depth
@@ -267,6 +281,15 @@ BExpr t56HoldSpawnHandles(ref Ctx c, through ref LCtx l, for BExpr call, as BExp
                 l.verifyHeld[l.verifyFrom[argument]] = true if l.verifyOwnership && l.verifyFrom.contains(argument)
                 argument = localExpr(ref c, at: span, for: temp)
                 l.scopes[depth - 2].cleanups.append(.dropHandle(span, temp))
+                held = true
+            } else if t56LendsFresh(ref c, for: call, at: k) {
+                let temp = newTemp(ref c, through: ref l, for: c.locals[p].type)
+                // A later argument may have spilled this one, so `verifyFrom` need not know its value.
+                l.verifyHeld[core] = true if l.verifyOwnership
+                emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: temp), as: argument)
+                l.verifyHeld[l.verifyFrom[argument]] = true if l.verifyOwnership && l.verifyFrom.contains(argument)
+                argument = localExpr(ref c, at: span, for: temp)
+                l.scopes[depth - 2].cleanups.append(.releaseLocal(span, temp))
                 held = true
             }
         }

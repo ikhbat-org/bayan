@@ -1,0 +1,27 @@
+// os: unix
+// The error of a call spawned on a compute worker may leave its `scope` when its payload does not live in the arena that
+// built the argument. Windows has no worker threads beyond worker 0 yet (spec 027 phase 2).
+union error Count {
+    number(i64 n)
+}
+
+void count(string s) uses alloc fails Count {
+    fail Count.number(s.length)
+}
+
+void countedInPool() uses alloc, suspend fails Count {
+    using let a = Arena()
+    var string s = ""
+    provide allocator: a {
+        s = $"built {77}"
+    }
+    scope(workers: .compute) {
+        spawn count(s)
+    }
+}
+
+void main() uses alloc, console {
+    countedInPool() catch switch {
+        .number(let n) => print($"count {n}"),
+    }
+}

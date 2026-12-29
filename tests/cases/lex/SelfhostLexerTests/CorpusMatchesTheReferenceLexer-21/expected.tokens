@@ -21,17 +21,17 @@
 2:10 StringLiteral `"quoted"`
 3:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD4)
+error BYN1004: source is not valid UTF-8 (byte 0xD4)
 
   1 │ error set unit distinc� type import as publ�ic private static readonly required const let var embed extern unsafe
     │                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x84)
+error BYN1004: source is not valid UTF-8 (byte 0x84)
 
   1 │ error set unit distinc� type import as publ�ic private static readonly required const let var embed extern unsafe
     │                                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │  �   raw "quoted"
     │  ^

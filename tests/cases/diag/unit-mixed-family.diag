@@ -1,4 +1,4 @@
-error BYN2208: `+` cannot be applied to `Seconds` and `Grams`
+error BYN2404: `+` cannot be applied to `Seconds` and `Grams`
 
   4 │     let x = 2s + 5g
     │             ^^^^^^^

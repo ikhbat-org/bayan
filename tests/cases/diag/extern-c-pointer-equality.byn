@@ -1,5 +1,5 @@
 // Spec §18 (Q1341): two pointers of one type compare with `==`/`!=` by address; pointers of different types do not
-// compare (BYN2208), and `null` is tested with `is null` on a `T*?` (BYN2027).
+// compare (BYN2404), and `null` is tested with `is null` on a `T*?` (BYN2804).
 extern c {
     c_void* malloc(c_size n)
     u8* bytes()

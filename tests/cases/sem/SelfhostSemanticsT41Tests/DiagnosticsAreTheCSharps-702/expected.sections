@@ -1,2 +1,2 @@
 == diags.diag/void-value
-BYN2025 1:5 `void` is not a value type
+BYN2305 1:5 `void` is not a value type

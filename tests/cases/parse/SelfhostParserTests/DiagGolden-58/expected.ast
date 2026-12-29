@@ -6,7 +6,7 @@ CompilationUnit
       Guarded if done
         Expr (call stop)
 
-error BYN1042: a postfix `if` must be on the line of its statement
+error BYN1803: a postfix `if` must be on the line of its statement
 
   5 │         if done
     │         ^^ on the next line

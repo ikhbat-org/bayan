@@ -1,4 +1,6 @@
-# BYN2005: not visible
+# BYN2028: not visible
+
+*BYN202x: lookup, scope, modules, members, `this`, visibility.*
 
 **Why.** Declarations are module-private by default; `private` members are visible only inside their struct. Other modules see only `public` declarations.
 
@@ -10,3 +12,5 @@ let c = money.round(1)   // `round` is not public
 ```
 
 **Fix.** Mark the declaration `public` if other modules should use it, or call a public API instead.
+
+Before 0.5.9, BYN2028 was SameTypeShadowing, now BYN2911.

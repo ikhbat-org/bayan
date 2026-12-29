@@ -1,0 +1,44 @@
+// os: unix
+// `Fs.clone` makes a file that shares its blocks with another until one is written: here on macOS (APFS), where the two then
+// differ, and a taken name, a directory and a missing file are refused. Any other system answers `unsupported`, and nothing is
+// copied.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-clone.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile($"{dir}/a", "one".bytes)
+    var good = 0
+    let onMac = Target.os == .macos
+    good += check(cloned($"{dir}/a", to: $"{dir}/b"), for: onMac ? "cloned" : "unsupported")
+    good += check(cloned($"{dir}/a", to: $"{dir}/b"), for: onMac ? "already exists" : "unsupported")
+    good += check(cloned(dir, to: $"{dir}/c"), for: onMac ? "is a directory" : "unsupported")
+    good += check(cloned($"{dir}/none", to: $"{dir}/c"), for: onMac ? "not found" : "unsupported")
+    good += check(cloned("a\0b", to: $"{dir}/c"), for: "invalid input")
+    if onMac {
+        try Io.writeFile($"{dir}/a", "changed".bytes)
+        good += check(try Io.readText($"{dir}/b"), for: "one")
+        try Io.remove($"{dir}/b")
+    } else {
+        good += check($"{Fs.fileExists($"{dir}/b")}", for: "false")
+    }
+    print($"{good} of 6")
+    try Io.remove($"{dir}/a")
+    try Io.removeDirectory(dir)
+}
+
+i64 check(string got, for string want) uses console, alloc {
+    return 1 if got == want
+    print($"{got}, not {want}")
+    return 0
+}
+
+string cloned(string path, to string target) uses fs {
+    Fs.clone(path, to: target) catch switch {
+        .alreadyExists => return "already exists",
+        .isDirectory => return "is a directory",
+        .notFound => return "not found",
+        .unsupported => return "unsupported",
+        .invalidInput => return "invalid input",
+        _ => return "other",
+    }
+    return "cloned"
+}

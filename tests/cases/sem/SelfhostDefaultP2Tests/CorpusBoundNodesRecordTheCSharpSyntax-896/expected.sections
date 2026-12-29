@@ -13,13 +13,14 @@
 138..139 literalExpr integer
 178..209 blockStmt
 184..207 returnStmt value 191..207
-195..207 binaryExpr add right 206..207
+191..207 binaryExpr add right 206..207
+191..203 tryExpr
 195..203 callExpr
 201..202 nameExpr
 206..207 literalExpr integer
 250..285 blockStmt
 256..283 returnStmt value 263..283
-267..283 binaryExpr add right 275..283
+263..283 binaryExpr add right 275..283
 267..272 callExpr
 275..283 callExpr
 281..282 nameExpr

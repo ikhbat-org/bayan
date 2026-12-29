@@ -1,4 +1,4 @@
-warning BYN5104: `person` holds a collection; name it with a plural, `people`
+warning BYN5911: `person` holds a collection; name it with a plural, `people`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:6:23
 
   6 │     public List<Line> person
@@ -8,7 +8,7 @@ warning BYN5104: `person` holds a collection; name it with a plural, `people`
     │ 6 │     public List<Line> people
     │   │                         ++++
 
-warning BYN5104: `people` holds one `Line`; name it with a singular noun
+warning BYN5911: `people` holds one `Line`; name it with a singular noun
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:7:17
 
   7 │     public Line people
@@ -18,7 +18,7 @@ warning BYN5104: `people` holds one `Line`; name it with a singular noun
     │ 7 │     public Line person
     │   │                   ++++
 
-warning BYN5104: `child` holds a collection; name it with a plural, `children`
+warning BYN5911: `child` holds a collection; name it with a plural, `children`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:8:23
 
   8 │     public List<Line> child
@@ -28,7 +28,7 @@ warning BYN5104: `child` holds a collection; name it with a plural, `children`
     │ 8 │     public List<Line> children
     │   │                            +++
 
-warning BYN5105: `peopleCount` counts items; name it `personCount`
+warning BYN5912: `peopleCount` counts items; name it `personCount`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:9:16
 
   9 │     public i64 peopleCount
@@ -38,7 +38,7 @@ warning BYN5105: `peopleCount` counts items; name it `personCount`
     │ 9 │     public i64 personCount
     │   │                  ++++
 
-warning BYN5105: `childrenCount` counts items; name it `childCount`
+warning BYN5912: `childrenCount` counts items; name it `childCount`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:10:16
 
   10 │     public i64 childrenCount
@@ -48,7 +48,7 @@ warning BYN5105: `childrenCount` counts items; name it `childCount`
      │ 10 │     public i64 childrenCount
      │    │                     ---
 
-warning BYN5105: `numIndices` counts items; name it `indexCount`
+warning BYN5912: `numIndices` counts items; name it `indexCount`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:11:16
 
   11 │     public i64 numIndices
@@ -58,7 +58,7 @@ warning BYN5105: `numIndices` counts items; name it `indexCount`
      │ 11 │     public i64 indexCount
      │    │                ++++++++++
 
-warning BYN5105: `numberOfMatrices` counts items; name it `matrixCount`
+warning BYN5912: `numberOfMatrices` counts items; name it `matrixCount`
   --> tmp/t26-tests/cli/diag_number-agreement-irregular.byn/number-agreement-irregular.byn:12:16
 
   12 │     public i64 numberOfMatrices

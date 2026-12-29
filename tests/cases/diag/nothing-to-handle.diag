@@ -1,4 +1,4 @@
-error BYN2605: `try` needs a call that can fail
+error BYN4304: `try` needs a call that can fail
 
   2 │ let n = try twice(2)
     │             ^^^^^^^^

@@ -15,42 +15,42 @@
 4:7 StringLiteral `";`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x a />* never closed
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xEF)
+error BYN1004: source is not valid UTF-8 (byte 0xEF)
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                 ^
 
-error BYN0002: unexpected character `́`
+error BYN1003: unexpected character `́`
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                       ^
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   2 │  1_000_000 0xFF �0xé�̈́b
     │                       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ pen {x";
     │       ^^ string ends at the end of the line

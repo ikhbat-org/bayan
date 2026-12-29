@@ -1,0 +1,48 @@
+// A new list or map passed straight to a task is freed once the `scope` has joined it.
+i64 rows(List<List<i32>> xs) {
+    Fiber.yieldNow()
+    return xs[0].length
+}
+
+i64 both(List<i32> a, List<i32> b) => a.length + b.length
+
+i64 keys(Map<string, List<i32>> m) {
+    Fiber.yieldNow()
+    return m.length
+}
+
+List<i32> made(i32 n) => [n, n]
+
+union error LoadError {
+    missing
+}
+
+List<i32> load(bool found) fails LoadError {
+    fail LoadError.missing if !found
+    return [1]
+}
+
+void start(bool found) fails LoadError {
+    scope {
+        spawn both([1], b: try load(found))
+        spawn both([1, 2], b: [3])
+    }
+}
+
+void main() {
+    scope {
+        spawn rows([[1]])
+        let t = spawn rows([[1, 2], made(3)])
+        let u = spawn both(made(1), b: [4])
+        let m = spawn keys(["a": [1]])
+        print($"{t.join()} {u.join()} {m.join()}")
+    }
+    for i in 0..3 {
+        let xs = made(i)
+        scope {
+            spawn rows([[i], move xs])
+        }
+    }
+    start(found: true) catch print("missing")
+    start(found: false) catch print("missing")
+}

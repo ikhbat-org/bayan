@@ -1,0 +1,44 @@
+// Spec §7.9 (rev 0022, Q1273): an `expects` clause and a `requires` rule use no effect; a `requires` rule may allocate.
+bool known(i64 account) {
+    print("looking up")
+    return account > 0
+}
+
+bool positive(i64 n) => n > 0
+
+bool both(i64 n, by (i64 -> bool) rule) => rule(n) && rule(n + 1)
+
+void transfer(i64 amount, from i64 payer, to i64 payee)
+        expects payer != payee && known(payer)
+        expects positive(amount) && both(payee, by: positive) {
+    print($"{amount}")
+}
+
+public i64 passed(i64 a, by i64 b)
+        expects a < b && both(a, by: known)
+        expects both(b, by: n => n > a) => a
+
+i64 text(string a, by string b)
+        expects a.lowercased() == b
+expects $"{a}x" != b => 1
+
+type distinct Account = i64 requires known(it)
+
+type distinct Name = string requires it.lowercased() == it
+
+struct Range {
+    i64 low
+    i64 high
+
+    requires low <= high && known(low)
+}
+
+struct Pair<T> {
+    T first
+
+    i64 pick(i64 n, by i64 m) expects n < m && known(m) => n
+}
+
+transfer(1, from: 2, to: 3)
+let pair = Pair<i64> { first: 1 }
+print($"{passed(1, by: 2)} {text("a", by: "a")} {pair.pick(1, by: 2)}")

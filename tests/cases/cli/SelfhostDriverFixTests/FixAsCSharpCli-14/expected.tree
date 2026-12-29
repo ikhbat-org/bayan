@@ -1,5 +1,5 @@
 == main.byn
-// BYN1078: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
+// BYN1922: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
 enum Op {
     add
     sub

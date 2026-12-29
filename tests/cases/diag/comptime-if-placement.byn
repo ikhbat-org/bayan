@@ -1,4 +1,4 @@
-// Spec 031 R1, R2 (BYN1092): `comptime if` is a statement or a file-level item; every other place is refused.
+// Spec 031 R1, R2 (BYN0508): `comptime if` is a statement or a file-level item; every other place is refused.
 struct Window {
     i32 width
     comptime if Target.os is .macos {

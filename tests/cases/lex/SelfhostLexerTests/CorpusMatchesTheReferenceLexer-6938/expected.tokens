@@ -75,29 +75,29 @@
 2:4 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"각\n' 'é' '\\' '\0`
 5:15 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                      ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                           ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   1 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{${$"{$"{$"{$"{x}"}"}"}"}"}"}�"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                                                  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │    """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │    ^^^ raw string starts here

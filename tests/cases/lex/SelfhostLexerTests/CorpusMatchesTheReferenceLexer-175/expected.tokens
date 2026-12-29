@@ -16,19 +16,19 @@
 5:4 Identifier `a`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   2 │ �est assert property fuzz model ftoreach new goto
     │ ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 't
     │ ^^
     │
   help: close it with `'`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{a
     │ ^^ this string never ends

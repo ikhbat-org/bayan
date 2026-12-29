@@ -42,7 +42,7 @@ void main() {
         return
     }
     var roster = Roster { teams: List<Team>(), names: Map<string, i64>(), helpers: Map<string, i64>() }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var words = List<string>()
         for part in line.parts(by: " ") {
             continue if part.isEmpty

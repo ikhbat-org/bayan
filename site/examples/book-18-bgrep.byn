@@ -31,7 +31,7 @@ Options parseArgs(ReadOnlySpan<string> args) uses alloc fails UsageError {
         } else if arg == "-c" {
             opts.countOnly = true
         } else if arg.startsWith("-") {
-            fail .unknownOption(arg)
+            fail .unknownOption(arg.copy())
         } else if !havePattern {
             opts.pattern = arg
             havePattern = true

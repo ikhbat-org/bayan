@@ -73,7 +73,7 @@
 6:34 Hash `#`
 7:5 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^
@@ -81,19 +81,19 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1__
     │   │  --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" if else unless switch case default for in whiledo break continue return yield defer errdefer using contexCt
     │                                        ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" if else unless switch case default for in whiledo break continue return yield defer errdefer using contexCt
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xAD)
+error BYN1004: source is not valid UTF-8 (byte 0xAD)
 
   7 │ � 	 
     │ ^

@@ -1,6 +1,6 @@
 # Releasing Bayān
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 How a version is cut, checked, tagged, published; where the version and its docs live.
 
@@ -75,7 +75,7 @@ From `dev`, with `VERSION` at `X.Y.Z-dev` and `check.sh` passing.
 
 A release ships from `main`, never from `dev` (owner, 2026-12-17). The release branch, cut from `dev`, reaches `main` only as a no-ff merge (the pull request's merge commit); the tag goes on that merge commit (`ship.sh tag`, a lightweight tag so GitHub shows the merge commit's Verified badge), and `main` then merges back into `dev` (step 9). A change `main` needs after the tag, such as a docs or site fix, takes the same road: a branch from `origin/main` (cherry-picked from `dev`, `-x`), a pull request with green checks, a no-ff merge; `dev` gets it from the next merge back. Nothing is pushed to `main` directly.
 
-1. **Cut.** Update `docs/bayan-roadmap.md` first (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Then `bash scripts/release/cut.sh X.Y.Z`, which:
+1. **Cut.** Re-check `docs/lessons/for-ai.md`: drop entries this release made untrue and update its `Last checked:` line. Then update `docs/bayan-roadmap.md` (states, order, the `State of `dev` at <sha>, <date>.` line); `cut.sh` refuses a roadmap dated before the previous release. Update the site pages too (`site/content/`: every page naming the release, `install.page` saying `The current release is Bayan X.Y.Z,`, `whats-new.page` titled `What's new in X.Y.Z`): GitHub Pages deploys `main` on every push (`.github/workflows/pages.yml`), so the site matches the release only if the release commit carries them; `cut.sh` refuses otherwise. After the merge to `main`, check the `pages` run deployed (`gh run list --workflow pages.yml --limit 1`). Write `changelog.d/summary.md`, the plain-language text the release notes open with: an opening sentence, then `### Highlights`, `### Before you upgrade` (breaking changes, or "Nothing.") and `### Known limits`; `cut.sh` refuses without it, puts it above the change list and removes the file. Then `bash scripts/release/cut.sh X.Y.Z`, which:
    - sets `VERSION`, mirrors and headers to `X.Y.Z`, `Revisions applied` at the highest;
    - regenerates the generated docs;
    - turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - <today>`, leaving `[Unreleased]` empty;
@@ -83,7 +83,7 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
 
    It fails, before touching the CHANGELOG, if a tracked file still contains the previous `-dev` version (such as `1.2.0-dev`); prints each changed file and the new section; never commits, tags or pushes.
 2. **Regenerate `bootstrap/bayan.c`** with `scripts/selfhost/land.sh`, so the bootstrap compiler reports the new version.
-3. **Review.** Edit the CHANGELOG section (a summary, known limits). Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
+3. **Review.** Read the CHANGELOG section, its summary first. Run the tests, `bash scripts/docs/check.sh` and the memory gate (`bash scripts/release/memory-gate.sh`, `docs/memory-leaks.md`).
    **Fil-C gate.** Every release goes through Fil-C first (owner, 2026-12-05; decision 020): on a Linux x86_64 host with
    Fil-C (wp1's Debian WSL; `bash scripts/hardening/install-filc.sh` installs the version pinned in
    `scripts/hardening/versions.env`), build the candidate commit and run
@@ -91,13 +91,26 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    every case built under Fil-C (a case listed as `unbuilt` was never checked). A finding is a memory-safety bug: fix it with a `run/` case, or hold the release (the owner's call). A case that exits
    133 with `filc user error: abort() called`, where it expects 134, is not a finding. The `run/extern-c-*` cases are
    excluded and listed as such: their asm labels bind the raw C symbol, past Fil-C's own symbol names (spec 023). A `run/` case with a `<case>.filc-no-fibers` sidecar file (decision 031) is likewise excluded and listed (`filc: excluded N (no Fil-C fiber backend: ...)`; each `  excluded <case>` row ends with its reason), never counted or a finding even when the golden runner's substring `--only` ran it, because the runtime has no fiber backend under Fil-C yet; the pthread fiber backend is a 0.5.7 item. An unmarked case that reaches the fiber stub is still `fibers unchecked` and fails the gate. A `<case>.filc-slow` sidecar (one-line reason, may be empty) likewise excludes a case too slow for Fil-C's runtime (the 2,000-iteration leak shapes); the ASan/LSan leak-shape gate covers it, and the row reads `excluded <case> (too slow under Fil-C: ...)`.
+   **Race gate.** Every release runs ThreadSanitizer over the threaded cases (Q1439): on a Linux x86_64 host, build the
+   candidate commit and run `BAYAN_EXE=<its stage-1 driver> bash scripts/hardening/sanitize.sh --tsan` (the `run/` cases whose
+   sources name `.compute` workers, channels, `Arc`, atomics or locks, and the runtime tests). The release waits until it exits
+   0. Exit 3 is a report: a data race or other misuse, to fix with a `run/` case or to hold the release (the owner's call).
+   Exit 1 means a program failed or was not checked. The runtime tells TSan each fiber switch, so it judges accesses of
+   different threads only; a race the program never runs is not found, so a new thread-crossing feature brings its own cases
+   (`docs/bayan-dev-process.md`).
    **Leak ratchet.** The `leak-check` job compares each case's leaked bytes with `scripts/hardening/lsan-ratchet.tsv` and uploads
    the measured table as the artifact `lsan-measured`. Seed or raise rows from that CI artifact, never from wp1 (decision 029). A
    `# skip <key>` line exempts a stress case whose bytes are a memory ceiling, not a leak.
 4. **Gates, then commit.** `leak-check` (full LSan) and `ddc/reexport` run only in `release.yml`, never on `dev`, so first
    run them on `dev` itself: `bash scripts/release/ship.sh gates X.Y.Z [--rc N]` (needs local `dev` equal to `origin/dev`)
    dispatches a `release.yml` dry run (`X.Y.Z-rc.N`) and `ci.yml` on `dev`. Wait until both are green; `cut` refuses unless
-   both ran green on `dev`'s exact commit (step `release-gates`; no override). Then commit the release as one commit on
+   both ran green on `dev`'s exact commit (step `release-gates`; no override). One substitute exists, for
+   when GitHub has no free macOS machine: if all that the newest `ci.yml` run of that commit lacks is macOS golden shards
+   GitHub canceled before giving them a runner, run `bash scripts/release/ship.sh local-ci <run-id>` on an Apple silicon Mac
+   within a day of the run (it uses the compiler that run built). It runs only those shards, one at a time under a 24 GB
+   memory cap (`LOCAL_CI_MEM_MB`), and records each pass; `cut` then accepts the run and names the shards in the release commit.
+   `merge-release` does the same for the pull request's `ci.yml` run, as long as `main` has not moved. A job that started and failed,
+   any other job, and `release.yml` always need GitHub's own green result. Then commit the release as one commit on
    `release/X.Y.Z` (`bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts the branch, regenerates `bootstrap/bayan.c`, runs `check.sh`, `bootstrap-check.sh`, and `preflight.sh --host bt01`, and commits; wp1's Git Bash preflight is a manual check since decision 035: `scripts/hosts/run.sh --host wp1 check`).
 5. **Dry run.** Push `release/X.Y.Z` and open a pull request into `main` (`bash scripts/release/ship.sh dry-run X.Y.Z`; `--dispatch` also triggers a `workflow_dispatch` dry run for `X.Y.Z-rc.N`). Every pull request into `main` runs `release.yml` as a dry run (including `laws`), and the tag reuses its result by tree hash: a tag whose tree differs from the dry-run tree fails `laws-reuse` and needs a new dry run. Once PR checks are green, merge into `main` (`bash scripts/release/ship.sh merge-release X.Y.Z`; it finds the open PR whose head is `release/X.Y.Z`, else `chore/release-X.Y.Z`, or take `--pr N`). It works from any checkout: it never switches your branch, and fast-forwards a local `main` only when that is not checked out in another worktree.
 6. **Tag** `main` with `vX.Y.Z` and push the tag (`bash scripts/release/ship.sh tag X.Y.Z` verifies `VERSION`, the absent tag and a green dry run for `origin/main`'s tree first, tags that commit, and works from any checkout or worktree; a local `main` must equal `origin/main` or be fast-forwardable to it).

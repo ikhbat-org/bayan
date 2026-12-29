@@ -126,7 +126,7 @@
 11:26 StarBar `*|`
 12:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -136,19 +136,19 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ let x� = 1
     │   │      -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  'x
     │  ^^
     │
   help: close it with `'`
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │  let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                          ^^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   7 │ 'ab'
     │ ^^^^

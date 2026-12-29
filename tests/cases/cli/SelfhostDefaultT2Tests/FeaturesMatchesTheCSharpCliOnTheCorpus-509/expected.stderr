@@ -1,4 +1,4 @@
-error BYN2013: the program has two entry points
+error BYN0202: the program has two entry points
   --> <repo>/tests/cases/diag/duplicate-main.byn:1:1
 
   1 │ print("a")

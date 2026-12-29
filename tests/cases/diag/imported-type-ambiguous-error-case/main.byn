@@ -1,4 +1,4 @@
-// BYN2035 on an error-case head that two plain imports both export; no member error follows on the unresolved type.
+// BYN2012 on an error-case head that two plain imports both export; no member error follows on the unresolved type.
 import one
 import two
 

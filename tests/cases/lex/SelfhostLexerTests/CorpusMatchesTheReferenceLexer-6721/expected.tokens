@@ -5,7 +5,7 @@
 1:21 RawStringLiteral `"""never closed\r\n1_\r\n $"xn $"{'\u{110000}'\r\n `
 4:2 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   1 │ Å /* � */	 let c = """never closed
     │ ^^ same letters, different encoding
@@ -14,7 +14,7 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 1 │ Å /* � */	 let c = """never closed
     │   │ +
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ Å /* � */	 let c = """never closed
     │    ^^^^^^^ block comment
@@ -24,7 +24,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │     +++
     │ 2 │ 	 let c = """never closed
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ Å /* � */	 let c = """never closed
     │       ^ invisible character that reorders how the text displays
@@ -34,7 +34,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ Å /* � */	 let c = """never closed
     │   │       -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ Å /* � */	 let c = """never closed
     │           	         ^^^ raw string starts here

@@ -744,6 +744,14 @@ void dumpPattern(in Pattern pattern, from ref Parser p, to ref StrBuf sb) {
             dumpPattern(in n.value.right, from: ref p, to: ref sb)
             sb.append(")")
         case .propertyPattern(let n):
+            if n.value.notNull {
+                sb.append("(not-null-let ")
+                if let name = n.value.designation {
+                    sb.append(nameText(ref p, at: name))
+                }
+                sb.append(")")
+                return
+            }
             sb.append("(props")
             if n.value.type is not .none {
                 sb.append(" ")

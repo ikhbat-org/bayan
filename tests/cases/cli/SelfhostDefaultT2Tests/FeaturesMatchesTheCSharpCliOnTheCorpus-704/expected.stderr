@@ -1,4 +1,4 @@
-error BYN3201: the value of this `x + 1` is unused
+error BYN3403: the value of this `x + 1` is unused
   --> <repo>/tests/cases/diag/lambda-void-body-value.byn:9:23
 
   9 │     each(xs, by: x => x + 1)

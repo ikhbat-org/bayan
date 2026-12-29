@@ -23,7 +23,7 @@
 239..243 moveExpr
 239..243 moveExpr
 244..245 nameExpr
-261..522 blockStmt
+261..531 blockStmt
 267..285 localDecl
 275..285 callExpr
 283..284 literalExpr integer
@@ -47,23 +47,23 @@
 371..389 localDecl
 379..389 callExpr
 387..388 literalExpr integer
-394..520 ifStmt
+394..529 ifStmt
 397..410 isExpr
 397..398 nameExpr
 402..405 notPattern
 406..410 constantPattern
 406..410 literalExpr nullKeyword
-411..520 blockStmt
-421..514 switchStmt
+411..529 blockStmt
+421..523 switchStmt
 428..432 moveExpr
 433..434 nameExpr
-454..459 propertyPattern
-477..504 exprStmt
-477..504 callExpr
-483..503 interpolatedExpr
-486..494 memberExpr
-486..487 nameExpr
-497..501 indexExpr
-497..498 nameExpr
-499..500 literalExpr integer
-477..504 callExpr
+454..468 propertyPattern
+486..513 exprStmt
+486..513 callExpr
+492..512 interpolatedExpr
+495..503 memberExpr
+495..496 nameExpr
+506..510 indexExpr
+506..507 nameExpr
+508..509 literalExpr integer
+486..513 callExpr

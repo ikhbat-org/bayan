@@ -1,4 +1,4 @@
-error BYN6002: `undeclaredHome` uses `env` but does not declare it
+error BYN6003: `undeclaredHome` uses `env` but does not declare it
 
   3 │     return Env.get("HOME")
     │            ^^^^^^^^^^^^^^^ uses `env`
@@ -7,7 +7,7 @@ error BYN6002: `undeclaredHome` uses `env` but does not declare it
     │ 2 │ public string? undeclaredHome() uses alloc, env {
     │   │                                ++++++++++++++++
 
-error BYN6002: `undeclaredHome` uses `alloc` but does not declare it
+error BYN6003: `undeclaredHome` uses `alloc` but does not declare it
 
   3 │     return Env.get("HOME")
     │            ^^^^^^^^^^^^^^^ uses `alloc`

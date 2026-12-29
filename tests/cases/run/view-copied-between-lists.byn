@@ -1,0 +1,141 @@
+// Q1444: a `string` or a view read out of one list and stored in another through a writable `Span` points where the item
+// pointed, not into the list it was read from. Each program here once failed with BYN3305, BYN3326 or BYN3327.
+struct Person {
+    public string name
+    public i64    age
+}
+
+void copyFirst(Span<string> into, with ReadOnlySpan<string> source) {
+    into[0] = source[0]
+}
+
+void mergeInto(Span<string> xs, with Span<string> scratch) {
+    let half = xs.length / 2
+    var i = 0
+    var j = half
+    for k in 0..xs.length {
+        if j == xs.length || i < half && xs[i] <= xs[j] {
+            scratch[k] = xs[i]
+            i += 1
+        } else {
+            scratch[k] = xs[j]
+            j += 1
+        }
+    }
+    for k in 0..xs.length {
+        xs[k] = scratch[k]
+    }
+}
+
+void mergeSort(Span<string> xs, with Span<string> scratch) {
+    return if xs.length < 2
+    let half = xs.length / 2
+    mergeSort(xs[0..half], with: scratch[0..half])
+    mergeSort(xs[half..xs.length], with: scratch[half..xs.length])
+    mergeInto(xs, with: scratch)
+}
+
+void swapFirst(Span<string> a, with Span<string> b) {
+    let kept = a[0]
+    a[0] = b[0]
+    b[0] = kept
+}
+
+void swapViews(Span<ReadOnlySpan<i64>> a, with Span<ReadOnlySpan<i64>> b) {
+    let kept = a[0]
+    a[0] = b[0]
+    b[0] = kept
+}
+
+void swapPeople(Span<Person> a, with Span<Person> b) {
+    let kept = a[0]
+    a[0] = b[0]
+    b[0] = kept
+}
+
+void swapOptional(Span<string?> a, with Span<string?> b) {
+    let kept = a[0]
+    a[0] = b[0]
+    b[0] = kept
+}
+
+/// The lists come from `ref` parameters.
+void sortThrough(ref List<string> names, with ref List<string> scratch) {
+    mergeSort(names.mutableSpan(), with: scratch.mutableSpan())
+}
+
+/// Two fields of one `this`.
+struct Sorter {
+    public List<string> names
+    public List<string> scratch
+
+    void sort(ref this) {
+        mergeSort(names.mutableSpan(), with: scratch.mutableSpan())
+    }
+
+    void copyBack(ref this) {
+        let from = names.mutableSpan()
+        let into = scratch.mutableSpan()
+        into[0] = from[0]
+    }
+
+    void copyRead(ref this) {
+        copyFirst(scratch.mutableSpan(), with: names.span)
+    }
+}
+
+/// The source dies first; its items' text does not.
+void fromInnerBlock(ref List<string> names) uses alloc {
+    if names.length > 0 {
+        var List<string> inner = ["inner"]
+        copyFirst(names.mutableSpan(), with: inner.mutableSpan())
+        let into = names.mutableSpan()
+        for text in inner.span {
+            into[1] = text
+        }
+    }
+}
+
+void main() uses alloc, console {
+    var List<string> names = ["d", "b", "c", "a"]
+    var List<string> scratch = ["", "", "", ""]
+    mergeSort(names.mutableSpan(), with: scratch.mutableSpan())
+    print($"{names[0]}{names[1]}{names[2]}{names[3]}")
+
+    var List<string> other = ["z", "y"]
+    swapFirst(names.mutableSpan(), with: other.mutableSpan())
+    print($"{names[0]} {other[0]}")
+    copyFirst(names[1..3], with: other.mutableSpan())
+    sortThrough(ref names, with: ref scratch)
+    // The lists are independent again: either may change.
+    other.append("x")
+    names.append("w")
+    print($"{names[0]}{names[1]}{names[2]}{names[3]}{names[4]} {other.length}")
+
+    let List<i64> low = [1, 2]
+    let List<i64> high = [8, 9]
+    var List<ReadOnlySpan<i64>> lows = [low.span]
+    var List<ReadOnlySpan<i64>> highs = [high.span]
+    swapViews(lows.mutableSpan(), with: highs.mutableSpan())
+    print($"{lows[0][0]} {highs[0][0]}")
+
+    var List<Person> old = [Person { name: "Sana", age: 70 }]
+    var List<Person> young = [Person { name: "Adam", age: 7 }]
+    swapPeople(old.mutableSpan(), with: young.mutableSpan())
+    print($"{old[0].name} {young[0].name}")
+
+    var List<string?> some = ["some"]
+    var List<string?> none = [null]
+    swapOptional(some.mutableSpan(), with: none.mutableSpan())
+    print($"{some[0] ?? "none"} {none[0] ?? "none"}")
+
+    var sorter = Sorter { names: ["q", "p"], scratch: ["", ""] }
+    sorter.sort()
+    sorter.copyBack()
+    sorter.copyRead()
+    print($"{sorter.names[0]}{sorter.names[1]} {sorter.scratch[0]}")
+
+    fromInnerBlock(ref names)
+    let List<i64> noise = [5, 5, 5, 5]
+    print($"{names[0]} {names[1]} {noise.length}")
+}

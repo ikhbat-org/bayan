@@ -162,7 +162,7 @@ BExpr bindCall(
                                 from: in syntax,
                             )
                         }
-                        // `Log.debug(…)` on an undeclared `Log` names the level where the act should be (BYN5007, Question 271).
+                        // `Log.debug(…)` on an undeclared `Log` names the level where the act should be (BYN5013, Question 271).
                         let logLevel = typeIndex(t9Type(ref c, for: "LogLevel"))
                         if target == "Log" && into.value.typeArgs.length == 0
                                 && findEnumMember(ref c, by: logLevel, for: member) != -1
@@ -274,7 +274,20 @@ BExpr bindCall(
             explicit: explicit,
         ) if fn == t9Function(ref c, for: "Path.combine")
             && call.args.length == 1
-        let chosen = t20Overload(ref c, for: fn, from: b.file, by: call)
+        // `Fs.rename(path, to: target, replacing: false)` and the like: the option's name selects the form that takes it.
+        if let named = t9NamedForm(ref c, for: fn) {
+            return t20BindGroupCall(
+                ref b,
+                through: ref c,
+                for: call,
+                from: call.callee,
+                at: syntax,
+                by: named.form,
+                as: -1,
+                explicit: explicit,
+            ) if t20HasArgument(c, from: b.file, for: call, by: named.option)
+        }
+        let chosen = t20Overload(ref c, for: fn, from: b.file, by: call, inInstance: bindsInstance(ref c, for: b))
         // Spec 031 R6: a bare `f(…)` needs the selected overload on every target of the site.
         switch call.callee {
             case .nameExpr(let ne):
@@ -311,7 +324,7 @@ BExpr bindCall(
     }
     if kind == .builtinGroup {
         let name = c.bBuiltinGroups[i].name
-        // Only a unit's `floor<U>`, `ceiling<U>` and `rounded<U>` take a type argument; on any other builtin it is BYN2742 in its builtin form.
+        // Only a unit's `floor<U>`, `ceiling<U>` and `rounded<U>` take a type argument; on any other builtin it is BYN2704 in its builtin form.
         switch call.callee {
             case .memberExpr(let member):
                 let rt = exprType(in c, for: c.bBuiltinGroups[i].receiver)
@@ -390,7 +403,7 @@ BExpr bindCall(
         }
         var spawned = t9Member(ref c, for: receiverType, by: name)
         if name == "join" && kindOf(receiverType) == .handle && c.handleTypes[typeIndex(receiverType)].kind == .task {
-            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver)
+            spawned = t9TaskJoin(ref c, for: c.bBuiltinGroups[i].receiver, by: b.fn)
         }
         return bindFunctionCall(
             ref b,
@@ -499,7 +512,7 @@ i64 bitcastSize(in Ctx c, for Type t) {
     return -1
 }
 
-/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN2882).
+/// `bitcast<T>(x)` (spec §18, 023 T4.4): `x`'s bytes read as `T`, inside `unsafe` only; the sizes must match (BYN8413).
 BExpr bindBitcast(
     ref Binder b,
     through ref Ctx c,
@@ -555,7 +568,7 @@ BExpr bindBitcast(
     )
 }
 
-/// Whether `t` may be a side of a `bitcast`; BYN2881 when it may not.
+/// Whether `t` may be a side of a `bitcast`; BYN8404 when it may not.
 bool bitcastOperand(ref Binder b, through ref Ctx c, for Type t, at TextSpan span) {
     return true if bitcastSize(in c, for: t) >= 0
     report(
@@ -612,7 +625,8 @@ BExpr t20BindGroupCall(
 /// BinderCalls.cs:106 Overload: the overload of `fn` the call's labels select (J65): the first whose labels fit the named
 /// arguments and whose unlabeled parameters fit the positional ones. Overloads cannot overlap, so at most one fits; with
 /// none, `fn` reports why.
-FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr call) {
+/// In an instance's body (`inInstance`) a call may also write the interface's name for the object (`parameterLabeled`).
+FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr call, bool inInstance) {
     var overloads = List<FuncId>()
     let name = c.functions[fn].name
     if c.functions[fn].owner != -1 {
@@ -635,20 +649,46 @@ FuncId t20Overload(ref Ctx c, for FuncId fn, from FileId f, by parser.CallExpr c
     for o in overloads {
         return o if t20Accepts(c, for: o, by: named, as: positional)
     }
+    if inInstance {
+        for o in overloads {
+            return o if t20Accepts(c, for: o, by: withObjectNamed(in c, for: o, by: named), as: positional)
+        }
+    }
     return fn
+}
+
+/// `named` with the one label that `f` does not have replaced by the name of `f`'s object.
+Map<string, bool> withObjectNamed(in Ctx c, for FuncId f, by in Map<string, bool> named) {
+    var result = Map<string, bool>()
+    let ps = t12Params(in c, for: f)
+    for (n, _) in named {
+        var text = n
+        if !hasLabel(ps, by: n) {
+            for p in ps {
+                if let x = p.syntax {
+                    if x.isObject && !named.contains(p.label) {
+                        text = p.label
+                    }
+                }
+            }
+        }
+        result[text] = true
+    }
+    return result
+}
+
+bool hasLabel(in List<T12Param> ps, by string label) {
+    for p in ps {
+        return true if p.label == label
+    }
+    return false
 }
 
 /// BinderCalls.cs:116 Accepts.
 bool t20Accepts(Ctx c, for FuncId f, by Map<string, bool> named, as i64 positional) {
     let ps = t12Params(in c, for: f)
     for (n, _) in named {
-        var any = false
-        for p in ps {
-            if p.label == n {
-                any = true
-            }
-        }
-        return false if !any
+        return false if !hasLabel(in ps, by: n)
     }
     for p in ps {
         if let x = p.syntax {
@@ -803,7 +843,7 @@ BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr cal
 }
 
 /// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
-/// `nan` to `0`. Only a float operand converts; any other is BYN2206, as the spec lists `saturatingFrom` on `f32` and
+/// `nan` to `0`. Only a float operand converts; any other is BYN2304, as the spec lists `saturatingFrom` on `f32` and
 /// `f64` alone (Q1333).
 BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
     if call.args.length != 1 || call.args[0].name is not null {
@@ -1050,7 +1090,7 @@ BExpr bindParse(
         handledHere = h == call.span
     }
     if !handledHere {
-        t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+        t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
     }
     return recordSyntax(
         ref c,
@@ -1069,16 +1109,26 @@ BExpr bindParse(
 }
 
 /// BinderCalls.cs:174-178, :239-243: inside a `try` operand an unhandled failing call is collected in `covered` (Q731),
-/// elsewhere reported. The C# passes the `CallExpr`, so `structLiteral` (`c is StructLiteralExpr`) is false.
-void t20Unhandled(ref Binder b, through ref Ctx c, at TextSpan span, by string name) {
+/// elsewhere reported. `structLiteral` is the C# `c is StructLiteralExpr`. An earlier call of a chain that `catch` handles
+/// the end of is reported at once, with its own help: neither `try` before the chain nor the `catch` after it covers it.
+void t20Unhandled(ref Binder b, with ref Ctx c, at TextSpan span, by string name, bool structLiteral) {
+    var help = ""
+    for step in b.catchSteps {
+        help = $"{step.help}" if step.span == span
+    }
+    if !help.isEmpty {
+        let code = structLiteral ? SemaCode.literalNeedsTry : SemaCode.unhandledFailure
+        report(ref b, through: ref c, for: code, at: span, by: (name, "", "", "", ""), help: help)
+        return
+    }
     // `take` before a null check; `b.covered.append` once the seed narrows fields.
     let collecting = b.covered is not null
     var covered = b.covered.take() ?? List<CoveredCall>()
     if collecting {
-        covered.append(CoveredCall { span: span, name: name, structLiteral: false })
+        covered.append(CoveredCall { span: span, name: name, structLiteral: structLiteral })
         b.covered = move covered
     } else {
-        reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: false)
+        reportUnhandled(ref b, through: ref c, at: span, by: name, structLiteral: structLiteral)
     }
 }
 
@@ -1273,10 +1323,17 @@ BExpr bindFunctionCall(
     if recv != -1 && c.functions[target].isMutating {
         recv = mapWriteTarget(ref c, for: recv)
     }
-    // A `dyn ref` writes through the borrow, not into the local holding it; `dyn ref readonly` is BYN2813.
-    if recv != -1 && functionHasThis(ref c, by: target) && kindOf(exprType(in c, for: recv)) != .dynRef {
+    // A `dyn ref` writes through the borrow, not into the local holding it; `dyn ref readonly` is BYN2734.
+    let empties = recv != -1 && emptiesPart(ref c, for: recv, by: target, from: host(b, through: c))
+    if empties || recv != -1 && functionHasThis(ref c, by: target) && kindOf(exprType(in c, for: recv)) != .dynRef {
         c.mutationChecks.append(
-            MutationCheck { source: b.file, function: host(b, through: c), callee: target, receiver: recv },
+            MutationCheck {
+                source: b.file,
+                function: host(b, through: c),
+                callee: target,
+                receiver: recv,
+                empties: empties,
+            },
         )
     }
     var anyConstant = false
@@ -1313,7 +1370,7 @@ BExpr bindFunctionCall(
             handledHere = h == call.span
         }
         if !handledHere {
-            t20Unhandled(ref b, through: ref c, at: call.span, by: name)
+            t20Unhandled(ref b, with: ref c, at: call.span, by: name, structLiteral: false)
         }
     }
     let type = recv == -1 ? c.functions[target].returnType : returnTypeThrough(
@@ -1449,11 +1506,7 @@ FuncId t20Instantiate(
         if let n = arg.name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
-            for x in fps {
-                if p == -1 && label(ref c, for: x) == text {
-                    p = x
-                }
-            }
+            p = parameterLabeled(ref c, by: text, from: in fps, inInstance: bindsInstance(ref c, for: b))
         } else if !sawNamed && positional < fps.length {
             p = fps[positional]
             positional += 1
@@ -1870,9 +1923,9 @@ List<BExpr> t21BindArgumentList(
     i64 syntax = -1
 ) {
     let name = displayName != "" ? displayName : fn != -1 ? c.functions[fn].name : "?"
-    // An instantiation follows its template's rule, so a `T` parameter is not a `bool` one at `T = bool`.
-    let template = fn != -1 ? c.functions[fn].template : -1
-    let rule = template != -1 ? copyIds(in c.functions[template].parameters) : copyIds(in ps)
+    // An instance's body repeats calls its template already checked: there a call through an interface is one of the
+    // conformer's own method, whose object may have another name (`t14SameLabels`).
+    let inInstance = bindsInstance(ref c, for: b)
     var result = List<BExpr>()
     var given = List<bool>()
     for _ in ps {
@@ -1924,11 +1977,7 @@ List<BExpr> t21BindArgumentList(
         if let n = args[ai].name {
             sawNamed = true
             let text = t15Text(in c, from: b.file, at: n)
-            for x in ps {
-                if p == -1 && label(ref c, for: x) == text {
-                    p = x
-                }
-            }
+            p = parameterLabeled(ref c, by: text, from: in ps, inInstance: inInstance)
             if p == -1 {
                 var labels = List<string>()
                 for x in ps {
@@ -1975,13 +2024,15 @@ List<BExpr> t21BindArgumentList(
             }
             p = ps[positional]
             positional += 1
-            // A particle is part of the function's name, so the call writes it (BYN5005).
+            // A particle is part of the function's name, so the call writes it (BYN5104).
             let pname = c.locals[p].name
             let param = t20Param(c, for: p)
             var needsParticle = false
-            if enforceNames {
+            var kindOfLabel = "particle"
+            if enforceNames && !inInstance {
                 if let x = param.syntax {
                     needsParticle = x.hasParticle
+                    kindOfLabel = "label" if x.ownName
                 }
             }
             if needsParticle {
@@ -1991,7 +2042,7 @@ List<BExpr> t21BindArgumentList(
                     through: ref c,
                     for: .argumentNeedsParticle,
                     at: argSpan,
-                    by: (pname, particle, "", "", ""),
+                    by: (pname, particle, kindOfLabel, "", ""),
                     label: $"needs `{particle}:`",
                     help: $"add `{particle}:` before the argument",
                     hasFix: true,
@@ -1999,7 +2050,8 @@ List<BExpr> t21BindArgumentList(
                     fixReplacement: $"{particle}: ",
                 )
             } else if enforceNames
-                    && isBool(c.locals[rule[c.locals[p].ordinal]].type)
+                    && !inInstance
+                    && (fn == -1 ? isBool(c.locals[p].type) : isFlagParameter(in c, for: p, from: fn))
                     && t20ImpliedName(c, from: b.file, for: args[ai].value) != pname {
                 report(
                     ref b,
@@ -2202,6 +2254,28 @@ T12Param t20Param(Ctx c, for LocalId p) {
 /// BinderCalls.cs:481 Label: the label a call writes for `p`: its particle (`to:`), else its name.
 string label(ref Ctx c, for LocalId p) => t20Param(c, for: p).label
 
+/// The parameter of `ps` that a call's label `text` names, or -1. In an instance's body a label no parameter has is the
+/// interface's name for the object: conformance requires every other label to be the same (`t14SameLabels`).
+LocalId parameterLabeled(ref Ctx c, by string text, from in List<LocalId> ps, bool inInstance) {
+    for p in ps {
+        return p if label(ref c, for: p) == text
+    }
+    if inInstance {
+        for p in ps {
+            if let x = t20Param(c, for: p).syntax {
+                return p if x.isObject
+            }
+        }
+    }
+    return -1
+}
+
+/// Whether `b` binds a body for one set of type arguments, or a default interface method for one conformer.
+bool bindsInstance(ref Ctx c, for in Binder b) {
+    let fn = host(b, through: c)
+    return fn != -1 && functionIsInstance(ref c, by: fn)
+}
+
 /// BinderCalls.cs:484 ImpliedName: `verbose` and `opts.verbose` name the argument for a `bool` parameter `verbose`.
 string? t20ImpliedName(Ctx c, from FileId f, for parser.Expr e) {
     switch e {
@@ -2336,7 +2410,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
                 from: in arg.value,
             )
         }
-        // An `out` argument writes a whole value: a `ref` parameter or `this` keeps its state only when its type names one (BYN7012).
+        // An `out` argument writes a whole value: a `ref` parameter or `this` keeps its state only when its type names one (BYN7014).
         let isLocal = boundKind(place) == .local
         let refParam = isLocal
             && c.locals[c.bLocals[boundIndex(place)].local].isParameter
@@ -2361,7 +2435,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
             at: valueSpan,
             by: $"it is passed as `{wanted == .refKeyword ? "ref" : "out"}`",
         )
-        // A `ref Span` callee can write through the `Span`, so the local it views is written (BYN2311).
+        // A `ref Span` callee can write through the `Span`, so the local it views is written (BYN3901).
         if wanted == .refKeyword && kindOf(placeType) == .span && !c.spanTypes[typeIndex(placeType)].readOnly {
             markSpanViewed(ref c, for: place)
         }
@@ -2370,7 +2444,7 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     return t20BindArgumentValue(ref b, through: ref c, for: arg, as: ptype, by: callee)
 }
 
-/// BYN2308: `send` and `trySend` copy their value into the channel, so a local or field that holds a unique handle and
+/// BYN3206: `send` and `trySend` copy their value into the channel, so a local or field that holds a unique handle and
 /// is passed without `move` would still drop that handle when its block ends. A temporary has no such owner.
 void t20CheckSendMove(ref Binder b, through ref Ctx c, for parser.Argument arg, as BExpr value) {
     return if arg.modifier == .moveKeyword
@@ -2384,7 +2458,7 @@ void t20CheckSendMove(ref Binder b, through ref Ctx c, for parser.Argument arg, 
     return if isError(type) || !holdsUniqueHandle(ref c, for: type, through: ref seen)
     let valueSpan = parser.exprSpan(in arg.value)
     let text = t15Text(in c, from: b.file, at: valueSpan)
-    // Only an owned local or `move` parameter can be moved (BYN2782); elsewhere there is no one-word fix.
+    // Only an owned local or `move` parameter can be moved (BYN3204); elsewhere there is no one-word fix.
     let movable = t24IsMovable(in c, for: place)
     report(
         ref b,
@@ -2432,7 +2506,7 @@ BExpr t218BindWorkerSize(ref Binder b, through ref Ctx c, for parser.Argument ar
 }
 
 /// Spec §18.1 rules 1 and 4 at a call of extern function `fn`: a function-typed argument is a named function, or a lambda
-/// that captures nothing. A capture is BYN2889; any other value is BYN2888. A `fails` function does not convert (BYN2202).
+/// that captures nothing. A capture is BYN8434; any other value is BYN8433. A `fails` function does not convert (BYN2300).
 void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
     let ps = copyIds(in c.functions[fn].parameters)
     for k in 0..args.length {
@@ -2449,8 +2523,8 @@ void checkExternCallbackArguments(ref Binder b, through ref Ctx c, for FuncId fn
 
 /// Spec §18.1 rules 1 and 4, and Q1379 for a `@cLayout` field: `value`, given where C takes a function pointer of type
 /// `type` (or, for a fixed array of function types, an array of them), is a named function or a lambda that captures
-/// nothing, and an array is an array literal of those. A capture is BYN2889 (with `captureHelp`); any other value is
-/// BYN2888.
+/// nothing, and an array is an array literal of those. A capture is BYN8434 (with `captureHelp`); any other value is
+/// BYN8433.
 void checkCFunctionValue(
     ref Binder b,
     through ref Ctx c,
@@ -2626,7 +2700,7 @@ BExpr t20BindArgumentValue(
 }
 
 /// BinderCalls.cs:547 BindIt: an argument that mentions `it` where a one-parameter function type is expected: a lambda
-/// whose parameter is `it`. Inside another, or inside a `requires` rule where `it` is the checked value, it is BYN2029 (R7, Q361).
+/// whose parameter is `it`. Inside another, or inside a `requires` rule where `it` is the checked value, it is BYN2025 (R7, Q361).
 BExpr t20BindIt(ref Binder b, through ref Ctx c, for parser.Expr e, by TextSpan it, as Type type) {
     if b.itDepth > 0 {
         // Outside any lambda, the `it` in scope is a `requires` rule's checked value.

@@ -3,7 +3,7 @@
 1:11 Identifier `qbeclme`
 1:19 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �o select qbeclme 
     │ ^

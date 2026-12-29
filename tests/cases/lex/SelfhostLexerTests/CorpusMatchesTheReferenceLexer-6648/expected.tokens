@@ -5,7 +5,7 @@
 4:7 IntegerLiteral `1`
 5:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1__
     │  ^^

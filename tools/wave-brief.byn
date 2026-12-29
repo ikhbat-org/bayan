@@ -378,7 +378,7 @@ void removeLockDir(string dir) uses fs, alloc {
 string lockRanges(string qranges, for i64 wait) uses fs, clock, process, random, console, alloc fails BriefError {
     let lock = $"{qranges}.lock"
     let token = $"{Io.randomU64()}"
-    let deadline = Time.now().nanos + wait
+    let deadline = Instant.now().nanos + wait
     let List<string> pause = ["0.1"]
     var told = false
     while true {
@@ -407,7 +407,7 @@ string lockRanges(string qranges, for i64 wait) uses fs, clock, process, random,
             told = true
         }
         continue if takeOver(lock)
-        if Time.now().nanos >= deadline {
+        if Instant.now().nanos >= deadline {
             fail .failed(message: $"TimeoutError: {lock} is still held after {wait / 1000000000} s; if no run holds it, remove it and any {lock}.takeover")
         }
         // no builtin sleeps (Q1149); without `sleep` the retries still end at the deadline
@@ -417,7 +417,7 @@ string lockRanges(string qranges, for i64 wait) uses fs, clock, process, random,
 
 /// True when `Fs.modified` shows `dir` older than `staleAge`.
 bool stale(string dir) uses fs, clock {
-    return (Fs.modified(dir) catch Time.now()).nanos < Time.now().nanos - staleAge
+    return (Fs.modified(dir) catch Instant.now()).nanos < Instant.now().nanos - staleAge
 }
 
 // At most one holder: a taker first holds `<lock>.takeover` (taken as the lock is), so no two takers move the lock at
@@ -853,7 +853,7 @@ test "Q1140 stale takeover: a lock older than the fixed age is taken over and ho
     let qranges = Path.combine(Test.tempDir(), "q-ranges.tsv")
     let lock = $"{qranges}.lock"
     makeLock(lock, by: "999999999")
-    Fs.setModified(lock, to: Time.fromNanos(Time.now().nanos - staleAge - 60000000000)) catch {}
+    Fs.setModified(lock, to: Instant.fromNanos(Instant.now().nanos - staleAge - 60000000000)) catch {}
     let taker = lockRanges(qranges, for: lockWait) catch ""
     assert !taker.isEmpty && taker != "999999999"
     assert (Io.readText($"{lock}/pid") catch "") == taker
@@ -882,7 +882,7 @@ test "Q1140 stale takeover: a verified takeover deletes the moved lock" {
     let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
     let away = $"{lock}.1.tmp"
     makeLock(away, by: "999999999")
-    Fs.setModified(away, to: Time.fromNanos(Time.now().nanos - staleAge - 60000000000)) catch {}
+    Fs.setModified(away, to: Instant.fromNanos(Instant.now().nanos - staleAge - 60000000000)) catch {}
     assert verified(away, for: lock, by: "999999999")
     assert (Io.listDir(Test.tempDir()) catch ["?"]).length == 0
 }
@@ -908,7 +908,7 @@ test "Q1140 racing takeovers: two takers of one stale lock, interleaved, give on
     let qranges = Path.combine(Test.tempDir(), "q-ranges.tsv")
     let lock = $"{qranges}.lock"
     makeLock(lock, by: "999999999")
-    Fs.setModified(lock, to: Time.fromNanos(Time.now().nanos - staleAge - 60000000000)) catch {}
+    Fs.setModified(lock, to: Instant.fromNanos(Instant.now().nanos - staleAge - 60000000000)) catch {}
     // taker A holds the takeover guard: taker B, which saw the same stale lock, leaves it
     makeLock($"{lock}.takeover", by: "takeover")
     assert !takeOver(lock)
@@ -934,7 +934,7 @@ test "Q1140 unlock: a lock holding another token is left in place" {
 
 test "Q1140 stale guard: a takeover guard left by a killed taker is cleared and the stale lock is taken over" {
     let lock = Path.combine(Test.tempDir(), "q-ranges.tsv.lock")
-    let old = Time.fromNanos(Time.now().nanos - staleAge - 60000000000)
+    let old = Instant.fromNanos(Instant.now().nanos - staleAge - 60000000000)
     makeLock(lock, by: "999999999")
     Fs.setModified(lock, to: old) catch {}
     makeLock($"{lock}.takeover", by: "takeover")

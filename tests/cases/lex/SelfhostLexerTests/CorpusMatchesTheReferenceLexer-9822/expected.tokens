@@ -10,14 +10,14 @@
 5:1 Identifier `_`
 6:1 EndOfFile
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │ }''
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   4 │ let~a = $ 1
     │         ^

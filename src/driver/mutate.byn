@@ -84,7 +84,41 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
         skipFiles = t13SkipUnchangedFiles(in compiled, by: in changed)
     }
-    var schema = emitter.buildSchema(ref compiled, for: in skipFiles)
+    // Spec §19.2: std and dependency code is not mutated, so its sites cost no recompile.
+    for f in compiled.files {
+        let dependency = compiled.packages.length > 0
+            && compiled.packages[compiled.modules[f.module].package].dependency
+        if dependency || compiled.modules[f.module].directory.startsWith("<std>/") {
+            skipFiles.append(f.path)
+        }
+    }
+    var found = emitter.find(ref compiled, for: in skipFiles)
+    var notEmitted = found.notEmitted.take()
+    let total = found.sites.length
+    var inFiles = List<string>()
+    for site in found.sites {
+        let path = compiled.files[compiled.functions[site.function].file].path
+        if !t13RunnerHas(in inFiles, for: path) {
+            inFiles.append(path)
+        }
+    }
+    Io.stderr.write($"mutate: {total} sites in {inFiles.length} files\n")
+    var siteList = List<emitter.SchemaSite>()
+    var every = total / 20
+    if every < 1 {
+        every = 1
+    } else if every > 50 {
+        every = 50
+    }
+    for k in 0..total {
+        siteList.append(
+            emitter.schemaSiteOf(in compiled, for: in found.sites[k], at: siteList.length + 1, through: ref notEmitted),
+        )
+        if (k + 1) % every == 0 || k + 1 == total {
+            Io.stderr.write($"mutate: type-checking mutant {k + 1}/{total}\n")
+        }
+    }
+    var schema = emitter.schemaFinish(ref compiled, from: move siteList, by: move notEmitted)
     let sites = emitter.sitesJson(in schema)
     var l = T11LCtx {}
     l.mutating = true
@@ -604,7 +638,7 @@ MutationResult mutationRun(
     var results = List<MutantResult>()
     for site in schema.sites {
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
-        Fs.setModified(workDir, to: Time.now()) catch {}
+        Fs.setModified(workDir, to: Instant.now()) catch {}
         var MutantResult? cached = null
         var string cacheKey = ""
         if let dir = cacheDir {
@@ -653,7 +687,9 @@ bool t13CacheEnabled(bool noCache) uses alloc, env {
 /// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`; `sourceHash` is the schemata build's `t9Key`.
 string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List<i64> covering) uses alloc {
     var sb = StrBuf()
-    sb.append($"v2\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0")
+    sb.append(
+        $"v2\0{sourceHash}\0{site.file}\0{site.line}\0{site.column}\0{site.op}\0{site.original}\0{site.mutated}\0",
+    )
     for i in 0..covering.length {
         sb.append(",") if i > 0
         sb.append($"{covering[i]}")
@@ -1010,7 +1046,7 @@ string t13Workers(
 /// A new name for `t13Workers`' directory under the temp path: `bayan-mutate-` (swept by `sweepStale` an hour after its last write,
 /// should this run die) and `t9Unique`'s clocks and 64 OS-random bits, so no other process can guess it before it is created.
 string t13WorkersDir() uses alloc, clock, env, random {
-    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Time.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
+    return Path.combine(t9TempPath(), $"bayan-mutate-jobs-{Instant.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}")
 }
 
 /// The outcome worker `mutateWorker` wrote for site index `i` in `dir`; null when there is none.
@@ -1068,7 +1104,7 @@ i32 mutateWorker(List<string> args) uses alloc, clock, console, fs, process {
         continue if (emitted - 1) % n != k
         let id = t9Digits(lines[i], until: 9223372036854775807) ?? return exitUsage
         // Another process sweeps `bayan-mutate-*` directories idle for an hour; this one is in use.
-        Fs.setModified(dir, to: Time.now()) catch {}
+        Fs.setModified(dir, to: Instant.now()) catch {}
         let ran = t13RunCommand(in command, at: id, by: args[5], as: limit)
         if ran is null {
             Io.stderr.write($"bayan: cannot run {command[0]} for mutant {id}\n")
@@ -1469,12 +1505,12 @@ test "mutation-runner: the work directory is touched so another process does not
     assert(schema.sites.length > 0)
     Fs.setModified(
         dir,
-        to: Time.fromNanos(Time.now().nanos - 3 * 60 * 60 * 1000000000),
+        to: Instant.fromNanos(Instant.now().nanos - 3 * 60 * 60 * 1000000000),
     ) catch { panic($"cannot age {dir}") }
     let tests = List<i64>()
     let _ = mutationRun("none", by: schema, for: tests, through: dir, as: 1000)
-    let modified = (Fs.modified(dir) catch Time.fromNanos(0)).nanos
-    assert(modified > Time.now().nanos - 5 * 60 * 1000000000)
+    let modified = (Fs.modified(dir) catch Instant.fromNanos(0)).nanos
+    assert(modified > Instant.now().nanos - 5 * 60 * 1000000000)
     deleteWorkDir(dir)
 }
 

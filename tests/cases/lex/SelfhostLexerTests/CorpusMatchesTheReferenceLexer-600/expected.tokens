@@ -9,42 +9,42 @@
 5:21 Identifier `x`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   1 │ ����� �d
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   1 │ ����� �d
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ����� �d
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ����� �d
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ����� �d
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ ����� �d
     │       ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ ase2 ب\�ان μετρητής x
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x8A)
+error BYN1004: source is not valid UTF-8 (byte 0x8A)
 
   5 │ ase2 ب\�ان μετρητής x
     │        ^

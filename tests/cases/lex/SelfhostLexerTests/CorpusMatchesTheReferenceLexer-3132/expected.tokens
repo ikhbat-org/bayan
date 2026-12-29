@@ -83,29 +83,29 @@
 5:7 IntegerLiteral `1`
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   3 │ 0x��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 각<i64>>
     │ ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   3 │ 0x��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 각<i64>>
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │ 0x��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 각<i64>>
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ 0x��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 각<i64>>
     │              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0005: identifier `각` is not in Unicode normalization form C
+error BYN1043: identifier `각` is not in Unicode normalization form C
 
   3 │ 0x��$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 각<i64>>
     │                                                                          ^^^ same letters,

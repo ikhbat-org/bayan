@@ -1,34 +1,34 @@
 == diags.diag/borrow-own-field-mutated
-BYN3001 41:5 a struct field cannot hold a borrowed `StrBuf`
-  help store a `List` copied with `.copy(to: alloc)` instead; storing borrows in structs arrives in a later version
-BYN3002 35:16 `inner` does not live as long as `kept`, which borrows it
+BYN3303 41:5 a struct field cannot hold a borrowed `StrBuf`
+  help store a `List` copied with `.copy()` instead; storing borrows in structs arrives in a later version
+BYN3305 35:16 `inner` does not live as long as `kept`, which borrows it
   label `inner` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
-BYN3004 26:5 `lexer` is modified while `all` still borrows it
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
+BYN3323 26:5 `lexer` is modified while `all` still borrows it
   label `all` is used again on line 28
   help finish using `all` first, or copy what it needs before changing `lexer`
   related 25:29-25:29 `all` borrows `lexer` here
   related 28:14-28:14 `all` is used again here
-BYN3004 27:5 `lexer` is modified while `all` still borrows it
+BYN3323 27:5 `lexer` is modified while `all` still borrows it
   label `all` is used again on line 28
   help finish using `all` first, or copy what it needs before changing `lexer`
   related 25:29-25:29 `all` borrows `lexer` here
   related 28:14-28:14 `all` is used again here
-BYN3004 30:9 `lexer` is modified while the `for` loop still borrows it
+BYN3323 30:9 `lexer` is modified while the `for` loop still borrows it
   label the loop over `lexer` is still running
   help collect the changes in another list and apply them to `lexer` after the loop
   related 29:5-29:5 the `for` loop borrows `lexer` here
   related 31:6-31:6 the `for` loop over `lexer` ends here
-BYN3003 14:50 cannot return a borrow of the temporary on line 14, which is freed when `spanAndCount` returns
+BYN3306 14:50 cannot return a borrow of the temporary on line 14, which is freed when `spanAndCount` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
-BYN3003 19:16 cannot return a borrow of `local`, which is freed when `scratch` returns
+BYN3306 19:16 cannot return a borrow of `local`, which is freed when `scratch` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
-BYN3003 43:22 cannot return a borrow of the temporary on line 43, which is freed when `view` returns
+BYN3306 43:22 cannot return a borrow of the temporary on line 43, which is freed when `view` returns
   help let the caller pass the buffer or allocator in, and borrow or allocate from that
 returns push
 returns scratch
 returns spanAndCount -1
-returns tokens -1
+returns tokens -20 -1
 returns view -1
 store spanAndCount -1 -2 229..253
 store tokens -1 -2 104..113

@@ -90,7 +90,7 @@
 6:39 Identifier `y`
 7:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -100,17 +100,17 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                              ^^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   4 │ let c = � 3
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   6 │ for in while do �reak continue return y
     │                 ^

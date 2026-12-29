@@ -20,14 +20,14 @@
 7:1 CharLiteral `'x`
 10:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   3 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   7 │ 'x
     │ ^^

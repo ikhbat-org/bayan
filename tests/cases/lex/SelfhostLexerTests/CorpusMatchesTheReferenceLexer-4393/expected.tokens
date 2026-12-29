@@ -2,7 +2,7 @@
 1:5 Identifier `_`
 1:7 EndOfFile
 
-error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
+error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
   1 │ ạ̇�_‏
     │ ^^^ same letters, different encoding
@@ -11,12 +11,12 @@ error BYN0005: identifier `ạ̇` is not in Unicode normalization form C
     │ 1 │ ạ̇�_‏
     │   │ ++
 
-error BYN0002: unexpected character `\u{1E}`
+error BYN1003: unexpected character `\u{1E}`
 
   1 │ ạ̇�_‏
     │    ^
 
-error BYN0002: unexpected character `‏`
+error BYN1003: unexpected character `‏`
 
   1 │ ạ̇�_‏
     │      ^

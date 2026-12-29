@@ -9,24 +9,24 @@
 2:6 StringLiteral `"a{b}c `
 2:13 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"a{}c
     │ ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ */ $�"a{b}c 
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDD)
+error BYN1004: source is not valid UTF-8 (byte 0xDD)
 
   2 │ */ $�"a{b}c 
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ */ $�"a{b}c 
     │      ^^^^^^^ string ends at the end of the line

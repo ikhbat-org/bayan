@@ -1,0 +1,2 @@
+#!/bin/sh
+printf '%s\n' "ZIG_GLOBAL_CACHE_DIR=$ZIG_GLOBAL_CACHE_DIR"

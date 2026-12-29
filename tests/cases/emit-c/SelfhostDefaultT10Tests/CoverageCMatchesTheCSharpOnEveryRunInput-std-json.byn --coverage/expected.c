@@ -209,9 +209,13 @@ void byn_main__show(byn_str p_text);
 void byn_main__main(void);
 
 static void bynh_rel_list_std_json__JsonValue(bynt_list_std_json__JsonValue* p);
+static void bynh_rel_list_std_json__JsonValue_w(void* v, byn_rel* w);
 static void bynh_rel_std_json__JsonValue(byn_std_json_JsonValue* p);
+static void bynh_rel_std_json__JsonValue_w(void* v, byn_rel* w);
 static void bynh_rel_list_std_json__JsonMember(bynt_list_std_json__JsonMember* p);
+static void bynh_rel_list_std_json__JsonMember_w(void* v, byn_rel* w);
 static void bynh_rel_std_json__JsonMember(bynt_std_json__JsonMember* p);
+static void bynh_rel_std_json__JsonMember_w(void* v, byn_rel* w);
 static void bynh_add_list_std_json__JsonValue(bynt_list_std_json__JsonValue* l, byn_std_json_JsonValue v);
 static void bynh_add_list_std_json__JsonMember(bynt_list_std_json__JsonMember* l, bynt_std_json__JsonMember v);
 static byn_std_json_JsonValue* bynh_at_list_std_json__JsonValue(bynt_list_std_json__JsonValue s, int64_t i, bool from_end, const char* file, int line);
@@ -228,36 +232,82 @@ static void bynh_add_list_bool(bynt_list_bool* l, bool v);
 static bynt_opt_f64 bynh_try_parse_opt_f64(byn_str s);
 
 static void bynh_rel_list_std_json__JsonValue(bynt_list_std_json__JsonValue* p) {
+    byn_rel w = {0};
+    bynh_rel_list_std_json__JsonValue_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_list_std_json__JsonValue_w(void* v, byn_rel* w) {
+    bynt_list_std_json__JsonValue* p = v;
+    if (!p->ptr) return;
+    if (w->depth >= BYN_REL_DEPTH && byn_rel_defer(w, bynh_rel_list_std_json__JsonValue_w, p, sizeof *p)) {
+        *p = (bynt_list_std_json__JsonValue){0};
+        return;
+    }
+    w->depth++;
     if (p->ptr) {
-        for (int64_t k = 0; k < p->len; k++) bynh_rel_std_json__JsonValue(&p->ptr[k]);
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_std_json__JsonValue_w(&p->ptr[k], w);
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_std_json__JsonValue){0};
+    w->depth--;
 }
 
 static void bynh_rel_std_json__JsonValue(byn_std_json_JsonValue* p) {
+    byn_rel w = {0};
+    bynh_rel_std_json__JsonValue_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_std_json__JsonValue_w(void* v, byn_rel* w) {
+    byn_std_json_JsonValue* p = v;
+    w->depth++;
     switch (p->tag) {
     case 4:
-        bynh_rel_list_std_json__JsonValue(&p->u.list.items);
+        bynh_rel_list_std_json__JsonValue_w(&p->u.list.items, w);
         break;
     case 5:
-        bynh_rel_list_std_json__JsonMember(&p->u.object.members);
+        bynh_rel_list_std_json__JsonMember_w(&p->u.object.members, w);
         break;
     default: break;
     }
     *p = (byn_std_json_JsonValue){0};
+    w->depth--;
 }
 
 static void bynh_rel_list_std_json__JsonMember(bynt_list_std_json__JsonMember* p) {
+    byn_rel w = {0};
+    bynh_rel_list_std_json__JsonMember_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_list_std_json__JsonMember_w(void* v, byn_rel* w) {
+    bynt_list_std_json__JsonMember* p = v;
+    if (!p->ptr) return;
+    if (w->depth >= BYN_REL_DEPTH && byn_rel_defer(w, bynh_rel_list_std_json__JsonMember_w, p, sizeof *p)) {
+        *p = (bynt_list_std_json__JsonMember){0};
+        return;
+    }
+    w->depth++;
     if (p->ptr) {
-        for (int64_t k = 0; k < p->len; k++) bynh_rel_std_json__JsonMember(&p->ptr[k]);
+        for (int64_t k = 0; k < p->len; k++) bynh_rel_std_json__JsonMember_w(&p->ptr[k], w);
         byn_release(p->alloc, p->ptr);
     }
     *p = (bynt_list_std_json__JsonMember){0};
+    w->depth--;
 }
 
 static void bynh_rel_std_json__JsonMember(bynt_std_json__JsonMember* p) {
-    bynh_rel_std_json__JsonValue(&p->value);
+    byn_rel w = {0};
+    bynh_rel_std_json__JsonMember_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_std_json__JsonMember_w(void* v, byn_rel* w) {
+    bynt_std_json__JsonMember* p = v;
+    w->depth++;
+    bynh_rel_std_json__JsonValue_w(&p->value, w);
+    w->depth--;
 }
 
 static void bynh_add_list_std_json__JsonValue(bynt_list_std_json__JsonValue* l, byn_std_json_JsonValue v) {
@@ -339,7 +389,7 @@ bool byn_std_json__isDigit(uint8_t p_b) {
 #line 366 "<std>/json/reader.byn"
     return (((p_b >= ((uint8_t)48)) ? (byn_cov[0]++, true) : (byn_cov[1]++, false)) && ((p_b <= ((uint8_t)57)) ? (byn_cov[2]++, true) : (byn_cov[3]++, false)));
 }
-#line 343 "main.c"
+#line 393 "main.c"
 
 byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_JsonToken p_first, byn_std_json_JsonValue* byn_out) {
     bynt_list_std_json__JsonValue l0_items = {0};
@@ -698,7 +748,7 @@ byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_J
     (void)byn_panic_str(BYN_STR("std.json: a reader starts a value with a value token", 52), byn_file_1, 69);
 switch_end_1:;
 }
-#line 702 "main.c"
+#line 752 "main.c"
 
 byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, int64_t p_indent, int64_t p_level) {
     bool l0_value = {0};
@@ -986,7 +1036,7 @@ byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, i
 switch_end_1:;
     return (byn_err){0};
 }
-#line 990 "main.c"
+#line 1040 "main.c"
 
 byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_text) {
     byn_err t0 = {0};
@@ -1028,7 +1078,7 @@ byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_tex
     }
     return (byn_err){0};
 }
-#line 1032 "main.c"
+#line 1082 "main.c"
 
 bool byn_std_json__isNumberText(byn_str p_text) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -1078,7 +1128,7 @@ bool byn_std_json__isNumberText(byn_str p_text) {
 #line 124 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 1082 "main.c"
+#line 1132 "main.c"
 
 void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level, bool p_first) {
 #line 131 "<std>/json/value.byn"
@@ -1095,7 +1145,7 @@ void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level,
 #line 134 "<std>/json/value.byn"
     (void)byn_std_json__newline(&(*p_sb), p_indent, p_level);
 }
-#line 1099 "main.c"
+#line 1149 "main.c"
 
 void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) {
 #line 138 "<std>/json/value.byn"
@@ -1114,7 +1164,7 @@ void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) 
 #line 140 "<std>/json/value.byn"
     (void)bynh_strbuf_repeat(&(*p_sb), UINT32_C(32), byn_mul_i64(p_indent, p_level, byn_file_1, 140), byn_file_1, 140);
 }
-#line 1118 "main.c"
+#line 1168 "main.c"
 
 void byn_std_json__quoteInto(byn_writer* p_sb, byn_str p_s) {
     uint32_t l0_r = {0};
@@ -1260,7 +1310,7 @@ break_1:;
 #line 173 "<std>/json/value.byn"
     (void)byn_w_str(&(*p_sb), BYN_STR("\042", 1));
 }
-#line 1264 "main.c"
+#line 1314 "main.c"
 
 void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
     byn_str l0_digits = {0};
@@ -1281,7 +1331,7 @@ void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
 #line 180 "<std>/json/value.byn"
     (void)byn_w_str(&(*p_sb), l0_digits);
 }
-#line 1285 "main.c"
+#line 1335 "main.c"
 
 bynt_std_json__JsonReader byn_std_json__JsonReader__over(byn_str p_text) {
 #line 59 "<std>/json/reader.byn"
@@ -1289,7 +1339,7 @@ bynt_std_json__JsonReader byn_std_json__JsonReader__over(byn_str p_text) {
 #line 59 "<std>/json/reader.byn"
     return ((bynt_std_json__JsonReader){p_text, INT64_C(0), INT64_C(1), INT64_C(0), ((byn_std_json_ReadState){.tag = 0}), ((bynt_list_bool){NULL, 0, 0, byn_context})});
 }
-#line 1293 "main.c"
+#line 1343 "main.c"
 
 byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out) {
     byn_err t0 = {0};
@@ -1596,13 +1646,13 @@ byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt
     *byn_out = ((bynt_opt_std_json__JsonToken){true, t16});
     return (byn_err){0};
 }
-#line 1600 "main.c"
+#line 1650 "main.c"
 
 uint8_t byn_std_json__JsonReader__peek(bynt_std_json__JsonReader* self) {
 #line 127 "<std>/json/reader.byn"
     return ((((*self).pos < (*self).text.len) ? (byn_cov[261]++, true) : (byn_cov[262]++, false)) ? (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 127)) : ((uint8_t)0));
 }
-#line 1606 "main.c"
+#line 1656 "main.c"
 
 void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     uint8_t l0_b = {0};
@@ -1653,13 +1703,13 @@ void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     }
 break_1:;
 }
-#line 1657 "main.c"
+#line 1707 "main.c"
 
 int64_t byn_std_json__JsonReader__columnAt(bynt_std_json__JsonReader* self, int64_t p_at) {
 #line 143 "<std>/json/reader.byn"
     return byn_add_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_0, 143)), INT64_C(1), byn_file_0, 143);
 }
-#line 1663 "main.c"
+#line 1713 "main.c"
 
 void byn_std_json__JsonReader__finishValue(bynt_std_json__JsonReader* self) {
     byn_std_json_ReadState t0 = {0};
@@ -1696,7 +1746,7 @@ void byn_std_json__JsonReader__finishValue(bynt_std_json__JsonReader* self) {
         }
     }
 }
-#line 1700 "main.c"
+#line 1750 "main.c"
 
 byn_std_json_JsonToken byn_std_json__JsonReader__close(bynt_std_json__JsonReader* self, byn_std_json_JsonToken p_token) {
     bool l0__ = {0};
@@ -1717,7 +1767,7 @@ byn_std_json_JsonToken byn_std_json__JsonReader__close(bynt_std_json__JsonReader
 #line 160 "<std>/json/reader.byn"
     return p_token;
 }
-#line 1721 "main.c"
+#line 1771 "main.c"
 
 byn_err byn_std_json__JsonReader__openContainer(bynt_std_json__JsonReader* self, bool p_object, byn_std_json_JsonToken* byn_out) {
     byn_err t0 = {0};
@@ -1756,7 +1806,7 @@ byn_err byn_std_json__JsonReader__openContainer(bynt_std_json__JsonReader* self,
     *byn_out = ((p_object ? (byn_cov[306]++, true) : (byn_cov[307]++, false)) ? ((byn_std_json_JsonToken){.tag = 0}) : ((byn_std_json_JsonToken){.tag = 2}));
     return (byn_err){0};
 }
-#line 1760 "main.c"
+#line 1810 "main.c"
 
 byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     uint8_t l0_b = {0};
@@ -1978,7 +2028,7 @@ byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn
 #line 193 "<std>/json/reader.byn"
     return t10;
 }
-#line 1982 "main.c"
+#line 2032 "main.c"
 
 bool byn_std_json__JsonReader__literal(bynt_std_json__JsonReader* self, byn_str p_word) {
     int64_t t0 = {0};
@@ -2003,7 +2053,7 @@ bool byn_std_json__JsonReader__literal(bynt_std_json__JsonReader* self, byn_str 
 #line 200 "<std>/json/reader.byn"
     return true;
 }
-#line 2007 "main.c"
+#line 2057 "main.c"
 
 byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     int64_t l0_start = {0};
@@ -2210,7 +2260,7 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
     *byn_out = ((byn_std_json_JsonToken){.tag = 6, .u.number = {l6_value, l5_digits}});
     return (byn_err){0};
 }
-#line 2214 "main.c"
+#line 2264 "main.c"
 
 byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, byn_str* byn_out) {
     int64_t l0_start = {0};
@@ -2640,7 +2690,7 @@ break_1:;
 #line 262 "<std>/json/reader.byn"
     byn_strbuf_release(&l1_sb);
 }
-#line 2644 "main.c"
+#line 2694 "main.c"
 
 byn_err byn_std_json__JsonReader__hex4(bynt_std_json__JsonReader* self, int64_t p_escapeAt, uint32_t* byn_out) {
     uint32_t l0_value = {0};
@@ -2749,7 +2799,7 @@ break_1:;
     *byn_out = l0_value;
     return (byn_err){0};
 }
-#line 2753 "main.c"
+#line 2803 "main.c"
 
 byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_out) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -2898,7 +2948,7 @@ byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_ou
 #line 24 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 2902 "main.c"
+#line 2952 "main.c"
 
 byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent, byn_str* byn_out) {
     byn_writer l0_sb = {0};
@@ -2961,7 +3011,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
 #line 37 "<std>/json/value.byn"
     byn_strbuf_release(&l0_sb);
 }
-#line 2965 "main.c"
+#line 3015 "main.c"
 
 void byn_main__show(byn_str p_text) {
     byn_std_json_JsonValue l0_parsed = {0};
@@ -3118,7 +3168,7 @@ void byn_main__show(byn_str p_text) {
 #line 16 "std-json.byn"
     bynh_rel_std_json__JsonValue(&l7_v);
 }
-#line 3122 "main.c"
+#line 3172 "main.c"
 
 void byn_main__main(void) {
 #line 27 "std-json.byn"
@@ -3134,7 +3184,7 @@ void byn_main__main(void) {
 #line 29 "std-json.byn"
     (void)byn_main__show(byn_str_repeated(BYN_STR("[", 1), INT64_C(200), byn_context, byn_file_2, 29));
 }
-#line 3138 "main.c"
+#line 3188 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -30,7 +30,7 @@
 6:41 StringLiteral `"{ ̈́`
 8:2 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ �b
     │ ^ invisible character that reorders how the text displays
@@ -40,17 +40,17 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ �b
     │   │ -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   3 │ � // �x
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   3 │ � // �x
     │  ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │ � // �x
     │      ^ invisible character that reorders how the text displays
@@ -60,21 +60,21 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 3 │ � // �x
     │   │      -
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   5 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{ ̈́
     │                                      ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{ ̈́
     │                                         ^^^^ string ends at the end of the line

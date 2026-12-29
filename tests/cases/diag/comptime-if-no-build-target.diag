@@ -1,4 +1,4 @@
-error BYN2906: this program has a `comptime if`, and the compiler's own machine is not a Bayān
+error BYN9105: this program has a `comptime if`, and the compiler's own machine is not a Bayān
 target
 
   5 │     comptime if Target.os is .linux {

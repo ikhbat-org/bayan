@@ -2,7 +2,7 @@
 1:3 Slash `/`
 1:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD2)
+error BYN1004: source is not valid UTF-8 (byte 0xD2)
 
   1 │ Z�/ 
     │  ^

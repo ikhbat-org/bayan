@@ -18,35 +18,35 @@ struct T8Fix {
     string     replacement
 }
 
-/// Format.cs:17 `InputForms`: the input-form codes whose fix the formatter applies, and BYN1093 (#123), which has none.
+/// Format.cs:17 `InputForms`: the input-form codes whose fix the formatter applies, and BYN1844 (#123), which has none.
 bool inputForms(string code) => code switch {
-    "BYN1007"
-        or "BYN1017"
-        or "BYN1018"
-        or "BYN1019"
-        or "BYN1020"
-        or "BYN1021"
-        or "BYN1022"
-        or "BYN1023"
-        or "BYN1025" => true,
-    "BYN1028" or "BYN1029" or "BYN1031" or "BYN1033" => true,
-    "BYN1040"
-        or "BYN1041"
-        or "BYN1042"
-        or "BYN1043"
-        or "BYN1044"
-        or "BYN1045"
-        or "BYN1047"
-        or "BYN1048"
-        or "BYN1050"
-        or "BYN1051"
-        or "BYN1053"
-        or "BYN1055"
-        or "BYN1057"
-        or "BYN1062" => true,
-    "BYN1058" or "BYN1059" or "BYN1060" or "BYN1061" or "BYN1063" or "BYN1065" or "BYN1066" or "BYN1068" => true,
-    // #123: BYN1093's form parses in full; it has no fix, so format reports it and fails after formatting the rest.
-    "BYN1093" or "BYN6001" or "BYN6006" or "BYN7006" => true,
+    "BYN1214"
+        or "BYN1811"
+        or "BYN1205"
+        or "BYN1812"
+        or "BYN4805"
+        or "BYN1841"
+        or "BYN1215"
+        or "BYN1216"
+        or "BYN4804" => true,
+    "BYN1824" or "BYN4803" or "BYN4802" or "BYN1217" => true,
+    "BYN1801"
+        or "BYN1802"
+        or "BYN1803"
+        or "BYN1821"
+        or "BYN1822"
+        or "BYN1823"
+        or "BYN1804"
+        or "BYN1831"
+        or "BYN7811"
+        or "BYN1413"
+        or "BYN1105"
+        or "BYN1832"
+        or "BYN1842"
+        or "BYN8801" => true,
+    "BYN1826" or "BYN7802" or "BYN1825" or "BYN7803" or "BYN7812" or "BYN1104" or "BYN1833" or "BYN1843" => true,
+    // #123: BYN1844's form parses in full; it has no fix, so format reports it and fails after formatting the rest.
+    "BYN1844" or "BYN1304" or "BYN6801" or "BYN6802" or "BYN7801" => true,
     _ => false,
 }
 
@@ -285,7 +285,7 @@ List<u8> applyFixesCounting(in List<u8> bytes, for in List<T8Fix> fixes, to ref 
 
 /// The parser of Parser.cs:76 `Parser.Parse` over `bytes`. The C# `SyntaxTree` is that parser (its source, tokens and diagnostics), the
 /// root `parseCompilationUnit` gives and the `Lints` `lintLineJoins` gives after it, kept by the callers as locals: a field of a struct
-/// cannot be passed by `ref` beside its sibling (BYN3005) nor moved out (BYN2782).
+/// cannot be passed by `ref` beside its sibling (BYN3326) nor moved out (BYN3204).
 parser.Parser t8Parser(string file, from in List<u8> bytes) uses alloc {
     var copy = List<u8>()
     for b in bytes {
@@ -398,7 +398,7 @@ string t8RenderManifest(string path, from in List<T8Diag> diagnostics) uses allo
 
 /// Format.cs:320 `FormatFile`: the file's bytes with every input-form fix applied, then the project's spellings; null after reporting a
 /// blocking error. An input-form diagnostic left with no fix is reported and sets `unfixable`. With `inputOnly` (`format
-/// --input-forms`) only the BYN1043 fixes are applied: no line-join lints, no restyle, no layout.
+/// --input-forms`) only the BYN1821 fixes are applied: no line-join lints, no restyle, no layout.
 List<u8>? formatFile(
     string file,
     from in List<u8> bytes,
@@ -443,7 +443,7 @@ List<u8>? formatFile(
         var fixes = List<T8Fix>()
         for d in p.lexed.diagnostics {
             // coverage-exempt: Q1123
-            if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1043") {
+            if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1821") {
                 fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
             }
         }
@@ -451,7 +451,7 @@ List<u8>? formatFile(
             continue if inputOnly
             fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
         }
-        // Spec 031 R15: a redundant `@link` `os:` in a `comptime if` branch (BYN2907) goes; the parser found it from the text.
+        // Spec 031 R15: a redundant `@link` `os:` in a `comptime if` branch (BYN0902) goes; the parser found it from the text.
         for n in root.comptimeNotes {
             if n.kind == .redundantLinkOs && n.hasFix {
                 fixes.append(T8Fix { span: n.fixSpan, replacement: n.fixReplacement })
@@ -484,7 +484,7 @@ List<u8>? formatFile(
             var fixless = List<T8Diagnostic>()
             for d in p.lexed.diagnostics {
                 // coverage-exempt: Q1123
-                if !d.code.isEmpty && inputForms(d.code) && (!inputOnly || d.code == "BYN1043") {
+                if !d.code.isEmpty && inputForms(d.code) && (!inputOnly || d.code == "BYN1821") {
                     fixless.append(d)
                 }
             }

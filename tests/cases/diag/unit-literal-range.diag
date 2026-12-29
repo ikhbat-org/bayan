@@ -1,4 +1,4 @@
-error BYN2203: 9223372036854775808 does not fit in `Nanoseconds`
+error BYN2313: 9223372036854775808 does not fit in `Nanoseconds`
 
   2 │     let t = 9223372036854775808ns
     │             ^^^^^^^^^^^^^^^^^^^^^

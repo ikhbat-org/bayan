@@ -78,12 +78,12 @@
 4:76 InterpolatedStringEnd `"`
 4:78 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC8)
+error BYN1004: source is not valid UTF-8 (byte 0xC8)
 
   3 │ struct unique union enum flags open extensible interface delegate extension derivation a�tribute
     │                                                                                         ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │  $"{$"{$"{$"{$"8$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" 
     │        ^^ this string never ends

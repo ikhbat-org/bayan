@@ -23,27 +23,27 @@
 9:4 Identifier `a`
 10:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC3)
+error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
   1 │ �
     │ ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   3 │ let b = ` 2
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │  let � = 2
     │      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   5 │ // ok � in comment
     │       ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   7 │ 0xF__
     │    ^^
@@ -51,7 +51,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 7 │ 0xF__
     │   │    --
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   9 │ $"{a
     │ ^^ this string never ends

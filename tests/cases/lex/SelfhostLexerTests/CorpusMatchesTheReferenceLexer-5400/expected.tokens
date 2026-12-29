@@ -30,7 +30,7 @@
 5:41 InterpolatedStringEnd
 6:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1_
     │  ^
@@ -38,12 +38,12 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1_
     │   │  -
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ le � = 2
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"a{b}c  1.50dec 1..2 1S..=3 5e x.y 2.5f
     │ ^^ this string never ends

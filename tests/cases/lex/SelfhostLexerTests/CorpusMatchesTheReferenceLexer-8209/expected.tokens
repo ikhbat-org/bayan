@@ -43,7 +43,7 @@
 3:57 InterpolatedStringEnd `"`
 3:58 EndOfFile
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   1 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
@@ -53,7 +53,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 1 │ let x� = 1
     │   │      -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{}"
     │                                           ^^ this string never ends

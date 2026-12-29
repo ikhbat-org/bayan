@@ -1,4 +1,6 @@
-# BYN2022: not supported in v0.1
+# BYN9200: not supported in v0.1
+
+*BYN920x: not supported yet.*
 
 **Why.** The syntax is part of Bayan, but this version of the compiler does not implement it yet. Reporting it keeps programs from silently meaning something else.
 

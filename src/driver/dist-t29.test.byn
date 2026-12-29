@@ -15,16 +15,16 @@ string t29DistDir(string name) uses alloc, fs {
 test "driver t29: distCollect stops at each budget and after a stop" {
     let dir = t29DistDir("collect")
     var deep = DistWalk {}
-    distCollect(dir, by: "src", through: ref deep, at: 65) catch { panic("collect") }
+    distCollect(dir, by: "src", with: ref deep, at: 65) catch { panic("collect") }
     assert deep.over && deep.dirCount == 0
     var dirs = DistWalk { dirCount: 4000 }
-    distCollect(dir, by: "src", through: ref dirs, at: 0) catch { panic("collect") }
+    distCollect(dir, by: "src", with: ref dirs, at: 0) catch { panic("collect") }
     assert dirs.over && dirs.names.length == 0
     var files = DistWalk { fileCount: 20000 }
-    distCollect(dir, by: "src", through: ref files, at: 0) catch { panic("collect") }
+    distCollect(dir, by: "src", with: ref files, at: 0) catch { panic("collect") }
     assert files.over && files.names.length == 0
     var stopped = DistWalk { over: true }
-    distCollect(dir, by: "src", through: ref stopped, at: 0) catch { panic("collect") }
+    distCollect(dir, by: "src", with: ref stopped, at: 0) catch { panic("collect") }
     assert stopped.dirCount == 1 && stopped.names.length == 0
     deleteWorkDir(dir)
 }
@@ -34,17 +34,17 @@ test "driver t29: distCopyDirectory stops at each budget and after a stop" {
     let dest = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "copy-out")
     var deep = DistWalk {}
     deleteWorkDir(dest)
-    distCopyDirectory(dir, to: dest, through: ref deep, at: 65) catch { panic("copy") }
+    distCopyDirectory(dir, to: dest, with: ref deep, at: 65) catch { panic("copy") }
     assert deep.over && !t5DirectoryExists(dest)
     var dirs = DistWalk { dirCount: 4000 }
-    distCopyDirectory(dir, to: dest, through: ref dirs, at: 0) catch { panic("copy") }
+    distCopyDirectory(dir, to: dest, with: ref dirs, at: 0) catch { panic("copy") }
     assert dirs.over && !t5DirectoryExists(dest)
     var files = DistWalk { fileCount: 20000 }
-    distCopyDirectory(dir, to: dest, through: ref files, at: 0) catch { panic("copy") }
+    distCopyDirectory(dir, to: dest, with: ref files, at: 0) catch { panic("copy") }
     assert files.over && !Fs.fileExists(Path.combine(dest, "a.byn"))
     deleteWorkDir(dest)
     var stopped = DistWalk { over: true }
-    distCopyDirectory(dir, to: dest, through: ref stopped, at: 0) catch { panic("copy") }
+    distCopyDirectory(dir, to: dest, with: ref stopped, at: 0) catch { panic("copy") }
     assert Fs.fileExists(Path.combine(dest, "a.byn")) && !t5DirectoryExists(Path.combine(dest, "sub"))
     deleteWorkDir(dest)
     deleteWorkDir(dir)
@@ -53,10 +53,10 @@ test "driver t29: distCopyDirectory stops at each budget and after a stop" {
 test "driver t29: distRefreshLatest with no version, and with a copy past its budget" {
     let dir = t29DistDir("latest")
     var none = DistWalk {}
-    assert (distRefreshLatest(dir, through: ref none) catch { panic("latest") }) is null
+    assert (distRefreshLatest(dir, with: ref none) catch { panic("latest") }) is null
     goldenWrite(dir, for: "1.0.0/x", as: "x\n")
     var over = DistWalk { dirCount: 4000 }
-    assert (distRefreshLatest(dir, through: ref over) catch { panic("latest") }) is null
+    assert (distRefreshLatest(dir, with: ref over) catch { panic("latest") }) is null
     assert over.over && !t5DirectoryExists(Path.combine(dir, ".latest.tmp"))
     deleteWorkDir(dir)
 }

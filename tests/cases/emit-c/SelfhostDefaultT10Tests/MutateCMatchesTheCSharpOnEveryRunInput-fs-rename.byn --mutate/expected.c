@@ -195,6 +195,8 @@ byn_err byn_main__main(void) {
             }
 #line 9 "fs-rename.byn"
             (void)byn_print(((byn_builtin_Stream)0), t6);
+#line 9 "fs-rename.byn"
+            byn_str_release(&t6);
         }
     }
 #line 10 "fs-rename.byn"
@@ -254,7 +256,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 258 "main.c"
+#line 260 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

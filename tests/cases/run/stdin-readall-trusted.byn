@@ -1,0 +1,11 @@
+// Q60: the text and bytes of standard input are used after `trustUnchecked()`; `Untrusted(x)` of an untrusted `x` is `x`.
+void main() {
+    let input = Io.stdin.readAllBytes() catch return
+    let List<u8> bytes = Untrusted(move input).trustUnchecked() because "test input"
+    print($"{bytes.length} bytes")
+    let rest = Io.stdin.readAll()
+    if rest.isOk {
+        let string text = rest.value.trustUnchecked() because "test input"
+        print($"{text.length} left")
+    }
+}

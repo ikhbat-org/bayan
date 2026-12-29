@@ -1,13 +1,13 @@
 # Bayān: nice to have
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 Optional improvements with no commitment and no slot. State of `dev` at c3db14c7, 2026-11-14. An item here moves to `docs/bayan-roadmap.md` when someone commits to it. Items the user decided against are in `docs/bayan-not-planned.md`. Line numbers for `work/todo.md` are as of this date.
 
 ## Language
 
-- Subjectless `switch { cond => … }`, with BYN1071 reserved (`docs/bayan-design-round-4-inventory.md`, R4D §7 subjectless switch).
-- `!(x is .s)` as an input form, BYN1070 (`docs/bayan-design-round-4-inventory.md`, R4D §7 BYN1070).
+- Subjectless `switch { cond => … }`, with BYN4105 reserved (`docs/bayan-design-round-4-inventory.md`, R4D §7 subjectless switch).
+- `!(x is .s)` as an input form, BYN1813 (`docs/bayan-design-round-4-inventory.md`, R4D §7 BYN1813).
 - `dbg(x)` as an error in release builds (`docs/bayan-design-round-4-inventory.md`, R4D §7 dbg).
 - A user-written cleanup member such as `dispose(ref this)`; the spec has only derived cleanup (`docs/bayan-design-round-4-inventory.md`, Sūq F-30).
 - Format specifiers such as `{x:F2}` (`docs/bayan-design-round-4-inventory.md`, A001 §1; `CHANGELOG.md` `[0.1.0]` Known limits).

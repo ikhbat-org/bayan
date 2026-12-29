@@ -1,4 +1,4 @@
-error BYN2003: `width` is not a member of `f`
+error BYN2021: `width` is not a member of `f`
 
   4 │     let w = f.width()
     │               ^^^^^

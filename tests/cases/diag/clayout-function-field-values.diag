@@ -1,20 +1,19 @@
-error BYN2019: `same` is a function, not a value
+error BYN2004: `same` is a function, not a value
 
   17 │     let held = same
      │                ^^^^
      │
   help: call it: `same(…)`
 
-error BYN3223: the lambda on line 18 captures, so `ops` cannot store it
+error BYN3315: the lambda on line 18 captures, so `ops` cannot store it
 
   18 │     var ops = Ops { step: (x) => k, table: [same, held] }
      │               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 18 captures a
      │                                                           local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
-error BYN2889: a lambda that captures `k` cannot be a C callback
+error BYN8434: a lambda that captures `k` cannot be a C callback
 
   18 │     var ops = Ops { step: (x) => k, table: [same, held] }
      │                           ^^^^^^^^
@@ -22,7 +21,7 @@ error BYN2889: a lambda that captures `k` cannot be a C callback
   help: take the state through a pointer parameter instead; a C function pointer carries no
         environment
 
-error BYN2888: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `table`: the value is
+error BYN8433: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `table`: the value is
 not a named function or a lambda
 
   18 │     var ops = Ops { step: (x) => k, table: [same, held] }
@@ -30,7 +29,7 @@ not a named function or a lambda
      │
   help: pass a named function or a lambda that captures nothing (spec §18.1)
 
-error BYN2888: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `step`: the value is
+error BYN8433: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `step`: the value is
 not a named function or a lambda
 
   19 │     ops.step = held
@@ -38,7 +37,7 @@ not a named function or a lambda
      │
   help: pass a named function or a lambda that captures nothing (spec §18.1)
 
-error BYN2888: `c_int -> c_int[2]` cannot be a C callback in the `@cLayout` field `table`: the value
+error BYN8433: `c_int -> c_int[2]` cannot be a C callback in the `@cLayout` field `table`: the value
 is not an array literal of functions
 
   20 │     ops.table = ops.table
@@ -47,15 +46,14 @@ is not an array literal of functions
   help: write the table as an array literal of named functions or lambdas that capture nothing (spec
         §18.1)
 
-error BYN3223: the lambda on line 18 captures, so `ops` cannot store it
+error BYN3315: the lambda on line 18 captures, so `ops` cannot store it
 
   20 │     ops.table = ops.table
      │                 ^^^^^^^^^ the lambda on line 18 captures a local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
-error BYN2889: a lambda that captures `k` cannot be a C callback
+error BYN8434: a lambda that captures `k` cannot be a C callback
 
   21 │     ops.table[1] = (x) => k
      │                    ^^^^^^^^
@@ -63,22 +61,21 @@ error BYN2889: a lambda that captures `k` cannot be a C callback
   help: take the state through a pointer parameter instead; a C function pointer carries no
         environment
 
-error BYN3223: the lambda on line 21 captures, so `ops` cannot store it
+error BYN3315: the lambda on line 21 captures, so `ops` cannot store it
 
   21 │     ops.table[1] = (x) => k
      │                    ^^^^^^^^ the lambda on line 21 captures a local of its frame
      │
-  help: write `move` before the lambda and give the field a `dyn` function type, such as
-        `dyn (i64 -> void)`
+  help: write `move` before the lambda and make the field's function type a `dyn` type
 
-error BYN2887: the `@cLayout` pointer field `step` cannot be passed as `ref`
+error BYN8424: the `@cLayout` pointer field `step` cannot be passed as `ref`
 
   22 │     bump(ref ops.step)
      │              ^^^^^^^^
      │
   help: pass a local as `ref` and assign the field from it after the call
 
-error BYN2887: the `@cLayout` pointer field `table` cannot be passed as `ref`
+error BYN8424: the `@cLayout` pointer field `table` cannot be passed as `ref`
 
   23 │     bump(ref ops.table[0])
      │              ^^^^^^^^^^^^

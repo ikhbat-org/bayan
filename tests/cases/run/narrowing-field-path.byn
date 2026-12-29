@@ -30,7 +30,8 @@ void main() {
         print($"{iftar.table.guest.name} {iftar.table.guest.plates}")
         rename(ref iftar.table.guest, to: "Bilal")
         if iftar.table.guest is not null {
-            iftar.table.serve(iftar.table.guest.name)
+            let name = iftar.table.guest.name
+            iftar.table.serve(name)
         }
     }
     // An early exit narrows the rest of the block.

@@ -1,6 +1,6 @@
 // Spec 027 P13 (review 2026-12-12 of 027-p2-w6): a store a callee makes through a `ref` or `out` parameter or a
 // `ref this` receiver, or one through a mutable span, is not moved to the general heap, so a place in a lock's content
-// that holds heap data is not lent that way (BYN6025). A place of plain values may be lent, and a built-in collection
+// that holds heap data is not lent that way (BYN6416). A place of plain values may be lent, and a built-in collection
 // method on the content is accepted.
 struct Box {
     List<string> items

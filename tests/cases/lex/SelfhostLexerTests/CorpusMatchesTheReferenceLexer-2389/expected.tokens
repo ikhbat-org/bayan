@@ -36,14 +36,14 @@
 11:6 Equals `=`
 11:8 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   7 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -53,17 +53,17 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 7 │ // comment � hidden
     │   │            -
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   8 │ �let café = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   8 │ �let café = 2
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA8)
+error BYN1004: source is not valid UTF-8 (byte 0xA8)
 
   11 │ et a =�
      │       ^

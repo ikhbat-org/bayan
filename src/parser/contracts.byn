@@ -3,7 +3,7 @@
 //
 // A line is `<symbol>\t<kind>\t<term>[\t<term>]…`. The symbol is the declaration's name, after its enclosing type's
 // (`Account.withdraw(i64)`); a function's adds its parameter types, so overloads stay apart. Kinds:
-//   expects          a function's `expects` (and the `requires` input form, BYN1063)
+//   expects          a function's `expects` (and the `requires` input form, BYN7812)
 //   requires-field   a field's `requires`, its symbol `Type.field`
 //   requires-struct  a struct-level `requires`, its symbol the struct
 //   requires-type    a `type distinct`'s `requires`

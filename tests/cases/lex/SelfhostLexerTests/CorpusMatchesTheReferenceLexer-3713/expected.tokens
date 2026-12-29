@@ -7,56 +7,56 @@
 4:3 RawStringLiteral `""" c"te�xt" u16"wide" "\u{202E} all ���� 0xFFs\n\n\u{FEFF}\n`
 7:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ '
     │ ^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  \\ \n" %"""
     │  ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  \\ \n" %"""
     │   ^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │  \\ \n" %"""
     │     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │   ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xA6)
+error BYN1004: source is not valid UTF-8 (byte 0xA6)
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │           ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF4)
+error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │                                 ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x90)
+error BYN1004: source is not valid UTF-8 (byte 0x90)
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │                                  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │                                   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │   """ c"te�xt" u16"wide" "� all ���� 0xFFs
     │                                    ^

@@ -1,4 +1,4 @@
-error BYN3220: `total` is used while the task `bump` holds `ref` to it
+error BYN6214: `total` is used while the task `bump` holds `ref` to it
 
   9 │         print($"{total}")
     │                  ^^^^^ the task holds `ref` to it

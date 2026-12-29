@@ -1,18 +1,34 @@
 # Bayan — agent instructions
 
-- Source of truth: `docs/bayan-spec.md`. Milestones: `docs/bayan-milestones.md`; what comes next: `docs/bayan-roadmap.md`; open questions: `docs/bayan-questions.md` (answered ones: `docs/decisions/2026-11-14-004-answered-questions.md`); working rules: `docs/bayan-contributing.md`. Read the spec and the milestones before working.
-- Appendix A of the spec lists settled decisions; do not re-propose them. Spec gaps go to `docs/bayan-questions.md`, with the most conservative option implemented meanwhile.
-- At the end of every working session write a fragment, never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly: `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet) and `docs/progress-log.d/<date>-<slug>.md` (the entry). The release folds them in (`scripts/docs/assemble-fragments.sh`).
-- Stack: Bayān, self-hosted: the compiler is `src/` (driver, lexer, parser, semantics, emitter, sabk), built from the C seed `bootstrap/bayan.c` with a C11 compiler or zig. The C# compiler was removed in spec 019b; its last state is the tag `csharp-final` (`docs/decisions/2026-11-23-011-csharp-archive.md`). `dotnet` runs only in the weekly ddc job (`.github/workflows/ddc.yml`) and the Visual Studio extension build. No parser generators.
-- Lexer works over UTF-8 bytes; tokens are structs; positions are byte offsets (`TextSpan`).
-- Tests: `bash scripts/test.sh` (all parts: golden cases, Bayān `test` blocks, CLI parity, script tests, runtime C tests; `--only <part>` for one). Golden cases live in `tests/cases/<kind>/`; `BAYAN_UPDATE=1 bayan test tests/cases --only '<kind>/<class>/'` rewrites expected files. Every new diagnostic needs a `diag/` case, every runtime feature a `run/` case.
-- Diagnostic codes `BYN####`: 0001–0999 lexer, 1000–1999 parser, 2000–3999 semantics, 4000–4999 backend, 5000–5999 grammar and naming, 6000–6999 effects and concurrency, 7000–7999 typestate and contracts, 8000–8999 trust and security (the ranges in use today; `docs/revisions/0017-addendum-a2-diagnostic-codes.md` assigns target areas that differ for 0xxx (project and CLI), 4xxx (control flow and failure) and 9xxx (build, C backend and runtime traps), and the codes have not been renumbered to them yet). Rendered format is fixed by the renderer tests in `src/semantics/diag.test.byn` and `src/lexer/diagnostics-t29.test.byn`.
-- Scratch goes in `tmp/` (gitignored).
-- Test runs: run only the selectors a change touches (`bayan test tests/cases --only '<kind>/<class>/'`). Full runs, Windows runs and mutation runs go to wp1 or wlt1 (Linux: the Debian WSL on wp1), never the working machine.
-- Script output: print counts and exceptions only (failed case names, the first differing line); write full logs to `tmp/` and read them with `grep`/`tail`.
-- Scripts: new ones are parameterized Bayān programs in `tools/<area>/`; search for an existing one first (semble, `structure-audit.js --scripts`) and extend it with a flag before writing another (`docs/decisions/2026-11-28-012-scripts-speed-interop-hardening-wasm.md` §1, §7).
-- Decisions: `docs/decisions/` (spec 010 landing gate and lessons: `2026-10-28-001-spec-010-landing-gate-and-lessons.md`; tooling ports, spec 015, replacing Python/Deno/Node scripts with Bayān or shell: `2026-11-02-002-tooling-port-rules.md` and `docs/specs/015-tooling/`); library placement: `docs/bayan-library-tiers.md`.
-- Spec 010 work lands only through `scripts/selfhost/land.sh` (guard + an independent review against the C#, Q712). Tests took their expected lines from the C# implementation, never typed by hand; since 019b the C# reference is the frozen `csharp-final` tag. Port, do not invent: no fallbacks for unported siblings. The `in` parameter modifier is redundant (spec §10): leave it out of new code.
-- Coordination with Lawh and Midad: dependency direction bayan → lawh → midad; a repo never edits another repo's files. Shared board `~/Developer/ikhbat.org/coordination.md`: read it at session start and after each merge. An ask to another repo is one line there (date, from → to, what, why, blocking or not); the owning session moves it to "taken" or "done" with its branch name. Lawh and Midad build against a pinned Bayān (tag or `dev` sha in their `AGENTS.md`); they move the pin themselves, after that version's tests pass.
-- No heavy runs on the working machine (mb1): no test suites, golden runs, `pre-push.sh`, or size/stress probes; set `git config bayan.prepushHost wp1` on mb1. A Bayān program can leak (Q31: every string reassignment leaks the old string), and on 2026-12-13 a 100,000-line probe reached 71.5 GB and froze mb1. Run them on wp1 under a cap: `systemd-run --user --scope -p MemoryMax=4G <cmd>` for one program or probe (or `ulimit -v 4194304`, Linux only); a whole `scripts/test.sh` runs cases in parallel and needs `MemoryMax=12G` with `--jobs 8` (4G was OOM-killed after 5 minutes on 2026-12-13). macOS has no working cap (`ulimit -v` fails with "Invalid argument"), so on mb1 run only single small fixed cases, never anything whose size comes from input or a loop count; once `BAYAN_MAX_MEMORY` is on `dev`, set it (for example `512M`) for those too.
-- Memory and disk bounds: read `docs/memory-leaks.md` before writing a walk, watcher, cache, child-process capture or input recursion; its *Release gate* must pass before any release.
+Keep under 5 KB, rules only (reasons/history go to linked docs).
+
+## Where things are
+
+Search large docs (`docs/bayan-spec.md` ~360 KB, `work/todo.md`) with `semble` (`content: "docs"`) or `rg`; read only relevant sections.
+
+- Source of truth: `docs/bayan-spec.md` (Appendix A lists settled decisions; do not re-propose them). Spec gaps go to `docs/bayan-questions.md` with the most conservative option implemented meanwhile (answered: `docs/decisions/2026-11-14-004-answered-questions.md`).
+- Plans & layout: `docs/bayan-milestones.md`, `docs/bayan-roadmap.md`, `docs/decisions/`, `docs/bayan-library-tiers.md`, `docs/bayan-contributing.md`, `docs/bayan-dev-process.md`.
+- Traps to know first: `docs/lessons/for-ai.md` (short, read whole; additions follow its capped rules).
+
+## Code
+
+- Self-hosted compiler in `src/` (driver, lexer, parser, semantics, emitter, sabk), built from C seed `bootstrap/bayan.c` with C11 or zig. No parser generators. C# compiler is gone (tag `csharp-final`); `dotnet` runs only in weekly ddc and the VS extension build.
+- Lexer operates on UTF-8 bytes; tokens are structs; positions are byte offsets (`TextSpan`).
+- Omit redundant `in` parameter modifier in new code (spec §10).
+- Diagnostics `BYN####`: first digit 0 project, 1 syntax, 2 names/types, 3 values, 4 control flow/failure, 5 naming, 6 effects/concurrency, 7 states/contracts, 8 trust/C, 9 compiler/target; `x8xx` old spelling, `x9xx` lint. Allocate IDs with `alloc-id.sh diag --group NNN`.
+- Before writing a walk, watcher, cache, child-process capture, or input recursion, read *Rules* in `docs/memory-leaks.md` (its *Release gate* must pass before any release).
+- Scripts: search existing scripts first (`semble`) and extend with a flag. New scripts are parameterized Bayān programs in `tools/<area>/` printing counts and exceptions only (failed case names, first differing line); full logs go to `tmp/`.
+- Spec 010 work lands only via `scripts/selfhost/land.sh`. Port, do not invent: no fallbacks for unported siblings; expected lines come from `csharp-final`, never hand-typed (`docs/decisions/2026-10-28-001-spec-010-landing-gate-and-lessons.md`, `docs/decisions/2026-11-02-002-tooling-port-rules.md`).
+
+## Tests
+
+- Run only affected selectors: `bayan test tests/cases --only '<kind>/<class>/'` (`BAYAN_UPDATE=1` rewrites expected files). New diagnostics require a `diag/` case; new runtime features require a `run/` case.
+- Full suite: `bash scripts/test.sh` (`--only <part>` for one), never on `mb1`.
+- **No heavy runs on `mb1` (working machine):** no test suites, golden runs, mutation runs, `pre-push.sh`, or size/stress probes. Run only single small fixed cases with `BAYAN_MAX_MEMORY=512M` (never input/loop-sized probes: a leak once hit 71.5 GB and froze it; macOS has no `ulimit -v`). Exceptions require owner approval.
+- Heavy/Windows/mutation runs go to `wp1` or `wlt1` (Linux: Debian WSL on `wp1`), capped via `systemd-run --user --scope -p MemoryMax=4G <cmd>` for one program and `MemoryMax=12G` with `--jobs 8` for `scripts/test.sh` (`4G` OOMs). `git config bayan.prepushHost wp1` must be set on `mb1`.
+
+## Sessions & coordination
+
+- Start at `work/status/current.md`; scratch goes in `tmp/` (gitignored).
+- Before merging or ending: add `docs/progress-log.d/<date>-<slug>.md` and (if user-visible) `changelog.d/<date>-<slug>.md` (`section: Added|Changed|Fixed|Removed`); never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly. Put unfinished handoffs under `## Handoff` in `work/status/current.md` (<40 lines, remove when done) and unfixed items in `work/todo.md`.
+- Dependency direction: bayan → lawh → midad; never edit another repo's files (they move their own Bayān pins). Do not read `~/Developer/ikhbat.org/coordination.md` at session start; follow `.agents/skills/board/SKILL.md` after a merge/release, before an ask to another repo, or when mentioned.

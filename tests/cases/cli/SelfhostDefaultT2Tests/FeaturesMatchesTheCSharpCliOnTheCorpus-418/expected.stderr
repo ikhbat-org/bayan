@@ -1,4 +1,4 @@
-warning BYN2311: `e` is never reassigned; declare it with `let`
+warning BYN3901: `e` is never reassigned; declare it with `let`
   --> <repo>/tests/cases/parse/statements.byn:6:12
 
   6 │     var u8 e = 5
@@ -8,7 +8,7 @@ warning BYN2311: `e` is never reassigned; declare it with `let`
     │ 6 │     let u8 e = 5
     │   │     +++
 
-error BYN2002: unknown type `Money`
+error BYN2011: unknown type `Money`
   --> <repo>/tests/cases/parse/statements.byn:8:9
 
   8 │     var Money m
@@ -30,7 +30,7 @@ error BYN2001: `_` is not defined
      │ 26 │     a = f()
      │    │     +
 
-error BYN2220: `i64` cannot be called
+error BYN2513: `i64` cannot be called
   --> <repo>/tests/cases/parse/statements.byn:26:9
 
   26 │     _ = f()
@@ -88,7 +88,7 @@ error BYN2001: `close` is not defined
   41 │     defer close(f)
      │           ^^^^^
 
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
   --> <repo>/tests/cases/parse/statements.byn:42:5
 
   42 │     defer failing rollback()
@@ -103,7 +103,7 @@ error BYN2001: `rollback` is not defined
   42 │     defer failing rollback()
      │                   ^^^^^^^^
 
-error BYN2606: `defer failing` in a function that cannot fail
+error BYN4505: `defer failing` in a function that cannot fail
   --> <repo>/tests/cases/parse/statements.byn:43:5
 
   43 │     defer failing (e) { log(e) }
@@ -112,7 +112,7 @@ error BYN2606: `defer failing` in a function that cannot fail
   help: remove `failing` to run it on every exit, use `defer canceling` to run it on cancellation,
         or add a `fails` clause to the function
 
-error BYN2007: `e` is already a local here
+error BYN2003: `e` is already a local here
   --> <repo>/tests/cases/parse/statements.byn:43:20
 
   43 │     defer failing (e) { log(e) }
@@ -120,7 +120,7 @@ error BYN2007: `e` is already a local here
      │
   help: pick a different name; Bayan does not let a local hide another one
 
-error BYN2202: expected `string`, found `error`
+error BYN2300: expected `string`, found `error`
   --> <repo>/tests/cases/parse/statements.byn:43:29
 
   43 │     defer failing (e) { log(e) }

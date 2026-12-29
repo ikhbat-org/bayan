@@ -13,33 +13,33 @@
 4:9 IntegerLiteral `1`
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ ay } here"
     │          ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ $open {x";
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $open {x";
     │         ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   3 │ "o�b" '\q'
     │        ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0015: source is not valid UTF-8 (byte 0xD0)
+error BYN1004: source is not valid UTF-8 (byte 0xD0)
 
   4 │ let � = 1
     │     ^

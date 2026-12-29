@@ -45,7 +45,9 @@
 #ifdef __linux__
 #include <sys/prctl.h>
 #include <sys/random.h>
+#include <sys/syscall.h>
 #include <sys/vfs.h>
+#include <sys/xattr.h>
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
@@ -57,6 +59,40 @@ int flock(int fd, int op);
 #endif
 #ifndef _SC_NPROCESSORS_ONLN
 #define _SC_NPROCESSORS_ONLN 58
+#endif
+#ifdef __APPLE__
+/* In <sys/stdio.h>, hidden the same way. */
+int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigned int flags);
+#ifndef RENAME_EXCL
+#define RENAME_EXCL 0x00000004
+#endif
+/* In <sys/clonefile.h>, hidden the same way. */
+int fclonefileat(int from, int tofd, const char* to, uint32_t flags);
+/* In <sys/xattr.h>, which does not compile under _POSIX_C_SOURCE, and <sys/errno.h>. */
+ssize_t getxattr(const char* path, const char* name, void* value, size_t size, uint32_t position, int options);
+int setxattr(const char* path, const char* name, const void* value, size_t size, uint32_t position, int options);
+ssize_t listxattr(const char* path, char* names, size_t size, int options);
+int removexattr(const char* path, const char* name, int options);
+#ifndef ENOATTR
+#define ENOATTR 93
+#endif
+/* In <unistd.h>, hidden the same way; <sys/attr.h>, with its types and values, does not compile under _POSIX_C_SOURCE. */
+int getattrlistbulk(int dirfd, void* attrs, void* buf, size_t size, uint64_t options);
+typedef struct byn_attr_set {
+    uint32_t common, volume, dir, file, fork; /* attribute_set_t */
+} byn_attr_set;
+typedef struct byn_attr_list {
+    uint16_t count, reserved; /* struct attrlist */
+    byn_attr_set want;
+} byn_attr_list;
+#define BYN_ATTR_NAME 0x00000001u
+#define BYN_ATTR_OBJTYPE 0x00000008u
+#define BYN_ATTR_MODTIME 0x00000400u
+#define BYN_ATTR_FLAGS 0x00040000u
+#define BYN_ATTR_ERROR 0x20000000u
+#define BYN_ATTR_RETURNED 0x80000000u
+#define BYN_ATTR_DIR_MOUNT 0x00000004u
+#define BYN_ATTR_FILE_LENGTH 0x00000200u
 #endif
 #endif
 extern char** environ;
@@ -339,6 +375,9 @@ typedef struct byn_own_rec {
     int line;
 } byn_own_rec;
 
+/* Tasks on every worker claim and release storage, so the table has one lock. It is given back before a panic, which
+ * may run a handler that owns storage itself. */
+static byn_lock byn_own_lock = BYN_LOCK_INIT;
 static byn_own_rec* byn_own_table;
 static size_t byn_own_cap;
 static size_t byn_own_count;
@@ -397,27 +436,37 @@ static void byn_own_remove(byn_own_rec* r) {
 
 void byn_own_claim(const void* storage, const void* place, const char* type, const char* file, int line) {
     if (!storage) return;
+    byn_lock_take(&byn_own_lock);
     byn_own_rec* r = byn_own_insert(storage);
-    if (r->place == place) return;
-    if (r->place) {
+    if (r->place && r->place != place) {
         char msg[512];
         int n = snprintf(msg, sizeof msg, "second owner of %s: owned since %s:%d", type, r->file, r->line);
+        byn_lock_give(&byn_own_lock);
         byn_panic_raise((const uint8_t*)msg, n < 0 ? 0 : (size_t)n < sizeof msg ? (size_t)n : sizeof msg - 1, file, line);
     }
-    r->place = place;
-    r->type = type;
-    r->file = file;
-    r->line = line;
+    if (!r->place) {
+        r->place = place;
+        r->type = type;
+        r->file = file;
+        r->line = line;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_release(const void* storage) {
-    byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
+    if (!storage) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(storage);
     if (r) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_drop(const void* storage, const void* place) {
-    byn_own_rec* r = storage ? byn_own_find(storage) : NULL;
+    if (!storage) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(storage);
     if (r && r->place == place) byn_own_remove(r);
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_read(const byn_own_slot* slot, const char* type, const char* file, int line) {
@@ -432,19 +481,25 @@ void byn_own_rekey(const void* from, const void* to) {
     if (from == to) return;
     /* Nothing stale may stay at the new address; released first, as its backward shift can move `from`. */
     byn_own_release(to);
-    byn_own_rec* r = from ? byn_own_find(from) : NULL;
-    if (!r) return;
-    byn_own_rec moved = *r;
-    byn_own_remove(r);
-    moved.storage = to;
-    *byn_own_insert(to) = moved;
+    if (!from) return;
+    byn_lock_take(&byn_own_lock);
+    byn_own_rec* r = byn_own_find(from);
+    if (r) {
+        byn_own_rec moved = *r;
+        byn_own_remove(r);
+        moved.storage = to;
+        *byn_own_insert(to) = moved;
+    }
+    byn_lock_give(&byn_own_lock);
 }
 
 void byn_own_forget(const void* lo, const void* hi) {
+    byn_lock_take(&byn_own_lock);
     for (size_t i = 0; i < byn_own_cap; i++)
         while (byn_own_table[i].storage && (const uint8_t*)byn_own_table[i].storage >= (const uint8_t*)lo
                && (const uint8_t*)byn_own_table[i].storage < (const uint8_t*)hi)
             byn_own_remove(&byn_own_table[i]);
+    byn_lock_give(&byn_own_lock);
 }
 #endif
 
@@ -549,6 +604,18 @@ void byn_log(byn_builtin_LogLevel level, byn_str text) {
     fflush(stderr);
 }
 
+/* The most bytes a StrBuf asks its allocator for: an i64 that keeps its value as a size_t. */
+#define BYN_STRBUF_MAX ((uint64_t)SIZE_MAX < (uint64_t)INT64_MAX ? (int64_t)SIZE_MAX : INT64_MAX)
+
+/* The capacity that a block of `cap` bytes holding `len` grows to so it takes `n` more: doubled, at least 16 and len + n,
+ * never past `limit` (at least 16). -1 when len + n passes `limit`. */
+static int64_t byn_strbuf_grown(int64_t cap, int64_t len, int64_t n, int64_t limit) {
+    if (len > limit || n > limit - len) return -1;
+    int64_t grown = cap < 16 ? 16 : cap > limit / 2 ? limit : cap * 2;
+    if (grown < len + n) grown = len + n;
+    return grown;
+}
+
 void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
     while (n > 0) {
         int64_t room = w->cap - w->len;
@@ -581,8 +648,8 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_STRICT:
             byn_panic("StrBuf is full", w->file, w->line);
         case BYN_WRITE_TEMP: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             w->buf = (uint8_t*)w->alloc->resize(w->alloc, w->buf, w->cap, grown);
             w->cap = grown;
             break;
@@ -590,8 +657,9 @@ void byn_w_bytes(byn_writer* w, const uint8_t* p, int64_t n) {
         case BYN_WRITE_OWN:
         case BYN_WRITE_OVER:
         case BYN_WRITE_GROW: {
-            int64_t grown = w->cap < 16 ? 16 : w->cap * 2;
-            if (grown < w->len + n) grown = w->len + n;
+            /* One below the limit: the block holds the viewed mark at buf[cap]. */
+            int64_t grown = byn_strbuf_grown(w->cap, w->len, n, BYN_STRBUF_MAX - 1);
+            if (grown < 0) byn_panic("out of memory", NULL, 0);
             uint8_t* old = w->buf;
             uint8_t* fresh;
             if (w->mode == BYN_WRITE_OWN && !byn_strbuf_viewed(w)) {
@@ -3359,6 +3427,50 @@ void byn_release(byn_alloc* from, void* p) {
     free(p);
 }
 
+typedef struct byn_rel_item {
+    byn_rel_fn fn;
+    size_t size;
+} byn_rel_item;
+
+/* The largest value set aside: a `List` is 32 bytes, a `Map` 80, a box 8. */
+#define BYN_REL_MAX 128
+
+bool byn_rel_defer(byn_rel* w, byn_rel_fn fn, const void* v, size_t size) {
+    if (size > BYN_REL_MAX) return false;
+    size_t need = w->len + size + sizeof(byn_rel_item);
+    if (need > w->cap) {
+        /* Not from General: a release must not panic on the memory limit. */
+        size_t cap = w->cap ? w->cap * 2 : 1024;
+        unsigned char* items = realloc(w->items, cap);
+        if (!items) return false;
+        w->items = items;
+        w->cap = cap;
+    }
+    byn_rel_item item = {fn, size};
+    memcpy(w->items + w->len, v, size);
+    memcpy(w->items + w->len + size, &item, sizeof item);
+    w->len = need;
+    return true;
+}
+
+void byn_rel_drain(byn_rel* w) {
+    while (w->len > 0) {
+        byn_rel_item item;
+        union {
+            int64_t align;
+            void* pointer;
+            unsigned char bytes[BYN_REL_MAX];
+        } v;
+        w->len -= sizeof item;
+        memcpy(&item, w->items + w->len, sizeof item);
+        w->len -= item.size;
+        memcpy(&v, w->items + w->len, item.size);
+        w->depth = 0;
+        item.fn(&v, w);
+    }
+    free(w->items);
+}
+
 /* The header in front of an `Owned<T>` payload: its allocator, and 16 bytes so the payload keeps the block's
  * alignment. */
 typedef struct byn_owned_head {
@@ -4776,7 +4888,7 @@ void byn_map_copy(const byn_map_hdr* src, const void* keys, int64_t ksize, void*
 byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc) {
     byn_writer w = byn_strbuf_grow(alloc);
     if (n <= 0) return w;
-    if (n == INT64_MAX) byn_panic("out of memory", NULL, 0);
+    if (n >= BYN_STRBUF_MAX) byn_panic("out of memory", NULL, 0);
     w.buf = (uint8_t*)alloc->resize(alloc, NULL, 0, n + 1);
     w.buf[n] = 0;
     w.cap = n;
@@ -5029,7 +5141,8 @@ static uint32_t byn_io_error(int e) {
     }
 }
 
-/* Opens a UTF-8 path; NULL with errno set on failure. */
+/* Opens a UTF-8 path, `mode` "rb" or "wb"; NULL with errno set on failure. On POSIX the descriptor is close-on-exec from
+ * the start, so a program that another thread starts meanwhile is not given it. */
 static FILE* byn_io_open(byn_str path, const char* mode) {
     if (memchr(path.ptr, 0, (size_t)path.len)) {
         errno = ENOENT;
@@ -5051,8 +5164,15 @@ static FILE* byn_io_open(byn_str path, const char* mode) {
     if (!cpath) byn_panic("out of memory", NULL, 0);
     memcpy(cpath, path.ptr, (size_t)path.len);
     cpath[path.len] = 0;
-    FILE* f = fopen(cpath, mode);
+    int fd = open(cpath, mode[0] == 'r' ? O_RDONLY | O_CLOEXEC : O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
     free(cpath);
+    if (fd < 0) return NULL;
+    FILE* f = fdopen(fd, mode);
+    if (!f) {
+        int e = errno;
+        close(fd);
+        errno = e;
+    }
     return f;
 #endif
 }
@@ -5100,6 +5220,12 @@ uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc
     return 0;
 }
 
+/* The `n` bytes read into `p` as a text. An empty text has no owner to free its buffer, so it gets none. */
+static void byn_text_read(uint8_t* p, int64_t n, byn_str* out, byn_alloc* alloc) {
+    if (n == 0) byn_release(alloc, p), p = NULL;
+    if (out) *out = (byn_str){p, n};
+}
+
 uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
     uint8_t* p;
     int64_t n;
@@ -5109,7 +5235,7 @@ uint32_t byn_io_read_text(byn_str path, byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
@@ -5178,7 +5304,7 @@ uint32_t byn_io_read_stdin(byn_str* out, byn_alloc* alloc) {
         byn_release(alloc, p);
         return BYN_IO_INVALID_UTF8;
     }
-    if (out) *out = (byn_str){p, n};
+    byn_text_read(p, n, out, alloc);
     return 0;
 }
 
@@ -5683,14 +5809,19 @@ static bool byn_has_nul(byn_str s) {
 /* 100 ns ticks from 1601-01-01 to 1970-01-01. */
 #define BYN_FILETIME_EPOCH ((int64_t)116444736000000000)
 
-/* A handle to `path`, a file or a directory, opened for `access`; INVALID_HANDLE_VALUE, with the error kept for GetLastError, on failure. */
-static HANDLE byn_fs_handle(byn_str path, DWORD access) {
+/* A handle to `path`, a file or a directory, opened for `access`; INVALID_HANDLE_VALUE, with the error kept for GetLastError, on failure.
+   `self`: a link itself, not what it points to. */
+static HANDLE byn_fs_handle_of(byn_str path, DWORD access, bool self) {
     wchar_t* w = byn_wide(path.ptr, path.len);
-    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | (self ? FILE_FLAG_OPEN_REPARSE_POINT : 0), NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     free(w);
     if (h == INVALID_HANDLE_VALUE) SetLastError(e);
     return h;
+}
+
+static HANDLE byn_fs_handle(byn_str path, DWORD access) {
+    return byn_fs_handle_of(path, access, false);
 }
 
 /* Closes `h`: `r`, or the close's error when `r` is 0 and the close fails. */
@@ -5729,6 +5860,113 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     if (rc == 0) return 0;
     if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
     return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
+    if (replacing) return byn_fs_rename(path, dest);
+    if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    /* No MOVEFILE_REPLACE_EXISTING: the file system itself refuses an existing `dest`, a file or a directory. */
+    wchar_t* wfrom = byn_wide(path.ptr, path.len);
+    wchar_t* wto = byn_wide(dest.ptr, dest.len);
+    BOOL ok = MoveFileExW(wfrom, wto, 0);
+    DWORD e = ok ? 0 : GetLastError();
+    free(wfrom);
+    free(wto);
+    if (ok) return 0;
+    if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS) return BYN_IO_ALREADY_EXISTS;
+    return e == ERROR_NOT_SAME_DEVICE ? BYN_IO_CROSS_DEVICE : byn_win_error(e);
+#else
+    char* from = byn_cstr(path);
+    char* to = byn_cstr(dest);
+    int rc = -1;
+    int e = ENOTSUP;
+#ifdef __APPLE__
+    rc = renameatx_np(AT_FDCWD, from, AT_FDCWD, to, RENAME_EXCL);
+    e = rc == 0 ? 0 : errno;
+#elif defined(__linux__) && defined(SYS_renameat2)
+    /* The system call itself: glibc before 2.28 and older musl have no renameat2. The flag is RENAME_NOREPLACE. */
+    rc = (int)syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 1u);
+    e = rc == 0 ? 0 : errno;
+    /* EINVAL is a file system without the flag, and also a directory moved into itself, which stays EINVAL as on macOS
+     * when the paths show it; ENOSYS is a kernel before 3.15. */
+    size_t held = strlen(from);
+    int inside = held > 0 && strlen(to) >= held && memcmp(from, to, held) == 0 && (to[held] == '/' || from[held - 1] == '/');
+    if ((e == EINVAL && !inside) || e == ENOSYS) e = ENOTSUP;
+#endif
+    free(from);
+    free(to);
+    if (rc == 0) return 0;
+    if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
+    if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_clone(byn_str path, byn_str dest) {
+    if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
+#ifdef __APPLE__
+    /* Through an open file, so what was checked is what is cloned. O_NONBLOCK: a fifo does not wait for a writer. */
+    char* from = byn_cstr(path);
+    int fd;
+    do fd = open(from, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(from);
+    if (fd < 0) return byn_io_error(e);
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        e = errno;
+        close(fd);
+        return byn_io_error(e);
+    }
+    if (!S_ISREG(st.st_mode)) {
+        close(fd);
+        return S_ISDIR(st.st_mode) ? BYN_IO_IS_DIRECTORY : BYN_IO_INVALID_INPUT;
+    }
+    char* to = byn_cstr(dest);
+    int rc = fclonefileat(fd, AT_FDCWD, to, 0);
+    e = rc == 0 ? 0 : errno;
+    free(to);
+    close(fd);
+    if (rc == 0) return 0;
+    if (e == EEXIST) return BYN_IO_ALREADY_EXISTS;
+    if (e == ENOTSUP) return BYN_IO_UNSUPPORTED;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#else
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_sync_directory(byn_str path) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    /* Nothing to flush: Windows has no call that flushes one directory (FlushFileBuffers needs a handle open for writing,
+       which a directory handle is not), and NTFS writes a rename to its journal, so after a crash it is there whole or not
+       at all. The path is still checked, so a wrong one fails here as it does on POSIX. */
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    DWORD attrs = GetFileAttributesW(w);
+    DWORD e = attrs == INVALID_FILE_ATTRIBUTES ? GetLastError() : 0;
+    free(w);
+    if (attrs == INVALID_FILE_ATTRIBUTES) return byn_win_error(e);
+    return (attrs & FILE_ATTRIBUTE_DIRECTORY) ? 0 : BYN_IO_NOT_A_DIRECTORY;
+#else
+    char* c = byn_cstr(path);
+    int fd;
+    do fd = open(c, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return byn_io_error(e);
+    int rc;
+    do rc = fsync(fd);
+    while (rc != 0 && errno == EINTR);
+    e = rc != 0 ? errno : 0;
+    close(fd);
+    if (rc == 0) return 0;
+    /* A file system that cannot flush a directory answers EINVAL. */
+    return e == EINVAL || e == ENOTSUP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
 #endif
 }
 
@@ -6081,12 +6319,174 @@ static wchar_t* byn_fs_entries_folder(byn_str path, size_t* wn, uint32_t* err) {
 }
 #endif
 
+#ifdef __APPLE__
+#define BYN_UF_HIDDEN 0x00008000u /* <sys/stat.h> UF_HIDDEN, which _POSIX_C_SOURCE hides */
+#endif
+
+#ifndef _WIN32
+/* Reads the entry `name` of the open folder `dfd` itself, not a link's target: 0 or an errno. */
+static int byn_fs_entry_stat(int dfd, const char* name, byn_fs_entry* out) {
+    struct stat st;
+    if (fstatat(dfd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) return errno;
+    byn_fs_entry entry = {0};
+    if (S_ISLNK(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_SYMLINK;
+    } else if (S_ISDIR(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_DIRECTORY;
+    } else if (S_ISREG(st.st_mode)) {
+        entry.kind = BYN_FS_ENTRY_FILE;
+        entry.size = st.st_size < 0 ? 0 : byn_fs_size_i64((uint64_t)st.st_size);
+    } else {
+        entry.kind = BYN_FS_ENTRY_OTHER;
+    }
+#ifdef __APPLE__
+    entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+    entry.hidden = (st.st_flags & BYN_UF_HIDDEN) != 0;
+#else
+    entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+#endif
+    *out = entry;
+    return 0;
+}
+
+/* What reading a folder adds to: the entries so far, and why it stopped. */
+typedef struct {
+    byn_fs_entry* items;
+    int64_t n, cap;
+    byn_alloc* alloc;
+    bool invalid; /* a name that is not UTF-8 */
+} byn_fs_listing;
+
+/* Every entry of `d`, one fstatat per name: 0, or an errno (with `l->invalid`, any value but 0). */
+static int byn_fs_entries_each(DIR* d, int dfd, byn_fs_listing* l) {
+    for (;;) {
+        errno = 0;
+        struct dirent* ent = readdir(d);
+        if (!ent) return errno;
+        const char* name = ent->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+        byn_fs_entry entry;
+        int e = byn_fs_entry_stat(dfd, name, &entry);
+        /* An entry removed since readdir named it is left out. */
+        if (e == ENOENT) continue;
+        if (e != 0) return e;
+        entry.hidden = entry.hidden || name[0] == '.';
+        if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
+            l->invalid = true;
+            return EILSEQ;
+        }
+    }
+}
+
+#ifdef __APPLE__
+#define BYN_FS_BULK_BUFFER 65536
+/* Reads the `n` bytes at `*p` into `to` and steps over them; false when fewer are left before `stop`. */
+static bool byn_fs_bulk_take(const char** p, const char* stop, void* to, size_t n) {
+    if ((size_t)(stop - *p) < n) return false;
+    memcpy(to, *p, n);
+    *p += n;
+    return true;
+}
+
+/* Every entry of the open folder `dfd`, many per system call with getattrlistbulk, as byn_fs_entries_each gives them. The call
+   answers for the folder's own record of a name, which for three kinds of entry is not what fstatat reads: a mount point (the
+   covered folder, not the mounted one), a trigger that mounts when looked at, and a firmlink. Those, an entry whose attributes
+   could not be read, and one the file system did not answer in full, are read with fstatat. 0 or an errno; ENOTSUP when the file
+   system has no such call, EIO when a record does not hold what it says it does. */
+static int byn_fs_entries_bulk(int dfd, byn_fs_listing* l) {
+    /* From <sys/vnode.h> (VREG, VDIR, VLNK) and <sys/stat.h> (SF_FIRMLINK), which _POSIX_C_SOURCE hides. */
+    enum { VNODE_FILE = 1, VNODE_DIRECTORY = 2, VNODE_LINK = 5 };
+    const uint32_t firmlink = 0x00800000u;
+    const uint32_t common = BYN_ATTR_NAME | BYN_ATTR_OBJTYPE | BYN_ATTR_MODTIME | BYN_ATTR_FLAGS;
+    byn_attr_list want = {5, 0, {BYN_ATTR_RETURNED | BYN_ATTR_ERROR | common, 0, BYN_ATTR_DIR_MOUNT, BYN_ATTR_FILE_LENGTH, 0}};
+    char* buffer = (char*)malloc(BYN_FS_BULK_BUFFER);
+    if (!buffer) byn_panic("out of memory", NULL, 0);
+    int e = 0;
+    for (;;) {
+        int count;
+        do count = getattrlistbulk(dfd, &want, buffer, BYN_FS_BULK_BUFFER, 0);
+        while (count < 0 && errno == EINTR);
+        if (count < 0) e = errno;
+        if (count <= 0) break;
+        const char *record = buffer, *end = buffer + BYN_FS_BULK_BUFFER;
+        for (int i = 0; i < count && e == 0; i++) {
+            /* The attributes asked for and returned follow each other in bit order, each on a 4-byte boundary. */
+            uint32_t length = 0;
+            const char* p = record;
+            byn_attr_set got = {0};
+            if (!byn_fs_bulk_take(&p, end, &length, sizeof length) || length < sizeof length + sizeof got
+                || length > (size_t)(end - record)) {
+                e = EIO;
+                break;
+            }
+            const char* stop = record + length;
+            byn_fs_bulk_take(&p, stop, &got, sizeof got);
+            uint32_t failed = 0;
+            bool held = !(got.common & BYN_ATTR_ERROR) || byn_fs_bulk_take(&p, stop, &failed, sizeof failed);
+            if (!(got.common & BYN_ATTR_NAME)) {
+                e = failed != 0 ? (int)failed : EIO;
+                break;
+            }
+            /* An attrreference_t: where the name's bytes are, from here, and their count with the NUL. */
+            struct { int32_t offset; uint32_t length; } at = {0, 0};
+            const char* base = p;
+            held = held && byn_fs_bulk_take(&p, stop, &at, sizeof at);
+            uint32_t type = 0, flags = 0, mount = 0;
+            struct timespec modified = {0, 0};
+            off_t size = 0;
+            if (got.common & BYN_ATTR_OBJTYPE) held = held && byn_fs_bulk_take(&p, stop, &type, sizeof type);
+            if (got.common & BYN_ATTR_MODTIME) held = held && byn_fs_bulk_take(&p, stop, &modified, sizeof modified);
+            if (got.common & BYN_ATTR_FLAGS) held = held && byn_fs_bulk_take(&p, stop, &flags, sizeof flags);
+            if (got.dir & BYN_ATTR_DIR_MOUNT) held = held && byn_fs_bulk_take(&p, stop, &mount, sizeof mount);
+            if (got.file & BYN_ATTR_FILE_LENGTH) held = held && byn_fs_bulk_take(&p, stop, &size, sizeof size);
+            if (!held || at.offset < 0 || at.offset >= stop - base || at.length > (size_t)(stop - base - at.offset)
+                || !memchr(base + at.offset, 0, at.length)) {
+                e = EIO;
+                break;
+            }
+            const char* name = base + at.offset;
+            record += length;
+            if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
+            byn_fs_entry entry = {0};
+            bool whole = failed == 0 && (got.common & common) == common && (flags & firmlink) == 0
+                && (type != VNODE_FILE || (got.file & BYN_ATTR_FILE_LENGTH))
+                && (type != VNODE_DIRECTORY || ((got.dir & BYN_ATTR_DIR_MOUNT) && mount == 0));
+            if (whole) {
+                entry.kind = type == VNODE_FILE ? BYN_FS_ENTRY_FILE
+                    : type == VNODE_DIRECTORY ? BYN_FS_ENTRY_DIRECTORY
+                    : type == VNODE_LINK ? BYN_FS_ENTRY_SYMLINK : BYN_FS_ENTRY_OTHER;
+                if (type == VNODE_FILE && size > 0) entry.size = byn_fs_size_i64((uint64_t)size);
+                entry.modified = byn_ns_from_parts(modified.tv_sec, modified.tv_nsec);
+                entry.hidden = (flags & BYN_UF_HIDDEN) != 0;
+            } else {
+                int one = byn_fs_entry_stat(dfd, name, &entry);
+                /* Removed since the folder named it. */
+                if (one == ENOENT) continue;
+                if (one != 0) {
+                    e = one;
+                    break;
+                }
+            }
+            entry.hidden = entry.hidden || name[0] == '.';
+            if (!byn_fs_entries_add(&l->items, &l->n, &l->cap, name, (int64_t)strlen(name), entry, l->alloc)) {
+                l->invalid = true;
+                e = EILSEQ;
+            }
+        }
+        if (e != 0) break;
+    }
+    free(buffer);
+    return e;
+}
+#endif
+#endif
+
 uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_alloc* alloc) {
     byn_fs_entry* items = NULL;
     int64_t n = 0;
-    int64_t cap = 0;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
+    int64_t cap = 0;
     size_t wn = 0;
     uint32_t ferr = 0;
     wchar_t* pattern = byn_fs_entries_folder(path, &wn, &ferr);
@@ -6154,57 +6554,403 @@ uint32_t byn_fs_entries(byn_str path, byn_fs_entry** ptr, int64_t* len, byn_allo
         closedir(d);
         return byn_io_error(e);
     }
-    e = 0;
-    for (;;) {
-        errno = 0;
-        struct dirent* ent = readdir(d);
-        if (!ent) {
-            e = errno;
-            break;
-        }
-        const char* name = ent->d_name;
-        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) continue;
-        size_t nlen = strlen(name);
-        struct stat st;
-        /* An entry removed since readdir named it is left out. */
-        if (fstatat(dfd, name, &st, AT_SYMLINK_NOFOLLOW) != 0) {
-            if (errno == ENOENT) continue;
-            e = errno;
-            break;
-        }
-        byn_fs_entry entry = {0};
-        if (S_ISLNK(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_SYMLINK;
-        } else if (S_ISDIR(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_DIRECTORY;
-        } else if (S_ISREG(st.st_mode)) {
-            entry.kind = BYN_FS_ENTRY_FILE;
-            entry.size = st.st_size < 0 ? 0 : byn_fs_size_i64((uint64_t)st.st_size);
-        } else {
-            entry.kind = BYN_FS_ENTRY_OTHER;
-        }
+    byn_fs_listing l = {NULL, 0, 0, alloc, false};
 #ifdef __APPLE__
-        entry.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
-#else
-        entry.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
-#endif
-        entry.hidden = name[0] == '.';
-        if (!byn_fs_entries_add(&items, &n, &cap, name, (int64_t)nlen, entry, alloc)) {
-            closedir(d);
-            byn_fs_entries_free(items, n, alloc);
-            return BYN_IO_INVALID_UTF8;
-        }
+    e = byn_fs_entries_bulk(dfd, &l);
+    if (e == ENOTSUP) {
+        /* Only this answer, "the file system has no bulk call", takes the other road; any other error is the result. */
+        byn_fs_entries_free(l.items, l.n, alloc);
+        l = (byn_fs_listing){NULL, 0, 0, alloc, false};
+        rewinddir(d);
+        e = byn_fs_entries_each(d, dfd, &l);
     }
+#else
+    e = byn_fs_entries_each(d, dfd, &l);
+#endif
     closedir(d);
     if (e != 0) {
-        byn_fs_entries_free(items, n, alloc);
-        return byn_io_error(e);
+        byn_fs_entries_free(l.items, l.n, alloc);
+        return l.invalid ? BYN_IO_INVALID_UTF8 : byn_io_error(e);
     }
+    items = l.items;
+    n = l.n;
 #endif
     if (n > 1) qsort(items, (size_t)n, sizeof(byn_fs_entry), byn_fs_entry_order);
     *ptr = items;
     *len = n;
     return 0;
+}
+
+/* ── Links and Fs.info ───────────────────────────────────────────────────── */
+
+#if defined(_WIN32) || defined(BYN_RT_WIN_TEST)
+/* A path's `FileKind` on Windows, from what byn_fs_win_entry_kind reads. */
+static int32_t byn_fs_win_file_kind(uint32_t attrs, uint32_t tag) {
+    switch (byn_fs_win_entry_kind(attrs, tag)) {
+    case BYN_FS_ENTRY_FILE: return BYN_FS_FILE;
+    case BYN_FS_ENTRY_DIRECTORY: return BYN_FS_DIRECTORY;
+    case BYN_FS_ENTRY_SYMLINK: return BYN_FS_SYMLINK;
+    default: break;
+    }
+    if (attrs & 0x400u /* FILE_ATTRIBUTE_REPARSE_POINT */) {
+        if (tag == 0x80000023u /* AF_UNIX */) return BYN_FS_SOCKET;
+        if (tag == 0x80000024u /* LX_FIFO */) return BYN_FS_FIFO;
+        if (tag == 0x80000025u /* LX_CHR */) return BYN_FS_CHARACTER_DEVICE;
+        if (tag == 0x80000026u /* LX_BLK */) return BYN_FS_BLOCK_DEVICE;
+    }
+    return BYN_FS_OTHER;
+}
+
+static uint32_t byn_fs_le(const uint8_t* p, int n) {
+    uint32_t v = 0;
+    for (int i = n - 1; i >= 0; i--) v = (v << 8) | p[i];
+    return v;
+}
+
+/* The target in a REPARSE_DATA_BUFFER of `n` bytes, a symbolic link's or a junction's, as UTF-16 units into `out` (room for
+   n / 2 units): the substitute name, an absolute one without the NT prefix (`\??\C:\x` is `C:\x`, `\??\UNC\server\share` is
+   `\\server\share`, `\??\Volume{…}` is `\\?\Volume{…}`). The count, or -1 for another kind of reparse point or a buffer that
+   does not hold what it says. */
+static int64_t byn_fs_win_link_target(const uint8_t* b, size_t n, uint16_t* out) {
+    if (n < 16) return -1;
+    uint32_t tag = byn_fs_le(b, 4);
+    bool link = tag == 0xA000000Cu;
+    if (!link && tag != 0xA0000003u) return -1;
+    size_t base = link ? 20 : 16; /* a symbolic link has a flags word before its names */
+    size_t offset = byn_fs_le(b + 8, 2), bytes = byn_fs_le(b + 10, 2);
+    if (bytes % 2 != 0 || base + offset + bytes > n) return -1;
+    bool relative = link && (byn_fs_le(b + 16, 4) & 1u) != 0; /* SYMLINK_FLAG_RELATIVE */
+    const uint8_t* p = b + base + offset;
+    size_t units = bytes / 2, at = 0;
+#define BYN_UNIT(i) byn_fs_le(p + 2 * (i), 2)
+    if (!relative && units >= 4 && BYN_UNIT(0) == '\\' && BYN_UNIT(1) == '?' && BYN_UNIT(2) == '?' && BYN_UNIT(3) == '\\') {
+        bool unc = units >= 8 && BYN_UNIT(4) == 'U' && BYN_UNIT(5) == 'N' && BYN_UNIT(6) == 'C' && BYN_UNIT(7) == '\\';
+        bool drive = units >= 6 && BYN_UNIT(5) == ':';
+        size_t skip = unc ? 8 : 4;
+        const char* prefix = unc ? "\\\\" : drive ? "" : "\\\\?\\";
+        for (; *prefix; prefix++) out[at++] = (uint16_t)*prefix;
+        p += 2 * skip;
+        units -= skip;
+    }
+    for (size_t i = 0; i < units; i++) out[at++] = (uint16_t)BYN_UNIT(i);
+#undef BYN_UNIT
+    return (int64_t)at;
+}
+#endif
+
+uint32_t byn_fs_read_link(byn_str path, byn_str* out, byn_alloc* alloc) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    HANDLE h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, true);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    enum { LIMIT = 16384 }; /* MAXIMUM_REPARSE_DATA_BUFFER_SIZE */
+    uint8_t* raw = (uint8_t*)malloc(LIMIT);
+    uint16_t* units = (uint16_t*)malloc(LIMIT);
+    if (!raw || !units) byn_panic("out of memory", NULL, 0);
+    DWORD got = 0;
+    uint32_t r = 0;
+    int64_t n = -1;
+    if (!DeviceIoControl(h, 0x000900A8 /* FSCTL_GET_REPARSE_POINT */, NULL, 0, raw, LIMIT, &got, NULL)) {
+        DWORD e = GetLastError();
+        r = e == 4390 /* ERROR_NOT_A_REPARSE_POINT */ ? BYN_IO_INVALID_INPUT : byn_win_error(e);
+    } else {
+        n = byn_fs_win_link_target(raw, got, units);
+        if (n < 0) r = BYN_IO_INVALID_INPUT;
+    }
+    r = byn_fs_close(h, r);
+    int un = r == 0 && n > 0 ? WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t*)units, (int)n, NULL, 0, NULL, NULL) : 0;
+    if (r == 0 && n > 0 && un <= 0) r = BYN_IO_INVALID_UTF8;
+    char* s = un > 0 ? (char*)malloc((size_t)un) : NULL;
+    if (un > 0 && !s) byn_panic("out of memory", NULL, 0);
+    if (un > 0) WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, (const wchar_t*)units, (int)n, s, un, NULL, NULL);
+    if (r == 0 && out) *out = byn_str_copy((byn_str){(const uint8_t*)s, un}, alloc);
+    free(s);
+    free(units);
+    free(raw);
+    return r;
+#else
+    char* c = byn_cstr(path);
+    size_t cap = 256;
+    for (;;) {
+        char* target = (char*)malloc(cap);
+        if (!target) byn_panic("out of memory", NULL, 0);
+        ssize_t n = readlink(c, target, cap);
+        int e = n < 0 ? errno : 0;
+        if (n >= 0 && (size_t)n == cap) { /* it may be cut short */
+            free(target);
+            cap *= 2;
+            continue;
+        }
+        free(c);
+        uint32_t r = 0;
+        if (n < 0) r = e == EINVAL ? BYN_IO_INVALID_INPUT : byn_io_error(e);
+        else if (!byn_utf8_valid((const uint8_t*)target, (int64_t)n)) r = BYN_IO_INVALID_UTF8;
+        else if (out) *out = byn_str_copy((byn_str){(const uint8_t*)target, (int64_t)n}, alloc);
+        free(target);
+        return r;
+    }
+#endif
+}
+
+uint32_t byn_fs_symlink(byn_str path, byn_str target) {
+    if (byn_has_nul(path) || byn_has_nul(target)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    if (target.len == 0) return BYN_IO_NOT_FOUND; /* as POSIX symlink(2) */
+    wchar_t* wpath = byn_wide(path.ptr, path.len);
+    wchar_t* wtarget = byn_wide(target.ptr, target.len);
+    /* `/` is not a separator inside a link. */
+    for (wchar_t* p = wtarget; *p; p++)
+        if (*p == L'/') *p = L'\\';
+    /* Windows keeps in the link whether it leads to a file or a folder, so the target is looked at: a relative one from the
+       link's own folder. One that does not exist makes a file link. */
+    size_t pn = wcslen(wpath), tn = wcslen(wtarget), folder = 0;
+    bool whole = wtarget[0] == L'\\' || (wtarget[0] && wtarget[1] == L':');
+    if (!whole)
+        for (size_t i = 0; i < pn; i++)
+            if (wpath[i] == L'\\' || wpath[i] == L'/' || (i == 1 && wpath[i] == L':')) folder = i + 1;
+    wchar_t* full = (wchar_t*)malloc(sizeof(wchar_t) * (folder + tn + 1));
+    if (!full) byn_panic("out of memory", NULL, 0);
+    memcpy(full, wpath, sizeof(wchar_t) * folder);
+    memcpy(full + folder, wtarget, sizeof(wchar_t) * (tn + 1));
+    DWORD attrs = GetFileAttributesW(full);
+    free(full);
+    DWORD flags = 0x2; /* SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE: enough in developer mode */
+    if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) flags |= 0x1; /* SYMBOLIC_LINK_FLAG_DIRECTORY */
+    BOOL ok = CreateSymbolicLinkW(wpath, wtarget, flags) != 0;
+    DWORD e = ok ? 0 : GetLastError();
+    free(wpath);
+    free(wtarget);
+    if (ok) return 0;
+    if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS) return BYN_IO_ALREADY_EXISTS;
+    if (e == ERROR_PRIVILEGE_NOT_HELD) return BYN_IO_PERMISSION_DENIED;
+    /* A file system without links, such as FAT. */
+    return e == ERROR_INVALID_FUNCTION || e == ERROR_NOT_SUPPORTED ? BYN_IO_UNSUPPORTED : byn_win_error(e);
+#else
+    char* cpath = byn_cstr(path);
+    char* ctarget = byn_cstr(target);
+    int rc = symlink(ctarget, cpath);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(ctarget);
+    if (rc == 0) return 0;
+    if (e == EEXIST) return BYN_IO_ALREADY_EXISTS;
+    return e == ENOTSUP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_info_of(byn_str path, bool follow, byn_fs_info* out) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+    byn_fs_info info = {0};
+#ifdef _WIN32
+    /* The path itself first. Only a link is followed: a socket or another reparse point is read as it is, since opening
+       through it can fail (AF_UNIX) or fetch a cloud file. */
+    HANDLE h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, true);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    BY_HANDLE_FILE_INFORMATION b;
+    for (;;) {
+        if (!GetFileInformationByHandle(h, &b)) return byn_fs_close(h, byn_win_error(GetLastError()));
+        FILE_ATTRIBUTE_TAG_INFO t = {0};
+        if ((b.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            && !GetFileInformationByHandleEx(h, FileAttributeTagInfo, &t, sizeof t))
+            return byn_fs_close(h, byn_win_error(GetLastError()));
+        info.kind = byn_fs_win_file_kind(b.dwFileAttributes, t.ReparseTag);
+        if (!follow || info.kind != BYN_FS_SYMLINK) break;
+        follow = false;
+        uint32_t closed = byn_fs_close(h, 0);
+        if (closed != 0) return closed;
+        h = byn_fs_handle_of(path, FILE_READ_ATTRIBUTES, false);
+        if (h == INVALID_HANDLE_VALUE) return byn_win_error(GetLastError());
+    }
+    FILE_BASIC_INFO times;
+    if (!GetFileInformationByHandleEx(h, FileBasicInfo, &times, sizeof times)) return byn_fs_close(h, byn_win_error(GetLastError()));
+    uint32_t r = byn_fs_close(h, 0);
+    if (r != 0) return r;
+    if (info.kind == BYN_FS_FILE) info.size = byn_fs_size_i64(((uint64_t)b.nFileSizeHigh << 32) | b.nFileSizeLow);
+    info.modified = byn_ns_from_filetime((uint64_t)times.LastWriteTime.QuadPart);
+    info.accessed = byn_ns_from_filetime((uint64_t)times.LastAccessTime.QuadPart);
+    /* 0 is a time the file system does not keep. */
+    info.has_changed = times.ChangeTime.QuadPart != 0;
+    if (info.has_changed) info.changed = byn_ns_from_filetime((uint64_t)times.ChangeTime.QuadPart);
+    info.has_created = times.CreationTime.QuadPart != 0;
+    if (info.has_created) info.created = byn_ns_from_filetime((uint64_t)times.CreationTime.QuadPart);
+    info.device = b.dwVolumeSerialNumber;
+    info.file = ((uint64_t)b.nFileIndexHigh << 32) | b.nFileIndexLow;
+#else
+    char* c = byn_cstr(path);
+    struct stat st;
+    int rc = follow ? stat(c, &st) : lstat(c, &st);
+    int e = rc == 0 ? 0 : errno;
+    free(c);
+    if (rc != 0) return byn_io_error(e);
+    switch (st.st_mode & S_IFMT) {
+    case S_IFREG: info.kind = BYN_FS_FILE; break;
+    case S_IFDIR: info.kind = BYN_FS_DIRECTORY; break;
+    case S_IFLNK: info.kind = BYN_FS_SYMLINK; break;
+    case S_IFIFO: info.kind = BYN_FS_FIFO; break;
+    case S_IFSOCK: info.kind = BYN_FS_SOCKET; break;
+    case S_IFCHR: info.kind = BYN_FS_CHARACTER_DEVICE; break;
+    case S_IFBLK: info.kind = BYN_FS_BLOCK_DEVICE; break;
+    default: info.kind = BYN_FS_OTHER; break;
+    }
+    if (info.kind == BYN_FS_FILE && st.st_size > 0) info.size = byn_fs_size_i64((uint64_t)st.st_size);
+#ifdef __APPLE__
+    info.modified = byn_ns_from_parts(st.st_mtime, st.st_mtimensec);
+    info.accessed = byn_ns_from_parts(st.st_atime, st.st_atimensec);
+    info.changed = byn_ns_from_parts(st.st_ctime, st.st_ctimensec);
+    /* 0 is a creation time the file system does not keep. */
+    info.has_created = st.st_birthtime != 0 || st.st_birthtimensec != 0;
+    if (info.has_created) info.created = byn_ns_from_parts(st.st_birthtime, st.st_birthtimensec);
+#else
+    info.modified = byn_ns_from_parts(st.st_mtim.tv_sec, st.st_mtim.tv_nsec);
+    info.accessed = byn_ns_from_parts(st.st_atim.tv_sec, st.st_atim.tv_nsec);
+    info.changed = byn_ns_from_parts(st.st_ctim.tv_sec, st.st_ctim.tv_nsec);
+#endif
+    info.has_changed = true;
+    info.has_mode = true;
+    info.mode = (uint32_t)st.st_mode & 07777u;
+    info.device = (uint64_t)st.st_dev;
+    info.file = (uint64_t)st.st_ino;
+#endif
+    if (out) *out = info;
+    return 0;
+}
+
+/* ── Extended attributes ─────────────────────────────────────────────────── */
+
+#if defined(__APPLE__) || defined(__linux__)
+/* The errno for "no such attribute", and the calls without the arguments only macOS has; each follows a link at `path`. */
+#ifdef __APPLE__
+#define BYN_NO_XATTR ENOATTR
+#define BYN_XATTR_GET(path, name, value, size) getxattr(path, name, value, size, 0, 0)
+#define BYN_XATTR_SET(path, name, value, size) setxattr(path, name, value, size, 0, 0)
+#define BYN_XATTR_LIST(path, names, size) listxattr(path, names, size, 0)
+#define BYN_XATTR_REMOVE(path, name) removexattr(path, name, 0)
+#else
+#define BYN_NO_XATTR ENODATA
+#define BYN_XATTR_GET(path, name, value, size) getxattr(path, name, value, size)
+#define BYN_XATTR_SET(path, name, value, size) setxattr(path, name, value, size, 0)
+#define BYN_XATTR_LIST(path, names, size) listxattr(path, names, size)
+#define BYN_XATTR_REMOVE(path, name) removexattr(path, name)
+#endif
+
+static uint32_t byn_xattr_error(int e) {
+    return e == ENOTSUP || e == EOPNOTSUPP ? BYN_IO_UNSUPPORTED : byn_io_error(e);
+}
+
+/* The value of `name`, or with `name` NULL the list of names, each ending in NUL, into `*out` from malloc: its length, or -1 with
+   errno set. Asked for the size and then read, again if it grew in between. */
+static ssize_t byn_xattr_read(const char* path, const char* name, char** out) {
+    for (;;) {
+        ssize_t size = name ? BYN_XATTR_GET(path, name, NULL, 0) : BYN_XATTR_LIST(path, NULL, 0);
+        if (size < 0) return -1;
+        char* p = (char*)malloc((size_t)size + 1);
+        if (!p) byn_panic("out of memory", NULL, 0);
+        /* A size of 0 would only ask again, so there is always room for one byte: a value that grew since is seen. */
+        ssize_t got = name ? BYN_XATTR_GET(path, name, p, (size_t)size + 1) : BYN_XATTR_LIST(path, p, (size_t)size + 1);
+        if (got >= 0) {
+            *out = p;
+            return got;
+        }
+        int e = errno;
+        free(p);
+        errno = e;
+        if (e != ERANGE) return -1;
+    }
+}
+#endif
+
+uint32_t byn_fs_xattr_get(byn_str path, byn_str name, bool* has, uint8_t** ptr, int64_t* len, byn_alloc* alloc) {
+    *has = false;
+    *ptr = NULL;
+    *len = 0;
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    char* value = NULL;
+    ssize_t n = byn_xattr_read(cpath, cname, &value);
+    int e = n < 0 ? errno : 0;
+    free(cpath);
+    free(cname);
+    if (n < 0) return e == BYN_NO_XATTR ? 0 : byn_xattr_error(e);
+    *has = true;
+    *len = (int64_t)n;
+    if (n > 0) {
+        *ptr = (uint8_t*)alloc->resize(alloc, NULL, 0, (int64_t)n);
+        memcpy(*ptr, value, (size_t)n);
+    }
+    free(value);
+    return 0;
+#else
+    (void)alloc;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_set(byn_str path, byn_str name, const uint8_t* ptr, int64_t len) {
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    int rc = BYN_XATTR_SET(cpath, cname, len > 0 ? (const void*)ptr : "", (size_t)len);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(cname);
+    return rc == 0 ? 0 : byn_xattr_error(e);
+#else
+    (void)ptr;
+    (void)len;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_list(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* alloc) {
+    *ptr = NULL;
+    *len = 0;
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* all = NULL;
+    ssize_t size = byn_xattr_read(cpath, NULL, &all);
+    int e = size < 0 ? errno : 0;
+    free(cpath);
+    if (size < 0) return byn_xattr_error(e);
+    byn_str* names = NULL;
+    int64_t n = 0, cap = 0;
+    for (ssize_t at = 0; at < size;) {
+        int64_t length = (int64_t)strnlen(all + at, (size_t)(size - at));
+        if (!byn_list_dir_add(&names, &n, &cap, all + at, length, alloc)) {
+            free(all);
+            byn_list_dir_free(names, n, alloc);
+            return BYN_IO_INVALID_UTF8;
+        }
+        at += (ssize_t)length + 1;
+    }
+    free(all);
+    if (n > 1) qsort(names, (size_t)n, sizeof(byn_str), byn_str_order);
+    *ptr = names;
+    *len = n;
+    return 0;
+#else
+    (void)alloc;
+    return BYN_IO_UNSUPPORTED;
+#endif
+}
+
+uint32_t byn_fs_xattr_remove(byn_str path, byn_str name) {
+    if (byn_has_nul(path) || byn_has_nul(name)) return BYN_IO_INVALID_INPUT;
+#if defined(__APPLE__) || defined(__linux__)
+    char* cpath = byn_cstr(path);
+    char* cname = byn_cstr(name);
+    int rc = BYN_XATTR_REMOVE(cpath, cname);
+    int e = rc == 0 ? 0 : errno;
+    free(cpath);
+    free(cname);
+    if (rc == 0) return 0;
+    return e == BYN_NO_XATTR ? BYN_IO_NOT_FOUND : byn_xattr_error(e);
+#else
+    return BYN_IO_UNSUPPORTED;
+#endif
 }
 
 /* ── File (Io.open, Io.create) ───────────────────────────────────────────── */
@@ -6219,28 +6965,35 @@ struct byn_file {
     int64_t at; /* where the next write goes */
 };
 
-uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
+/* What byn_file_open_as does with a file that is there and one that is not. */
+enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW };
+
+static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
+    bool create = how != BYN_FILE_READ;
     if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
     wchar_t* w = byn_wide(path.ptr, path.len);
     DWORD access = create ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
     HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-                           create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+                           how == BYN_FILE_CREATE_NEW ? CREATE_NEW : create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     /* A directory is refused with access denied; say what it is, as POSIX does. */
     DWORD attrs = h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
     free(w);
     if (h == INVALID_HANDLE_VALUE) {
-        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) return BYN_IO_IS_DIRECTORY;
+        if (how == BYN_FILE_CREATE_NEW && (e == ERROR_FILE_EXISTS || e == ERROR_ALREADY_EXISTS)) return BYN_IO_ALREADY_EXISTS;
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY))
+            return how == BYN_FILE_CREATE_NEW ? BYN_IO_ALREADY_EXISTS : BYN_IO_IS_DIRECTORY;
         return byn_win_error(e);
     }
 #else
     char* c = byn_cstr(path);
     int fd;
-    do fd = create ? open(c, O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
+    do fd = create ? open(c, O_RDWR | O_CREAT | (how == BYN_FILE_CREATE_NEW ? O_EXCL : O_TRUNC) | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
     while (fd < 0 && errno == EINTR);
     int e = fd < 0 ? errno : 0;
     free(c);
+    if (fd < 0 && e == EEXIST) return BYN_IO_ALREADY_EXISTS; /* only with O_EXCL */
     if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
     struct stat st;
     int rc;
@@ -6264,6 +7017,14 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
     if (out) *out = f;
     else byn_file_drop(f);
     return 0;
+}
+
+uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
+    return byn_file_open_as(path, create ? BYN_FILE_CREATE : BYN_FILE_READ, out);
+}
+
+uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out) {
+    return byn_file_open_as(path, replacing ? BYN_FILE_CREATE : BYN_FILE_CREATE_NEW, out);
 }
 
 uint32_t byn_file_size(byn_file* f, int64_t* out) {
@@ -6562,11 +7323,16 @@ int byn_rt_interrupt_depth_of(const char* s) {
     return d > 6 ? 6 : d;
 }
 
-static int byn_interrupt_depth_read = -1;
+/* -1: not read yet. Atomic: several threads that start children may fill it at once, and the signal handler reads it. */
+static int64_t byn_interrupt_depth_read = -1;
 
 int byn_rt_interrupt_depth(void) {
-    if (byn_interrupt_depth_read < 0) byn_interrupt_depth_read = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
-    return byn_interrupt_depth_read;
+    int64_t depth = byn_atomic_load(&byn_interrupt_depth_read);
+    if (depth < 0) {
+        depth = byn_rt_interrupt_depth_of(getenv("BAYAN_INTERRUPT_DEPTH"));
+        byn_atomic_store(&byn_interrupt_depth_read, depth);
+    }
+    return (int)depth;
 }
 
 /* The `BAYAN_INTERRUPT_DEPTH` value every child gets: min(depth + 1, 6), one digit. */
@@ -7271,18 +8037,111 @@ static int byn_resolve_program(const char* name, char** path) {
 #define BYN_NSIG 65
 #endif
 
+/* ── Close-on-exec pipes ──
+ * A pipe end that a program started by another thread inherits keeps the pipe open until that program ends, so a reader
+ * waits for it. Where there is no pipe2 (macOS), opening a pipe and marking it exclude every start: byn_pipe takes the
+ * lock for writing, a start (byn_spawn_begin … byn_spawn_end) for reading, so starts still run side by side.
+ * The ends are never 0, 1 or 2: a process started without a standard stream would get one there, and a child's own streams
+ * are moved onto those numbers. */
+static int byn_pipe_above(int ends[2]) {
+    for (int i = 0; i < 2; i++) {
+        if (ends[i] > 2) continue;
+        int up = fcntl(ends[i], F_DUPFD_CLOEXEC, 3);
+        int e = errno;
+        close(ends[i]);
+        ends[i] = up;
+        if (up >= 0) continue;
+        close(ends[1 - i]);
+        errno = e;
+        return -1;
+    }
+    return 0;
+}
+#if defined(__linux__) || defined(__FreeBSD__)
+static int byn_pipe(int ends[2]) { return pipe2(ends, O_CLOEXEC) == 0 ? byn_pipe_above(ends) : -1; }
+static void byn_spawn_begin(void) {}
+static void byn_spawn_end(void) {}
+#else
+static pthread_rwlock_t byn_spawn_lock = PTHREAD_RWLOCK_INITIALIZER;
+static int byn_pipe(int ends[2]) {
+    pthread_rwlock_wrlock(&byn_spawn_lock);
+    int rc = pipe(ends);
+    int e = errno;
+    for (int i = 0; rc == 0 && i < 2; i++) fcntl(ends[i], F_SETFD, FD_CLOEXEC);
+    pthread_rwlock_unlock(&byn_spawn_lock);
+    errno = e;
+    return rc == 0 ? byn_pipe_above(ends) : rc;
+}
+static void byn_spawn_begin(void) { pthread_rwlock_rdlock(&byn_spawn_lock); }
+static void byn_spawn_end(void) {
+    int e = errno;
+    pthread_rwlock_unlock(&byn_spawn_lock);
+    errno = e;
+}
+#endif
+
+/* ── Writes without SIGPIPE ──
+ * Writes to `fd` between begin and end fail with EPIPE and raise no signal, for this thread only: the disposition belongs
+ * to the process, and another thread would restore it under our writes. macOS has a switch on the descriptor (hidden by
+ * _POSIX_C_SOURCE); elsewhere the signal goes to the writing thread, which blocks it and takes one that came. */
+typedef struct byn_nosigpipe {
+    sigset_t mask;
+    bool pending; /* one was pending before, and is not ours to take */
+} byn_nosigpipe;
+
+static void byn_nosigpipe_begin(byn_nosigpipe* q, int fd) {
+#ifdef __APPLE__
+    (void)q;
+    fcntl(fd, 73 /* F_SETNOSIGPIPE */, 1);
+#else
+    (void)fd;
+    sigset_t set;
+    sigpending(&set);
+    q->pending = sigismember(&set, SIGPIPE) == 1;
+    sigemptyset(&set);
+    sigaddset(&set, SIGPIPE);
+    pthread_sigmask(SIG_BLOCK, &set, &q->mask);
+#endif
+}
+
+static void byn_nosigpipe_end(byn_nosigpipe* q) {
+#ifdef __APPLE__
+    (void)q;
+#else
+    sigset_t set;
+    sigpending(&set);
+    if (!q->pending && sigismember(&set, SIGPIPE) == 1) {
+        /* No wait: a SIGPIPE sent to the process may have gone to another thread since. */
+        struct timespec none = {0, 0};
+        sigemptyset(&set);
+        sigaddset(&set, SIGPIPE);
+        while (sigtimedwait(&set, NULL, &none) < 0 && errno == EINTR) {}
+    }
+    pthread_sigmask(SIG_SETMASK, &q->mask, NULL);
+#endif
+}
+
 /* ── Interrupt forwarding (spec 029 R6, decisions 2026-12-03-016 and -017) ──
  * The process groups this process created and has not reaped (timed children, `Rt.Internal.runGroup` children), each
  * entry written with the forwarded signals blocked from before the start, and removed, again blocked, with the reap.
  * The handler forwards a signal to every listed group, waits for them (SIGKILL after the grace of this depth, or at once on
- * a second signal), then exits by that signal. 0.x runs one child at a time, plus a `runGroup` child. */
-#define BYN_GROUPS_MAX 8
+ * a second signal), then exits by that signal. Threads start children side by side, so a slot is reserved under a lock before
+ * the start; the handler takes no lock.
+ * Once the handler runs, the process ends, so it first sets byn_dying: a start that has no slot yet then never happens (its
+ * thread waits for the end), and the handler waits for the starts that have one, so that their children are listed. Every
+ * child is then in the list the handler goes through, and no slot is used again. The flag, the entries' `group` and the
+ * reservations are sequentially consistent atomics: a start sees the flag, or the handler sees its reservation. */
+#define BYN_GROUPS_MAX 256
 typedef struct byn_group_entry {
     pid_t group; /* 0: free */
     bool run_group;
     bool reaped;
 } byn_group_entry;
 static volatile byn_group_entry byn_groups[BYN_GROUPS_MAX];
+static int byn_group_reserved[BYN_GROUPS_MAX]; /* a start holds the slot, `group` not set yet; set under byn_group_lock */
+static int byn_dying; /* the handler runs, on byn_dying_thread: the process is ending */
+static pthread_t byn_dying_thread;
+static pthread_mutex_t byn_group_lock = PTHREAD_MUTEX_INITIALIZER;
 static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 static bool byn_forward_installed = false;
 
@@ -7302,7 +8161,7 @@ static int64_t byn_handler_ms(void) {
 static bool byn_handler_poll(bool* done) {
     bool all = true;
     for (int i = 0; i < BYN_GROUPS_MAX; i++) {
-        pid_t g = byn_groups[i].group;
+        pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
         if (g == 0 || done[i]) continue;
         if (!byn_groups[i].reaped) {
             int status;
@@ -7331,6 +8190,15 @@ static bool byn_handler_wait(bool* done, int64_t until_ms, bool second) {
     }
 }
 
+/* Waits until every start that had its slot before byn_dying was set has listed its child or failed, or `until_ms` passes. */
+static void byn_handler_wait_starts(int64_t until_ms) {
+    for (int i = 0; i < BYN_GROUPS_MAX; i++)
+        while (__atomic_load_n(&byn_group_reserved[i], __ATOMIC_SEQ_CST) && byn_handler_ms() < until_ms) {
+            struct timespec tick = {0, 1000000};
+            nanosleep(&tick, NULL);
+        }
+}
+
 static bool byn_signal_claimed(int sig);
 static int byn_signal_case(int sig);
 
@@ -7342,10 +8210,13 @@ static void byn_forward_handler(int sig) {
         errno = saved;
         return;
     }
+    byn_dying_thread = pthread_self();
+    __atomic_store_n(&byn_dying, 1, __ATOMIC_SEQ_CST);
+    byn_handler_wait_starts(byn_handler_ms() + 1000);
     bool done[BYN_GROUPS_MAX] = {false};
     bool any = false;
     for (int i = 0; i < BYN_GROUPS_MAX; i++) {
-        pid_t g = byn_groups[i].group;
+        pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
         if (g == 0) continue;
         any = true;
         kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
@@ -7355,8 +8226,10 @@ static void byn_forward_handler(int sig) {
         int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
         if (depth < 6 && grace < 150) grace = 150;
         if (!byn_handler_wait(done, byn_handler_ms() + grace, true)) {
-            for (int i = 0; i < BYN_GROUPS_MAX; i++)
-                if (byn_groups[i].group != 0 && !done[i]) kill(-byn_groups[i].group, SIGKILL);
+            for (int i = 0; i < BYN_GROUPS_MAX; i++) {
+                pid_t g = __atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST);
+                if (g != 0 && !done[i]) kill(-g, SIGKILL);
+            }
             byn_handler_wait(done, byn_handler_ms() + 100, false);
         }
     }
@@ -7369,7 +8242,7 @@ static void byn_forward_handler(int sig) {
     sigset_t one;
     sigemptyset(&one);
     sigaddset(&one, sig);
-    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    pthread_sigmask(SIG_UNBLOCK, &one, NULL);
     raise(sig);
     errno = saved;
     _exit(128 + sig);
@@ -7409,6 +8282,7 @@ struct byn_sigrecv {
 #endif
 static const int byn_signal_numbers[7] = {SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT};
 static byn_sigrecv* volatile byn_signal_owner[7];
+static int byn_signal_readers; /* handlers, on any thread, that may hold an owner */
 
 static int byn_signal_case(int sig) {
     for (int k = 0; k < 7; k++)
@@ -7418,11 +8292,16 @@ static int byn_signal_case(int sig) {
 
 static bool byn_signal_claimed(int sig) {
     int k = byn_signal_case(sig);
-    byn_sigrecv* r = k < 0 ? NULL : byn_signal_owner[k];
-    if (!r) return false;
+    __atomic_add_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
+    byn_sigrecv* r = k < 0 ? NULL : __atomic_load_n(&byn_signal_owner[k], __ATOMIC_SEQ_CST);
+    if (!r) {
+        __atomic_sub_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
+        return false;
+    }
     __atomic_fetch_or(&r->pending, (int64_t)1 << k, __ATOMIC_SEQ_CST);
     ssize_t w = write(r->pipe[1], "s", 1);
     (void)w; /* EAGAIN: a wake is already pending */
+    __atomic_sub_fetch(&byn_signal_readers, 1, __ATOMIC_SEQ_CST);
     return true;
 }
 
@@ -7438,22 +8317,21 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
     uint32_t want = cases & 0x7Fu;
     sigset_t all, prev;
     byn_signal_set(&all);
-    sigprocmask(SIG_BLOCK, &all, &prev);
+    pthread_sigmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++)
         if ((want & (1u << k)) && byn_signal_owner[k]) {
-            sigprocmask(SIG_SETMASK, &prev, NULL);
+            pthread_sigmask(SIG_SETMASK, &prev, NULL);
             return BYN_IO_ALREADY_EXISTS;
         }
     byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
     if (!r) byn_panic("out of memory", NULL, 0);
-    if (pipe(r->pipe) != 0) {
-        sigprocmask(SIG_SETMASK, &prev, NULL);
+    if (byn_pipe(r->pipe) != 0) {
+        pthread_sigmask(SIG_SETMASK, &prev, NULL);
         free(r);
         byn_panic("cannot open a signal receiver's pipe", NULL, 0);
     }
     for (int i = 0; i < 2; i++) {
         fcntl(r->pipe[i], F_SETFL, fcntl(r->pipe[i], F_GETFL) | O_NONBLOCK);
-        fcntl(r->pipe[i], F_SETFD, FD_CLOEXEC);
     }
     r->claimed = want;
     for (int k = 0; k < 7; k++) {
@@ -7467,7 +8345,7 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
         sa.sa_flags = SA_RESTART;
         sigaction(byn_signal_numbers[k], &sa, NULL);
     }
-    sigprocmask(SIG_SETMASK, &prev, NULL);
+    pthread_sigmask(SIG_SETMASK, &prev, NULL);
     *out = r;
     return 0;
 }
@@ -7495,15 +8373,20 @@ void byn_sigrecv_close(byn_sigrecv* r) {
     if (!r) return;
     sigset_t all, prev;
     byn_signal_set(&all);
-    sigprocmask(SIG_BLOCK, &all, &prev);
+    pthread_sigmask(SIG_BLOCK, &all, &prev);
     for (int k = 0; k < 7; k++) {
         if (!(r->claimed & (1u << k))) continue;
-        byn_signal_owner[k] = NULL;
+        __atomic_store_n(&byn_signal_owner[k], NULL, __ATOMIC_SEQ_CST);
         bool fatal = k >= 3;
         if (fatal && byn_forward_installed && r->old[k].sa_handler != SIG_IGN) continue; /* the dispatcher stays */
         sigaction(byn_signal_numbers[k], &r->old[k], NULL);
     }
-    sigprocmask(SIG_SETMASK, &prev, NULL);
+    /* A handler on another thread may still be writing to it; none on this one, whose signals are blocked. */
+    while (__atomic_load_n(&byn_signal_readers, __ATOMIC_SEQ_CST) != 0) {
+        struct timespec tick = {0, 100000};
+        nanosleep(&tick, NULL);
+    }
+    pthread_sigmask(SIG_SETMASK, &prev, NULL);
     close(r->pipe[0]);
     close(r->pipe[1]);
     free(r);
@@ -7513,31 +8396,45 @@ void byn_signals_stop_now(void) {
     raise(SIGSTOP);
 }
 
-/* Called with the forwarded signals blocked. A free slot's index, or -1 when the list is full (the spawn is refused). */
-static int byn_group_free(void) {
-    for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group == 0) return i;
-    return -1;
+/* Called with the forwarded signals blocked. Reserves a free slot and returns its index, or -1 when the list is full (the
+ * spawn is refused). byn_group_add ends the reservation. Does not return once the process is ending, except in the thread
+ * that ends it (a `Process.cleanup` function may start a program). */
+static int byn_group_reserve(void) {
+    int slot = -1;
+    pthread_mutex_lock(&byn_group_lock);
+    byn_forward_install(); /* before the start, so that no child runs unlisted under the default disposition */
+    for (int i = 0; i < BYN_GROUPS_MAX && slot < 0; i++)
+        if (__atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST) == 0 && !__atomic_load_n(&byn_group_reserved[i], __ATOMIC_SEQ_CST)) slot = i;
+    if (slot >= 0) __atomic_store_n(&byn_group_reserved[slot], 1, __ATOMIC_SEQ_CST);
+    pthread_mutex_unlock(&byn_group_lock);
+    if (__atomic_load_n(&byn_dying, __ATOMIC_SEQ_CST) && !pthread_equal(byn_dying_thread, pthread_self())) {
+        if (slot >= 0) __atomic_store_n(&byn_group_reserved[slot], 0, __ATOMIC_SEQ_CST);
+        for (;;) (void)poll(NULL, 0, 1000);
+    }
+    return slot;
 }
 
-/* Called with the forwarded signals blocked. */
+/* Called with the forwarded signals blocked, after the start: lists the child's group in its reserved slot, or with
+ * `group` 0 (nothing started) only frees the slot. */
 static void byn_group_add(int slot, pid_t group, bool run_group) {
-    byn_groups[slot].run_group = run_group;
-    byn_groups[slot].reaped = false;
-    byn_groups[slot].group = group;
-    byn_forward_install();
+    if (group != 0) {
+        byn_groups[slot].run_group = run_group;
+        byn_groups[slot].reaped = false;
+        __atomic_store_n(&byn_groups[slot].group, group, __ATOMIC_SEQ_CST);
+    }
+    __atomic_store_n(&byn_group_reserved[slot], 0, __ATOMIC_SEQ_CST);
 }
 
-/* Called with the forwarded signals blocked. */
-static void byn_group_remove(pid_t group) {
-    for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group == group) byn_groups[i].group = 0;
+/* Called with the forwarded signals blocked. Frees `*slot` once (another thread may hold it right after) and sets it to -1. */
+static void byn_group_remove(int* slot) {
+    if (*slot >= 0) __atomic_store_n(&byn_groups[*slot].group, 0, __ATOMIC_SEQ_CST);
+    *slot = -1;
 }
 
 int byn_rt_interrupt_groups(void) {
     int n = 0;
     for (int i = 0; i < BYN_GROUPS_MAX; i++)
-        if (byn_groups[i].group != 0) n++;
+        if (__atomic_load_n(&byn_groups[i].group, __ATOMIC_SEQ_CST) != 0) n++;
     return n;
 }
 
@@ -7556,23 +8453,23 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
     int resolved = byn_resolve_program(argv[0], &file);
     if (resolved != 0) return resolved;
     int report[2];
-    if (pipe(report) != 0) {
+    if (byn_pipe(report) != 0) {
         int e = errno;
         free(file);
         return e;
     }
-    fcntl(report[0], F_SETFD, FD_CLOEXEC);
-    fcntl(report[1], F_SETFD, FD_CLOEXEC);
     /* Blocked across the fork, so no handler of ours runs in the child before its dispositions are reset. */
     sigset_t all, none, old;
     sigfillset(&all);
     sigemptyset(&none);
-    if (defaults) sigprocmask(SIG_SETMASK, &all, &old);
+    if (defaults) pthread_sigmask(SIG_SETMASK, &all, &old);
     pid_t parent = getpid();
+    byn_spawn_begin();
     pid_t p = fork();
+    if (p != 0) byn_spawn_end();
     if (p < 0) {
         int e = errno;
-        if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
+        if (defaults) pthread_sigmask(SIG_SETMASK, &old, NULL);
         close(report[0]);
         close(report[1]);
         free(file);
@@ -7606,9 +8503,9 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)parent;
 #endif
         if ((!group || setpgid(0, 0) == 0) && (in < 0 || dup2(in, 0) >= 0) && dup2(out, 1) >= 0 && dup2(err, 2) >= 0
-            && (!dir || chdir(dir) == 0) && (!mask || sigprocmask(SIG_SETMASK, mask, NULL) == 0)) {
+            && (!dir || chdir(dir) == 0) && (!mask || pthread_sigmask(SIG_SETMASK, mask, NULL) == 0)) {
             environ = envp;
-            if (defaults) sigprocmask(SIG_SETMASK, &none, NULL);
+            if (defaults) pthread_sigmask(SIG_SETMASK, &none, NULL);
             /* `file` has a `/`, so execvp searches nothing; it still runs a script without `#!` through sh. */
             execvp(file, argv);
         }
@@ -7617,7 +8514,7 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
         (void)put;
         _exit(127);
     }
-    if (defaults) sigprocmask(SIG_SETMASK, &old, NULL);
+    if (defaults) pthread_sigmask(SIG_SETMASK, &old, NULL);
     close(report[1]);
     free(file);
     int e = 0;
@@ -7793,6 +8690,7 @@ static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, 
     posix_spawn_file_actions_adddup2(&actions, err, 2);
     posix_spawnattr_t attr;
     bool use = group || defaults || mask;
+    byn_spawn_begin();
     int rc = use ? posix_spawnattr_init(&attr) : 0;
     if (use && rc == 0) {
         rc = posix_spawnattr_setflags(&attr, (short)((group ? POSIX_SPAWN_SETPGROUP : 0) | (defaults ? POSIX_SPAWN_SETSIGDEF : 0)
@@ -7810,6 +8708,7 @@ static int byn_spawn_posix(const byn_spawn_args* a, bool fork_path, bool group, 
         /* A started child must still be waited for, so a failed destroy is an error only when nothing started. */
         if (destroyed != 0 && rc == 0 && *pid == 0) rc = destroyed;
     } else if (rc == 0) rc = posix_spawnp(pid, a->argv[0], &actions, NULL, a->argv, a->envp);
+    byn_spawn_end();
     posix_spawn_file_actions_destroy(&actions);
     return rc;
 }
@@ -8217,7 +9116,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     int pipes[3][2];
     int made = 0;
     for (; made < npipes; made++)
-        if (pipe(pipes[made]) != 0) {
+        if (byn_pipe(pipes[made]) != 0) {
             err = byn_io_error(errno);
             break;
         }
@@ -8227,25 +9126,24 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
             close(pipes[i][1]);
         }
     pid_t pid = 0;
+    int slot = 0; /* the child's entry in byn_groups, when it leads a group */
     if (err == 0) {
-        for (int i = 0; i < npipes; i++) {
-            fcntl(pipes[i][0], F_SETFD, FD_CLOEXEC);
-            fcntl(pipes[i][1], F_SETFD, FD_CLOEXEC);
-        }
         int in = npipes == 3 ? pipes[2][0] : -1;
         /* With a timeout the child leads its own process group, so the kill reaches its children too; without one it
          * stays in ours, where it keeps terminal job control (a new group reading a shared terminal would get SIGTTIN).
          * A `runGroup` child leads its own group too, with no timeout. Either group is listed for forwarding: the
-         * forwarded signals are blocked from before the start until the entry is written, and the child gets the mask
-         * back (fork path: before exec; spawn path: POSIX_SPAWN_SETSIGMASK). A full list refuses the start. */
+         * forwarded signals are blocked from before the start until the entry is written. A full list refuses the start.
+         * The child always starts with an empty mask (§13.11): a worker thread blocks every signal, and a child that
+         * inherited that could not be ended by SIGTERM. */
         bool group = timeout_ms >= 0 || run_group;
         sigset_t forward;
         sigset_t mask;
+        sigset_t none;
+        sigemptyset(&none);
         byn_forward_set(&forward);
-        int slot = 0;
         if (group) {
-            sigprocmask(SIG_BLOCK, &forward, &mask);
-            slot = byn_group_free();
+            pthread_sigmask(SIG_BLOCK, &forward, &mask);
+            slot = byn_group_reserve();
         }
         int rc;
 #ifdef __linux__
@@ -8255,10 +9153,10 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
         bool fork_path = run_group;
 #endif
         if (slot < 0) rc = EAGAIN;
-        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, group ? &mask : NULL, in, pipes[0][1], pipes[1][1], &pid);
+        else rc = byn_spawn_posix(&a, fork_path, group, false, timeout_ms >= 0, &none, in, pipes[0][1], pipes[1][1], &pid);
         if (group) {
-            if (rc == 0) byn_group_add(slot, pid, run_group);
-            sigprocmask(SIG_SETMASK, &mask, NULL);
+            if (slot >= 0) byn_group_add(slot, rc == 0 ? pid : 0, run_group);
+            pthread_sigmask(SIG_SETMASK, &mask, NULL);
         }
         close(pipes[0][1]);
         close(pipes[1][1]);
@@ -8275,18 +9173,14 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     /* Drain both pipes and feed stdin together, so a child that fills one while we block on another cannot deadlock.
      * A child that exits without reading all its input must not kill us with SIGPIPE: the write fails instead. */
     struct pollfd fds[3] = {{pipes[0][0], POLLIN, 0}, {pipes[1][0], POLLIN, 0}, {-1, POLLOUT, 0}};
-    struct sigaction ignore;
-    struct sigaction previous;
+    byn_nosigpipe quiet;
     int64_t sent = 0;
     if (npipes == 3) {
         if (ninput == 0) close(pipes[2][1]);
         else {
             fds[2].fd = pipes[2][1];
             fcntl(fds[2].fd, F_SETFL, fcntl(fds[2].fd, F_GETFL) | O_NONBLOCK);
-            memset(&ignore, 0, sizeof ignore);
-            ignore.sa_handler = SIG_IGN;
-            sigemptyset(&ignore.sa_mask);
-            sigaction(SIGPIPE, &ignore, &previous);
+            byn_nosigpipe_begin(&quiet, fds[2].fd);
         }
     }
     /* With a timeout, each expiry of the deadline moves one stage on (byn_run_expire); after the last we stop draining,
@@ -8339,7 +9233,7 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     }
     for (int i = 0; i < 3; i++)
         if (fds[i].fd >= 0) close(fds[i].fd);
-    if (npipes == 3 && ninput > 0) sigaction(SIGPIPE, &previous, NULL);
+    if (npipes == 3 && ninput > 0) byn_nosigpipe_end(&quiet);
     /* A child can close both streams and run on, so with a timeout the reap keeps the same deadline: poll for its exit
      * every few milliseconds, expiring as above; once the last deadline passes the child is left unreaped (it could not
      * be killed) and the call is still `timeout`. Without a timeout a blocking wait reaps it. */
@@ -8350,11 +9244,11 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     /* The reap and the removal of the group's entry are one step with the forwarded signals blocked, so the handler never
      * sees an entry whose leader is reaped and whose id may be free. */
     while (timeout_ms >= 0) {
-        sigprocmask(SIG_BLOCK, &forward, &mask);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
         pid_t done = waitpid(pid, &status, WNOHANG);
         int e = errno;
-        if (done == pid) byn_group_remove(pid);
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        if (done == pid) byn_group_remove(&slot);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
         if (done == pid) break;
         if (done < 0 && e != EINTR) {
             outcome = BYN_WAIT_FAILED;
@@ -8372,9 +9266,9 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
     }
     if (timeout_ms >= 0) {
         /* Left unreaped (it could not be killed) or a failed wait: the entry goes all the same. */
-        sigprocmask(SIG_BLOCK, &forward, &mask);
-        byn_group_remove(pid);
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(&slot);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
     }
     if (stage > 0 && outcome != BYN_WAIT_FAILED) outcome = BYN_WAIT_TIMED_OUT;
     if (timeout_ms < 0 && run_group) {
@@ -8386,11 +9280,11 @@ static uint32_t byn_io_run_impl(byn_str program, const byn_str* args, int64_t na
                 failed = true;
                 break;
             }
-        sigprocmask(SIG_BLOCK, &forward, &mask);
-        byn_group_remove(pid);
+        pthread_sigmask(SIG_BLOCK, &forward, &mask);
+        byn_group_remove(&slot);
         while (!failed && waitpid(pid, &status, 0) < 0)
             if (errno != EINTR) failed = true;
-        sigprocmask(SIG_SETMASK, &mask, NULL);
+        pthread_sigmask(SIG_SETMASK, &mask, NULL);
         if (failed) outcome = BYN_WAIT_FAILED;
     }
     while (timeout_ms < 0 && !run_group && waitpid(pid, &status, 0) < 0) {
@@ -8515,7 +9409,7 @@ byn_time byn_time_now(void) {
 
 #define BYN_FIBER_STACK ((size_t)1 << 20)
 /* The main fiber's least stack, also when the thread's own size is unknown or unlimited: reserved, not committed, so a
-   deep recursion (the checker on a type that expands without end, BYN2745) reaches its own limit before the guard page. */
+   deep recursion (the checker on a type that expands without end, BYN2037) reaches its own limit before the guard page. */
 #define BYN_FIBER_MAIN_STACK ((size_t)64 << 20)
 
 #if defined(_WIN32)
@@ -8541,6 +9435,21 @@ byn_time byn_time_now(void) {
 #define BYN_FIBER_ASAN /* the hand-written stack switch is annotated for ASan */
 #include <sanitizer/asan_interface.h>
 #include <sanitizer/common_interface_defs.h>
+#endif
+#if defined(__SANITIZE_THREAD__)
+#define BYN_TSAN_ON 1
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define BYN_TSAN_ON 1
+#endif
+#endif
+#if defined(BYN_TSAN_ON)
+#define BYN_FIBER_TSAN /* TSan keeps a shadow call stack per fiber, so it is told each switch */
+/* declared here: zig's clang ships no <sanitizer/tsan_interface.h> */
+void* __tsan_get_current_fiber(void);
+void* __tsan_create_fiber(unsigned flags);
+void __tsan_destroy_fiber(void* fiber);
+void __tsan_switch_to_fiber(void* fiber, unsigned flags);
 #endif
 #endif
 
@@ -8615,6 +9524,9 @@ struct byn_fiber {
 #if defined(BYN_FIBER_ASAN)
     const void* asan_bottom; /* its stack bounds for ASan; the thread's are recorded when a fiber first arrives from it */
     size_t asan_size;
+#endif
+#if defined(BYN_FIBER_TSAN)
+    void* tsan; /* TSan's state for it; a thread's own is recorded when it first switches away */
 #endif
     BYN_FIBER_SCHED_FIELDS
 };
@@ -8907,6 +9819,9 @@ byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
     f->asan_bottom = base + page;
     f->asan_size = size;
 #endif
+#if defined(BYN_FIBER_TSAN)
+    f->tsan = __tsan_create_fiber(0);
+#endif
     return f;
 }
 
@@ -8921,6 +9836,10 @@ void byn_fiber_switch(byn_fiber* to) {
     byn_fiber_asan_from = from;
     __sanitizer_start_switch_fiber(from->done ? NULL : &fake, to->asan_bottom, to->asan_size);
 #endif
+#if defined(BYN_FIBER_TSAN)
+    if (!from->tsan) from->tsan = __tsan_get_current_fiber();
+    __tsan_switch_to_fiber(to->tsan, 0); /* 0: the switch orders the two fibers */
+#endif
     byn_fiber_swap(&from->sp, to->sp);
 #if defined(BYN_FIBER_ASAN)
     byn_fiber_asan_finish(fake);
@@ -8929,6 +9848,9 @@ void byn_fiber_switch(byn_fiber* to) {
 
 void byn_fiber_destroy(byn_fiber* f) {
     if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+#if defined(BYN_FIBER_TSAN)
+    __tsan_destroy_fiber(f->tsan);
+#endif
     if (f->size == BYN_FIBER_STACK && byn_fiber_cached < BYN_FIBER_CACHE_MAX) byn_fiber_cache[byn_fiber_cached++] = f->base;
     else munmap(f->base, byn_fiber_page() + f->size);
 }
@@ -9575,12 +10497,11 @@ static void byn_wake_take(int fds[2]) {
         return;
     }
     int p[2];
-    if (pipe(p) != 0) {
+    if (byn_pipe(p) != 0) {
         pthread_mutex_unlock(&byn_wake_lock);
         byn_panic("cannot create the wake pipe", NULL, 0);
     }
     for (int i = 0; i < 2; i++) {
-        fcntl(p[i], F_SETFD, FD_CLOEXEC);
         fcntl(p[i], F_SETFL, fcntl(p[i], F_GETFL) | O_NONBLOCK);
     }
     byn_wake_chunk* c = &byn_wake_first;
@@ -10962,15 +11883,19 @@ static void byn_io_hosted_start(byn_sched_state* st) {
     h->drop = byn_hosted_next_drop;
     byn_hosted_next = NULL;
     byn_loop_wake_open(); /* byn_sched_wake and SIGCHLD reach the helper through it */
-    if (pipe(h->ctl) != 0) byn_panic("cannot create the Io.Hosted control pipe", NULL, 0);
+    if (byn_pipe(h->ctl) != 0) byn_panic("cannot create the Io.Hosted control pipe", NULL, 0);
     for (int k = 0; k < 2; k++) {
         fcntl(h->ctl[k], F_SETFL, fcntl(h->ctl[k], F_GETFL) | O_NONBLOCK);
-        fcntl(h->ctl[k], F_SETFD, FD_CLOEXEC);
     }
     pthread_mutex_init(&h->lock, NULL);
     pthread_cond_init(&h->cond, NULL);
     st->hosted = h;
-    if (pthread_create(&h->thread, NULL, byn_hosted_main, h) != 0) byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
+    sigset_t all, old;
+    sigfillset(&all);
+    pthread_sigmask(SIG_SETMASK, &all, &old); /* as for workers: signals go to threads that run user code */
+    int started = pthread_create(&h->thread, NULL, byn_hosted_main, h);
+    pthread_sigmask(SIG_SETMASK, &old, NULL);
+    if (started != 0) byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
     byn_io_hosted_arm(st);
 }
 
@@ -11349,16 +12274,12 @@ static uint32_t byn_child_spawn(byn_spawn_args* a, byn_child* c) {
     int made = 0;
     uint32_t err = 0;
     for (; made < 3; made++)
-        if (pipe(p[made]) != 0) {
+        if (byn_pipe(p[made]) != 0) {
             err = byn_io_error(errno);
             break;
         }
     pid_t pid = 0;
     if (err == 0) {
-        for (int i = 0; i < 3; i++) {
-            fcntl(p[i][0], F_SETFD, FD_CLOEXEC);
-            fcntl(p[i][1], F_SETFD, FD_CLOEXEC);
-        }
         int rc = byn_spawn_posix(a, false, false, true, false, NULL, p[0][0], p[1][1], p[2][1], &pid);
         if (rc != 0) err = byn_io_error(rc);
     }
@@ -11426,7 +12347,12 @@ static void byn_child_pipe_close_handle(byn_child* c, int which) {
 #endif
 }
 
+static void byn_child_open_check(const byn_child* c) {
+    if (!c) byn_panic("child used after wait", NULL, 0);
+}
+
 byn_child_pipe* byn_child_take(byn_child* c, int which) {
+    byn_child_open_check(c);
 #ifdef _WIN32
     if (!c->pipes[which]) return NULL;
 #else
@@ -11495,6 +12421,7 @@ static uint32_t byn_child_result(int status, int32_t* code, int64_t* detail) {
 }
 
 uint32_t byn_child_wait(byn_child* c, int32_t* code, int64_t* detail) {
+    byn_child_open_check(c);
     *code = 0;
     /* A child reading its stdin sees its end now; a taken ChildStdin stays open until its own close. */
     byn_child_pipe_close_handle(c, BYN_CHILD_STDIN);
@@ -11679,7 +12606,7 @@ static void byn_child_notice(int sig) {
     }
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, sigprocmask and raise. */
+/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, pthread_sigmask and raise. */
 static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     (void)context;
     int e = errno;
@@ -11698,7 +12625,7 @@ static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
     sigset_t one;
     sigemptyset(&one);
     sigaddset(&one, sig);
-    sigprocmask(SIG_UNBLOCK, &one, NULL);
+    pthread_sigmask(SIG_UNBLOCK, &one, NULL);
     errno = e;
     raise(sig);
 }
@@ -11961,6 +12888,7 @@ static int64_t byn_child_read_once(HANDLE h, bool sched, uint8_t* buf, int64_t w
 }
 
 uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_open_check(c);
     byn_child_check_buffer(len);
     *from = 0, *got = 0;
     if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
@@ -12026,6 +12954,7 @@ static uint32_t byn_child_pipe_fill(byn_child_pipe* p, int64_t want) {
 }
 
 static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if (!p) byn_panic("child stdin used after close", NULL, 0);
     if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
@@ -12127,6 +13056,7 @@ static int64_t byn_child_read_once(int fd, uint8_t* buf, int64_t want) {
 }
 
 uint32_t byn_child_read_into(byn_child* c, uint8_t* ptr, int64_t len, int32_t* from, int64_t* got) {
+    byn_child_open_check(c);
     byn_child_check_buffer(len);
     *from = 0, *got = 0;
     if (c->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
@@ -12196,6 +13126,7 @@ static void byn_child_pipe_consume(byn_child_pipe* p, int64_t n) {
 }
 
 static void byn_child_pipe_check(const byn_child_pipe* p, bool reader) {
+    if (!p) byn_panic("child stdin used after close", NULL, 0);
     if ((p->which == BYN_CHILD_STDIN) == reader) byn_panic(reader ? "read from a child's stdin" : "write to a child's output", NULL, 0);
 }
 
@@ -12256,19 +13187,15 @@ uint32_t byn_child_pipe_read_line(byn_child_pipe* p, int64_t max, byn_str* out, 
 uint32_t byn_child_pipe_write(byn_child_pipe* p, const uint8_t* ptr, int64_t n, uint32_t closed_code) {
     byn_child_pipe_check(p, false);
     if (p->sched && byn_fiber_self()->cancel) return BYN_STATUS_CANCELED;
-    struct sigaction ignore, previous;
-    memset(&ignore, 0, sizeof ignore);
-    ignore.sa_handler = SIG_IGN;
-    sigemptyset(&ignore.sa_mask);
+    byn_nosigpipe quiet;
     int64_t sent = 0;
     while (sent < n) {
-        /* SIGPIPE is ignored only around the write itself, so no other fiber runs with it ignored; a SIGPIPE raised
-         * while ignored is discarded, and the write fails with EPIPE instead. */
-        sigaction(SIGPIPE, &ignore, &previous);
+        /* Only around the write itself, so no other fiber of this thread runs with SIGPIPE blocked. */
+        byn_nosigpipe_begin(&quiet, p->fd);
         int64_t want = n - sent > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : n - sent;
         ssize_t put = write(p->fd, ptr + sent, (size_t)want);
         int e = errno;
-        sigaction(SIGPIPE, &previous, NULL);
+        byn_nosigpipe_end(&quiet);
         if (put > 0) {
             sent += put;
             continue;
@@ -13074,10 +14001,19 @@ uint32_t byn_scope_spawn_task(byn_scope* s, byn_task* t, byn_scope_fn* fn, void*
 uint32_t byn_task_join(byn_task* t) {
     byn_fiber* f = byn_fiber_self();
     if (f != t->scope->owner) byn_panic("join of a task from a fiber that does not own its scope", NULL, 0);
+    if (t->joined) byn_panic("join of a task that was already joined", NULL, 0);
     /* A child of t's scope ending wakes the owner while the scope waits; another child's end only loops. */
     while (!t->done && !f->cancel) byn_scope_park(t->scope, "join");
     if (f->cancel) return BYN_STATUS_CANCELED;
+    t->read = true;
     return t->status;
+}
+
+/* Releases t's result if its child ended well and no join read it, while the arena its parts may lie in is there. */
+static void byn_task_unread(byn_task* t) {
+    if (!t->drop || !t->done || t->status != 0 || t->read) return;
+    t->read = true;
+    t->drop(t);
 }
 
 void byn_task_release(byn_task* t) {
@@ -13085,15 +14021,27 @@ void byn_task_release(byn_task* t) {
     if (t->prev) t->prev->next = t->next;
     else *t->list = t->next;
     if (t->next) t->next->prev = t->prev;
+    byn_task_unread(t);
     free(t->payload);
     if (t->arena) byn_arena_free(t->arena);
     free(t);
+}
+
+void byn_task_keep(byn_task* t) {
+    if (!t->done) return;
+    t->joined = true;
+    byn_task_unread(t);
+    free(t->payload);
+    t->payload = NULL;
+    if (t->arena) byn_arena_free(t->arena);
+    t->arena = NULL;
 }
 
 void byn_task_free_all(byn_task** list) {
     byn_task* t = *list;
     while (t) {
         byn_task* next = t->next;
+        byn_task_unread(t);
         free(t->payload);
         if (t->arena) byn_arena_free(t->arena);
         free(t);
@@ -13393,7 +14341,13 @@ static void byn_channel_free(byn_channel* ch) {
     free(ch);
 }
 
+/* Generated code checks a handle where its place may have been closed and names the line; this catches the rest. */
+static void byn_channel_open_check(const byn_channel* ch) {
+    if (!ch) byn_panic("sender used after close", NULL, 0);
+}
+
 void byn_channel_share(byn_channel* ch) {
+    byn_channel_open_check(ch);
     byn_lock_take(&ch->lock);
     ch->senders++;
     byn_lock_give(&ch->lock);
@@ -13444,6 +14398,7 @@ static uint32_t byn_channel_park(byn_channel* ch, byn_chan_wait* w) {
 }
 
 uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_code) {
+    byn_channel_open_check(ch);
     if (byn_fiber_check_canceled()) return BYN_STATUS_CANCELED;
     byn_lock_take(&ch->lock);
     if (ch->receiver_gone) {
@@ -13477,20 +14432,32 @@ uint32_t byn_channel_send(byn_channel* ch, const void* item, uint32_t closed_cod
     return closed_code; /* only the receiver's drop wakes a sender without sending */
 }
 
+uint32_t byn_channel_try_room(byn_channel* ch, uint32_t closed_code, bool* room) {
+    byn_lock_take(&ch->lock);
+    bool gone = ch->receiver_gone;
+    *room = !gone && ch->count < ch->capacity && !ch->first;
+    byn_lock_give(&ch->lock);
+    return gone ? closed_code : 0;
+}
+
 uint32_t byn_channel_try_send(byn_channel* ch, const void* item, uint32_t closed_code, bool* queued) {
+    byn_channel_open_check(ch);
     *queued = false;
-    if (ch->receiver_gone) return closed_code;
-    if (ch->count >= ch->capacity || ch->first) return 0; /* full, or parked senders are ahead of this item */
+    byn_lock_take(&ch->lock);
+    if (ch->receiver_gone) {
+        byn_lock_give(&ch->lock);
+        return closed_code;
+    }
+    if (ch->count >= ch->capacity || ch->first) { /* full, or parked senders are ahead of this item */
+        byn_lock_give(&ch->lock);
+        return 0;
+    }
     int64_t i = (ch->head + ch->count) % ch->capacity;
     if (ch->size > 0) memcpy(ch->slots + i * ch->size, item, (size_t)ch->size);
     ch->count++;
     *queued = true;
-    if (ch->receiver) {
-        byn_fiber* r = ch->receiver;
-        ch->receiver = NULL;
-        r->chan = NULL;
-        byn_sched_push(r);
-    }
+    byn_channel_wake_receiver(ch);
+    byn_lock_give(&ch->lock);
     return 0;
 }
 
@@ -14574,6 +15541,7 @@ byn_mutex* byn_mutex_new(int64_t size, const char* file, int line) {
 }
 
 void* byn_mutex_value(byn_mutex* m) {
+    if (!m) byn_panic("lock guard used after unlock", NULL, 0);
     return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_mutex);
 }
 
@@ -14639,6 +15607,7 @@ byn_async_mutex* byn_async_mutex_new(int64_t size, const char* file, int line) {
 }
 
 void* byn_async_mutex_value(byn_async_mutex* m) {
+    if (!m) byn_panic("lock guard used after unlock", NULL, 0);
     return (unsigned char*)m + BYN_LOCK_PAYLOAD(byn_async_mutex);
 }
 

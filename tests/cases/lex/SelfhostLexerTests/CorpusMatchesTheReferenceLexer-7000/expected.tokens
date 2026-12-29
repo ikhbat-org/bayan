@@ -48,29 +48,29 @@
 5:8 RawStringLiteral `"""never closed\n`
 6:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   4 │ �$"a{b}c
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   4 │ �$"a{b}c
     │  ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ �$"a{b}c
     │  ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0015: source is not valid UTF-8 (byte 0x8F)
+error BYN1004: source is not valid UTF-8 (byte 0x8F)
 
   5 │ let  � """never closed
     │      ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ let  � """never closed
     │        ^^^ raw string starts here

@@ -1,5 +1,5 @@
 == x-switch
-BYN2409 6:9 `switch` has more than one `default` section |||
+BYN4102 6:9 `switch` has more than one `default` section |||
 fn main
 block 12..130
   localDecl 18..27

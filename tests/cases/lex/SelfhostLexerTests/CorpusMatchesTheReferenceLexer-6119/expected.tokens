@@ -48,36 +48,36 @@
 4:7 Identifier `__`
 5:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "oen
     │         ^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ 1. $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"
     │                                                 ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   3 │ 1. $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"
     │                                                    ^^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   3 │ 1. $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"
     │                                                          ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   3 │ 1. $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"
     │                                                           ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   4 │ 1.�0x�__
     │   ^ invisible character that reorders how the text displays
@@ -87,12 +87,12 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 4 │ 1.�0x�__
     │   │   -
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ 1.�0x�__
     │    ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x85)
+error BYN1004: source is not valid UTF-8 (byte 0x85)
 
   4 │ 1.�0x�__
     │      ^

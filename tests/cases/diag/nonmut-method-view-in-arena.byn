@@ -1,0 +1,39 @@
+// A non-mutating method on a struct holding a writable view (`List<Span<string>>`)
+// can allocate from the caller's arena and store through that view (Q1444).
+interface IRunner {
+    void run() uses alloc
+}
+
+struct Holder : IRunner {
+    List<Span<string>> items
+
+    void run() uses alloc {
+        items[0][0] = $"arena-text-{1}"
+    }
+
+    void update(ref this) uses alloc {
+        items[0][0] = $"arena-text-{2}"
+    }
+}
+
+void dispatch(dyn ref IRunner r) uses alloc {
+    r.run()
+}
+
+void main() uses alloc, console {
+    var a = ["init"]
+    var b = ["init"]
+    var c = ["init"]
+    let h1 = Holder { items: [a.mutableSpan()] }
+    var h2 = Holder { items: [b.mutableSpan()] }
+    var h3 = Holder { items: [c.mutableSpan()] }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            h1.run()
+            dispatch(h2)
+            h3.update()
+        }
+    }
+    print($"{a[0]} {b[0]} {c[0]}")
+}

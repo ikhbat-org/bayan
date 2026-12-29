@@ -1,4 +1,4 @@
-error BYN2104: `c` is immutable
+error BYN3100: `c` is immutable
 
   13 │ c.bump()
      │ ^ `bump` modifies it; declared with `let` on line 11

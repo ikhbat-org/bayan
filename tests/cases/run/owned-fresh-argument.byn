@@ -1,0 +1,67 @@
+// A box made by `Owned(…)` that nothing keeps is released with its statement: an argument of a plain or `in` parameter,
+// one wrapped into an optional or converted to `Owned<dyn I>`, a member read, a method call. It leaked before 0.5.9.
+interface ISized {
+    i64 size()
+}
+
+struct Shelf : ISized {
+    List<i64> items
+
+    public i64 size() => this.items.length
+}
+
+struct Link {
+    i64 value
+    Owned<Link>? next = null
+}
+
+Shelf shelfOf(i64 n) uses alloc {
+    var items = List<i64>()
+    for i in 0..n {
+        items.append(i)
+    }
+    return Shelf { items: move items }
+}
+
+i64 plain(Owned<Shelf> box) => box.value.items.length
+
+i64 borrowed(in Owned<Shelf> box) => box.value.items.length
+
+i64 maybe(Owned<Shelf>? box) {
+    if let b = box {
+        return b.value.items.length
+    }
+    return 0
+}
+
+i64 through(Owned<dyn ISized> box) => box.size()
+
+i64 taken(move Owned<Shelf> box) => box.value.items.length
+
+Owned<Shelf> passed(move Owned<Shelf> box) => move box
+
+i64 depth(Owned<Link> link) {
+    if let next = link.value.next {
+        return 1 + depth(next)
+    }
+    return 1
+}
+
+void main() {
+    var sum = 0
+    for i in 0..500 {
+        let shelf = shelfOf(3)
+        sum += plain(Owned(move shelf))
+        sum += borrowed(in Owned(shelfOf(4)))
+        sum += maybe(Owned(shelfOf(5)))
+        sum += through(Owned(shelfOf(6)))
+        sum += taken(Owned(shelfOf(7)))
+        sum += plain(passed(Owned(shelfOf(8))))
+        sum += Owned(shelfOf(9)).value.items.length
+        sum += Owned(shelfOf(10)).value.size()
+        var top = Link { value: 1 }
+        top = Link { value: 2, next: Owned(move top) }
+        sum += depth(Owned(move top))
+    }
+    print($"{sum}")
+}

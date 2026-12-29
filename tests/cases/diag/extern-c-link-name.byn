@@ -1,5 +1,5 @@
 // Spec §18: a `@link` name is one compiler argument and a line of the emitted C: empty, with a space or a control
-// character, or holding `*/`, it is BYN1016.
+// character, or holding `*/`, it is BYN1103.
 @link("")
 @link("two words")
 @link("m*/x")

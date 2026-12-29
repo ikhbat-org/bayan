@@ -62,7 +62,7 @@ error BYN2001: `id` is not defined
     │ 6 │ let order = db.find(Io) ?? return .notFound
     │   │                     ++
 
-error BYN2218: `notFound` needs a known type here
+error BYN2364: `notFound` needs a known type here
   --> <repo>/tests/cases/parse/null-checks.byn:6:35
 
   6 │ let order = db.find(id) ?? return .notFound
@@ -90,7 +90,7 @@ error BYN2001: `rows` is not defined
   8 │ let next = rows.next() ?? break
     │            ^^^^
 
-error BYN2406: `break` outside a loop
+error BYN4013: `break` outside a loop
   --> <repo>/tests/cases/parse/null-checks.byn:8:27
 
   8 │ let next = rows.next() ?? break
@@ -112,7 +112,7 @@ error BYN2001: `i` is not defined
     │ 9 │ let item = items.get(Io) ?? continue
     │   │                      ++
 
-error BYN2406: `continue` outside a loop
+error BYN4013: `continue` outside a loop
   --> <repo>/tests/cases/parse/null-checks.byn:9:28
 
   9 │ let item = items.get(i) ?? continue

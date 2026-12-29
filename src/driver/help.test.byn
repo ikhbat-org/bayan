@@ -36,7 +36,7 @@ commands:
   audit <path>         list every `because` bypass and `unsafe` or `extern` declaration, with its reason
   features --used <path>
                        print the syntax node kinds, builtins and diagnostics a build touched, as JSON
-  explain <code>       explain a diagnostic, e.g. `bayan explain BYN0003`
+  explain <code>       explain a diagnostic, e.g. `bayan explain BYN1013`
   <script>.byn         run a script, so `#!/usr/bin/env bayan` works
   doctor               check the C compiler, zig, git and the build cache, with fixes
   --version            print the compiler version and the commit it was built from
@@ -71,7 +71,7 @@ matters, run `bayan build` first or read `--diagnostics json`.
 /// The commands `commandHelp` describes.
 List<string> helpCommands() uses alloc => [
     "new", "init", "build", "run", "test", "check", "types", "features", "mutate", "lex", "parse", "format", "fix",
-    "audit", "explain", "cc", "doctor", "clean", "cache", "dist", "mcp", "dump-contracts",
+    "audit", "explain", "cc", "doctor", "clean", "cache", "dist", "bundle", "mcp", "dump-contracts",
 ]
 
 /// The lines of `text`, split at each LF.

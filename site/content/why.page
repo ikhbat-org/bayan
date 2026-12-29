@@ -20,13 +20,13 @@ template: docs
 <p><strong>Why.</strong> Same thing, same way: easier to read and search, and a formatter has nothing to argue about.</p>
 <p>Different compositions that mean the same thing are allowed (<code>users except null</code>, <code>users.where(it is not null)</code>), as is a recoverable part left out: <code>it</code>, an inferred type, a target-typed <code>.member</code>.</p>
 <p><strong>What it costs.</strong> Some C-family habits stop working. Two documented exceptions, picked once per project in <code>package.byn</code>: boolean operators (<code>&amp;&amp;</code> or <code>and</code>) and primitive type names (<code>i32</code> or <code>int</code>).</p>
-<pre><code class="byn">let line = a + b                 // BYN2209: strings cannot be joined with `+`
+<pre><code class="byn">let line = a + b                 // BYN2805: strings cannot be joined with `+`
 let line = $"{a}{b}"             // the one way to join text</code></pre>
 
 <h2 id="keystrokes">Every keystroke carries meaning</h2>
 <p><strong>What it is.</strong> Newlines end statements, conditions have no parentheses, and a type is written only where it adds information. Recoverable parts are left out: a target-typed <code>.red</code> for <code>Color.red</code>, <code>it</code> in a one-argument lambda. Parts that matter are written: mutation is <code>ref this</code>, ownership transfer is <code>move</code>, an argument's role a particle such as <code>from:</code>.</p>
 <p><strong>Why.</strong> A call site should say what it does: <code>transfer(200, from: aisha, to: maryam)</code> cannot swap its two accounts without the labels changing.</p>
-<p><strong>What it costs.</strong> More to learn up front: a function with several required parameters needs a particle on all but one, repeated at every call. The <a href="reading.html">reading guide</a> goes through the unfamiliar forms.</p>
+<p><strong>What it costs.</strong> More to learn up front: a function with several required parameters labels all but the first, by a particle or by the parameter's name, at every call. The <a href="reading.html">reading guide</a> goes through the unfamiliar forms.</p>
 <example name="features-particles"/>
 
 <h2 id="errors-values">Errors are values, not exceptions</h2>
@@ -45,17 +45,17 @@ let b = move a        // `a` can no longer be used
 var c = b.copy()      // an explicit copy</code></pre>
 
 <h2 id="effects">Effects in signatures</h2>
-<p><strong>What it is.</strong> A public function lists what it does besides computing: <code>uses alloc</code>, <code>uses net</code>, <code>uses fs</code>. The list is closed: <code>alloc suspend net fs clock random env process console</code>. No <code>uses</code> clause means pure; private functions infer their effects. An undeclared effect on a public function is an error (BYN6002).</p>
+<p><strong>What it is.</strong> A public function lists what it does besides computing: <code>uses alloc</code>, <code>uses net</code>, <code>uses fs</code>. The list is closed: <code>alloc suspend net fs clock random env process console</code>. No <code>uses</code> clause means pure; private functions infer their effects. An undeclared effect on a public function is an error (BYN6003).</p>
 <p><strong>Why.</strong> A signature is a contract: it tells you whether a call allocates, touches the network or waits on I/O. A package can declare which capabilities it may use; without <code>.net</code> it cannot contain a function that uses it.</p>
 <p><strong>What it costs.</strong> Public signatures get longer, and a new effect reaches the public callers. A function-typed parameter takes the effects of whatever you pass, so <code>map</code> needs no separate variants.</p>
 <example name="features-effects"/>
 <p>Removing <code>uses alloc</code> from <code>squares</code> gives this error from the compiler:</p>
-<pre><code class="other" data-lang="Compiler output">error BYN6002: `squares` uses `alloc` but does not declare it</code></pre>
+<pre><code class="other" data-lang="Compiler output">error BYN6003: `squares` uses `alloc` but does not declare it</code></pre>
 
 <h2 id="safety">Safety modes</h2>
 <p><strong>What it is.</strong> Build modes: <code>debug</code>, <code>safe</code>, <code>fast</code> and <code>small</code>; the command line accepts <code>--mode debug|safe|fast</code> today. Modes change how much checking and diagnosis you get, never whether the program is memory safe: bounds checks and integer-overflow traps apply in every mode, as do <code>requires</code> checks and <code>expects</code> contracts, and the wrapping and saturating operators (<code>+%</code>, <code>+|</code>) are separate spellings.</p>
 <p><strong>Why.</strong> A program that behaves differently in <code>fast</code> makes the fast build a different program; here only the extra diagnosis changes. Debug builds check ownership at run time and report a second owner or a use after a move, with both source locations.</p>
-<p><strong>What it costs.</strong> Some checks cost time, and the compiler removes the provably redundant ones. Outside <code>unsafe</code> there is no undefined behaviour. Raw pointers, pointer arithmetic and <code>extern</code> calls need an <code>unsafe because "…"</code> block, and <code>bayan audit</code> is specified to list each bypass with its reason. Today <code>bayan audit &lt;path&gt;</code> prints each <code>trustUnchecked() because</code> bypass with its file, position and reason, and a count. The <code>unsafe</code> block, the other <code>because</code> forms and the <code>extern</code> listing are planned.</p>
+<p><strong>What it costs.</strong> Some checks cost time, and the compiler removes the provably redundant ones. Outside <code>unsafe</code> there is no undefined behaviour. Raw pointers, pointer arithmetic and <code>extern</code> calls need an <code>unsafe because "…"</code> block, and <code>bayan audit</code> is specified to list each bypass with its reason. Today <code>bayan audit &lt;path&gt;</code> prints each <code>trustUnchecked() because</code> bypass, <code>unsafe</code> block and <code>extern</code> block with its file, position and reason, and a count.</p>
 <pre><code class="byn">let string ok = typed.trustUnchecked() because "demo input"</code></pre>
 
 <h2 id="c-backend">Compiling to C through zig cc</h2>
@@ -70,4 +70,4 @@ bayan build main.byn --target linux-x64</code></pre>
 <p><strong>Why.</strong> A language good for compilers should write one, and doing so finds gaps while they are cheap to fix. The site you are reading is generated by a Bayan program.</p>
 <pre><code class="byn">// part of the lexer, written in Bayan
 bool isDigit(u8 c) =&gt; c &gt;= '0' &amp;&amp; c &lt;= '9'</code></pre>
-<p><strong>What it costs.</strong> The compiler implements a subset of the specification; features it has not needed yet, such as units and some collection methods, come later.</p>
+<p><strong>What it costs.</strong> The compiler implements a subset of the specification; features it has not needed yet, such as some collection methods, come later.</p>

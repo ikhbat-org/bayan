@@ -1,2 +1,2 @@
 == diags.diag/unsupported
-BYN2022 6:9 `?.` is not supported in v0.1
+BYN9200 6:9 `?.` is not supported in v0.1

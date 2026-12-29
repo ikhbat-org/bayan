@@ -1,0 +1,11 @@
+// BYN5931 (`particles.through`): this package turns the lint off, so nothing is reported.
+struct Counter {
+    i64 steps
+}
+
+bool search(string text, from i64 start, through ref Counter counter) {
+    counter.steps += 1
+    return start < text.length
+}
+
+print("ok")

@@ -1,5 +1,5 @@
 == main.byn
-// BYN1080 on the forms that have no `?? exit`: `if let` where the miss goes on, nested `if let` for `&&`, parentheses for a brace.
+// BYN1923 on the forms that have no `?? exit`: `if let` where the miss goes on, nested `if let` for `&&`, parentheses for a brace.
 struct Seat {
     public i32 number
 }

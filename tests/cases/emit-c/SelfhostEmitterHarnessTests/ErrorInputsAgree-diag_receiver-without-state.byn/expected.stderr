@@ -1,4 +1,4 @@
-error BYN1061: `this` without a state is the default receiver
+error BYN7803: `this` without a state is the default receiver
   --> input.byn:4:14
 
   4 │     i64 read(this) => n
@@ -9,4 +9,4 @@ error BYN1061: `this` without a state is the default receiver
     │   │              ----
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1061
+  explain: bayan explain BYN7803

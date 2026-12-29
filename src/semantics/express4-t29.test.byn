@@ -101,34 +101,32 @@ test "express4 t29: collections, stackalloc and format specs" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN5004 `formatInto` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `spec` is a required parameter besides the object and needs a particle
-        BYN2022 a lambda outside a function body is not supported in v0.1
-        BYN2202 expected `i64`, found `a collection literal`
-        BYN2217 cannot infer the type of `null`
-        BYN2218 `[ … ]` needs a known type here
-        BYN2217 cannot infer the type of `null`
-        BYN2219 a `stackalloc` length must be a compile-time constant
-        BYN2203 0 does not fit in a `stackalloc` length (1 to 1048576)
-        BYN2203 2000000 does not fit in a `stackalloc` length (1 to 1048576)
-        BYN2002 unknown type `nope`
-        BYN2021 `f64` has no parameter `as: .hex`
-        BYN2720 `nope` is not a member of `Radix`
-        BYN2219 a format spec's `width` must be a compile-time constant
-        BYN2203 2000 does not fit in a format spec's `width` (0 to 1024)
-        BYN2203 20 does not fit in a format spec's `digits` (0 to 15)
-        BYN2021 `i64` has no parameter `digits`
-        BYN2303 `fill` is passed twice
-        BYN2225 `Q` cannot be formatted
-        BYN2225 `Q1` cannot be formatted
-        BYN2225 `Q2` cannot be formatted
-        BYN2225 `Q3` cannot be formatted
-        BYN2225 `Q4` cannot be formatted
-        BYN2225 `Q5` cannot be formatted
-        BYN2225 `Q7` cannot be formatted
-        BYN2760 `null` cannot be a `Map` key
-        BYN2217 cannot infer the type of `null`
-        BYN2760 `i32[1]` cannot be a `Map` key
+        BYN9200 a lambda outside a function body is not supported in v0.1
+        BYN2300 expected `i64`, found `a collection literal`
+        BYN2363 cannot infer the type of `null`
+        BYN2364 `[ … ]` needs a known type here
+        BYN2363 cannot infer the type of `null`
+        BYN2316 a `stackalloc` length must be a compile-time constant
+        BYN2313 0 does not fit in a `stackalloc` length (1 to 1048576)
+        BYN2313 2000000 does not fit in a `stackalloc` length (1 to 1048576)
+        BYN2011 unknown type `nope`
+        BYN2501 `f64` has no parameter `as: .hex`
+        BYN2631 `nope` is not a member of `Radix`
+        BYN2316 a format spec's `width` must be a compile-time constant
+        BYN2313 2000 does not fit in a format spec's `width` (0 to 1024)
+        BYN2313 20 does not fit in a format spec's `digits` (0 to 15)
+        BYN2501 `i64` has no parameter `digits`
+        BYN2502 `fill` is passed twice
+        BYN2306 `Q` cannot be formatted
+        BYN2306 `Q1` cannot be formatted
+        BYN2306 `Q2` cannot be formatted
+        BYN2306 `Q3` cannot be formatted
+        BYN2306 `Q4` cannot be formatted
+        BYN2306 `Q5` cannot be formatted
+        BYN2306 `Q7` cannot be formatted
+        BYN2433 `null` cannot be a `Map` key
+        BYN2363 cannot infer the type of `null`
+        BYN2433 `i32[1]` cannot be a `Map` key
 
         """
     assert t29s1Diags(in c) == expected
@@ -173,25 +171,22 @@ test "express4 t29: maps, tuples, spreads and captures" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN5004 `f` has 3 unlabeled parameters; give each but one a particle
-        BYN5006 `mm` is a required parameter besides the object and needs a particle
-        BYN5006 `g` is a required parameter besides the object and needs a particle
-        BYN2821 `n` cannot be captured: it is a `ref` parameter
-        BYN2821 `n` cannot be captured: it is a `move` parameter
-        BYN2821 `n` cannot be captured: it is an `out` parameter
-        BYN2821 `n` cannot be captured: it is an `in` parameter
-        BYN2822 a function type is not supported as a map value yet
-        BYN2022 spreading elements that own memory (`List<i64>`) is not supported in v0.1
+        BYN3313 `n` cannot be captured: it is a `ref` parameter
+        BYN3313 `n` cannot be captured: it is a `move` parameter
+        BYN3313 `n` cannot be captured: it is an `out` parameter
+        BYN3313 `n` cannot be captured: it is an `in` parameter
+        BYN9207 a function type is not supported as a map value yet
+        BYN9200 spreading elements that own memory (`List<i64>`) is not supported in v0.1
         BYN2001 `nope` is not defined
-        BYN2831 `P` cannot be a `Map` key: field `x` is a `f64`
-        BYN2202 expected `i64`, found `a map literal`
-        BYN2236 a map literal needs `key: value` in every element
+        BYN2434 `P` cannot be a `Map` key: field `x` is a `f64`
+        BYN2300 expected `i64`, found `a map literal`
+        BYN2427 a map literal needs `key: value` in every element
         BYN2001 `nope` is not defined
-        BYN2760 `i32[1]` cannot be a `Map` key
-        BYN2223 tuple element `c` is named `a` in the target type
-        BYN2217 cannot infer the type of `null`
+        BYN2433 `i32[1]` cannot be a `Map` key
+        BYN2425 tuple element `c` is named `a` in the target type
+        BYN2363 cannot infer the type of `null`
         BYN2001 `nope` is not defined
-        BYN2219 a format spec's `fill` must be a compile-time constant
+        BYN2316 a format spec's `fill` must be a compile-time constant
 
         """
     assert t29s1Diags(in c) == expected
@@ -346,8 +341,6 @@ test "express4 t29: which formatInto takes a spec and which types cannot be infe
     sb.append($"{t35CannotInfer(prim(.void))} {t35CannotInfer(prim(.neverKind))} {t35CannotInfer(prim(.i64))} ")
     sb.append($"{isFormattable(ref c, for: prim(.void))} {isFormattable(ref c, for: prim(.neverKind))}")
     let expected = """
-        BYN5004 `formatInto` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `spec` is a required parameter besides the object and needs a particle
         A:false B:false C:false D:false F:false G:false H:false J:false K:true false true true false false false
         """
     assert $"{t29s1Diags(in c)}{sb.finish()}" == expected

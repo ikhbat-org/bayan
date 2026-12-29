@@ -13,12 +13,12 @@
 4:24 IntegerLiteral `2`
 7:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   1 │ �
     │ ^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   2 │ 1_
     │  ^
@@ -26,29 +26,29 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 2 │ 1_
     │   │  -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ x";
     │  ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   5 │  // ok � in comment
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xED)
+error BYN1004: source is not valid UTF-8 (byte 0xED)
 
   7 │ ��� 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xA0)
+error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
   7 │ ��� 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   7 │ ��� 
     │   ^

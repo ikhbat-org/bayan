@@ -1,4 +1,4 @@
-error BYN2770: unknown attribute `retry`
+error BYN1501: unknown attribute `retry`
   --> <repo>/tmp/t2/diag/unknown-attribute/unknown-attribute.byn:2:6
 
   2 │     @retry(3)
@@ -6,15 +6,16 @@ error BYN2770: unknown attribute `retry`
     │
   help: use `@exitCode(n)`; it is the only attribute an error variant takes
 
-error BYN2770: unknown attribute `inline`
+error BYN1501: unknown attribute `inline`
   --> <repo>/tmp/t2/diag/unknown-attribute/unknown-attribute.byn:7:2
 
   7 │ @inline
     │  ^^^^^^
     │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 
-error BYN1016: `@exitCode` is not allowed here
+error BYN1103: `@exitCode` is not allowed here
   --> <repo>/tmp/t2/diag/unknown-attribute/unknown-attribute.byn:10:1
 
   10 │ @exitCode(2)
@@ -23,4 +24,4 @@ error BYN1016: `@exitCode` is not allowed here
   help: put `@exitCode` on an error enum variant
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN2770
+  explain: bayan explain BYN1501

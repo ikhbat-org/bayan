@@ -710,11 +710,6 @@ int64_t byn_main__total(void) {
 #line 122 "e.byn"
     if ((!(t15.code == ((uint32_t)0)))) {
 #line 122 "e.byn"
-        if ((!bynh_eq_err(t15, ((byn_err){ .code = UINT32_C(20) })))) {
-#line 122 "e.byn"
-            return t15;
-        }
-#line 122 "e.byn"
         t16 = INT64_C(4);
     }
 #line 122 "e.byn"
@@ -821,7 +816,7 @@ int64_t byn_main__total(void) {
 #line 132 "e.byn"
     return byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(l2_r, l5_rt, byn_file_0, 132), ((int64_t)l8_k1), byn_file_0, 132), l14_v2, byn_file_0, 132), l17_e, byn_file_0, 132), l20_l, byn_file_0, 132);
 }
-#line 825 "main.c"
+#line 820 "main.c"
 
 void byn_main__main(void) {
 #line 136 "e.byn"
@@ -835,7 +830,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 839 "main.c"
+#line 834 "main.c"
 
 byn_err byn_main__Cell__i64__take(bynt_main__Cell__i64* self, int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -859,7 +854,7 @@ byn_err byn_main__Cell__i64__take(bynt_main__Cell__i64* self, int64_t p_n, int64
     *byn_out = byn_neg_i64(p_n, byn_file_0, 22);
     return (byn_err){0};
 }
-#line 863 "main.c"
+#line 858 "main.c"
 
 byn_err byn_main__Cell__str__take(bynt_main__Cell__str* self, int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -883,7 +878,7 @@ byn_err byn_main__Cell__str__take(bynt_main__Cell__str* self, int64_t p_n, int64
     *byn_out = byn_neg_i64(p_n, byn_file_0, 22);
     return (byn_err){0};
 }
-#line 887 "main.c"
+#line 882 "main.c"
 
 byn_err byn_main__keep__i32(int32_t p_a, int64_t p_n, bool p_flip, int32_t* byn_out) {
     int64_t l0_m = {0};
@@ -942,7 +937,7 @@ byn_err byn_main__keep__i32(int32_t p_a, int64_t p_n, bool p_flip, int32_t* byn_
     *byn_out = p_a;
     return (byn_err){0};
 }
-#line 946 "main.c"
+#line 941 "main.c"
 
 byn_err byn_main__keep__str(byn_str p_a, int64_t p_n, bool p_flip, byn_str* byn_out) {
     int64_t l0_m = {0};
@@ -1001,7 +996,7 @@ byn_err byn_main__keep__str(byn_str p_a, int64_t p_n, bool p_flip, byn_str* byn_
     *byn_out = p_a;
     return (byn_err){0};
 }
-#line 1005 "main.c"
+#line 1000 "main.c"
 
 bynt_opt_i32 byn_main__opt__i32(int32_t p_a) {
 #line 38 "e.byn"
@@ -1009,7 +1004,7 @@ bynt_opt_i32 byn_main__opt__i32(int32_t p_a) {
 #line 38 "e.byn"
     return ((bynt_opt_i32){true, p_a});
 }
-#line 1013 "main.c"
+#line 1008 "main.c"
 
 bynt_opt_str byn_main__opt__str(byn_str p_a) {
 #line 38 "e.byn"
@@ -1017,7 +1012,7 @@ bynt_opt_str byn_main__opt__str(byn_str p_a) {
 #line 38 "e.byn"
     return ((bynt_opt_str){true, p_a});
 }
-#line 1021 "main.c"
+#line 1016 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

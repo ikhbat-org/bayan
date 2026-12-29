@@ -16,7 +16,7 @@ void main() {
     let d = make(n: 5)
     if d is not null {
         switch move d {
-            case { } l:
+            case not null let l:
                 print($"{l.length} {l[0]}")
         }
     }

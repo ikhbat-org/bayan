@@ -1,4 +1,6 @@
-# BYN1077: banner comment not filled to column 80
+# BYN1901: banner comment not filled to column 80
+
+*BYN190x: style lints, layout.*
 
 A style lint (`sections.banner`): reported by `bayan check` only, never by `build`, `run` or `test`. Its severity comes from `lints` in `package.byn` (`.suggestion` by default; `.none` silences it, `.error` makes `bayan check` fail). `bayan fix` applies its fix whatever the severity.
 

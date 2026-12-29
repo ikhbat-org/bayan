@@ -1,5 +1,5 @@
 == default types
 default ?
-BYN2217 13:5 cannot infer the type of `null` ||write the type: `i64? x = null`|
+BYN2363 13:5 cannot infer the type of `null` ||write the type: `i64? x = null`|
 default i32
 default bool

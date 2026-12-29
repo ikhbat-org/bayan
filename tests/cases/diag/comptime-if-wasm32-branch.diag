@@ -1,11 +1,11 @@
-error BYN6012: `taken` suspends, and `wasm32` has no fibers
+error BYN9104: `taken` suspends, and `wasm32` has no fibers
 
   6 │         Fiber.yieldNow()
     │         ^^^^^^^^^^^^^^^^ suspends
     │
   help: build for a native target, or remove the suspending call
 
-error BYN6012: `notTaken` suspends, and `wasm32` has no fibers
+error BYN9104: `notTaken` suspends, and `wasm32` has no fibers
 
   12 │         Fiber.yieldNow()
      │         ^^^^^^^^^^^^^^^^ suspends

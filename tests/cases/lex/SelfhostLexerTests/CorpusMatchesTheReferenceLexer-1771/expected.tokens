@@ -54,26 +54,26 @@
 1:85 CharLiteral `'\u{D800}'`
 3:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"\$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"'\u{D800}'
     │                               ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0006: invalid escape sequence `\$`
+error BYN1014: invalid escape sequence `\$`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"\$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"'\u{D800}'
     │                                          ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"\$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"'\u{D800}'
     │                                                       ^^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"\$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"'\u{D800}'
     │                                                                                      ^^^^^^^^

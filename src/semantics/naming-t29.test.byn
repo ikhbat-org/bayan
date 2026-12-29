@@ -107,8 +107,6 @@ test "naming t29: return spans and parameters of every kind of function" {
     }
     sb.append($"{packageFileIndex(in c.files)}\n")
     let expected = """
-        BYN5004 `S` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `b` is a required parameter besides the object and needs a particle
         print 0+0 0
         top 191+4 2
         main 221+4 0
@@ -155,8 +153,8 @@ test "naming t29: listed words, bool states, word checks and out-of-range member
         sb.append($"{w}: {t29s1Join(participleStems(w))}| ")
     }
     let expected = """
-        BYN5102 `open` is a `bool` state; prefix with `is`, `has` or `can`
-        BYN5014 `zzqx` is not a known verb, noun or adjective
+        BYN5902 `open` is a `bool` state; prefix with `is`, `has` or `can`
+        BYN5921 `zzqx` is not a known verb, noun or adjective
         true false true false true Ab AB|0 0 0 0|loved: love lov | aimed: aim aime | spied: spy spi spie | stopped: stop stopp stoppe | lulled: lull lulle | fizzed: fiz fizze fizz | tied: | 
         """
     assert $"{t29s1Diags(in c)}{sb.finish()}" == expected

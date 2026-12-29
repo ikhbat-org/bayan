@@ -1,4 +1,4 @@
-error BYN2813: `next` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
+error BYN2734: `next` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
   --> <repo>/tests/cases/diag/dyn-readonly-mutation.byn:9:16
 
   9 │     print($"{c.next()}")
@@ -6,7 +6,7 @@ error BYN2813: `next` takes `ref this`, but the receiver is `dyn ref readonly IC
     │
   help: take `dyn ref ICounter`
 
-error BYN2813: `skip` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
+error BYN2734: `skip` takes `ref this`, but the receiver is `dyn ref readonly ICounter`
   --> <repo>/tests/cases/diag/dyn-readonly-mutation.byn:10:16
 
   10 │     print($"{c.skip()}")

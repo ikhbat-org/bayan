@@ -87,7 +87,7 @@
 7:29 StringLiteral `"\u{48}i"`
 8:2 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ $"{'�' 3.14 1e5 2.5e-3 6E+2 1.50dec 1..2 1..=3 5e x.y 2.5f
     │     ^ invisible character that reorders how the text displays
@@ -97,29 +97,29 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ $"{'�' 3.14 1e5 2.5e-3 6E+2 1.50dec 1..2 1..=3 5e x.y 2.5f
     │   │     -
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ $"{$"{$"{$"{$@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"
     │             ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"{$"{$"{$"{$@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"
     │                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ $"{$"{$"{$"{$@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xB4)
+error BYN1004: source is not valid UTF-8 (byte 0xB4)
 
   2 │ $"{$"{$"{$"{$@{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"
     │                                                     ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   4 │ let effec  {x";
     │              ^^ string ends at the end of the line

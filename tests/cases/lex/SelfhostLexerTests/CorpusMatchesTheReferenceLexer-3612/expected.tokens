@@ -22,7 +22,7 @@
 9:9 StringLiteral `"bad \q escape"`
 10:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -32,24 +32,24 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │ 'x
     │ ^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   5 │ ﻿ let c = � 3
     │ ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   5 │ ﻿ let c = � 3
     │           ^
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   9 │ let b = "bad \q escape"
     │              ^^

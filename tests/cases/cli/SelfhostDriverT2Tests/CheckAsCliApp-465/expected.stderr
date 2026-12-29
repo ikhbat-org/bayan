@@ -1,4 +1,4 @@
-error BYN2230: `offset` is now `position`
+error BYN2801: `offset` is now `position`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:4:15
 
   4 │     let _ = s.offset("b")
@@ -8,7 +8,7 @@ error BYN2230: `offset` is now `position`
     │ 4 │     let _ = s.position("b")
     │   │               ++++++++
 
-error BYN2230: `toUtf16()` is now `utf16`
+error BYN2801: `toUtf16()` is now `utf16`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:5:15
 
   5 │     let _ = s.toUtf16()
@@ -18,7 +18,7 @@ error BYN2230: `toUtf16()` is now `utf16`
     │ 5 │     let _ = s.utf16
     │   │               +++++
 
-warning BYN2311: `xs` is never reassigned; declare it with `let`
+warning BYN3901: `xs` is never reassigned; declare it with `let`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:6:9
 
   6 │     var xs = List<i64>()
@@ -28,7 +28,7 @@ warning BYN2311: `xs` is never reassigned; declare it with `let`
     │ 6 │     let xs = List<i64>()
     │   │     +++
 
-error BYN2230: `toList()` is now `copy()`
+error BYN2801: `toList()` is now `copy()`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:7:16
 
   7 │     let _ = xs.toList()
@@ -38,7 +38,7 @@ error BYN2230: `toList()` is now `copy()`
     │ 7 │     let _ = xs.copy()
     │   │                ++++
 
-error BYN2230: `toList()` is now `copy()`
+error BYN2801: `toList()` is now `copy()`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:8:21
 
   8 │     let _ = xs.span.toList()
@@ -48,7 +48,7 @@ error BYN2230: `toList()` is now `copy()`
     │ 8 │     let _ = xs.span.copy()
     │   │                     ++++
 
-error BYN2230: `toList()` is now `span.copy()`
+error BYN2801: `toList()` is now `span.copy()`
   --> <repo>/tmp/t2/diag/string-member-renames/string-member-renames.byn:10:19
 
   10 │     let _ = fixed.toList()
@@ -59,4 +59,4 @@ error BYN2230: `toList()` is now `span.copy()`
      │    │                   +++++++++
 
 ✗ build failed: 5 errors, 1 warning
-  explain: bayan explain BYN2230
+  explain: bayan explain BYN2801

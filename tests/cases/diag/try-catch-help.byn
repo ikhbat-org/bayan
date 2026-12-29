@@ -1,0 +1,82 @@
+union error E { bad }
+
+struct Fs {
+    List<i64> fs
+    i64       v = 0
+
+    i64 get(i64 i) fails E {
+        fail .bad if i < 0
+        return fs[i]
+    }
+}
+
+Fs af(i64 n) fails E {
+    fail .bad if n < 0
+    return Fs { fs: [n, 2] }
+}
+
+i64 num(i64 n) fails E {
+    fail .bad if n < 0
+    return n
+}
+
+i64 add(i64 n) => n + 1
+i64 addF(i64 n) fails E => n + 1
+
+struct H { List<(i64 -> i64)> fs }
+
+H mk(i64 n) fails E {
+    fail .bad if n < 0
+    return H { fs: [add] }
+}
+
+i64 f() fails E => try mk(1).fs[0](2)
+
+i64 a1() fails E => try num(1) switch {
+    1 => 5,
+    _ => 6,
+}
+
+i64 a2() fails E => try af(1).get(1) switch {
+    1 => 5,
+    _ => 6,
+}
+
+i64 a3() fails E => try addF(num(1)) switch {
+    1 => 5,
+    _ => 6,
+}
+
+i64 a4() fails E => try add(num(1)) switch {
+    1 => 5,
+    _ => 6,
+}
+
+i64 a5() fails E => try -num(1) switch {
+    1 => 5,
+    _ => num(3),
+}
+
+i64 a6() fails E => try (num(1) switch {
+    1 => 5,
+    _ => 6,
+} +num(2))
+
+i64 a7() fails E => try num(1) switch {
+    1 => 5,
+    _ => 6,
+} switch {
+    5 => 1,
+    _ => 2,
+}
+
+i64 h() => af(1).v catch 0
+i64 h2() => af(1).get(0) catch 0
+i64 h3() fails E => af(1).get(0) catch 0
+i64 h4() fails E => (af(1).v) catch 0
+i64 h5() => add(num(1)) catch 0
+i64 h6() fails E => try (af(1).v catch 0)
+
+void main() {
+    print($"{f() catch 0}")
+}

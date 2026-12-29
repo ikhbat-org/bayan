@@ -1,4 +1,4 @@
-error BYN6002: `undeclared` uses `fs` but does not declare it
+error BYN6003: `undeclared` uses `fs` but does not declare it
 
   3 │     return try Fs.realPath(p)
     │                ^^^^^^^^^^^^^^ uses `fs`
@@ -7,7 +7,7 @@ error BYN6002: `undeclared` uses `fs` but does not declare it
     │ 2 │ public string undeclared(string p) uses alloc, fs fails IoError {
     │   │                                   +++++++++++++++
 
-error BYN6002: `undeclared` uses `alloc` but does not declare it
+error BYN6003: `undeclared` uses `alloc` but does not declare it
 
   3 │     return try Fs.realPath(p)
     │                ^^^^^^^^^^^^^^ uses `alloc`

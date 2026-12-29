@@ -16,7 +16,7 @@
 5:11 Semicolon `;`
 6:1 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   1 │ Å 'u{110�00}'
     │ ^ same letters, different encoding
@@ -25,19 +25,19 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 1 │ Å 'u{110�00}'
     │   │ +
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ Å 'u{110�00}'
     │   ^^^^^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0015: source is not valid UTF-8 (byte 0xA2)
+error BYN1004: source is not valid UTF-8 (byte 0xA2)
 
   1 │ Å 'u{110�00}'
     │         ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   3 │ 0b1ms
     │    ^^

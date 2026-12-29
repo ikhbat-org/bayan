@@ -1,0 +1,99 @@
+// `catch (Set.variant)` handles one case and passes the others on, like `try`: they must not outlive the arena or the
+// local storage they borrow from.
+union error Bad {
+    plain
+}
+
+union error Worse {
+    deep(string s)
+}
+
+i64 either(i64 n) uses alloc fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep($"number {n}")
+    }
+    fail Bad.plain
+}
+
+i64 passThrough(string s, by i64 n) fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep(s)
+    }
+    fail Bad.plain
+}
+
+i64 literalEither(i64 n) fails Bad, Worse {
+    if n > 0 {
+        fail Worse.deep("literal")
+    }
+    fail Bad.plain
+}
+
+void escapes(i64 n) uses alloc fails Worse {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = either(n) catch (Bad.plain) 0
+    }
+}
+
+void escapesNested(i64 n) uses alloc fails Worse {
+    {
+        using let a = Arena()
+        provide allocator: a {
+            let _ = either(n) catch (Bad.plain) 0
+        }
+    }
+}
+
+void escapesLocal(i64 n) uses alloc fails Worse {
+    var text = StrBuf()
+    text.append($"number {n}")
+    let _ = passThrough(text.view, by: n) catch (Bad.plain) 0
+}
+
+union error Mixed {
+    text(string s)
+    more(string s)
+    plain
+}
+
+i64 mixed(i64 n) uses alloc fails Mixed {
+    fail Mixed.more($"number {n}") if n > 5
+    fail Mixed.text($"number {n}") if n > 0
+    fail Mixed.plain
+}
+
+void escapesSameSet(i64 n) uses alloc fails Mixed {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = mixed(n) catch (Mixed.text) 0
+    }
+}
+
+void escapesJoin(i64 n) uses alloc, suspend fails Mixed {
+    using let a = Arena()
+    provide allocator: a {
+        scope(policy: .collectAll) {
+            let t = spawn mixed(n)
+            let _ = t.join() catch (Mixed.text) 0
+        }
+    }
+}
+
+void literalOk(i64 n) fails Worse {
+    let _ = literalEither(n) catch (Bad.plain) 0
+}
+
+// Nothing passed on can hold memory of the arena.
+void handledOk(i64 n) uses alloc fails Bad {
+    using let a = Arena()
+    provide allocator: a {
+        let _ = either(n) catch (Worse.deep) 0
+    }
+}
+
+void main() uses alloc, console {
+    escapes(7) catch switch {
+        Worse.deep(let s) => print(s),
+    }
+}

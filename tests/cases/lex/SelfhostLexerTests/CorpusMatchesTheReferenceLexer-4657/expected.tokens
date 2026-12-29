@@ -3,7 +3,7 @@
 1:26 RawStringLiteral `"""\n+ - * / % +% -% *% +| -| *| ++ --\nstruct S\n Fs\n0b1ms\n0x_\n0b__\n1__\n0xF__\n\n$"{" a { let actor = 1\n `
 12:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ "text" "esc \"q\" \\ \n" """
     │                          ^^^ raw string starts here

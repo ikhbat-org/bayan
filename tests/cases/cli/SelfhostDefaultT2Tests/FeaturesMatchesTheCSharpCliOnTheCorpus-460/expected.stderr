@@ -1,4 +1,4 @@
-error BYN1015: C-style `for` loops do not exist in Bayan
+error BYN1815: C-style `for` loops do not exist in Bayan
   --> <repo>/tests/cases/diag/c-style-for.byn:2:16
 
   2 │     for (var i = 0; i < 10; i++) {

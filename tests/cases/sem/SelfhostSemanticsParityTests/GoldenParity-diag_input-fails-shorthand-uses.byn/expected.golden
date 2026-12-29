@@ -1,4 +1,4 @@
-error BYN1031: `T!E` is an input form; write `T f() fails E`
+error BYN4802: `T!E` is an input form; write `T f() fails E`
 
   4 │ i32!E g() uses console {
     │    ^^ the input form

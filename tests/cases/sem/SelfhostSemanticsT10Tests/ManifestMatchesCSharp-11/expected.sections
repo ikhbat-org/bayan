@@ -20,8 +20,9 @@ lint conditions.patterns Suggestion
 lint literals.empty Suggestion
 lint optionals.bind Suggestion
 lint imports.qualified None
-lint particles.through None
+lint particles.through Warning
 lint params.resultStruct None
+lint particles.ownName Suggestion
 booleans Symbols
 primitives Sized
 capabilities

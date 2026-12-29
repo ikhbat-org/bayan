@@ -1,4 +1,6 @@
-# BYN2112: no constructor
+# BYN2206: no constructor
+
+*BYN220x: structs and construction, struct literals and construction.*
 
 **Why.** Structs without a constructor are built with a struct literal, which names each field.
 
@@ -13,3 +15,5 @@ let p = Point(1, 2)
 ```
 
 **Fix.** Use a struct literal: `Point { x: 1, y: 2 }`.
+
+Before 0.5.9, BYN2206 was InvalidCast, now BYN2304.

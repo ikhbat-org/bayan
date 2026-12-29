@@ -8,7 +8,7 @@
 3:11 CloseBrace `}`
 4:2 EndOfFile
 
-error BYN0006: invalid escape sequence `\q`
+error BYN1014: invalid escape sequence `\q`
 
   1 │ '\q'
     │  ^^

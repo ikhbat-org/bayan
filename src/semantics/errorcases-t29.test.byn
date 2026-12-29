@@ -39,9 +39,9 @@ test "errorcases t29: error case calls" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2228 `lost` is not a variant of `CarrierError`
-        BYN2705 variant `rejected` carries a payload
-        BYN2022 `?.` is not supported in v0.1
+        BYN2621 `lost` is not a variant of `CarrierError`
+        BYN2604 variant `rejected` carries a payload
+        BYN9200 `?.` is not supported in v0.1
 
         """
     assert t29s2bDiags(in c) == expected
@@ -113,12 +113,12 @@ test "errorcases t29: error case patterns" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2228 `qqqqqqq` is not a variant of `CarrierError`
-        BYN2411 `StockError.empty` cannot match `CarrierError | QuoteError`
-        BYN2411 `CarrierError.closed` cannot match `CarrierError | QuoteError except .closed`
-        BYN2411 `StockError.empty` cannot match `CarrierError | QuoteError`
-        BYN2411 `CarrierError.closed` cannot match `CarrierError | QuoteError except .closed`
-        BYN2202 expected `CarrierError | QuoteError except .closed?`, found `CarrierError`
+        BYN2621 `qqqqqqq` is not a variant of `CarrierError`
+        BYN4103 `StockError.empty` cannot match `CarrierError | QuoteError`
+        BYN4103 `CarrierError.closed` cannot match `CarrierError | QuoteError except .closed`
+        BYN4103 `StockError.empty` cannot match `CarrierError | QuoteError`
+        BYN4103 `CarrierError.closed` cannot match `CarrierError | QuoteError except .closed`
+        BYN2300 expected `CarrierError | QuoteError except .closed?`, found `CarrierError`
 
         """
     assert t29s2bDiags(in c) == expected

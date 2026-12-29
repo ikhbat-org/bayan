@@ -26,14 +26,14 @@
 4:15 Identifier `a`
 5:1 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   2 │  0x0000}'
     │         ^
     │
   help: close it with `'`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^

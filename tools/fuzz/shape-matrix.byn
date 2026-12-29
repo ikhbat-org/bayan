@@ -1,0 +1,853 @@
+#!/usr/bin/env bayan
+// What: the generated memory-safety shape matrix (plan 062 item 0.2). One small fixed program for each value kind x way
+// of moving or borrowing it x {own, borrow}: `own` moves an owned value, `borrow` makes the value view a local that
+// dies before the last read. Every program must be refused by the compiler or run clean under ASan and LeakSanitizer.
+//
+// Usage: bayan run tools/fuzz/shape-matrix.byn -- [--out <dir>] [--only <text>] [--list] [--gen-only]
+//
+// The compiler is $BAYAN_EXE (default `bayan`); programs go to <out>/<kind>-<op>-<variant>/main.byn (default out
+// tmp/shapes), built through scripts/hardening/cc-wrap.sh (-O0 ASan, cache <out>/cache). Run from the repo root.
+// `--only` keeps the programs whose name holds <text>. Every child process has a time limit.
+// A program is clean only when it reached its last statement, exited with the status set for a LeakSanitizer report
+// (86), and LeakSanitizer reported the planted canary leak and nothing else: <out>/canary.h is included in every C file,
+// fails the compile without ASan and leaks 7,777 bytes. So a run without LeakSanitizer (not Linux, or it did not start)
+// is `not checked`, never clean.
+// A refusal is the compiler's exit 1 with safety codes only. It counts when the same program with the borrowed source
+// declared first in `main` (its live control, <dir>/live) is accepted, so the lifetime is what was refused. The control
+// is run too, and what it shows is a finding of its own. `for` over a returned value (`loop`) borrows a temporary that
+// lives through the loop: live-borrow coverage, not a dangling one.
+// Output: counts, then one line per exception:
+//   refused <codes>: <programs>
+//   FAIL <name>: asan <kind> | leak <bytes> | panic | exit <code> | timeout | output truncated | build ... |
+//                refused <codes> (not a safety code) | live control: <why it was not built>
+//   FAIL <name> (live control): <the same kinds>
+//   not checked <name>: <why>
+//   note <name>: own refused <codes>      (an owned program the compiler refuses: allowed, but the cell tests nothing)
+// Exit 0 when all is clean or refused, 1 with a FAIL, 3 with only `not checked`, 2 on a usage or tool failure (a
+// program selected by `--only` must exist).
+
+// Refusals that are a safety decision. Any other code means the generated program is wrong, or the refusal needs a look.
+const string safetyCodes = "BYN3203 BYN3204 BYN3305 BYN3306 BYN3313 BYN3315 BYN3323 BYN3324 BYN3326 BYN6213 BYN6214"
+
+const string sanFlags = "-O0 -g -fsanitize=address"
+
+const i64 canaryBytes = 7777
+/// The status of a run that ends in a LeakSanitizer report (LSAN_OPTIONS=exitcode); every clean run ends so.
+const i64 leakExit    = 86
+const i64 buildLimit  = 300_000
+const i64 runLimit    = 60_000
+
+/// Included in every C file of a build: no ASan, no build; and one leak that only a working LeakSanitizer reports.
+const string canary = """
+#if !defined(__SANITIZE_ADDRESS__)
+#if !defined(__has_feature)
+#error shape-matrix: not compiled with AddressSanitizer
+#elif !__has_feature(address_sanitizer)
+#error shape-matrix: not compiled with AddressSanitizer
+#endif
+#endif
+extern void *malloc(__SIZE_TYPE__);
+__attribute__((weak)) int shape_canary_done;
+__attribute__((weak, constructor)) void shape_canary(void) {
+    if (shape_canary_done) return;
+    shape_canary_done = 1;
+    void *volatile p = malloc(7777);
+    p = 0;
+    (void)p;
+}
+"""
+
+/// One value kind in one variant: the type, what `mk` takes and builds, and how it is read.
+struct Kind {
+    string name
+    bool   borrow
+    string type
+    string body
+    string read
+    string decls   = ""
+    string param   = ""
+    bool   refRead = false
+}
+
+struct Op {
+    string name
+    string text
+}
+
+struct Program {
+    string name
+    bool   borrow
+    string text
+    string live
+}
+
+/// `template` with every `@key@` replaced by the value beside `key`.
+string fill(string template, by ReadOnlySpan<string> keys, with ReadOnlySpan<string> values) uses alloc {
+    var res = StrBuf()
+    var isKey = false
+    for piece in template.parts(by: "@") {
+        if !isKey {
+            res.append(piece)
+        } else {
+            var i64 i = 0
+            while i < keys.length && keys[i] != piece {
+                i += 1
+            }
+            res.append(values[i])
+        }
+        isKey = !isKey
+    }
+    return res.finish()
+}
+
+List<Kind> kinds() uses alloc {
+    var res = List<Kind>()
+    let w = "struct W<E> {\n    E xs\n}\n"
+    for borrow in [false, true] {
+        let list = borrow ? "ReadOnlySpan<i64>" : "List<i64>"
+        let take = borrow ? "s" : "move s"
+        // string: a borrowed one views a StrBuf, an owned one is built from the source list
+        res.append(Kind { name: "string", borrow: borrow, type: "string", param: borrow ? "string s" : "", read: "return i64(v.bytes[0])",
+            body: borrow ? "return s" : "return $\"n{s[0]}\"" })
+        res.append(Kind { name: "list", borrow: borrow, type: borrow ? "List<ReadOnlySpan<i64>>" : "List<i64>",
+            body: borrow ? "return [s]" : "return move s", read: borrow ? "return v[0][0]" : "return v[0]" })
+        let mapType = $"Map<i64, {list}>"
+        res.append(Kind { name: "map", borrow: borrow, type: mapType, read: "return v[1][0]",
+            body: $"var m = {mapType}()\n    m[1] = {take}\n    return move m" })
+        res.append(Kind { name: "struct", borrow: borrow, type: $"W<{list}>", decls: w, read: "return v.xs[0]",
+            body: $"return W<{list}> {{ xs: {take} }}" })
+        res.append(Kind { name: "optional", borrow: borrow, type: $"{list}?", body: $"return {take}",
+            read: "if v is not null { return v[0] }\n    return -1" })
+        res.append(
+            Kind {
+                name: "tuple",
+                borrow: borrow,
+                type: $"({list}, i64)",
+                body: $"return ({take}, 1)",
+                read: "return v.item1[0]",
+            },
+        )
+        // a `move` parameter cannot be captured (BYN2821), so the owned closure takes it through a local
+        res.append(Kind { name: "closure", borrow: borrow, type: "dyn (() -> i64)", read: "return v()", refRead: true,
+            body: borrow ? "return move () => s[0]" : "let p = move s\n    return move () => p[0]" })
+        // a struct field cannot be declared with a view type (BYN3001), so the borrowing conformer holds a list of one
+        let held = borrow ? "List<ReadOnlySpan<i64>>" : "List<i64>"
+        let at = borrow ? "xs[0][0]" : "xs[0]"
+        res.append(Kind { name: "dyn", borrow: borrow, type: "Owned<dyn IRead>", read: "return v.first()",
+            decls: $"interface IRead {{\n    i64 first()\n}}\nstruct R : IRead {{\n    {held} xs\n    i64 first() => {at}\n}}\n",
+            body: borrow ? "return Owned(R { xs: [s] })" : "return Owned(R { xs: move s })" })
+    }
+    // a bare view has no owned form; a store of one through a writable view is Q1444
+    res.append(Kind { name: "span", borrow: true, type: "ReadOnlySpan<i64>", body: "return s", read: "return v[0]" })
+    return move res
+}
+
+// Keys: T the value type, P mk's parameter, F mk's parameter passed on, R `ref ` when read needs it, SRC/SRC2 the
+// sources declared in the dying block, ARG/ARG2 the arguments made from them, KEEP/KARG the long-lived source,
+// TMP a temporary source.
+List<Op> ops() uses alloc {
+    var res = List<Op>()
+    res.append(Op { name: "return", text: """
+@T@ give() {
+    @SRC@
+    var @T@ v = mk(@ARG@)
+    return v
+}
+void main() {
+    var @T@ res = give()
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "through", text: """
+@T@ through(@P@) => mk(@F@)
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        res = through(@ARG@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "field", text: """
+struct Slot<E> {
+    E v
+}
+void put(ref Slot<@T@> b, by move @T@ v) {
+    b.v = move v
+}
+void main() {
+    @KEEP@
+    var b = Slot<@T@> { v: mk(@KARG@) }
+    {
+        @SRC@
+        put(ref b, by: mk(@ARG@))
+    }
+    print($"{read(@R@b.v)}")
+}
+""" })
+    res.append(Op { name: "this", text: """
+struct Slot<E> {
+    E v
+    void put(ref this, move E x) {
+        v = move x
+    }
+}
+void main() {
+    @KEEP@
+    var b = Slot<@T@> { v: mk(@KARG@) }
+    {
+        @SRC@
+        b.put(mk(@ARG@))
+    }
+    print($"{read(@R@b.v)}")
+}
+""" })
+    res.append(Op { name: "view", text: """
+void put(Span<@T@> into, by move @T@ v) {
+    into[0] = move v
+}
+void main() {
+    @KEEP@
+    var held = List<@T@>()
+    held.append(mk(@KARG@))
+    {
+        @SRC@
+        put(held.mutableSpan(), by: mk(@ARG@))
+    }
+    print($"{read(@R@held[0])}")
+}
+""" })
+    res.append(Op { name: "viewlocal", text: """
+void put(Span<@T@> into, by move @T@ v) {
+    let s = into
+    s[0] = move v
+}
+void main() {
+    @KEEP@
+    var held = List<@T@>()
+    held.append(mk(@KARG@))
+    {
+        @SRC@
+        put(held.mutableSpan(), by: mk(@ARG@))
+    }
+    print($"{read(@R@held[0])}")
+}
+""" })
+    res.append(Op { name: "narrowed", text: """
+void put(ref List<@T@>? into, by move @T@ v) {
+    if into is not null {
+        into[0] = move v
+    }
+}
+void main() {
+    @KEEP@
+    var seed = List<@T@>()
+    seed.append(mk(@KARG@))
+    var List<@T@>? held = move seed
+    {
+        @SRC@
+        put(ref held, by: mk(@ARG@))
+    }
+    if held is not null {
+        print($"{read(@R@held[0])}")
+    }
+}
+""" })
+    res.append(Op { name: "lambda", text: """
+void main() {
+    var dyn (() -> i64) f = move () => 0
+    {
+        @SRC@
+        var @T@ v = mk(@ARG@)
+        f = move () => read(@R@v)
+    }
+    print($"{f()}")
+}
+""" })
+    res.append(Op { name: "task", text: """
+void use(move @T@ v) {
+    var @T@ own = move v
+    print($"{read(@R@own)}")
+}
+void main() {
+    scope {
+        {
+            @SRC@
+            spawn use(mk(@ARG@))
+        }
+    }
+}
+""" })
+    res.append(Op { name: "join", text: """
+@T@ pass(move @T@ v) => move v
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    scope {
+        {
+            @SRC@
+            let t = spawn pass(mk(@ARG@))
+            res = t.join()
+        }
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "loop", text: """
+List<@T@> wrap(@P@) {
+    var xs = List<@T@>()
+    xs.append(mk(@F@))
+    return move xs
+}
+void main() {
+    var i64 total = 0
+    @LOOP@
+    print($"{total}")
+}
+""" })
+    res.append(Op { name: "catch", text: """
+union error Boom {
+    bad
+}
+@T@ tryMk(@P@) fails Boom {
+    var @T@ v = mk(@F@)
+    if read(@R@v) != -100 {
+        fail .bad
+    }
+    return v
+}
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        @SRC2@
+        res = tryMk(@ARG@) catch mk(@ARG2@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "default", text: """
+interface IPass {
+    @T@ pass(move @T@ v) => move v
+}
+struct Passer : IPass {}
+void main() {
+    let p = Passer {}
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        res = p.pass(mk(@ARG@))
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    return move res
+}
+
+string assemble(Kind k, for Op op, with string template, as bool live) uses alloc {
+    let viewText = k.borrow && k.name == "string"
+    let src = viewText ? "var src = StrBuf()\n        src.append(\"456\")" : "var List<i64> src = [4, 5, 6]"
+    let src2 = viewText ? "var src2 = StrBuf()\n        src2.append(\"789\")" : "var List<i64> src2 = [7, 8, 9]"
+    let keep = viewText ? "var keep = StrBuf()\n    keep.append(\"123\")" : "var List<i64> keep = [1, 2, 3]"
+    let view = !k.borrow ? "" : viewText ? ".view" : ".span"
+    let arg = k.borrow ? $"src{view}" : "move src"
+    let arg2 = k.borrow ? $"src2{view}" : "move src2"
+    let karg = k.borrow ? $"keep{view}" : "move keep"
+    let fwd = k.borrow ? "s" : "move s"
+    let fresh = viewText ? "StrBuf freshText() {\n    var b = StrBuf()\n    b.append(\"456\")\n    return move b\n}\n"
+        : "List<i64> fresh() {\n    return [4, 5, 6]\n}\n"
+    let tmp = viewText ? "freshText().view" : $"fresh(){view}"
+    let r = k.refRead ? "ref " : ""
+    // a loop variable cannot be invoked (BYN2783), so closures loop over indexes of the returned list
+    let loop = k.refRead ? $"var xs = wrap({tmp})\n    for i in 0..xs.length {{ total += read(ref xs[i]) }}"
+        : $"for v in wrap({tmp}) {{ total += read(v) }}"
+    let liveLoop = k.refRead ? $"{src}\n    var xs = wrap(src{view})\n    for i in 0..xs.length {{ total += read(ref xs[i]) }}"
+        : $"{src}\n    for v in wrap(src{view}) {{ total += read(v) }}"
+    var keys = List<string>()
+    var values = List<string>()
+    for key in ["T", "P", "F", "R", "SRC", "SRC2", "ARG", "ARG2", "KEEP", "KARG", "LOOP"] {
+        keys.append(key)
+    }
+    let param = k.param != "" ? k.param : k.borrow ? "ReadOnlySpan<i64> s" : "move List<i64> s"
+    for value in [k.type, param, fwd, r, src, src2, arg, arg2, keep, karg, (live ? liveLoop : loop)] {
+        values.append(value)
+    }
+    var text = StrBuf()
+    text.append(k.decls)
+    if op.name == "loop" {
+        text.append(fresh)
+    }
+    let readParam = k.refRead ? $"ref {k.type} v" : $"{k.type} v"
+    text.append($"{k.type} mk({param}) {{\n    {k.body}\n}}\ni64 read({readParam}) {{\n    {k.read}\n}}\n")
+    var filled = fill(template, by: keys.span, with: values.span).trimmed()
+    // the last statement of `main`: a run that did not get there is not a clean one
+    text.append(filled[..(filled.length - 1)])
+    text.append("    print(\"done\")\n}\n")
+    return text.finish()
+}
+
+/// `op`'s program with each borrowed source declared first in `main`, so it outlives every use.
+string liveTemplate(Op op) uses alloc {
+    if op.name == "return" {
+        return """
+@T@ give(@P@) {
+    var @T@ v = mk(@F@)
+    return v
+}
+void main() {
+    @SRC@
+    var @T@ res = give(@ARG@)
+    print($"{read(@R@res)}")
+}
+"""
+    }
+    var sources = StrBuf()
+    for key in ["@SRC@", "@SRC2@"] {
+        if op.text.contains(key) {
+            sources.append($"    {key}\n")
+        }
+    }
+    var res = StrBuf()
+    for row in op.text.parts(by: "\n") {
+        let t = row.trimmed()
+        if t == "@SRC@" || t == "@SRC2@" {
+            continue
+        }
+        res.append(row)
+        res.append("\n")
+        if row == "void main() {" {
+            res.append(sources.view)
+        }
+    }
+    return res.finish()
+}
+
+Program program(Kind k, for Op op) uses alloc {
+    let variant = k.borrow ? "borrow" : "own"
+    let live = k.borrow ? assemble(k, for: op, with: liveTemplate(op), as: true) : ""
+    return Program {
+        name: $"{k.name}-{op.name}-{variant}",
+        borrow: k.borrow,
+        text: assemble(k, for: op, with: op.text, as: false),
+        live: live,
+    }
+}
+
+List<Program> programs() uses alloc {
+    var res = List<Program>()
+    let allOps = ops()
+    for k in kinds() {
+        for op in allOps {
+            // a view a task returns borrows the task, so this one has no live form
+            if k.name != "span" || op.name != "join" {
+                res.append(program(k, for: op))
+            }
+        }
+    }
+    return move res
+}
+
+/// The distinct `BYNnnnn` codes of a build's error lines, in order; "" when there is none.
+string errorCodes(string output) uses alloc {
+    var codes = List<string>()
+    for row in output.parts(by: "\n") {
+        if !row.startsWith("error BYN") || row.length < 13 {
+            continue
+        }
+        let code = row[6..13]
+        var seen = false
+        for c in codes {
+            if c == code {
+                seen = true
+            }
+        }
+        if !seen {
+            codes.append(code)
+        }
+    }
+    var res = StrBuf()
+    for c in codes {
+        if res.length > 0 {
+            res.append(" ")
+        }
+        res.append(c)
+    }
+    return res.finish()
+}
+
+bool allSafety(string codes) uses alloc {
+    for c in codes.parts(by: " ") {
+        if !safetyCodes.contains(c) {
+            return false
+        }
+    }
+    return true
+}
+
+/// The verdict on a sanitized run: "" for a clean one, `not checked: …` when LeakSanitizer did not report the canary,
+/// else what failed.
+string runResult(i64 exit, with string stderr, from string stdout) uses alloc {
+    var planted = false
+    var i64 bytes = 0
+    var single = false
+    var leakError = false
+    var panicked = false
+    for row in stderr.parts(by: "\n") {
+        let a = row.position("ERROR: AddressSanitizer: ") ?? -1
+        if a >= 0 {
+            let rest = row[a + 25..]
+            return $"asan {rest[..(rest.position(" ") ?? rest.length)]}"
+        }
+        if row.contains("ERROR: LeakSanitizer") {
+            leakError = true
+        }
+        if row.startsWith("panic") {
+            panicked = true
+        }
+        if row.startsWith($"Direct leak of {canaryBytes} byte(s) in 1 object(s)") {
+            planted = true
+        }
+        let s = row.position("SUMMARY: AddressSanitizer: ") ?? -1
+        if s >= 0 && row.contains(" leaked in ") {
+            for c in row[s + 27..].bytes {
+                if c < '0' || c > '9' {
+                    break
+                }
+                bytes = bytes * 10 + i64(c - '0')
+            }
+            single = row.contains(" leaked in 1 allocation(s)")
+        }
+    }
+    if panicked {
+        return "panic"
+    }
+    if planted && bytes == canaryBytes && single {
+        if !stdout.endsWith("done\n") {
+            return $"exit {exit} before the last statement"
+        }
+        return exit == leakExit ? "" : $"exit {exit}"
+    }
+    if planted && bytes > canaryBytes {
+        return $"leak {bytes - canaryBytes}"
+    }
+    if leakError {
+        return "leak (report not understood)"
+    }
+    if exit != 0 {
+        return $"exit {exit}"
+    }
+    return "not checked: LeakSanitizer did not report the canary"
+}
+
+/// A build that exited `exit` refused the program: the compiler's compile-error exit, with diagnostics.
+bool isRefusal(i64 exit, with string codes) => exit == 1 && !codes.isEmpty
+
+/// What a child process did; `problem` is why its result cannot be used ("" when it can).
+struct Ran {
+    i64    exit    = 0
+    string stdout  = ""
+    string stderr  = ""
+    string problem = ""
+}
+
+/// `program args`, stopped after `limit` milliseconds.
+Ran runChild(string program, by ReadOnlySpan<string> args, for i64 limit) uses process, alloc {
+    let r = Io.run(program, args, timeout: Milliseconds(limit)) catch switch {
+        IoError e => {
+            return Ran { problem: $"{e}" }
+        }
+    }
+    // with `timeout:` a stream past 128 KiB drops its middle
+    if r.stdout.contains(" bytes omitted …") || r.stderr.contains(" bytes omitted …") {
+        return Ran { problem: "output truncated" }
+    }
+    return Ran { exit: i64(r.exitCode), stdout: $"{r.stdout}", stderr: $"{r.stderr}" }
+}
+
+struct Tool {
+    string bayan
+    string cflags
+    string cache
+    string setarchArch
+}
+
+/// One program built and run: `verdict` as `runResult` gives it, or "refused" with its `codes`.
+struct Outcome {
+    string verdict
+    string codes = ""
+    bool   built = false
+}
+
+Outcome tryProgram(Tool tool, from string text, at string dir) uses fs, process, alloc {
+    makeDirs(dir)
+    let source = Path.combine(dir, "main.byn")
+    Io.writeFile(source, text.bytes) catch {
+        return Outcome { verdict: "cannot write the source" }
+    }
+    let exe = Path.fullPath(Path.combine(dir, "prog"))
+    var build = List<string>()
+    for a in [
+        $"BAYAN_CC={Path.fullPath("scripts/hardening/cc-wrap.sh")}",
+        $"HARDEN_CFLAGS={tool.cflags}",
+        $"BAYAN_CACHE={tool.cache}",
+        tool.bayan,
+        "build",
+        source,
+        "-o",
+        exe,
+    ] {
+        build.append(a)
+    }
+    Io.remove(exe) catch { }
+    let built = runChild("env", by: build.span, for: buildLimit)
+    if built.problem != "" {
+        return Outcome { verdict: $"build {built.problem}" }
+    }
+    let output = $"{built.stdout}\n{built.stderr}"
+    Io.writeFile(Path.combine(dir, "build.log"), output.bytes) catch { }
+    if built.exit != 0 {
+        let codes = errorCodes(output)
+        if !isRefusal(built.exit, with: codes) {
+            return Outcome { verdict: $"build failed (exit {built.exit}), not a compile error" }
+        }
+        if !allSafety(codes) {
+            return Outcome { verdict: $"refused {codes} (not a safety code)" }
+        }
+        return Outcome { verdict: "refused", codes: codes }
+    }
+    // setarch -R: ASan can loop on DEADLYSIGNAL with address randomization on wp1 (scripts/hardening/sanitize.sh)
+    var run = List<string>()
+    let linux = tool.setarchArch != ""
+    if linux {
+        for a in [tool.setarchArch, "-R", "env"] {
+            run.append(a)
+        }
+    }
+    let leaks = linux ? "1" : "0"
+    run.append($"ASAN_OPTIONS=detect_leaks={leaks}:detect_stack_use_after_return=1:abort_on_error=0")
+    run.append($"LSAN_OPTIONS=use_stacks=0:use_registers=0:exitcode={leakExit}")
+    run.append(exe)
+    let ran = runChild(linux ? "setarch" : "env", by: run.span, for: runLimit)
+    Io.remove(exe) catch { }
+    if ran.problem != "" {
+        return Outcome { verdict: ran.problem, built: true }
+    }
+    return Outcome { verdict: runResult(ran.exit, with: ran.stderr, from: ran.stdout), built: true }
+}
+
+/// Best-effort `mkdir -p`.
+void makeDirs(string path) uses fs, alloc {
+    var current = "/"
+    for part in Path.fullPath(path).parts(by: "/") {
+        if part.isEmpty {
+            continue
+        }
+        current = current == "/" ? $"/{part}" : $"{current}/{part}"
+        Io.createDirectory(current) catch { }
+    }
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
+    var outDir = "tmp/shapes"
+    var only = ""
+    var list = false
+    var genOnly = false
+    var i64 i = 0
+    while i < argv.length {
+        let a = argv[i]
+        if a == "--list" {
+            list = true
+        } else if a == "--gen-only" {
+            genOnly = true
+        } else if (a == "--out" || a == "--only") && i + 1 < argv.length {
+            i += 1
+            if a == "--out" {
+                outDir = argv[i]
+            } else {
+                only = argv[i]
+            }
+        } else {
+            print("usage: shape-matrix [--out <dir>] [--only <text>] [--list] [--gen-only]", to: .stderr)
+            return 2
+        }
+        i += 1
+    }
+    var chosen = List<Program>()
+    for p in programs() {
+        if only.isEmpty || p.name.contains(only) {
+            chosen.append(p)
+        }
+    }
+    if chosen.length == 0 {
+        print($"shape-matrix: no program matches --only {only}", to: .stderr)
+        return 2
+    }
+    if list {
+        for p in chosen {
+            print(p.name)
+        }
+        return 0
+    }
+    var uname = List<string>()
+    uname.append("-sm")
+    let system = runChild("uname", by: uname.span, for: 10_000)
+    if system.problem != "" || system.exit != 0 {
+        print("shape-matrix: cannot run uname", to: .stderr)
+        return 2
+    }
+    makeDirs(outDir)
+    let header = Path.fullPath(Path.combine(outDir, "canary.h"))
+    Io.writeFile(header, canary.bytes) catch {
+        print($"shape-matrix: cannot write {header}", to: .stderr)
+        return 2
+    }
+    let tool = Tool {
+        bayan: Env.get("BAYAN_EXE") ?? "bayan",
+        cflags: $"{sanFlags} -include {header}",
+        cache: Path.fullPath(Path.combine(outDir, "cache")),
+        setarchArch: system.stdout.startsWith("Linux ") ? $"{system.stdout.trimmed()[6..]}" : "",
+    }
+    var i64 clean = 0
+    var i64 refused = 0
+    var codeNames = List<string>()
+    var codeCounts = List<i64>()
+    var failures = List<string>()
+    var i64 controls = 0
+    var liveFailures = List<string>()
+    var unchecked = List<string>()
+    var notes = List<string>()
+    for p in chosen {
+        let dir = Path.combine(outDir, p.name)
+        if genOnly {
+            makeDirs(dir)
+            Io.writeFile(Path.combine(dir, "main.byn"), p.text.bytes) catch {
+                print($"shape-matrix: cannot write {dir}", to: .stderr)
+                return 2
+            }
+            continue
+        }
+        let got = tryProgram(tool, from: p.text, at: dir)
+        var verdict = $"{got.verdict}"
+        if verdict == "refused" && p.borrow {
+            let control = tryProgram(tool, from: p.live, at: Path.combine(dir, "live"))
+            if control.verdict == "refused" {
+                verdict = $"live control: refused {control.codes}, so the lifetime is not what was refused"
+            } else if !control.built {
+                verdict = $"live control: {control.verdict}"
+            } else {
+                // accepted: the refusal is about the lifetime; what the control's run shows is its own finding
+                controls += 1
+                if control.verdict.startsWith("not checked: ") {
+                    unchecked.append($"{p.name} (live control): {control.verdict[13..]}")
+                } else if control.verdict != "" {
+                    liveFailures.append($"{p.name} (live control): {control.verdict}")
+                }
+            }
+        }
+        if verdict == "" {
+            clean += 1
+        } else if verdict == "refused" {
+            refused += 1
+            var i64 at = 0
+            while at < codeNames.length && codeNames[at] != got.codes {
+                at += 1
+            }
+            if at == codeNames.length {
+                codeNames.append($"{got.codes}")
+                codeCounts.append(0)
+            }
+            codeCounts[at] += 1
+            if !p.borrow {
+                notes.append($"{p.name}: own refused {got.codes}")
+            }
+        } else if verdict.startsWith("not checked: ") {
+            unchecked.append($"{p.name}: {verdict[13..]}")
+        } else {
+            failures.append($"{p.name}: {verdict}")
+        }
+    }
+    if genOnly {
+        print($"shape-matrix: {chosen.length} programs written to {outDir}")
+        return 0
+    }
+    print(
+        $"shape-matrix: programs {chosen.length}: clean {clean}, refused {refused}, failing {failures.length}, not checked {unchecked.length}; live controls {controls}, failing {liveFailures.length}",
+    )
+    for c in 0..codeNames.length {
+        print($"refused {codeNames[c]}: {codeCounts[c]}")
+    }
+    for f in failures {
+        print($"FAIL {f}")
+    }
+    for f in liveFailures {
+        print($"FAIL {f}")
+    }
+    for u in unchecked {
+        print($"not checked {u}")
+    }
+    for n in notes {
+        print($"note {n}")
+    }
+    if failures.length > 0 || liveFailures.length > 0 {
+        return 1
+    }
+    return unchecked.length > 0 ? 3 : 0
+}
+
+test "clean needs the canary leak alone and the last statement" {
+    let planted = "==1==ERROR: LeakSanitizer: detected memory leaks\nDirect leak of 7777 byte(s) in 1 object(s) allocated from:\n"
+    let only = $"{planted}SUMMARY: AddressSanitizer: 7777 byte(s) leaked in 1 allocation(s).\n"
+    let more = $"{planted}SUMMARY: AddressSanitizer: 7809 byte(s) leaked in 2 allocation(s).\n"
+    assert(runResult(86, with: only, from: "4\ndone\n") == "")
+    assert(runResult(42, with: only, from: "done\n") == "exit 42")
+    assert(runResult(0, with: only, from: "done\n") == "exit 0")
+    assert(runResult(86, with: only, from: "4\n") == "exit 86 before the last statement")
+    assert(runResult(1, with: more, from: "done\n") == "leak 32")
+    assert(runResult(1, with: planted, from: "done\n") == "leak (report not understood)")
+    assert(runResult(
+        0,
+        with: "==1==ERROR: LeakSanitizer: detected memory leaks\n",
+        from: "done\n",
+    ) == "leak (report not understood)")
+    assert(runResult(0, with: "", from: "done\n").startsWith("not checked: "))
+    assert(runResult(3, with: "", from: "") == "exit 3")
+    assert(runResult(1, with: "panic: no\n", from: "") == "panic")
+    assert(runResult(
+        1,
+        with: "==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1\n",
+        from: "",
+    ) == "asan heap-use-after-free")
+}
+
+test "only the compile-error exit is a refusal" {
+    assert(isRefusal(1, with: "BYN3305"))
+    assert(!isRefusal(4, with: "BYN3305"))
+    assert(!isRefusal(1, with: ""))
+}
+
+test "a child past its time limit is a problem, not a result" {
+    var args = List<string>()
+    args.append("30")
+    assert(runChild("sleep", by: args.span, for: 100).problem != "")
+}
+
+test "only the listed codes are safety refusals" {
+    let codes = errorCodes("error BYN3305: a\n  note\nerror BYN3306: b\nerror BYN3305: c\n")
+    assert(codes == "BYN3305 BYN3306")
+    assert(allSafety(codes))
+    assert(!allSafety("BYN3305 BYN1001"))
+}
+
+test "the matrix is 220 programs with no unfilled key" {
+    let all = programs()
+    assert(all.length == 220)
+    for p in all {
+        assert(!p.text.contains("@"))
+        assert(!p.live.contains("@"))
+        assert(p.text.endsWith("print(\"done\")\n}\n"))
+    }
+}

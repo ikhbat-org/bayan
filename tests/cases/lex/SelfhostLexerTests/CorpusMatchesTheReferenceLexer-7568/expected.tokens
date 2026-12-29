@@ -84,60 +84,60 @@
 13:7 Equals `=`
 14:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   2 │ \'' 'é' '\\' '\0'
     │ ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ \'' 'é' '\\' '\0'
     │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   3 │  let c = � 3
     │          ^
 
-error BYN0011: unit suffix `s` is not allowed on a hexadecimal literal
+error BYN1034: unit suffix `s` is not allowed on a hexadecimal literal
 
   5 │ 0xFFs
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   6 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 0x_
     │ ^^^
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   8 │ 0b__
     │ ^^^^
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   9 │ 1__
     │  ^^
@@ -145,7 +145,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 9 │ 1__
     │   │  --
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   10 │ 0xF__
      │    ^^
@@ -153,7 +153,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
      │ 10 │ 0xF__
      │    │    --
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   12 │ t a = $ 1
      │       ^

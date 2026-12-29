@@ -15,19 +15,19 @@
 4:2 IntegerLiteral `0x_`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   1 │ */0b102
     │       ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ $"{ test assert property fuzz model foreach new goto
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │  0x_
     │  ^^^

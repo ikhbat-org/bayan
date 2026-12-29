@@ -1,6 +1,8 @@
-# BYN1009: chained postfix conditions
+# BYN1224: chained postfix conditions
 
-**Why.** `x if a if b;` is ambiguous to readers (which condition is checked first?) and adds nothing over `&&`.
+*BYN122x: statements, postfix conditions.*
+
+**Why.** `x if a if b` is ambiguous to readers (which condition is checked first?) and adds nothing over `&&`.
 
 **Example.**
 
@@ -8,4 +10,4 @@
 return 0 if a if b
 ```
 
-**Fix.** Combine the conditions: `return 0 if a && b;`.
+**Fix.** Combine the conditions: `return 0 if a && b`.

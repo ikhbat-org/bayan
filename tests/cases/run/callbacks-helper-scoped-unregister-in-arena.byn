@@ -1,0 +1,45 @@
+// A helper wrapping `Callbacks.call` on an `UnregisterKey` whose `Registration` is created and
+// dropped entirely inside the enclosing arena must be accepted (Q1444).
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+
+struct Sink : IHandler {
+    string saved
+
+    void save(ref this, string s) {
+        saved = s
+    }
+
+    string current() => saved
+}
+
+struct Tag {
+    i64 id
+}
+
+void detach(Tag tag) {
+    let _ = tag.id
+}
+
+i64 fire(UnregisterKey<IHandler> key) uses alloc {
+    return Callbacks.call(key, else: i64(0), h => {
+        h.save($"scoped-{1}")
+        return h.current().length
+    })
+}
+
+void main() uses alloc, console {
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let Reserved<UnregisterKey<IHandler>> reserved = Callbacks.reserve(Owned(Sink { saved: "init" }))
+            let key = reserved.key
+            let reg = reserved.arm(Tag { id: 1 }, unregister: detach)
+            len = fire(key)
+        }
+    }
+    print($"{len}")
+}

@@ -46,24 +46,24 @@
     doc `/// Doc line one.`
 14:1 EndOfFile
 
-error BYN0013: `\u{110000}` is not a Unicode scalar value
+error BYN1015: `\u{110000}` is not a Unicode scalar value
 
   1 │ '\u{110000}'
     │  ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   2 │ // ok � in comment
     │       ^
 
-error BYN0002: unexpected character `\u{B}`
+error BYN1003: unexpected character `\u{B}`
 
   4 │ + - * / % +% -% *% +| -| �*| ++ --
     │                          ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   5 │  �
     │  ^ invisible character that reorders how the text displays
@@ -73,7 +73,7 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 5 │  �
     │   │  -
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   10 │ macro select become
      │ ^^^^^ reserved for a future version of Bayan

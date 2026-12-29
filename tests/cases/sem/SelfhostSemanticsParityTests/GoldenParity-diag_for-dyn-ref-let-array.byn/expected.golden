@@ -1,4 +1,4 @@
-error BYN2104: `a` is immutable
+error BYN3100: `a` is immutable
 
   11 │     for dyn ref IC x in a { x.bump() }
      │                         ^ it is borrowed element by element as `dyn ref IC`; declared with

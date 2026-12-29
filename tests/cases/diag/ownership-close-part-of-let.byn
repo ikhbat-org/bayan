@@ -1,0 +1,46 @@
+// Q1435: a built-in `close` empties the field, item or tuple item it is called on, so that place must be writable.
+struct Link {
+    Sender<i64>  sender
+    Sender<i64>? spare = null
+}
+
+struct Hub {
+    Link link
+
+    void stop(ref this) uses suspend {
+        this.link.sender.close()
+    }
+
+    void end(move this) uses suspend {
+        this.link.sender.close()
+    }
+}
+
+void held(Sender<i64> tx) uses suspend {
+    let link = Link { sender: tx.share(), spare: tx.share() }
+    link.sender.close()
+    if link.spare is not null {
+        link.spare.close()
+    }
+    let pair = (tx: tx.share(), n: 1)
+    pair.tx.close()
+    let all = [tx.share()]
+    all[0].close()
+}
+
+void given(move Link link) uses suspend {
+    link.sender.close()
+}
+
+// Accepted: a `var`, a `ref`, and a local that is closed whole.
+void open(Sender<i64> tx, ref Link lent) uses suspend {
+    var link = Link { sender: tx.share() }
+    link.sender.close()
+    var all = [tx.share()]
+    all[0].close()
+    lent.sender.close()
+    let one = tx.share()
+    one.close()
+}
+
+void main() {}

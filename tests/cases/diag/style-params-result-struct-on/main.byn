@@ -1,4 +1,4 @@
-// BYN5109 (`params.resultStruct`, off by default; this package turns it on): a function that hands results back through
+// BYN2931 (`params.resultStruct`, off by default; this package turns it on): a function that hands results back through
 // more than one `out`, or through a `ref` that is only ever assigned whole, is reported. A container filled through its
 // methods is not. A style lint: `bayan check` only.
 struct StrBuf {

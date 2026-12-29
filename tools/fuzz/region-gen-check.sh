@@ -7,14 +7,14 @@
 # Cases go to tmp/fuzz/<seed>/case-NNNN/main.byn (tmp/fuzz/<family>-<seed>/ for a non-region family), each with its
 # check output in check.log beside it. The generator runs twice and the two outputs must be byte-identical. Prints
 # counts only: cases, accepted (no diagnostic), rejected per expected code, and other-code failures (any other
-# diagnostic or a check failure without one) with the first failing case path. Expected codes: region BYN3001-BYN3007;
-# narrowing BYN2202, BYN2211, BYN2740 and the codes the diag/narrow* and diag/if-let* cases use (BYN2246, warnings
-# BYN2248, BYN2311); generators BYN2840-BYN2849. `note` and `hint` lines (style, e.g. BYN1072, BYN1080) are not
+# diagnostic or a check failure without one) with the first failing case path. Expected codes: region BYN3303, BYN3305, BYN3306, BYN3323, BYN3324, BYN3326, BYN3327;
+# narrowing BYN2300, BYN2325, BYN2705 and the codes the diag/narrow* and diag/if-let* cases use (BYN2327, warnings
+# BYN2921, BYN3901); generators BYN4704-BYN4708, BYN4714, BYN4715, BYN9213-BYN9215. `note` and `hint` lines (style, e.g. BYN1911, BYN1923) are not
 # diagnostics here: only `error` and `warning` lines count. Exits 1 on any other-code failure or a byte difference.
 # Bash 3.2 safe.
 #
 # Plan 023 step 5: --tasks is the region family with the task functions added (cases in tmp/fuzz/<seed>-tasks);
-# BYN3217 and BYN3220 count as region codes too.
+# BYN6213 and BYN6214 count as region codes too.
 #
 # Spec 027's interleaving fuzz: the fibers family (cases in tmp/fuzz/fibers-<seed>) is built, not checked: each case
 # once through scripts/hardening/cc-wrap.sh with ASan+UBSan (build.log beside it), then run unseeded and with
@@ -190,10 +190,10 @@ while [ "$i" -lt "$count" ]; do
     else
         for c in $found; do
             case $family:$c in
-                region:BYN300[1-7]) echo "$c" >> "$codes" ;;
-                region:BYN3217|region:BYN3220) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
-                narrowing:BYN2202|narrowing:BYN2211|narrowing:BYN2740|narrowing:BYN2246|narrowing:BYN2248|narrowing:BYN2311) echo "$c" >> "$codes" ;;
-                generators:BYN284[0-9]) echo "$c" >> "$codes" ;;
+                region:BYN3303|region:BYN3305|region:BYN3306|region:BYN3323|region:BYN3324|region:BYN3326|region:BYN3327) echo "$c" >> "$codes" ;;
+                region:BYN6213|region:BYN6214) if [ -n "$tasks" ]; then echo "$c" >> "$codes"; else bad=1; fi ;;
+                narrowing:BYN2300|narrowing:BYN2325|narrowing:BYN2705|narrowing:BYN2327|narrowing:BYN2921|narrowing:BYN3901) echo "$c" >> "$codes" ;;
+                generators:BYN470[45678]|generators:BYN471[45]|generators:BYN921[345]) echo "$c" >> "$codes" ;;
                 *) bad=1 ;;
             esac
         done

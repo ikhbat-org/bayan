@@ -1,4 +1,4 @@
-error BYN2010: import cycle: lawh.kit.ui → kit.text → lawh.kit.ui
+error BYN2043: import cycle: lawh.kit.ui → kit.text → lawh.kit.ui
   --> pkgs/lawh/src/kit/text/text.byn:1:8
 
   1 │ import kit.ui

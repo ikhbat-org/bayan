@@ -10,7 +10,7 @@
 1:23 Greater `>`
 2:4 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   2 │  � 
     │  ^

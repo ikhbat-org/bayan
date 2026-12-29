@@ -1,4 +1,4 @@
-error BYN2221: `i32` cannot be iterated
+error BYN2423: `i32` cannot be iterated
   --> <repo>/tests/cases/diag/not-iterable.byn:1:10
 
   1 │ for x in 5 {

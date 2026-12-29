@@ -1,0 +1,17 @@
+// A spawned fiber inherits `byn_context`, so an enclosing `provide allocator:`
+// must outlive the task's `scope` (Q1444).
+string worker() uses alloc, suspend {
+    return $"hello-{1}"
+}
+
+void main() uses alloc, suspend, console {
+    scope {
+        {
+            using let arena = Arena()
+            provide allocator: arena {
+                let _ = spawn worker()
+            }
+        }
+    }
+    print("done")
+}

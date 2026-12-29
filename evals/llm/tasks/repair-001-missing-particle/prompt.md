@@ -12,7 +12,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var fields = List<string>()
         for part in line.parts(by: " ") {
             fields.append(part)
@@ -30,7 +30,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN5005: `guests` is passed without its particle `for:`
+error BYN5104: `guests` is passed without its particle `for:`
   --> solution.byn:19:37
 
   19 │         let left = remaining(dates, guests, each)
@@ -40,7 +40,7 @@ error BYN5005: `guests` is passed without its particle `for:`
      │ 19 │         let left = remaining(dates, for: guests, each)
      │    │                                     +++++
 
-error BYN5005: `each` is passed without its particle `by:`
+error BYN5104: `each` is passed without its particle `by:`
   --> solution.byn:19:45
 
   19 │         let left = remaining(dates, guests, each)
@@ -51,7 +51,7 @@ error BYN5005: `each` is passed without its particle `by:`
      │    │                                             ++++
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN5005
+  explain: bayan explain BYN5104
 ```
 
 Example input:

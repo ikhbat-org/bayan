@@ -1,4 +1,6 @@
-# BYN2216: branch type mismatch
+# BYN2303: branch type mismatch
+
+*BYN230x: types and conversions, mismatch.*
 
 **Why.** Both branches of `?:` (and every arm of a `switch` expression) produce the expression's value, so they need a common type.
 
@@ -10,3 +12,5 @@ let x = ok ? 1 : "no"
 ```
 
 **Fix.** Make the branches agree, converting one of them explicitly if needed.
+
+Before 0.5.9, BYN2303 was DuplicateArgument, now BYN2502.

@@ -1,0 +1,44 @@
+// A writable view reaches no `.compute` child: borrowed, moved, in an optional or in a tuple (spec §13.9, Q1439).
+void fill(Span<i64> items) {
+    items[0] = 1
+}
+void take(move Span<i64> items) {}
+void maybe(Span<i64>? items) {}
+void pair((Span<i64>, i64) both) {}
+
+void borrowed() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn fill(xs.mutableSpan())
+    }
+}
+
+void moved() {
+    var List<i64> xs = [0]
+    let items = xs.mutableSpan()
+    scope(workers: .compute) {
+        spawn take(move items)
+    }
+}
+
+void optional() {
+    var List<i64> xs = [0]
+    let Span<i64>? items = xs.mutableSpan()
+    scope(workers: .compute) {
+        spawn maybe(items)
+    }
+}
+
+void tupled() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn pair((xs.mutableSpan(), 1))
+    }
+}
+
+void main() {
+    borrowed()
+    moved()
+    optional()
+    tupled()
+}

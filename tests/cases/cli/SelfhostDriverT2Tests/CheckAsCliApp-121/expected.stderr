@@ -1,4 +1,4 @@
-note BYN1074: this condition wraps; name it with a `let`
+note BYN1921: this condition wraps; name it with a `let`
   --> <repo>/tmp/t2/diag/style-conditions-named/style-conditions-named.byn:5:8
 
   5 │     if a > 0

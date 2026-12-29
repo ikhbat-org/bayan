@@ -1,0 +1,29 @@
+// A non-mutating interface default method can store arena allocations through a
+// conformer's writable view (`List<Span<string>>`) (Q1444).
+interface ISink {
+    void put(string s)
+
+    void run() uses alloc {
+        put($"arena-{1}")
+    }
+}
+
+struct Holder : ISink {
+    List<Span<string>> items
+
+    void put(string s) {
+        items[0][0] = s
+    }
+}
+
+void main() uses alloc, console {
+    var dst = ["init"]
+    let h = Holder { items: [dst.mutableSpan()] }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            h.run()
+        }
+    }
+    print(dst[0])
+}

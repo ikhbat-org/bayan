@@ -1,0 +1,29 @@
+error BYN4103: `null` cannot match `i64`
+
+  16 │         case not null let k: print($"{k}")
+     │              ^^^^^^^^^^^^^^
+
+error BYN4100: `switch` does not handle every `i64?`
+
+  20 │     let text = find(1) switch {
+     │                ^^^^^^^ not covered: null
+     │
+  help: add the missing arms, or `_ => …` for the rest
+
+error BYN3325: `party` borrows from what it was bound to and cannot be changed or moved
+
+  27 │         case not null let party: keep(move party)
+     │                                            ^^^^^ moving it would take the value out of what
+     │                                                  it borrows from
+     │
+  help: move or copy the value it was bound to instead
+
+error BYN9200: variables inside `or` patterns is not supported in v0.1
+
+  31 │         case not null let k or null: print("any")
+     │              ^^^^^^^^^^^^^^^^^^^^^^
+
+error BYN3100: `k` is immutable
+
+  34 │         case not null let k: k = 2
+     │                              ^ pattern variables are immutable

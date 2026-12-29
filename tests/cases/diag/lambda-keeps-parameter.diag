@@ -1,0 +1,145 @@
+error BYN3305: arena `a` does not live as long as `f`, which borrows it
+
+  13 │     f("text of the arena".copy(to: a))
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  41 │     let (string) -> void put = (v) => { s[0] = v }
+     │                                                - this lambda stores what it is passed
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `b` does not live as long as `f`, which borrows it
+
+  20 │         f(b.view)
+     │         ^^^^^^^^^ `b` is freed at the end of its block
+     │
+  41 │     let (string) -> void put = (v) => { s[0] = v }
+     │                                                - this lambda stores what it is passed
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3323: `b` is modified while `f` still borrows it
+
+  21 │         b.clear()
+     │         ^^^^^^^^^ `f` is used again on line 22
+     │
+  help: finish using `f` first, or copy what it needs before changing `b`
+
+error BYN3305: arena `a` does not live as long as `h`, which borrows it
+
+  27 │     h.keep("text of the arena".copy(to: a))
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  41 │     let (string) -> void put = (v) => { s[0] = v }
+     │                                                - this lambda stores what it is passed
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `s`, which borrows it
+
+  40 │     let s = held.mutableSpan()
+     │             ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `put`, which borrows it
+
+  41 │     let (string) -> void put = (v) => { s[0] = v }
+     │                                ^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `h`, which borrows it
+
+  45 │     var h = Holder { keep: move v => { s[0] = v } }
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its
+     │                                                     block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `field`, which borrows it
+
+  47 │     let (Pair) -> void field = (p) => { s[0] = p.text }
+     │                                ^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `held`, which borrows it
+
+  47 │     let (Pair) -> void field = (p) => { s[0] = p.text }
+     │                                                ------ this lambda stores what it is passed
+     │
+  50 │         field(Pair { text: "text of the arena".copy(to: a) })
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end
+     │                                                               of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `held`, which borrows it
+
+  31 │     f(x)
+     │     ---- `passOn` stores `x` into `f` here
+     │
+  51 │         passOn("text of the arena".copy(to: a), f: put)
+     │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its
+     │                                                         block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `held`, which borrows it
+
+  53 │         let found = xs.any((v) => {
+     │                     ^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `s`, which borrows it
+
+  62 │     let s = held.mutableSpan()
+     │             ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `build`, which borrows it
+
+  63 │     let () -> void uses alloc build = () => { s[0] = $"built {n}" }
+     │                                       ^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `held`, which borrows it
+
+  67 │             build()
+     │             ^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: the lambda's parameter does not live as long as `o`, which borrows it
+
+  78 │     let (ref string, ref StrBuf) -> void own = (ref o, ref x) => { o = x.view }
+     │                                                                        ^^^^^^ what it borrows
+     │                                                                               may be freed
+     │                                                                               after this call
+     │
+  help: store a copy, or write a loop in place of the lambda
+
+error BYN3305: `b` of `keepView` does not live as long as `into`, which borrows it
+
+  80 │     let (ref string, ref StrBuf) -> void named = keepView
+     │                                                  ^^^^^^^^ `keepView` stores a view of `b` in
+     │                                                           `into`
+     │
+  help: store a copy there, or call the function directly

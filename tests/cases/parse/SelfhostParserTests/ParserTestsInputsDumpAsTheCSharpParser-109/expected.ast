@@ -1,7 +1,7 @@
 CompilationUnit
   TypeAlias distinct Id = i64
 
-error BYN1044: `distinct type` is an input form; write `type distinct`
+error BYN1822: `distinct type` is an input form; write `type distinct`
 
   1 │ distinct type Id = i64
     │ ^^^^^^^^^^^^^ the input form

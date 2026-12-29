@@ -5,3 +5,11 @@ test "driver t29: t1Trim stops the continuation scan at the start of the text" {
     assert t1Trim("é ") == "é"
     assert t1Trim(" é\u{3000}") == "é"
 }
+
+test "driver spec 038 R2: a number that had another meaning before 0.5.9 says so after its page, or alone" {
+    let was = "Before 0.5.9, BYN2202 was TypeMismatch, now BYN2300.\n"
+    assert(withOldCode("# page\n", for: "BYN2202", as: "TypeMismatch, now BYN2300") == $"# page\n\n{was}")
+    assert(withOldCode(null, for: "BYN2202", as: "TypeMismatch, now BYN2300") == was)
+    assert(withOldCode("# page\n", for: "BYN2202", as: null) == "# page\n")
+    assert(withOldCode(null, for: "BYN2202", as: null) is null)
+}

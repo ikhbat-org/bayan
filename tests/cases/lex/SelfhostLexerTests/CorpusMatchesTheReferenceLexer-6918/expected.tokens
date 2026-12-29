@@ -38,7 +38,7 @@
 5:37 StringLiteral `"struct S`
 6:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ {literal}}" $"{Point { x = 1 }}!" $""struct S
     │                                     ^^^^^^^^^ string ends at the end of the line

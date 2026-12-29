@@ -1,0 +1,52 @@
+// os: unix
+// `Fs.info` tells what a path is and its facts, following a link; `followingLinks: false` reads the link itself. A file's size,
+// mode, last write and identity are those `Fs.fileSize`, `chmod`, `Fs.modified` and `File.identity()` know. A dangling link
+// is `notFound` only when followed.
+void main() uses fs, console, alloc, process fails IoError {
+    let dir = "fs-info.tmp"
+    try Io.createDirectory(dir)
+    let file = $"{dir}/file"
+    try Io.writeFile(file, "hello".bytes)
+    try Fs.setModified(file, to: Instant.fromNanos(1_500_000_000_000_000_000))
+    let _ = try Io.run("chmod", args: ["640", file])
+    let _ = try Io.run("mkfifo", args: [$"{dir}/fifo"])
+    try Fs.symlink($"{dir}/link", to: "file")
+    try Fs.symlink($"{dir}/dangling", to: "nowhere")
+    let FileInfo info = try Fs.info(file)
+    print($"{info.kind} size={info.size} mode={info.mode ?? 0, as: .octal} modified={info.modified.nanos}")
+    print($"accessed: {info.accessed.nanos > 0}, changed later: {later(info)}")
+    let opened = try Io.open(file)
+    let same = try opened.identity()
+    print($"identity: {same.device == info.device && same.file == info.file}")
+    for name in ["file", "link", "fifo", "dangling", "."] {
+        print($"{name}: {kind($"{dir}/{name}", followingLinks: true)}, {kind($"{dir}/{name}", followingLinks: false)}")
+    }
+    print($"/dev/null: {kind("/dev/null", followingLinks: true)}")
+    print($"missing: {kind($"{dir}/none", followingLinks: false)}")
+    print($"nul: {kind("a\0b", followingLinks: false)}")
+    let link = try Fs.info($"{dir}/link", followingLinks: false)
+    print($"the link: size={link.size}, its own file: {link.file != info.file}")
+    if link.kind == FileKind.symlink {
+        print("a link")
+    }
+    for name in ["file", "link", "fifo", "dangling"] {
+        try Io.remove($"{dir}/{name}")
+    }
+    try Io.removeDirectory(dir)
+}
+
+bool later(FileInfo info) {
+    if let changed = info.changed {
+        return changed.nanos > info.modified.nanos
+    }
+    return false
+}
+
+string kind(string path, bool followingLinks) uses fs, alloc {
+    let info = Fs.info(path, followingLinks: followingLinks) catch switch {
+        .notFound => return "not found",
+        .invalidInput => return "invalid input",
+        _ => return "other error",
+    }
+    return $"{info.kind}"
+}

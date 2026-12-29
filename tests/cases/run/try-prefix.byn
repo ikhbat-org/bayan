@@ -1,0 +1,70 @@
+// `try` is a prefix operator over the postfix chain after it (spec §8): what stands beside the chain is outside, and every
+// step of the chain that can fail is handled.
+union error AppError {
+    missing
+    tooBig(i64 limit)
+}
+
+struct Config {
+    i64       port
+    List<i64> extra
+
+    i64 checkedPort(i64 limit) fails AppError {
+        fail .tooBig(limit) if this.port > limit
+        return this.port
+    }
+
+    Config bumped() => Config { port: this.port + 1, extra: [1, 2, 3] }
+}
+
+struct Range {
+    i64 low
+    i64 high
+    requires low <= high at.high
+}
+
+i64 count(string s) fails AppError {
+    fail .missing if s == ""
+    return s.length
+}
+
+bool open(string s) fails AppError => try count(s) > 3
+i64? find(string s) fails AppError => try count(s) > 2 ? s.length : null
+Config load(string s) fails AppError => Config { port: try count(s), extra: [10, 20] }
+Range widen(Range r, by i64 n) fails ValidationError<Range> => try r with { high: r.high + n }
+
+i64 sums() fails AppError {
+    let total = try count("ab") + try count("abc") * 2
+    let more = try count("a") + 1
+    return total - more
+}
+
+bool logic() fails AppError => try open("abcd") && !try open("ab")
+i64 fallback() fails AppError => try find("ab") ?? try find("abcd") ?? 0
+i64 chain(string s) fails AppError => try load(s).port + try load(s).bumped().port
+i64 item(string s) fails AppError => try load(s).extra[1] - -try count(s)
+i64 twice(string s, to i64 limit) fails AppError => try load(s).checkedPort(limit)
+
+string show(i64 n) => $"{n}"
+
+void main() {
+    print(show(sums() catch -1))
+    print($"{logic() catch false}")
+    print(show(fallback() catch -1))
+    print(show(chain("abc") catch -1))
+    print(show(chain("") catch -1))
+    print(show(item("abc") catch -1))
+    print(show(twice("abc", to: 5) catch -1))
+    print(show(twice("abc", to: 2) catch -1))
+    print(show(twice("", to: 2) catch -2))
+    let r = widen(Range { low: 1, high: 2 }, by: 3) catch return
+    print(show(r.high))
+    let _ = widen(Range { low: 1, high: 2 }, by: -3) catch {
+        print("not a range")
+        return
+    }
+}
+
+test "assert try" {
+    assert try sums() == 6
+}

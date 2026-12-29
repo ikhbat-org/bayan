@@ -1,4 +1,4 @@
-error BYN5013: `copy` uses the particle `from` twice
+error BYN5102: `copy` uses the particle `from` twice
 
   2 │ void copy(from string src, from string backup) {
     │                            ^^^^ used again

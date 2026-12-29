@@ -17,7 +17,7 @@ CompilationUnit
         Block
           Assign x += 1
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   3 │     if (x > 2) {
     │        ^^^^^^^ not needed
@@ -26,7 +26,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 3 │     if x > 2 {
     │   │        +++++
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   6 │     while (x > 5) {
     │           ^^^^^^^ not needed
@@ -35,7 +35,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 6 │     while x > 5 {
     │   │           +++++
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   9 │     switch (x) {
     │            ^^^ not needed
@@ -44,7 +44,7 @@ error BYN1017: parentheses around a condition are an input form
     │ 9 │     switch x {
     │   │            +
 
-error BYN1017: parentheses around a condition are an input form
+error BYN1811: parentheses around a condition are an input form
 
   15 │     } while (x < 4)
      │             ^^^^^^^ not needed

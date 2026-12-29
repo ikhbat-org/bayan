@@ -171,19 +171,26 @@ public struct LCtx {
     /// Q1400 (G4): read-only `let string` locals initialized from a fresh-text call or `joined`, released with
     /// `byn_str_release` when their block ends (`ldScanOwnedText`, `ldNoteTextDecl`).
     public Map<LocalId, bool>         freshTextLocals = []
-    /// Q1400 (G2): `List<string>` locals that own their string elements (`ldScanOwnedTextLists`), and those whose
+    /// Q1400 (G2): `List<string>` and `List<S>` locals that own the text of their elements (`ldScanOwnedTextLists`), and those whose
     /// declaration passed the runtime guards (`ldNoteDrop`) so `.releaseLocal` releases each string before the buffer.
     public Map<LocalId, bool>         textListCandidates = []
     public Map<LocalId, bool>         ownedTextLists     = []
-    /// Spec 036 R1, R3: the `Result` locals whose error payload may own storage that `ldScanResults` found only read.
+    /// Spec 036 R1, R3: the `Result` locals whose error payload may own storage that `ldScanResults` found own it alone.
     public Map<LocalId, bool>         resultLocals   = []
     public Map<LocalId, LocalId>      ownedText      = []
     public LocalId                    interpTemp     = -1
     /// Q1400: program-wide summary of `string`-returning Bayān functions whose every return path yields a fresh block
     /// nothing else references (`ldComputeFreshText`).
     public Map<FuncId, bool>          freshText      = []
+    /// The functions every error of which, returned or failed with, owns its payload alone (`ldComputeFreshErrors`), whether
+    /// that holds for all a call through a function value can reach, and whether any error in the program owns storage.
+    public Map<FuncId, bool>          freshErrors    = []
+    public bool                       freshIndirect  = false
+    public bool                       errorsOwn      = false
     /// The calls whose result only a borrowing use reads (lowerdrop.byn `ldMarkTemporary`).
     public Map<semantics.BNode, bool> tempCalls      = []
+    /// The expressions whose lowering put their value in a temporary that is released (`ldTemporary`, `ldHoldTemporary`).
+    public Map<semantics.BNode, bool> heldExprs      = []
     /// Q1399: the calls (and interpolations) held in a hidden local released when the binding's block ends, not the
     /// statement (`ldMarkBoundCall`).
     public Map<semantics.BNode, bool> scopeTempCalls = []

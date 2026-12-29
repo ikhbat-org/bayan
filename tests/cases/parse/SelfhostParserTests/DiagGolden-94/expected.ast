@@ -5,7 +5,7 @@ CompilationUnit
         Block
           Expr (call retry)
 
-error BYN1006: `unless` cannot have an `else` branch
+error BYN1213: `unless` cannot have an `else` branch
 
   2 │     unless ok { retry() } else { done() }
     │                           ^^^^ `else` after `unless`

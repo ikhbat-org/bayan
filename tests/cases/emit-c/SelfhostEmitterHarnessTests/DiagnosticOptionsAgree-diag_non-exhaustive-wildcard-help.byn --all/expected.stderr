@@ -1,4 +1,4 @@
-error BYN2410: `switch` does not handle every `Color`
+error BYN4100: `switch` does not handle every `Color`
   --> input.byn:7:22
 
   7 │ i64 code(Color c) => c switch {
@@ -7,4 +7,4 @@ error BYN2410: `switch` does not handle every `Color`
   help: add the missing arms, or `_ => …` for the rest
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2410
+  explain: bayan explain BYN4100

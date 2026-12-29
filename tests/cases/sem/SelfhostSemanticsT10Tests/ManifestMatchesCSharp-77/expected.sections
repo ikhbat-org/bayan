@@ -1,6 +1,6 @@
 == case manifest/not-data
 errors 1
-error BYN3100: `package.byn` is data only: expected `,` or `}`
+error BYN0100: `package.byn` is data only: expected `,` or `}`
   2 │     name: "local/" + "tally",
     │                    ^
     │

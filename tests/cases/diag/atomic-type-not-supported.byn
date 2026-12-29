@@ -1,5 +1,5 @@
 // Spec 027 P16 (T287): `Atomic<T>` holds `bool` or an integer type; any other `T`, written or inferred from
-// `Atomic(value)`, is BYN6022. `bool` and every integer type are accepted.
+// `Atomic(value)`, is BYN6415. `bool` and every integer type are accepted.
 struct Point {
     i64 x
     i64 y

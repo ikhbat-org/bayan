@@ -1,4 +1,4 @@
-error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `T[N]` literal must be a compile-time constant
   --> input.byn:2:21
 
   2 │ let i32[3] fixed = [..xs, 3]
@@ -6,7 +6,7 @@ error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time c
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [..xs, 3]`
 
-error BYN2219: the length of `..xs` in a `Span` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `Span` literal must be a compile-time constant
   --> input.byn:3:23
 
   3 │ let Span<i32> view = [..xs]
@@ -14,7 +14,7 @@ error BYN2219: the length of `..xs` in a `Span` literal must be a compile-time c
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [..xs]`
 
-error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time constant
+error BYN2316: the length of `..xs` in a `T[N]` literal must be a compile-time constant
   --> input.byn:4:20
 
   4 │ let inferred = [0, ..xs]
@@ -22,7 +22,7 @@ error BYN2219: the length of `..xs` in a `T[N]` literal must be a compile-time c
     │
   help: spread a fixed array `T[N]` here, or build a list: `List<i32> all = [0, ..xs]`
 
-error BYN2202: expected `i64`, found `i32`
+error BYN2300: expected `i64`, found `i32`
   --> input.byn:5:23
 
   5 │ let List<i64> wide = [..xs]
@@ -31,4 +31,4 @@ error BYN2202: expected `i64`, found `i32`
   help: spread a sequence of `i64`, or change the literal's element type to `i32`
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2219
+  explain: bayan explain BYN2316

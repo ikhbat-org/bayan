@@ -11,7 +11,7 @@ i64 parse(string s) fails Bad {
     return n
 }
 
-i64 twice(string s) fails Bad => (try parse(s)) * 2
+i64 twice(string s) fails Bad => try parse(s) * 2
 
 let a = parse("5") catch -1
 let b = parse("x") catch -1

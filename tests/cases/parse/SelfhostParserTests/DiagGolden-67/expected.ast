@@ -8,7 +8,7 @@ CompilationUnit
         Block
           Expr (call print "other")
 
-error BYN1041: `else` must follow `}` on the same line
+error BYN1802: `else` must follow `}` on the same line
 
   5 │     else {
     │     ^^^^ on a new line

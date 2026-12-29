@@ -1,4 +1,4 @@
-error BYN3004: `xs` is modified while `d` still borrows it
+error BYN3323: `xs` is modified while `d` still borrows it
   --> tmp/t26-tests/cli/diag_dyn-ref-list-element-modified.byn/dyn-ref-list-element-modified.byn:16:9
 
   16 │         xs.append(S { n: i })
@@ -6,7 +6,7 @@ error BYN3004: `xs` is modified while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before changing `xs`
 
-error BYN3004: `xs` is modified while `e` still borrows it
+error BYN3323: `xs` is modified while `e` still borrows it
   --> tmp/t26-tests/cli/diag_dyn-ref-list-element-modified.byn/dyn-ref-list-element-modified.byn:21:5
 
   21 │     xs.append(S { n: 2 })
@@ -15,4 +15,4 @@ error BYN3004: `xs` is modified while `e` still borrows it
   help: finish using `e` first, or copy what it needs before changing `xs`
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

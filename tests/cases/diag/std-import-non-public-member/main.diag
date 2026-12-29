@@ -1,4 +1,4 @@
-error BYN2005: `hidden` is not visible here
+error BYN2028: `hidden` is not visible here
   --> main.byn:2:13
 
   2 │ print(probe.hidden())

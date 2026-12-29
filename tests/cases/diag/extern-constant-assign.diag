@@ -1,4 +1,4 @@
-error BYN2106: cannot modify this value
+error BYN3104: cannot modify this value
 
   9 │         optind = c_int(1)
     │         ^^^^^^ a `const` never changes

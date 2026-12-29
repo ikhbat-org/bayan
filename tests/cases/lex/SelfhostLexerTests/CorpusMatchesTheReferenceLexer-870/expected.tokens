@@ -23,22 +23,22 @@
 6:43 Identifier `é`
 8:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   3 │ � = 2
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   4 │ // ok �   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │       ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xD9)
+error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
   6 │  foo Bar _x camelCase2 ب��ان μετρητής x_1 é
     │                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC5)
+error BYN1004: source is not valid UTF-8 (byte 0xC5)
 
   6 │  foo Bar _x camelCase2 ب��ان μετρητής x_1 é
     │                          ^

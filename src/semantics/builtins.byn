@@ -79,20 +79,27 @@ const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,
 /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
 const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
 
+/// `Fs.info` (docs/design/2026-12-24-std-file-system.md): what a path is, and its facts.
+const string fileKindSource = "public enum FileKind {\n    file,\n    directory,\n    symlink,\n    fifo,\n    socket,\n    characterDevice,\n    blockDevice,\n    other,\n}"
+
+const string fileInfoSource = "public struct FileInfo {\n    /// What the path is.\n    FileKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Instant modified\n    /// The last read, as far as the file system keeps it.\n    Instant accessed\n    /// The last change of the content or of a fact about it, where the file system keeps it.\n    Instant? changed\n    /// When it was made, where the system tells; never on Linux.\n    Instant? created\n    /// The POSIX permission bits ; null on Windows.\n    u32? mode\n    /// The device (Windows: the volume) the file is on.\n    u64 device\n    /// The file's number on its device; with `device`, its identity.\n    u64 file\n}"
+
 /// §13.11: the signals a `SignalReceiver` can claim (POSIX: SIGWINCH, SIGTSTP, SIGCONT, SIGINT, SIGTERM, SIGHUP, SIGQUIT).
 const string signalSource = "public enum Signal {\n    resize,\n    stop,\n    resume,\n    interrupt,\n    terminate,\n    hangup,\n    quit,\n}"
 
-const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Time modified\n    /// A leading `.` on POSIX, the hidden attribute on Windows.\n    bool hidden\n}"
+const string dirEntrySource = "public struct DirEntry {\n    /// The entry's name, not its path.\n    string name\n    /// What the entry is; a link is `.symlink`, whatever it points to.\n    EntryKind kind\n    /// The byte count of a file; 0 for any other kind.\n    i64 size\n    /// The last write.\n    Instant modified\n    /// A leading `.` on POSIX (on macOS also `chflags hidden`), the hidden attribute on Windows.\n    bool hidden\n}"
 
 /// The `core` time units and `Duration` (spec 028 R12, R13); `public` so every module can name them.
 const string coreUnitsSource = "public unit Nanoseconds(ns): i64\npublic unit Microseconds(us) = 1000 ns\npublic unit Milliseconds(ms) = 1000 us\npublic unit Seconds(s) = 1000 ms\npublic unit Minutes(min) = 60 s\npublic unit Hours(h) = 60 min\npublic type Duration = Nanoseconds\n"
 
-/// The builtin module, built on first use (the C# `Builtins.Module`).
+/// The builtin module, empty until `t9Create` fills it. A lookup never fills it: that adds files to the `Ctx`, and the
+/// caller may hold the syntax of another file (Q1436).
 ModId t9Module(ref Ctx c) {
     for i in 0..c.modules.length {
         return i if c.modules[i].name == "builtin" && c.modules[i].cName == "builtin" && c.modules[i].directory == ""
     }
-    return t9Create(ref c)
+    c.modules.append(Mod { name: "builtin", files: List<FileId>(), directory: "", cName: "builtin" })
+    return c.modules.length - 1
 }
 
 /// The builtin type named `name` (`Stream`, `IoError`, `Rule`, `IEnumerator`, …), or -1.
@@ -137,10 +144,11 @@ FuncId t9Function(ref Ctx c, for string key) {
     return -1
 }
 
-/// The C# `Builtins` constructor.
+/// The C# `Builtins` constructor: fills the builtin module, once. `declare` calls it before anything is bound; code that
+/// binds without `declare` calls it first.
 ModId t9Create(ref Ctx c) {
-    c.modules.append(Mod { name: "builtin", files: List<FileId>(), directory: "", cName: "builtin" })
-    let m = c.modules.length - 1
+    let m = t9Module(ref c)
+    return m if c.modules[m].types.length > 0
     let stream = t9Enum(ref c, from: streamSource, by: m)
     let _ = t9Enum(ref c, from: radixSource, by: m)
     let _ = t9Enum(ref c, from: edgeSource, by: m)
@@ -403,7 +411,7 @@ ModId t9Create(ref Ctx c) {
         by: m,
         for: "readAllBytes",
         as: .ioStdinReadAllBytes,
-        to: internList(ref c, by: prim(.u8)),
+        to: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
         from: List<BuiltinParameter>(),
         at: "Io.stdin.readAllBytes",
     )
@@ -640,7 +648,7 @@ ModId t9Create(ref Ctx c) {
         as: .timeNow,
         to: builtinType(.time),
         from: List<BuiltinParameter>(),
-        at: "Time.now",
+        at: "Instant.now",
     )
     let _ = t9Make(
         ref c,
@@ -649,7 +657,7 @@ ModId t9Create(ref Ctx c) {
         as: .timeFromNanos,
         to: builtinType(.time),
         from: t9One("nanos", as: prim(.i64)),
-        at: "Time.fromNanos",
+        at: "Instant.fromNanos",
     )
     let _ = t9Make(
         ref c,
@@ -837,13 +845,182 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Signals.stopNow",
     )
+    t9Files(ref c, by: m, at: ioError)
     return m
 }
 
-/// `struct DirEntry { string name; EntryKind kind; i64 size; Time modified; bool hidden }`, `Fs.entries`'s element, with
-/// its fields declared here (a builtin file is not in any module's list, so the declare pass does not see it).
+/// The file-system functions of 0.5.9 (spec §15.1), last so every earlier builtin keeps its id. A form with one more
+/// parameter, always given by its name, is a function of its own under `"Fs.rename(replacing)"` (see `t9NamedForm`).
+void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
+    var renameParameters = t9Two("path", as: prim(.string), for: "to", to: prim(.string))
+    renameParameters.append(BuiltinParameter { name: "replacing", type: prim(.bool) })
+    let rename = t9Make(
+        ref c,
+        by: m,
+        for: "rename",
+        as: .fsRenameTo,
+        to: prim(.void),
+        from: move renameParameters,
+        at: "Fs.rename(replacing)",
+    )
+    t9Fails(ref c, for: rename, by: ioError)
+    let create = t9Make(
+        ref c,
+        by: m,
+        for: "create",
+        as: .ioCreateFile,
+        to: builtinType(.file),
+        from: t9Two("path", as: prim(.string), for: "replacing", to: prim(.bool)),
+        at: "Io.create(replacing)",
+    )
+    t9Fails(ref c, for: create, by: ioError)
+    let sync = t9Make(
+        ref c,
+        by: m,
+        for: "syncDirectory",
+        as: .fsSyncDirectory,
+        to: prim(.void),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.syncDirectory",
+    )
+    t9Fails(ref c, for: sync, by: ioError)
+    let readLink = t9Make(
+        ref c,
+        by: m,
+        for: "readLink",
+        as: .fsReadLink,
+        to: prim(.string),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.readLink",
+    )
+    t9Fails(ref c, for: readLink, by: ioError)
+    let symlink = t9Make(
+        ref c,
+        by: m,
+        for: "symlink",
+        as: .fsSymlink,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "to", to: prim(.string)),
+        at: "Fs.symlink",
+    )
+    t9Fails(ref c, for: symlink, by: ioError)
+    let fileInfo = structTypeOf(t9FileInfo(ref c, by: m, as: enumTypeOf(t9Enum(ref c, from: fileKindSource, by: m))))
+    let info = t9Make(
+        ref c,
+        by: m,
+        for: "info",
+        as: .fsInfo,
+        to: fileInfo,
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.info",
+    )
+    t9Fails(ref c, for: info, by: ioError)
+    let infoOf = t9Make(
+        ref c,
+        by: m,
+        for: "info",
+        as: .fsInfo,
+        to: fileInfo,
+        from: t9Two("path", as: prim(.string), for: "followingLinks", to: prim(.bool)),
+        at: "Fs.info(followingLinks)",
+    )
+    t9Fails(ref c, for: infoOf, by: ioError)
+    let attribute = t9Make(
+        ref c,
+        by: m,
+        for: "extendedAttribute",
+        as: .fsExtendedAttribute,
+        to: internOptional(ref c, by: internList(ref c, by: prim(.u8))),
+        from: t9Two("path", as: prim(.string), for: "name", to: prim(.string)),
+        at: "Fs.extendedAttribute",
+    )
+    t9Fails(ref c, for: attribute, by: ioError)
+    var setParameters = t9Two("path", as: prim(.string), for: "name", to: prim(.string))
+    setParameters.append(BuiltinParameter { name: "to", type: internSpan(ref c, by: prim(.u8), readOnly: true) })
+    let setAttribute = t9Make(
+        ref c,
+        by: m,
+        for: "setExtendedAttribute",
+        as: .fsSetExtendedAttribute,
+        to: prim(.void),
+        from: move setParameters,
+        at: "Fs.setExtendedAttribute",
+    )
+    t9Fails(ref c, for: setAttribute, by: ioError)
+    let attributes = t9Make(
+        ref c,
+        by: m,
+        for: "extendedAttributes",
+        as: .fsExtendedAttributes,
+        to: internList(ref c, by: prim(.string)),
+        from: t9One("path", as: prim(.string)),
+        at: "Fs.extendedAttributes",
+    )
+    t9Fails(ref c, for: attributes, by: ioError)
+    let removeAttribute = t9Make(
+        ref c,
+        by: m,
+        for: "removeExtendedAttribute",
+        as: .fsRemoveExtendedAttribute,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "name", to: prim(.string)),
+        at: "Fs.removeExtendedAttribute",
+    )
+    t9Fails(ref c, for: removeAttribute, by: ioError)
+    let clone = t9Make(
+        ref c,
+        by: m,
+        for: "clone",
+        as: .fsClone,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "to", to: prim(.string)),
+        at: "Fs.clone",
+    )
+    t9Fails(ref c, for: clone, by: ioError)
+}
+
+/// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
+(string option, FuncId form)? t9NamedForm(ref Ctx c, for FuncId f) {
+    switch c.functions[f].builtin {
+        case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
+        case .ioCreate: return (option: "replacing", form: t9Function(ref c, for: "Io.create(replacing)"))
+        case .fsInfo: return (option: "followingLinks", form: t9Function(ref c, for: "Fs.info(followingLinks)"))
+        default: return null
+    }
+}
+
+/// `struct DirEntry { string name; EntryKind kind; i64 size; Instant modified; bool hidden }`, `Fs.entries`'s element.
 StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
-    let file = t9Parse(ref c, for: dirEntrySource, by: m)
+    var types = List<Type>()
+    types.append(prim(.string))
+    types.append(kind)
+    types.append(prim(.i64))
+    types.append(builtinType(.time))
+    types.append(prim(.bool))
+    return t9Struct(ref c, from: dirEntrySource, by: m, as: types)
+}
+
+/// `struct FileInfo`, the result of `Fs.info`; `kind` is `FileKind`.
+StructId t9FileInfo(ref Ctx c, by ModId m, as Type kind) {
+    let time = builtinType(.time)
+    let maybe = internOptional(ref c, by: time)
+    var types = List<Type>()
+    types.append(kind)
+    types.append(prim(.i64))
+    types.append(time)
+    types.append(time)
+    types.append(maybe)
+    types.append(maybe)
+    types.append(internOptional(ref c, by: prim(.u32)))
+    types.append(prim(.u64))
+    types.append(prim(.u64))
+    return t9Struct(ref c, from: fileInfoSource, by: m, as: types)
+}
+
+/// The public struct `source` declares, its fields of `types` in order, declared here (a builtin file is not in any
+/// module's list, so the declare pass does not see it).
+StructId t9Struct(ref Ctx c, from string source, by ModId m, as List<Type> types) {
+    let file = t9Parse(ref c, for: source, by: m)
     let name = t9DeclName(ref c, for: file, at: 0)
     let s = newStruct(
         ref c,
@@ -857,12 +1034,6 @@ StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
             access: .publicKeyword,
         },
     )
-    var types = List<Type>()
-    types.append(prim(.string))
-    types.append(kind)
-    types.append(prim(.i64))
-    types.append(builtinType(.time))
-    types.append(prim(.bool))
     var spans = List<TextSpan>()
     var indexes = List<i64>()
     switch c.files[file].unit.members[0] {
@@ -875,7 +1046,7 @@ StructId t9DirEntry(ref Ctx c, by ModId m, as Type kind) {
                     default: continue
                 }
             }
-        default: panic("`DirEntry` is declared by a `struct`")
+        default: panic("a builtin struct is declared by a `struct`")
     }
     for k in 0..spans.length {
         let field = newField(
@@ -1238,7 +1409,7 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
         case .builtin:
             switch builtinKindOf(i) {
                 case .cancelSource:
-                    // Spec 027 R6b (L16): `share()` is the only way to a second handle; a plain copy is BYN2780.
+                    // Spec 027 R6b (L16): `share()` is the only way to a second handle; a plain copy is BYN3223.
                     switch name {
                         case "cancel": return T9Member { kind: .cancelSourceCancel, returns: prim(.void) }
                         case "share": return T9Member { kind: .cancelSourceShare, returns: receiver }
@@ -1360,14 +1531,14 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
 }
 
 /// The `spawn`ed call behind the task `e` (`spawn f(…)`, a local initialized with one, or a `move` of either), or -1.
-FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+public BExpr t9SpawnedCall(in Ctx c, for BExpr e) {
     var at = e
     for _ in 0..64 {
         switch boundKind(at) {
             case .conversion:
                 let n = c.bConversions[boundIndex(at)]
                 return -1 if n.kind != .identity || boundKind(n.operand) != .call
-                return c.bCalls[boundIndex(n.operand)].function
+                return n.operand
             case .moveExpr: at = c.bMoves[boundIndex(at)].operand
             case .local:
                 let id = c.bLocals[boundIndex(at)].local
@@ -1388,15 +1559,31 @@ FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
     return -1
 }
 
+/// The function of that call, or -1.
+public FuncId t9SpawnedFunction(in Ctx c, for BExpr e) {
+    let call = t9SpawnedCall(in c, for: e)
+    return call == -1 ? -1 : c.bCalls[boundIndex(call)].function
+}
+
+/// Whether `receiver` still names its task after `join()` in function `fn`: a list element, a field, a loop variable, a
+/// borrow (Q1420) or what a closure captured.
+/// Such a join keeps the task's record until the scope ends, so a second one panics instead of reading freed memory.
+bool t9KeepsTask(ref Ctx c, for BExpr receiver, by FuncId fn) {
+    let place = t24StripConversions(in c, for: receiver)
+    return t24IsPlace(ref c, for: place) && (!t24IsMovable(in c, for: place) || t24IsCapture(c, by: fn, for: place))
+}
+
 /// `task.join()` (spec 027 R3): `join` of the receiver's type, failing with the error sets of the function the task
 /// was spawned from, made once per type and function. -1 when `receiver` is not a `Task<T>`.
-FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
+FuncId t9TaskJoin(ref Ctx c, for BExpr receiver, by FuncId caller) {
     let t = exprType(in c, for: receiver)
     let base = t9Member(ref c, for: t, by: "join")
     return base if base < 0
-    let fn = t9SpawnedFunction(in c, for: receiver)
-    return base if fn < 0 || !c.functions[fn].hasFails
-    let key = $"join@{t}@{fn}"
+    let spawned = t9SpawnedFunction(in c, for: receiver)
+    let fn = spawned >= 0 && c.functions[spawned].hasFails ? spawned : -1
+    let kept = t9KeepsTask(ref c, for: receiver, by: caller)
+    return base if fn < 0 && !kept
+    let key = $"join@{t}@{fn}{kept ? "@kept" : ""}"
     let found = t9Function(ref c, for: key)
     return found if found >= 0
     let f = t9Make(
@@ -1409,6 +1596,10 @@ FuncId t9TaskJoin(ref Ctx c, for BExpr receiver) {
         at: key,
     )
     c.functions[f].moveThis = TextSpan { start: 0, length: 0 }
+    if kept {
+        c.keptJoins[f] = 1
+    }
+    return f if fn < 0
     if c.functions[fn].infersErrors {
         // Spawned from a function whose `fails` is inferred: the join fails with whatever it infers.
         c.functions[f].hasFails = true
@@ -1725,7 +1916,16 @@ FuncId findFs(ref Ctx c, for string name) {
             or "fileSize"
             or "setModified"
             or "realPath"
-            or "entries": return t9Function(ref c, for: $"Fs.{name}")
+            or "entries"
+            or "syncDirectory"
+            or "readLink"
+            or "symlink"
+            or "info"
+            or "extendedAttribute"
+            or "setExtendedAttribute"
+            or "extendedAttributes"
+            or "removeExtendedAttribute"
+            or "clone": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }
@@ -1737,11 +1937,11 @@ FuncId findSignals(ref Ctx c, for string name) {
     return -1
 }
 
-/// A static member of `Time`, or -1.
+/// A static member of `Instant`, or -1.
 FuncId findTime(ref Ctx c, for string name) {
     switch name {
-        case "now": return t9Function(ref c, for: "Time.now")
-        case "fromNanos": return t9Function(ref c, for: "Time.fromNanos")
+        case "now": return t9Function(ref c, for: "Instant.now")
+        case "fromNanos": return t9Function(ref c, for: "Instant.fromNanos")
     }
     return -1
 }
@@ -1974,7 +2174,7 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             switch name {
                 case "length": return t9Property(.spanLength, as: prim(.i64))
                 case "isEmpty": return t9Property(.spanIsEmpty, as: prim(.bool))
-                // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8007 outside `unsafe` (express2.byn).
+                // Spec §18 (Lawh item 9): a read-only span gives `readonly T*`; BYN8005 outside `unsafe` (express2.byn).
                 case "pointer":
                     let element = c.spanTypes[i].element
                     return t9Property(
@@ -2065,7 +2265,7 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
             return t9Property(.reservedKey, as: c.handleTypes[i].item) if name == "key"
                 && c.handleTypes[i].kind == .reserved
         // Spec §18 (owner 2026-12-13, decision 2b (a)): `p.value` of a `T*` to a `@cLayout` struct or a C scalar is
-        // the pointee, a place; BYN8007 outside `unsafe` (express2.byn), read-only through `readonly T*` (calls4.byn).
+        // the pointee, a place; BYN8005 outside `unsafe` (express2.byn), read-only through `readonly T*` (calls4.byn).
         case .pointer:
             return t9Property(.pointerValue, as: c.pointerTypes[i].element) if name == "value"
                 && isPointerValuePointee(in c, for: c.pointerTypes[i].element)
@@ -2074,6 +2274,9 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                 case "name": return t9Property(.enumName, as: prim(.string))
                 case "ordinal": return t9Property(.enumOrdinal, as: prim(.i32))
             }
+        // Spec §8 (Q1434): an error's case name. A payload field the case narrowed to declares comes first (`bindMember`).
+        case .errorSet or .errorUnion:
+            return t9Property(.errorName, as: prim(.string)) if name == "name"
         default: return null
     }
     return null
@@ -2272,7 +2475,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     returns: prim(.void),
                     mutating: true,
                 }
-                // The items are copied in, one bulk copy, like `copy()`: elements that own memory are BYN2784.
+                // The items are copied in, one bulk copy, like `copy()`: elements that own memory are BYN3224.
                 case "appendAll": return BuiltinMethod {
                     member: .listAppendAll,
                     parameters: t9One("items", as: internSpan(ref c, by: e, readOnly: true)),
@@ -2460,7 +2663,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     return BuiltinMethod {
                         member: .ioReadAll,
                         parameters: List<BuiltinParameter>(),
-                        returns: prim(.string),
+                        returns: internUntrusted(ref c, by: prim(.string)),
                     } if name == "readAll"
                 default: return null
             }
@@ -2471,7 +2674,7 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                 returns: type,
                 mutating: true,
             } if name == "take"
-                && t9IsUnique(ref c, for: c.optionalTypes[i])
+                && isUnique(ref c, for: c.optionalTypes[i])
         // `t.floor<U>()`, `t.ceiling<U>()`, `t.rounded<U>()`: `bindBuiltinMethodCall` checks `U` and returns it (spec 028 D-U5).
         case .unitType:
             switch name {

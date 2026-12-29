@@ -1,4 +1,4 @@
-warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it once
+warning BYN7901: this `expects` reads only `n`; a type with `requires` checks it once
   --> input.byn:4:24
 
   4 │ public void log(i64 n) expects n > 0 fails E {
@@ -6,7 +6,7 @@ warning BYN5011: this `expects` reads only `n`; a type with `requires` checks it
     │
   help: declare a type with `requires` for `n`
 
-error BYN6002: `log` uses `console` but does not declare it
+error BYN6003: `log` uses `console` but does not declare it
   --> input.byn:5:5
 
   5 │     print("log")
@@ -17,4 +17,4 @@ error BYN6002: `log` uses `console` but does not declare it
     │   │                                     +++++++++++++
 
 ✗ build failed: 1 error, 1 warning
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003

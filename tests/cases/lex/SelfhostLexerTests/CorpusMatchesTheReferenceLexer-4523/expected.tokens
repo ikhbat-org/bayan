@@ -42,28 +42,28 @@
 10:41 Identifier `a`
 10:43 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ re"
     │   ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ $"open {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   5 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   10 │ if else unless +switch case def $"{{"$"{a 
      │                                      ^^ this string never ends

@@ -1,0 +1,18 @@
+List<i64>? make(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(n * 100 + i)
+    }
+    return xs
+}
+
+void main() uses alloc, console {
+    let List<i64> first = [7]
+    var ReadOnlySpan<i64> kept = first.span
+    if let a = make(3) {
+        kept = a.span
+    }
+    let other = make(4)
+    print($"{kept.length} {kept[0]}")
+}

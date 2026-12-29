@@ -2,7 +2,7 @@
 void main() uses fs, console fails IoError {
     let u8[1] data = [0x41]
     try Io.writeFile("fs-set-modified.tmp", data.span)
-    try Fs.setModified("fs-set-modified.tmp", to: Time.fromNanos(978307200123456700))
+    try Fs.setModified("fs-set-modified.tmp", to: Instant.fromNanos(978307200123456700))
     let t = try Fs.modified("fs-set-modified.tmp")
     print($"seconds: {t.nanos / 1000000000}")
     Fs.setModified("fs-set-modified-missing.tmp", to: t) catch { print("missing: failed") }

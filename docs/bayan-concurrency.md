@@ -1,6 +1,6 @@
 # Bayān — Concurrency design
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 Nov 1, 2026 · Confirmed design, to be specced in round 4 and implemented in v0.2. Nothing here changes 010–013.
 
@@ -12,7 +12,7 @@ Revision 0023 removed SPEC §13.1–13.5 and left a placeholder; the `§13` sect
 
 This reopens Appendix A's `async`/`await` (user decision 2026-11-04): `scope`/`spawn` replaces `async`/`await` and `Io.group()`. Round 4 removes `async`/`await`/`Io.group` from spec §13 and Appendix A by revision.
 
-The block deadline is `scope(timeout:)` / `until:` (user decision 2026-11-04). Round 4 removes `provide timeout: d { … }` (spec §13 :1556), which also clashes with BYN6007.
+The block deadline is `scope(timeout:)` / `until:` (user decision 2026-11-04). Round 4 removes `provide timeout: d { … }` (spec §13 :1556), which also clashes with BYN6101.
 
 ## 1. Decisions
 
@@ -154,7 +154,7 @@ An implicit shield around a `defer` body is a grace period. Its timeout counts w
 
 - **First failure wins.** If a child has already failed and the deadline passes while the scope unwinds, the scope fails with the child's error, not `DeadlineError`. Under `policy: .collectAll` a child's failure does not fail the scope, so the deadline is the scope's own failure and each `join()` still returns its child's result.
 - **Inferred error set.** The scope's set includes `DeadlineError` only when `timeout:` or `until:` is given; otherwise it is the union of its children's sets and the body's.
-- **Naming.** A peer's timeout is a case of that I/O set (`DbError.timeout`, spec §8; `CarrierError.timeout`, §3.14). The scope's deadline is a separate set with a different case name, `union error DeadlineError { exceeded }`, so one `catch switch` tells them apart, and composing it with an I/O set never hits the shared-case error BYN3202:
+- **Naming.** A peer's timeout is a case of that I/O set (`DbError.timeout`, spec §8; `CarrierError.timeout`, §3.14). The scope's deadline is a separate set with a different case name, `union error DeadlineError { exceeded }`, so one `catch switch` tells them apart, and composing it with an I/O set never hits the shared-case error BYN4202:
 
 ```cs
 let summary = dashboard(id, from: pool) catch switch {
@@ -205,7 +205,7 @@ A 49xx lint (opt-in candidate, number at the round-4 renumbering) may flag a lon
 
 ## 5. Sending between threads
 
-Specified in SPEC §13.9 (revision 0029, phase 2): the derivation rules, BYN6017 `NotSendable`, BYN6018 `NotShareable`, BYN6019 `SendableContractBroken` and BYN6024 `ComputeRefArgument` (a `ref` argument into `.compute`).
+Specified in SPEC §13.9 (revision 0029, phase 2): the derivation rules, BYN6403 `NotSendable`, BYN6404 `NotShareable`, BYN6405 `SendableContractBroken` and BYN6206 `ComputeRefArgument` (a `ref` argument into `.compute`).
 
 Only channels, `workers: .compute` scopes and `Arc` cross threads. Two marker interfaces are derived from a type's fields; users never write them.
 
@@ -220,7 +220,7 @@ scope(workers: .compute) {
     let job = spawn resize(move image, to: 256px)
     thumbnail = try job.join()
 }
-// definitely assigned here: `scope` is a block that runs once, not a closure (BYN2102 otherwise)
+// definitely assigned here: `scope` is a block that runs once, not a closure (BYN3004 otherwise)
 
 scope(workers: .compute) {
     spawn render(session)
@@ -239,7 +239,7 @@ struct unique Hasher {
 
 ## 6. Locks
 
-Specified in SPEC §13.10 (revision 0029, phase 2), with `AsyncMutex`, `Arc<T>`, `Atomic<T>`, `@threadLocal` and module-level storage (SPEC §4.2). A guard reaches its content through `.value`, a `ref` for the guard's life; there is no member or index forwarding from a guard (owner, 2026-12-08, plan Needs decision 5 (a)). A guard alive across a suspend point is BYN6020 `GuardAcrossSuspend`.
+Specified in SPEC §13.10 (revision 0029, phase 2), with `AsyncMutex`, `Arc<T>`, `Atomic<T>`, `@threadLocal` and module-level storage (SPEC §4.2). A guard reaches its content through `.value`, a `ref` for the guard's life; there is no member or index forwarding from a guard (owner, 2026-12-08, plan Needs decision 5 (a)). A guard alive across a suspend point is BYN6413 `GuardAcrossSuspend`.
 
 Holding an OS lock while a fiber parks deadlocks the worker, so it is an error: a `Mutex` guard alive across a suspend point (spec §13.4). `lock()` returns a guard; the lock is released when the guard's block ends. There is no `Mutex.with` closure form, so there is no second lock spelling, no clash with the `with` keyword, and `return`/`try` keep their meaning inside the locked region.
 
@@ -397,7 +397,7 @@ New diagnostics (numbers assigned at the round-4 renumbering, area 6xxx unless n
 
 | Diagnostic | Notes |
 | --- | --- |
-| Spawn outside scope | Replaces most of BYN3217 (the code moves from 3xxx to 6xxx) |
+| Spawn outside scope | Replaces most of BYN6213 (the code moves from 3xxx to 6xxx) |
 | Not sendable (with field path) | |
 | Lock held across a suspend point | Spec §13.4's guard rule, kept |
 | `@sendable` contract broken | |

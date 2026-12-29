@@ -1,0 +1,74 @@
+// The error of a spawned call may leave its `scope` and an arena when its payload does not live there, and is read freely
+// inside the arena.
+union error Bad {
+    text(string s)
+    plain
+}
+
+union error Count {
+    number(i64 n)
+}
+
+struct Named {
+    string name
+}
+
+void count(string s) uses alloc fails Count {
+    fail Count.number(s.length)
+}
+
+void byRef(ref Named r) uses alloc fails Bad {
+    fail Bad.text(r.name)
+}
+
+void pass(string s) uses alloc fails Bad {
+    fail Bad.text(s)
+}
+
+// A number borrows nothing.
+void counted() uses alloc, suspend fails Count {
+    using let a = Arena()
+    provide allocator: a {
+        let s = $"built {7}"
+        scope {
+            spawn count(s)
+        }
+    }
+}
+
+// The caller owns `r`, which outlives the scope.
+void ofCaller(ref Named r) uses alloc, suspend fails Bad {
+    scope {
+        spawn byRef(ref r)
+    }
+}
+
+void readInside() uses alloc, suspend, console {
+    using let a = Arena()
+    provide allocator: a {
+        var r = Named { name: $"read inside {1}" }
+        ofCaller(ref r) catch switch {
+            .text(let s) => print(s),
+            .plain       => print("plain"),
+        }
+        scope(policy: .collectAll) {
+            let t = spawn pass($"joined inside {2}")
+            t.join() catch switch {
+                .text(let s) => print(s),
+                .plain       => print("plain"),
+            }
+        }
+    }
+}
+
+void main() uses alloc, console {
+    counted() catch switch {
+        .number(let n) => print($"count {n}"),
+    }
+    readInside()
+    var r = Named { name: "literal" }
+    ofCaller(ref r) catch switch {
+        .text(let s) => print(s),
+        .plain       => print("plain"),
+    }
+}

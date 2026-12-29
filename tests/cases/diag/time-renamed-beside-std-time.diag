@@ -1,0 +1,6 @@
+error BYN2001: `Time` is not defined
+
+  4 │     let now = Time.now()
+    │               ^^^^
+    │
+  help: use `Instant` for a moment (`Instant.now()`); since 0.5.9 `Time` is kept for a time of day

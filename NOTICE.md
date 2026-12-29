@@ -21,4 +21,8 @@ Copyright (c) 2026 Ikhbat Foundation (ikhbat.org)
 
 The fonts under `site/assets/fonts/` and `docs/assets/` carry their own SIL Open Font License files.
 
+The Unicode tables in `lib/std/text/tables.byn`, `lib/std/regex/unicode.byn`, `src/lexer/unicode-tables.byn` and `runtime/bayan-rt.c`, and
+the copies of them in generated files, are made from the Unicode Character Database, Copyright (c) Unicode, Inc.,
+under the [Unicode License v3](https://www.unicode.org/license.txt).
+
 The task text under `evals/` (prompts, checks and reference solutions) is under ISL-P 1.2 like the rest of the repository.

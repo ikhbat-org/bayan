@@ -18,7 +18,7 @@ template: docs
 </table></div>
 
 <h2 id="particles">Argument particles</h2>
-<p>A closed set of role particles labels every required parameter after the object.</p>
+<p>Every required parameter after the object is labeled: by a role particle when one fits, otherwise by its own name. The particles are a closed set.</p>
 <div class="tablewrap"><table>
   <thead><tr><th scope="col">Particle</th><th scope="col">Role</th></tr></thead>
   <tbody>
@@ -31,6 +31,8 @@ template: docs
     <tr><td><code>by</code></td><td>Means or replacement</td></tr>
     <tr><td><code>for</code></td><td>Beneficiary or purpose</td></tr>
     <tr><td><code>as</code></td><td>Role</td></tr>
+    <tr><td><code>with</code></td><td>A companion, configuration or scratch state</td></tr>
+    <tr><td><code>into</code></td><td>A container the call fills</td></tr>
   </tbody>
 </table></div>
 <p>The particle comes before the type in a declaration and before the value in a call:</p>
@@ -39,36 +41,40 @@ public void insert(ref this, T item, at Index i) uses alloc
 
 copy(from: old, to: backup)
 xs.insert(item, at: 0)</code></pre>
+<p>A parameter with no particle keeps its own name as the label:</p>
+<pre><code class="byn">void transfer(i64 amount, from string payer, i64 fee) { print($"{amount} {payer} {fee}") }
+
+transfer(5, from: "Amal", fee: 1)</code></pre>
 <ul>
-  <li>A function has at most one unlabeled parameter, the object (BYN5004); the receiver does not count.</li>
-  <li>Every other required parameter takes a particle (BYN5006), written at the call (BYN5005).</li>
-  <li>Particles are part of the name (<code>copy(from:to:)</code>); <code>bool</code> parameters pass by name.</li>
+  <li>The first required parameter without a particle is the object, and a call may leave its name out; the receiver does not count.</li>
+  <li>Every other required parameter is written with its label at the call; leaving it out is BYN5104.</li>
+  <li>Particles are part of the name (<code>copy(from:to:)</code>); <code>bool</code> parameters pass by name (BYN2506).</li>
 </ul>
 
 <h2 id="overloads">Overloading by particle set</h2>
 <p>Overloads may differ by particle set or parameter type. The checks run at the declaration, so a call needs no ambiguity resolution: its labels select the overload.</p>
 <example name="overloads"/>
-<p>Two overloads one call could match are rejected where the second is declared (BYN2006), and the second is dropped. Here <code>shift(1, by: 2)</code> would fit both:</p>
+<p>Two overloads one call could match are rejected where the second is declared (BYN2002), and the second is dropped. Here <code>shift(1, by: 2)</code> would fit both:</p>
 <pre><code class="byn">void shift(i32 a, by i32 d) { print("by") }
 void shift(i32 a, by i32 d, to i32 e = 0) { print("by2") }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2006:</span> `shift` is declared twice
+<pre><span class="err">error BYN2002:</span> `shift` is declared twice
   --&gt; d6.byn:2:6
 
 <span class="gut">  2 │</span> void <span class="hl">shift</span>(i32 a, by i32 d, to i32 e = 0) { print("by2") }
 <span class="gut">    │</span>      <span class="hl">^^^^^ already declared on line 1</span></pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>Overloads differing only by type, with the same particles, are also BYN2006 today: give them different particles. Nor may they differ only by <code>ref</code> or <code>out</code>.</p>
-<note>Planned: not in the compiler. The specification forbids type-only overloads that overlap through an implicit conversion (BYN3213), e.g. <code>void f(Grams g)</code> beside <code>void f(Kilograms k)</code> when <code>Kilograms</code> converts to <code>Grams</code>; the code is reserved and never reported. A reference to an overloaded name needs a target type (BYN3215); overloads may not differ only by function-type parameters.</note>
+<p>Overloads differing only by type, with the same particles, are also BYN2002 today: give them different particles. Nor may they differ only by <code>ref</code> or <code>out</code>.</p>
+<note>Planned: not in the compiler. The specification forbids type-only overloads that overlap through an implicit conversion (BYN2523), e.g. <code>void f(Grams g)</code> beside <code>void f(Kilograms k)</code> when <code>Kilograms</code> converts to <code>Grams</code>; the code is reserved and never reported. A reference to an overloaded name needs a target type (BYN2524); overloads may not differ only by function-type parameters.</note>
 
 <h2 id="repeat">A particle once per function</h2>
-<p>A particle may appear only once per signature: two parameters with the same role make an ambiguous label. Group the values in a struct, or pick another particle (BYN5013).</p>
+<p>A particle may appear only once per signature: two parameters with the same role make an ambiguous label. Group the values in a struct, or pick another particle (BYN5102).</p>
 <pre><code class="byn">void move2(from i32 a, from i32 b) {
     print($"{a} {b}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN5013:</span> `move2` uses the particle `from` twice
+<pre><span class="err">error BYN5102:</span> `move2` uses the particle `from` twice
   --&gt; d5013.byn:1:24
 
 <span class="gut">  1 │</span> void move2(from i32 a, <span class="hl">from</span> i32 b) {
@@ -77,12 +83,12 @@ void shift(i32 a, by i32 d, to i32 e = 0) { print("by2") }</code></pre>
 <span class="gut">  help:</span> group the values in a struct, or choose another particle</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<p>The set is closed: a word outside the eight is BYN5008, and the message lists them:</p>
+<p>The set is closed: a word outside the ten is BYN5101, and the message lists them:</p>
 <pre><code class="byn">void shift(i32 a, over i32 b) {
     print($"{a} {b}")
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN5008:</span> `over` is not a particle
+<pre><span class="err">error BYN5101:</span> `over` is not a particle
   --&gt; d5008.byn:1:19
 
 <span class="gut">  1 │</span> void shift(i32 a, <span class="hl">over</span> i32 b) {
@@ -94,7 +100,7 @@ void shift(i32 a, by i32 d, to i32 e = 0) { print("by2") }</code></pre>
 
 <h2 id="diagnostic">When a particle is missing</h2>
 <p>An argument written without its particle gets the particle named, the argument pointed at and the fix shown. A swapped same-type pair lands here too, so Bayan needs no separate same-type naming rule.</p>
-<pre><code class="byn">// A swapped pair is a particle mismatch (BYN5005).
+<pre><code class="byn">// A swapped pair is a particle mismatch (BYN5104).
 i32 width(i32 start, until i32 end) =&gt; end - start
 
 let i32 start = 2
@@ -102,7 +108,8 @@ let i32 end = 5
 print($"{width(end, start)}")
 print($"{width(start, until: end)}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN5005:</span> `end` is passed without its particle `until:`
+<pre><span class="err">error BYN5104:</span> `end` is passed without its particle `until:`
+  --&gt; arguments-swapped.byn:6:21
 
 <span class="gut">  6 │</span> print($"{width(end, <span class="hl">start</span>)}")
 <span class="gut">    │</span>                     <span class="hl">^^^^^ needs `until:`</span>
@@ -110,7 +117,7 @@ print($"{width(start, until: end)}")</code></pre>
 <span class="gut">  help:</span> add `until:` before the argument
 <span class="gut">    │ 6 │</span> print($"{width(end, <span class="add">until: </span>start)}")
 <span class="gut">    │   │</span>                     <span class="add">+++++++</span></pre>
-  <figcaption>The compiler’s message for this program, as recorded in <code>tests/cases/diag/arguments-swapped.diag</code>. Run <code>bayan explain BYN5005</code> for the long form.</figcaption>
+  <figcaption>The compiler’s message for this program, as recorded in <code>tests/cases/diag/arguments-swapped.diag</code>. Run <code>bayan explain BYN5104</code> for the long form.</figcaption>
 </figure>
 
 <h2 id="ref-move">ref and move</h2>
@@ -127,7 +134,7 @@ print($"{width(start, until: end)}")</code></pre>
 var i32 n = 1
 bump(n)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2306:</span> argument for `n` must be passed as `ref`
+<pre><span class="err">error BYN2507:</span> argument for `n` must be passed as `ref`
   --&gt; dref.byn:5:6
 
 <span class="gut">  5 │</span> bump(<span class="hl">n</span>)
@@ -141,13 +148,13 @@ bump(n)</code></pre>
 let List&lt;i32&gt; xs = [1]
 print($"{count(xs)}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2780:</span> implicit copy of a unique value: `List&lt;i32&gt;` is unique: it owns its storage
+<pre><span class="err">error BYN3223:</span> implicit copy of a unique value: `List&lt;i32&gt;` is unique: it owns its storage
   --&gt; dmove.byn:3:16
 
 <span class="gut">  3 │</span> print($"{count(<span class="hl">xs</span>)}")
 <span class="gut">    │</span>                <span class="hl">^^</span>
 <span class="gut">    │</span>
-  help: hand the value over with `move xs`; make an independent copy with `xs.copy(to: alloc)`; pass
+  help: hand the value over with `move xs`; make an independent copy with `xs.copy()`; pass
         it by `ref` to share it instead
 <span class="gut">    │ 3 │</span> print($"{count(<span class="add">move </span>xs)}")
 <span class="gut">    │   │</span>                <span class="add">+++++</span></pre>
@@ -171,7 +178,7 @@ void main() {
     greet(guest, by: rename(ref guest))
 }</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3004:</span> `guest` is modified while `guest` still borrows it
+<pre><span class="err">error BYN3323:</span> `guest` is modified while `guest` still borrows it
 <span class="gut">  --&gt;</span> argorder.byn:12:33
 
 <span class="gut">  12 │</span>     greet(guest, by: rename(ref guest))
@@ -180,13 +187,13 @@ void main() {
 <span class="gut">  help: store the argument that changes `guest` in a local before the call</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN3004</span></pre>
+<span class="gut">  explain: bayan explain BYN3323</span></pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
-<p>Store the changing argument in a local first: <code>let host = rename(ref guest)</code>, then <code>greet(guest, by: host)</code>. The reverse order, <code>f(ref c, by: g(ref c))</code>, stays legal, and a method call whose argument changes its receiver (<code>b.m(ref b)</code>, BYN3005) follows the same rule.</p>
+<p>Store the changing argument in a local first: <code>let host = rename(ref guest)</code>, then <code>greet(guest, by: host)</code>. The reverse order, <code>f(ref c, by: g(ref c))</code>, stays legal, and a method call whose argument changes its receiver (<code>b.m(ref b)</code>, BYN3326) follows the same rule.</p>
 
 <h2 id="out">out parameters</h2>
-<p>An <code>out</code> parameter hands a value back through the argument; the call writes <code>out</code> before the variable, after its particle. It is a required parameter, so it takes a particle unless it is the object. Prefer an optional or a tuple: <code>out</code> is for interop. <code>in</code> is accepted, ignored, and removed by the formatter.</p>
+<p>An <code>out</code> parameter hands a value back through the argument; the call writes <code>out</code> before the variable, after its particle. It is a required parameter, so it takes a label unless it is the object. Prefer an optional or a tuple: <code>out</code> is for interop. <code>in</code> is accepted, ignored, and removed by the formatter.</p>
 <example name="param-out"/>
 
 <h2 id="rest">Variable argument lists: rest</h2>
@@ -196,14 +203,14 @@ void main() {
 <tr><th>Case</th><th>Behaviour</th></tr>
 <tr><td>No arguments</td><td>Empty span</td></tr>
 <tr><td><code>..xs</code></td><td>Passes an existing list or span without copying</td></tr>
-<tr><td>Returning or storing the span</td><td>BYN3214, because it is borrowed for the call; call <code>items.copy()</code> to keep the values</td></tr>
+<tr><td>Returning or storing the span</td><td>BYN3307, because it is borrowed for the call; call <code>items.copy()</code> to keep the values</td></tr>
 <tr><td>Named optional parameters after <code>rest</code></td><td>Passed by name</td></tr>
-<tr><td>A second <code>rest</code></td><td>BYN1001</td></tr>
+<tr><td>A second <code>rest</code></td><td>BYN1000</td></tr>
 </table>
 <example name="param-restopt"/>
 <pre><code class="byn">ReadOnlySpan&lt;i64&gt; keep(rest ReadOnlySpan&lt;i64&gt; items) =&gt; items</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN3214:</span> `items` is borrowed for the call and cannot be stored
+<pre><span class="err">error BYN3307:</span> `items` is borrowed for the call and cannot be stored
   --&gt; d3214.byn:1:57
 
 <span class="gut">  1 │</span> ReadOnlySpan&lt;i64&gt; keep(rest ReadOnlySpan&lt;i64&gt; items) =&gt; <span class="hl">items</span>
@@ -212,8 +219,8 @@ void main() {
 <span class="gut">  help:</span> copy it first: `items.copy()`</pre>
   <figcaption>The compiler’s message for this program.</figcaption>
 </figure>
-<note><code>params</code> from other languages is rejected as BYN5008 (“<code>params</code> is not a particle”), not the specification’s BYN1058 hint (section 10).</note>
+<p><code>params</code> from other languages is rejected with the <code>rest</code> form to write instead (BYN1826).</p>
 
 <h2 id="positional">@positional structs</h2>
-<p><code>@positional</code> gives a struct a constructor that takes its fields in order, with no particles or names. Use it only when the fields are the same kind and their order universal, such as a point. A struct without the attribute has no constructor call (BYN2112): build it with a struct literal, which works on both.</p>
+<p><code>@positional</code> gives a struct a constructor that takes its fields in order, with no particles or names. Use it only when the fields are the same kind and their order universal, such as a point. A struct without the attribute has no constructor call (BYN2206): build it with a struct literal, which works on both.</p>
 <example name="param-positional"/>

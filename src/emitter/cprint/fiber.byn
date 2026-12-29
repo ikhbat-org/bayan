@@ -288,6 +288,9 @@ string t56RunBody(
     if arena && t68OwnArena(ref cc, from: ref c, for: fn) {
         return t68ArenaBody(ref cc, from: ref c, for: fn, by: ref passed, to: result)
     }
+    if !arena && ltree.ownsHeap(c, for: c.functions[fn].returnType) {
+        return t235OwnedBody(ref cc, from: ref c, for: fn, by: ref passed, to: result)
+    }
     let callee = functionName(ref cc, from: ref c, for: fn)
     let returnType = c.functions[fn].returnType
     let value = !semantics.isVoid(returnType) && !semantics.isNever(returnType)
@@ -432,26 +435,8 @@ string t68Relocate(ref CCtx cc, from ref Ctx c, for Type type, as string v, to s
     return $"{name}({v}, {a})"
 }
 
-/// The relocation shape of the payloads `fn` can fail with: the most of `t68Shape` over every field of every variant
-/// of its error sets, -1 when one cannot be relocated.
-i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
-    var i64 shape = 0
-    let sets = t9Copy(c.functions[fn].errorSets)
-    for set in sets {
-        let variants = t9Copy(c.errorSets[set].variants)
-        for v in variants {
-            let fields = t9Copy(c.errorVariants[v].fields)
-            for field in fields {
-                let s = semantics.t68Shape(ref c, for: c.locals[field].type, at: 0)
-                return -1 if s < 0
-                if s > 0 {
-                    shape = 1
-                }
-            }
-        }
-    }
-    return shape
-}
+/// The relocation shape of the payloads `fn` can fail with (delegates to `semantics.t68ErrorShape`).
+i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc => semantics.t68ErrorShape(ref c, for: fn)
 
 /// The statements that relocate the payload of the error `e` that `fn` failed with into `a`.
 string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a) uses alloc {
@@ -479,77 +464,11 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
     return sb.finish()
 }
 
-/// Whether a value of `type` reaches a place the caller can see and the child can write: a mutable `Span<T>` or a
-/// `dyn ref I` that is not read-only, through optionals, tuples, fixed arrays, lists, read-only spans, maps, results,
-/// `Owned`, `Untrusted` and struct fields, and a `Channel<T>` or `Sender<T>`, whose `send` copies the item
-/// shallowly into memory the parent reads (a `Task<T>`'s result is relocated at the join, a `Receiver<T>` only
-/// reads). A kind not listed counts as writable (fail closed).
-bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
-    return true if depth > 16
-    let i = i64(type & 0xFFFFFFFF)
-    var parts = List<Type>()
-    switch semantics.kindOf(type) {
-        case .primitive or .enumType or .textView or .range or .nullType: return false
-        // T81: `CancelSource`, `Child`, `ChildStdin` and `ChildReader` write only their runtime-heap cells or OS pipes,
-        // never storing child-arena pointers into parent memory.
-        case .builtin:
-            let bk = semantics.builtinKindOf(i)
-            return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
-                && bk != .signalReceiver
-        // A `Channel<T>` or `Sender<T>` whose item is relocatable (shape >= 0) copies into its own slot arena on send,
-        // so it cannot leak child-arena pointers into parent memory.
-        case .handle:
-            let hk = c.handleTypes[i].kind
-            return (hk == .channel || hk == .sender) && semantics.t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
-        case .span:
-            return true if !c.spanTypes[i].readOnly
-            return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
-        case .dynRef: return !c.dynRefTypes[i].readOnly
-        case .unitType: return t68Writable(ref c, for: c.units[i].storage, at: depth + 1)
-        case .optional: return t68Writable(ref c, for: c.optionalTypes[i], at: depth + 1)
-        case .array: return t68Writable(ref c, for: c.arrayTypes[i].element, at: depth + 1)
-        case .list: return t68Writable(ref c, for: c.listTypes[i], at: depth + 1)
-        case .owned: return t68Writable(ref c, for: c.ownedTypes[i], at: depth + 1)
-        case .untrusted: return t68Writable(ref c, for: c.untrustedTypes[i], at: depth + 1)
-        case .map:
-            parts.append(c.mapTypes[i].key)
-            parts.append(c.mapTypes[i].value)
-        case .result:
-            parts.append(c.resultTypes[i].value)
-            parts.append(c.resultTypes[i].error)
-        case .structType:
-            for f in c.structs[i].fields {
-                parts.append(c.fields[f].type)
-            }
-        case .tuple:
-            for f in c.tupleTypes[i] {
-                parts.append(f.type)
-            }
-        default: return true
-    }
-    for p in parts {
-        return true if t68Writable(ref c, for: p, at: depth + 1)
-    }
-    return false
-}
+/// Whether a value of `type` reaches a place the caller can see and the child can write (delegates to `semantics.t68Writable`).
+bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc => semantics.t68Writable(ref c, for: type, at: depth)
 
-/// Whether a child running `fn` gets an arena of its own: every argument is by value (or a `ref` to a runtime
-/// handle) and reaches no mutable `Span<T>` or writable `dyn ref I` (`t68Writable`), and its result and error payloads
-/// can be relocated.
-bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
-    let parameters = t9Copy(c.functions[fn].parameters)
-    for p in parameters {
-        let type = c.locals[p].type
-        let kind = semantics.kindOf(type)
-        return false if semantics.paramByPointer(ref c, by: p) && kind != .handle
-        return false if t68Writable(ref c, for: type, at: 0)
-    }
-    let returnType = c.functions[fn].returnType
-    if !semantics.isVoid(returnType) && !semantics.isNever(returnType) {
-        return false if semantics.t68Shape(ref c, for: returnType, at: 0) < 0
-    }
-    return !c.functions[fn].hasFails || t68ErrorShape(ref c, for: fn) >= 0
-}
+/// Whether a child running `fn` gets an arena of its own (delegates to `semantics.t68OwnArena`).
+bool t68OwnArena(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc => semantics.t68OwnArena(ref c, for: fn)
 
 /// `t56RunBody` for a child with its own arena: the call runs with `byn_context` on the arena, then the result kept
 /// through `result` and a failure's payload are relocated into the allocator the child started with, and the arena
@@ -563,7 +482,8 @@ string t68ArenaBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<stri
     var body = StrBuf()
     body.append("    byn_alloc* parent = byn_context;\n    byn_arena* arena = byn_arena_new();\n")
     body.append("    byn_context = byn_arena_alloc(arena);\n")
-    let relocated = keep ? t68Relocate(ref cc, from: ref c, for: returnType, as: "r", to: "parent") : ""
+    // The result has one owner (BYN3223), so a list or map the child was given, on `byn_general`, passes on.
+    let relocated = keep ? t68Move(ref cc, from: ref c, for: returnType, as: "r", to: "parent", by: .allocator) : ""
     if value {
         body.append($"    {cType(ref cc, from: ref c, for: returnType)} r;\n")
     }
@@ -663,14 +583,16 @@ string t56TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
 /// `task.join()` of a `Task<T>` with `T` = `type` (`failing`: the join can fail, so it returns the error and writes the
 /// result through `out`); the helper's name. A collected failure's payload becomes the error; a cancel, or a task a
 /// pending cancel never started (a NULL handle), returns a zero value, and the cancel point after the call unwinds.
-string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing) uses alloc {
+/// `kept`: the receiver still names the task afterwards, so its record is marked, not freed (Q1420).
+string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing, bool kept) uses alloc {
     let head = t56TaskOf(ref cc, from: ref c, for: type)
     let value = head != "byn_task"
     let ctype = value ? cType(ref cc, from: ref c, for: type) : "void"
     let task = value ? "&k->task" : "k"
     let payload = value ? "k->task.payload" : "k->payload"
     let arena = value ? "k->task.arena" : "k->arena"
-    let suffix = value ? $"{type}" : "void"
+    let suffix = $"{value ? $"{type}" : "void"}{kept ? "_kept" : ""}"
+    let end = kept ? "byn_task_keep" : "byn_task_release"
     if failing {
         let err = errorCType(ref cc, from: ref c)
         let name = $"bynh_join_{suffix}_e"
@@ -690,7 +612,7 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
         }
         body.append($"        free({payload});\n        {payload} = NULL;\n")
         body.append(
-            $"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    byn_task_release({task});\n    return e;\n}}\n",
+            $"    }} else if (st != 0) {{\n        e.code = st;\n    }}\n    {end}({task});\n    return e;\n}}\n",
         )
         return helper(ref cc, for: name, from: $"static {err} {name}(void* p{outParam})", as: body.finish())
     }
@@ -700,10 +622,10 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
     if value {
         let joined = t235Joined(ref cc, from: ref c, for: type, at: arena)
         body.append(
-            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    byn_task_release({task});\n    return r;\n}}\n",
+            $"    {ctype} r = {{0}};\n    if (!k) return r;\n    if (byn_task_join({task}) == 0) r = {joined};\n    {end}({task});\n    return r;\n}}\n",
         )
     } else {
-        body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    byn_task_release({task});\n}}\n")
+        body.append($"    if (!k) return;\n    (void)byn_task_join({task});\n    {end}({task});\n}}\n")
     }
     return helper(ref cc, for: name, from: $"static {ctype} {name}(void* p)", as: body.finish())
 }
@@ -717,12 +639,16 @@ string t56JoinHelper(ref CCtx cc, from ref Ctx c, for Type type, by bool failing
 // relocates nothing: its result stays in the arena, which the runtime keeps with the task, and its failure's payload
 // points into it too. The parent relocates the result at `join()`, and a payload where the scope or the join reads it,
 // into its own allocator (`byn_context`), then the arena is freed (`byn_task_release`, `byn_scope_release_arena`).
+// A `List` or `Map` buffer on `byn_general` is not copied either way: the argument and the result have one owner
+// (BYN3223), so the buffer passes to the child and back (`t68Move`). The arena's end does not free such a buffer, so a
+// result nobody joins is released: by the child when the spawn keeps no task, or a cancel ends it, else through
+// `byn_task.drop`.
 
 /// The C of a joined result `k->r` of `type`: relocated out of a `.compute` child's arena (`arena`, C text) when the
 /// program has `.compute` spawns and the result holds buffers; `k->r` otherwise.
 string t235Joined(ref CCtx cc, from ref Ctx c, for Type type, at string arena) uses alloc {
     return "k->r" if !cc.computeSpawns || semantics.t68Shape(ref c, for: type, at: 0) <= 0
-    return $"({arena} ? {t68Relocate(ref cc, from: ref c, for: type, as: "k->r", to: "byn_context")} : k->r)"
+    return $"({arena} ? {t68Move(ref cc, from: ref c, for: type, as: "k->r", to: "byn_context", by: .allocator)} : k->r)"
 }
 
 /// `bynh_reloc_error`: the program's error value with its payload fields relocated into `a`, for every error variant
@@ -770,12 +696,70 @@ string t235Copies(ref CCtx cc, from ref Ctx c, for FuncId fn, as string into) us
         let type = c.locals[p].type
         let moved = c.locals[p].modifier == .moveKeyword && !semantics.paramByPointer(ref c, by: p)
         if moved && semantics.t68Shape(ref c, for: type, at: 0) > 0 {
-            copies.append($"    {into}a{k} = {t68Relocate(ref cc, from: ref c, for: type, as: $"a{k}", to: "to")};\n")
+            copies.append(
+                $"    {into}a{k} = {t68Move(ref cc, from: ref c, for: type, as: $"a{k}", to: "to", by: .allocator)};\n",
+            )
         } else {
             copies.append($"    {into}a{k} = a{k};\n")
         }
     }
     return copies.finish()
+}
+
+/// The releases of the launcher's `move` arguments in `into` when a pending cancel spawned nothing (their texts are in
+/// the child's arena).
+string t235Unspawned(ref CCtx cc, from ref Ctx c, for FuncId fn, as string into) uses alloc {
+    var releases = StrBuf()
+    let parameters = t9Copy(c.functions[fn].parameters)
+    for k in 0..parameters.length {
+        let p = parameters[k]
+        let type = c.locals[p].type
+        continue if c.locals[p].modifier != .moveKeyword || semantics.paramByPointer(ref c, by: p)
+        continue if !ltree.ownsHeap(c, for: type)
+        releases.append($"        {ldReleaseHelper(ref cc, from: ref c, for: type)}(&{into}a{k});\n")
+    }
+    return releases.finish()
+}
+
+/// `t56RunBody` for a `.compute` child whose result owns storage: a result nobody will read is released here, before
+/// the arena its parts may lie in ends.
+string t235OwnedBody(ref CCtx cc, from ref Ctx c, for FuncId fn, by ref List<string> passed, to string result)
+        uses alloc {
+    let callee = functionName(ref cc, from: ref c, for: fn)
+    let returnType = c.functions[fn].returnType
+    let release = ldReleaseHelper(ref cc, from: ref c, for: returnType)
+    let keep = result == "" ? $"{release}(&r);" : $"*{result} = r;"
+    var body = StrBuf()
+    body.append($"    {cType(ref cc, from: ref c, for: returnType)} r = {{0}};\n")
+    let canceled = $"    if (byn_fiber_check_canceled() != 0) {{\n        {release}(&r);\n        return BYN_STATUS_CANCELED;\n    }}\n"
+    if c.functions[fn].hasFails {
+        passed.append("&r")
+        let err = errorCType(ref cc, from: ref c)
+        body.append($"    {err} e = {callee}({t10Join(in passed)});\n{canceled}")
+        body.append(
+            $"    if (e.code == 0) {{\n        {keep}\n        return 0;\n    }}\n    {err}* q = malloc(sizeof *q);\n",
+        )
+        body.append(
+            "    if (!q) byn_panic(\"out of memory\", NULL, 0);\n    *q = e;\n    *payload = q;\n    return e.code;\n}\n",
+        )
+    } else {
+        body.append(
+            $"    r = {callee}({t10Join(in passed)});\n    (void)payload;\n{canceled}    {keep}\n    return 0;\n}}\n",
+        )
+    }
+    return body.finish()
+}
+
+/// The helper `byn_task.drop` of a kept `.compute` task whose result of `type` owns storage: releases the result of a
+/// child that ended well and was never joined; the name.
+string t235UnreadHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let inner = ldReleaseHelper(ref cc, from: ref c, for: type)
+    return helper(
+        ref cc,
+        for: $"bynh_task_unread_{type}",
+        from: $"static void bynh_task_unread_{type}(byn_task* t)",
+        as: $"{{\n    {inner}(&(({t56TaskOf(ref cc, from: ref c, for: type)}*)t)->r);\n}}\n",
+    )
 }
 
 /// The helpers that spawn a `.compute` child running the plain function `fn` (see above); the launcher's name.
@@ -811,7 +795,8 @@ string t235SpawnHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     )
     launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "a->"))
     launch.append($"    uint32_t st = byn_scope_spawn_compute(s, {run}, a, arena);\n")
-    launch.append("    if (st != 0) {\n        free(a);\n        byn_arena_free(arena);\n    }\n    return st;\n}\n")
+    launch.append($"    if (st != 0) {{\n{t235Unspawned(ref cc, from: ref c, for: fn, as: "a->")}")
+    launch.append("        free(a);\n        byn_arena_free(arena);\n    }\n    return st;\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
     return name
 }
@@ -855,14 +840,19 @@ string t235TaskHelpers(ref CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     launch.append(t235Copies(ref cc, from: ref c, for: fn, as: "k->"))
     let task = value ? "&k->h.task" : "&k->h"
     launch.append($"    if (byn_scope_spawn_compute_task(s, {task}, {run}, k, collect, list, arena) != 0) {{\n")
-    launch.append("        free(k);\n        byn_arena_free(arena);\n        return NULL;\n    }\n    return k;\n}\n")
+    launch.append(t235Unspawned(ref cc, from: ref c, for: fn, as: "k->"))
+    launch.append("        free(k);\n        byn_arena_free(arena);\n        return NULL;\n    }\n")
+    if value && ltree.ownsHeap(c, for: returnType) {
+        launch.append($"    k->h.task.drop = {t235UnreadHelper(ref cc, from: ref c, for: returnType)};\n")
+    }
+    launch.append("    return k;\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: launch.finish())
     return name
 }
 
 // ── `provide io: Io.Evented(workers:, compute:, blocking:)` (spec 027 P1, P9; T266) ──────────────────────────────
 
-/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6011's message.
+/// The helper that traps when a size of `Io.Evented` is below 1, with BYN6205's message.
 string t266Check(ref CCtx cc) uses alloc => helper(
     ref cc,
     for: "bynh_io_evented",

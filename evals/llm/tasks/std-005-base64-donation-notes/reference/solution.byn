@@ -72,7 +72,7 @@ void main() {
     var i64 sadaqah = 0
     var i64 fidya = 0
     var number = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         number += 1
         let text = line.trimmed()
         continue if text.isEmpty

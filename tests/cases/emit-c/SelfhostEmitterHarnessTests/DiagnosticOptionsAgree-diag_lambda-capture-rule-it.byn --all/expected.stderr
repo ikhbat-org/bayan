@@ -1,4 +1,4 @@
-error BYN2821: `it` cannot be captured: the checked value is read through `this`, which a lambda
+error BYN3313: `it` cannot be captured: the checked value is read through `this`, which a lambda
 does not capture
   --> input.byn:4:51
 
@@ -8,4 +8,4 @@ does not capture
   help: copy the fields you need into `let` values first
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2821
+  explain: bayan explain BYN3313

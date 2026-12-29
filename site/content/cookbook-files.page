@@ -3,7 +3,7 @@ nav: Guides
 order: 52
 template: docs
 ---
-<p>File access lives on <code>Io</code>. Every call can fail with <code>IoError</code> (<code>notFound</code>, <code>permissionDenied</code>, <code>invalidUtf8</code>, <code>notADirectory</code>, <code>other</code>, <code>invalidInput</code>, <code>unsupported</code>); none throws. Catch it, or pass it on with <code>try</code> from a function declaring <code>fails IoError</code>. Public file functions also declare <code>uses fs</code> (<a href="cookbook-errors.html#effects">Errors</a>).</p>
+<p>File access lives on <code>Io</code>. Every call can fail with <code>IoError</code> (<code>notFound</code>, <code>permissionDenied</code>, <code>invalidUtf8</code>, <code>notADirectory</code>, <code>other</code>, <code>invalidInput</code>, <code>unsupported</code> and <a href="ref-std.html#ioerror">a few more</a>); none throws. Catch it, or pass it on with <code>try</code> from a function declaring <code>fails IoError</code>. Public file functions also declare <code>uses fs</code> (<a href="cookbook-errors.html#effects">Errors</a>).</p>
 <p>Examples write under <code>/tmp</code> to run on macOS and Linux.</p>
 
 <h2 id="read-file">Read a whole file</h2>

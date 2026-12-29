@@ -19,40 +19,40 @@
 5:11 IntegerLiteral `3`
 6:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"x{ $"{ let b = ` 2
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"x{ $"{ let b = ` 2
     │      ^^ this string never ends
     │
   help: close it with `"`
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ $"x{ $"{ let b = ` 2
     │                  ^
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   3 │ '' 'é' '\\' '\0"a�b"
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ '' 'é' '\\' '\0"a�b"
     │             ^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0001: bidirectional control character U+2067 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
   3 │ '' 'é' '\\' '\0"a�b"
     │                  ^ invisible character that reorders how the text displays
@@ -62,7 +62,7 @@ error BYN0001: bidirectional control character U+2067 is not allowed outside str
     │ 3 │ '' 'é' '\\' '\0"a�b"
     │   │                  -
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   5 │ let c = � 3
     │         ^

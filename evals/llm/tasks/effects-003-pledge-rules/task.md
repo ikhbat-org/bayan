@@ -15,7 +15,7 @@ Check: tests
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`adjustPledges` builds a list and must declare `uses alloc` (BYN6002 without it). `totalAfter` and `countAbove` allocate nothing and declare no `uses`. A function-typed parameter with no `uses` is effect-polymorphic (spec section 14): `totalAfter` takes the effects of the rule it is given, so one hidden test passes a rule that prints, and a candidate that adds `console` to `totalAfter` fails the last test with BYN6005. The last test stores each function in a local of a function type that bounds its effects (`uses alloc` for `adjustPledges`, none for the other two), so an extra effect fails the tests build; `bayan check` alone accepts it.
+`adjustPledges` builds a list and must declare `uses alloc` (BYN6003 without it). `totalAfter` and `countAbove` allocate nothing and declare no `uses`. A function-typed parameter with no `uses` is effect-polymorphic (spec section 14): `totalAfter` takes the effects of the rule it is given, so one hidden test passes a rule that prints, and a candidate that adds `console` to `totalAfter` fails the last test with BYN6005. The last test stores each function in a local of a function type that bounds its effects (`uses alloc` for `adjustPledges`, none for the other two), so an extra effect fails the tests build; `bayan check` alone accepts it.
 
 ## Check command
 ```sh

@@ -60,7 +60,7 @@ static byn_time bynh_chk_set_time(byn_time* p, byn_time v, byn_own_slot* s, bool
 }
 helper bynh_chk_move_time
 static byn_time* bynh_chk_move_time(byn_time* p, byn_own_slot* s, const char* file, int line) {
-    if (s) byn_own_read(s, "Time", file, line);
+    if (s) byn_own_read(s, "Instant", file, line);
     if (s) {
         s->file = file;
         s->line = line;

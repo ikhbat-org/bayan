@@ -1,4 +1,6 @@
-# BYN1052: `except` takes a pattern, not a condition
+# BYN1414: `except` takes a pattern, not a condition
+
+*BYN141x: patterns, `except`.*
 
 **Why.** The right side of `except` is a pattern (`.timeout`, `"if"`, `0..=9`). A comparison, `and`, `or`, `is` or `in` after a constant makes it a condition, which `except` does not accept.
 
@@ -12,10 +14,12 @@ void check(i32 n) {
 }
 ```
 
-**Fix.** Move the condition to `where`, or write the pattern alone:
+**Fix.** Write the pattern alone, and join the condition with `&&`:
 
 ```
-    if n is 0 where n > 3 {
+    if n is 0 && n <= 3 {
 ```
+
+In a `case` arm the condition goes after `when` (`case 0 when n <= 3:`). The help line says `where`, which is not accepted in either place.
 
 The diagnostic has no machine-applicable fix.

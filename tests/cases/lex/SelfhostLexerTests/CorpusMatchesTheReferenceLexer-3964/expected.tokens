@@ -36,33 +36,33 @@
 8:1 IntegerLiteral `0x`
 9:1 EndOfFile
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   5 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\�\' '\0'
     │                               ^^^^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0006: invalid escape sequence `\\u{14}`
+error BYN1014: invalid escape sequence `\\u{14}`
 
   5 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\�\' '\0'
     │                                ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   5 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\�\' '\0'
     │                                      ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   5 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\�\' '\0'
     │                                        ^
     │
   help: close it with `'`
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   8 │ 0x
     │ ^^

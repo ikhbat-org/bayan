@@ -1,6 +1,6 @@
-// ── Style lints with one-time fixes (BYN1077–BYN1080) ────────────────────────
-// Ports the Parser.cs region of that name. BYN1077 and BYN1079 append to `p.styleLints` as the other style lints do;
-// BYN1078 and some BYN1080 sites are typed lints, which the compilation keeps only if their operand binds as `check` asks
+// ── Style lints with one-time fixes (BYN1901, BYN1922, BYN1923, BYN1932) ────────────────────────
+// Ports the Parser.cs region of that name. BYN1901 and BYN1932 append to `p.styleLints` as the other style lints do;
+// BYN1922 and some BYN1923 sites are typed lints, which the compilation keeps only if their operand binds as `check` asks
 // (compile.byn `confirmTypedLints`). The C# parser keeps node references; this one records plain spans and texts when
 // a node is built, since a node is read-only once it is in the tree.
 
@@ -14,7 +14,7 @@ public enum TypedLintCheck {
     patternString
     patternEnum
     narrowableLocal
-    /// The `if let` rewrites of `X is { } k`: `if let` binds only an optional `X` (BYN2246).
+    /// The `if let` rewrites of `X is { } k`: `if let` binds only an optional `X` (BYN2327).
     optionalValue
 }
 
@@ -101,7 +101,7 @@ bool spansLine(ref Parser p, at TextSpan span) {
     return false
 }
 
-/// BYN1077 on a banner comment `// ── Title ──…` whose fill does not end at column 80; the fix refills it.
+/// BYN1901 on a banner comment `// ── Title ──…` whose fill does not end at column 80; the fix refills it.
 // Parser.cs: LintBanners
 public void lintBanners(ref Parser p) uses alloc {
     let lines = p.lexed.source.getLineIndex(p.lexed.source.length) + 1
@@ -147,7 +147,7 @@ public void lintBanners(ref Parser p) uses alloc {
         }
         reportStyleLint(
             ref p,
-            for: "BYN1077",
+            for: "BYN1901",
             at: fillSpan,
             by: $"a banner comment ends at column {columns}; fill it with `─` to column {bannerColumn}",
             label: $"ends at column {columns}",
@@ -158,7 +158,7 @@ public void lintBanners(ref Parser p) uses alloc {
     }
 }
 
-// ── BYN1078 conditions.patterns ──────────────────────────────────────────────
+// ── BYN1922 conditions.patterns ──────────────────────────────────────────────
 
 /// Records the `&&` or `||` just built, `e`, with the index of the token after it.
 // Parser.cs: ParseBinary (its `_logical.Add`)
@@ -230,7 +230,7 @@ TextSpan? andSpan(Expr x) {
     }
 }
 
-/// BYN1078 on an `||` or `&&` chain that tests one path against constants; the fix writes one `is` pattern.
+/// BYN1922 on an `||` or `&&` chain that tests one path against constants; the fix writes one `is` pattern.
 // Parser.cs: LintPatterns
 public void lintPatterns(ref Parser p) uses alloc {
     var consumed = List<TextSpan>()
@@ -269,7 +269,7 @@ bool endsPattern(TokenKind kind) =>
     or .ampAmp
     or .barBar
 
-/// Reports BYN1078 on the chain of `p.logical[site]` if its items test one operand with one kind of constant, distinct, and
+/// Reports BYN1922 on the chain of `p.logical[site]` if its items test one operand with one kind of constant, distinct, and
 /// nothing after it joins the pattern.
 // Parser.cs: LintPatternChain
 bool lintPatternChain(ref Parser p, at i64 site) {
@@ -299,7 +299,7 @@ bool lintPatternChain(ref Parser p, at i64 site) {
     let pattern = $"{operand} is {patterns.finish()}"
     let span = p.logical[site].span
     let lint = styleLintOf(
-        "BYN1078",
+        "BYN1922",
         at: span,
         by: $"`{operand}` is tested against constants {tests} times; write one pattern",
         label: $"{tests} tests of `{operand}`",
@@ -560,9 +560,9 @@ Bound? integerValue(ref Parser p, at TextSpan span) {
     return v
 }
 
-// ── BYN1079 literals.empty ───────────────────────────────────────────────────
+// ── BYN1932 literals.empty ───────────────────────────────────────────────────
 
-/// BYN1079 on `= List<T>()`, `= Map<K, V>()` or `= T {}` spelling the declared type; the fix writes `[]` or `{}`.
+/// BYN1932 on `= List<T>()`, `= Map<K, V>()` or `= T {}` spelling the declared type; the fix writes `[]` or `{}`.
 // Parser.cs: LintEmptyLiteral
 void lintEmptyLiteral(ref Parser p, for TypeSyntax type, by Expr init) {
     var spelled = TextSpan { start: 0, length: 0 }
@@ -592,7 +592,7 @@ void lintEmptyLiteral(ref Parser p, for TypeSyntax type, by Expr init) {
     let span = exprSpan(in init)
     reportStyleLint(
         ref p,
-        for: "BYN1079",
+        for: "BYN1932",
         at: span,
         by: $"the type is known from the target; write `{empty}`",
         label: "spells out the declared type",
@@ -621,9 +621,9 @@ bool sameSqueezed(ref Parser p, from TextSpan a, as TextSpan b) {
     }
 }
 
-// ── BYN1080 optionals.bind ───────────────────────────────────────────────────
+// ── BYN1923 optionals.bind ───────────────────────────────────────────────────
 
-/// The BYN1080 message for `X is { } k`, with `reason`.
+/// The BYN1923 message for `X is { } k`, with `reason`.
 string optionalsBindMessage(string x, by string name, for string reason) =>
     $"`{x} is {{ }} {name}` binds an optional with a pattern; {reason}"
 
@@ -637,8 +637,8 @@ OptionalBind? optionalBinding(ref Parser p, for Expr condition) {
                     return null if !(pp.value.type is .none) || pp.value.properties.length != 0
                     let k = pp.value.designation
                     return null if k is null
-                    // #123: the form is now BYN1093, so the lint would repeat it; `bayan fix` keeps it for its fixes.
-                    return null if !p.keepBindLints && reportedAt(ref p, by: "BYN1093", for: pp.value.span)
+                    // #123: the form is now BYN1844, so the lint would repeat it; `bayan fix` keeps it for its fixes.
+                    return null if !p.keepBindLints && reportedAt(ref p, by: "BYN1844", for: pp.value.span)
                     var isName = false
                     if i.value.value is .nameExpr(let n) && n.value.typeArgs.length == 0 {
                         isName = true
@@ -664,7 +664,7 @@ bool reportedAt(ref Parser p, by string code, for TextSpan span) {
     return false
 }
 
-/// BYN1080 on `while (X is { } k)`; the fix writes `while let k = X`.
+/// BYN1923 on `while (X is { } k)`; the fix writes `while let k = X`.
 // Parser.cs: LintWhileBind
 void lintWhileBind(
     ref Parser p,
@@ -682,9 +682,9 @@ void lintWhileBind(
     let value = x.contains("{") ? $"({x})" : x
     let span = TextSpan.fromBounds(keyword.start, until: conditionEnd)
     let fixedText = $"while let {bind.name} = {value}"
-    // `while let` binds only an optional `X` (BYN2234): the compilation confirms it.
+    // `while let` binds only an optional `X` (BYN2326): the compilation confirms it.
     let lint = styleLintOf(
-        "BYN1080",
+        "BYN1923",
         at: span,
         by: optionalsBindMessage(x, by: bind.name, for: "write `while let`"),
         label: "binds with a pattern",
@@ -695,7 +695,7 @@ void lintWhileBind(
     p.typedLints.append(TypedLint { lint: lint, operand: bind.value, check: .optionalValue })
 }
 
-/// BYN1080 on `if (X is { } k)`: on a `let` local or parameter the fix tests `X is not null` and reads `X` (confirmed by the
+/// BYN1923 on `if (X is { } k)`: on a `let` local or parameter the fix tests `X is not null` and reads `X` (confirmed by the
 /// compilation); where the miss leaves, it binds `let k = X ?? exit` (decided by the block). `span` is the `if` statement's.
 // Parser.cs: LintIfBind
 /// `conditionSpan` runs from the condition's first token to its end.
@@ -817,7 +817,7 @@ Diagnostic? ifLetLint(ref Parser p, at TextSpan span, by OptionalBind bind, thro
     let fixedText = $"if let {bind.name} = {value}"
     let fixSpan = TextSpan.fromBounds(span.start, until: conditionSpan.end)
     return styleLintOf(
-        "BYN1080",
+        "BYN1923",
         at: conditionSpan,
         by: optionalsBindMessage(x, by: bind.name, for: "write `if let`"),
         label: "binds with a pattern",
@@ -827,7 +827,7 @@ Diagnostic? ifLetLint(ref Parser p, at TextSpan span, by OptionalBind bind, thro
     )
 }
 
-/// BYN1080 on `if (A && X is { } k) { … }` with no `else`: `if` has no `&&` with `let`, so the fix nests it,
+/// BYN1923 on `if (A && X is { } k) { … }` with no `else`: `if` has no `&&` with `let`, so the fix nests it,
 /// `if A { if let k = X { … } }`, with the block one level in.
 void lintAndBind(
     ref Parser p,
@@ -889,7 +889,7 @@ void lintAndBind(
             }
             let fixSpan = TextSpan.fromBounds(span.start, until: then.span.end)
             let lint = styleLintOf(
-                "BYN1080",
+                "BYN1923",
                 at: exprSpan(in b.value.right),
                 by: optionalsBindMessage(x, by: bind.name, for: "write `if let` inside the other tests"),
                 label: "binds with a pattern",
@@ -950,7 +950,7 @@ TypedLint? narrowLint(ref Parser p, for BlockStmt then, by OptionalBind bind, th
     let lead = open.hasTriviaBefore ? "" : " "
     let head = $"{lead}{x} is not null{p.lexed.source.getText(TextSpan.fromBounds(conditionEnd, until: then.span.start))}"
     let lint = styleLintOf(
-        "BYN1080",
+        "BYN1923",
         at: TextSpan.fromBounds(conditionStart, until: conditionEnd),
         by: optionalsBindMessage(x, by: bind.name, for: $"`{x} is not null` narrows `{x}`"),
         label: "binds a second name",
@@ -1045,7 +1045,7 @@ Diagnostic? exitBindBlock(
     let head = simple ? $"let {name} = {x} ?? {exit}" : $"let {name} = {x}\n{indent}{exit} if {name} is null"
     let help = simple ? $"write `{head}`" : $"write `let {name} = {x}` and `{exit} if {name} is null`"
     return styleLintOf(
-        "BYN1080",
+        "BYN1923",
         at: conditionSpan,
         by: optionalsBindMessage(x, by: name, for: "the miss leaves, so a `let` can bind it"),
         label: "binds with a pattern",
@@ -1157,7 +1157,7 @@ void lintBindExits(ref Parser p, for List<Stmt> statements) {
         let local = site.local
         if !outlives && !named {
             if local is not null {
-                // `?? exit` takes only an optional `X` (BYN2210), as the `if let` fallback does.
+                // `?? exit` takes only an optional `X` (BYN2324), as the `if let` fallback does.
                 var withExit = local
                 withExit.otherwise = site.exit
                 withExit.otherwiseOptional = true

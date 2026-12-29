@@ -41,19 +41,19 @@
 1:72 StringLiteral `"}"`
 5:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                              ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                                 ^^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                                                            ^^^^^^^ block
@@ -64,7 +64,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │                                                                             +++
     │ 2 │  /* � */
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                                                               ^ invisible
@@ -78,7 +78,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │   │                                                                               -
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                                                                    ^^^^^^^ block
@@ -88,7 +88,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ // �
     │   │                                                                                     +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │                                                                                       ^ invisible
@@ -105,14 +105,14 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}" /* � */ /* � */
     │   │                                                                                       -
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ /* '�' $"{"
     │ ^^ comment starts here
     │
   help: close it with `*/`
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   2 │ /* '�' $"{"
     │     ^ invisible character that reorders how the text displays

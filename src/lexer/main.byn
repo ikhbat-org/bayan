@@ -68,10 +68,12 @@ bool inside(TextSpan span, until i64 size) => span.start >= 0 && span.length >= 
 i32 lexOne(string path, by Keywords keywords, bool json) {
     var bytes = List<u8>()
     if path == "-" {
-        bytes = Io.stdin.readAllBytes() catch {
+        let input = Io.stdin.readAllBytes() catch {
             Io.stderr.write("bayan-lex: cannot read standard input\n")
             return exitInput
         }
+        // Q60: `Untrusted(…)` leaves an already untrusted value as it is, so the bootstrap's compiler reads this too.
+        bytes = Untrusted(move input).trustUnchecked() because "source text, only lexed and printed back"
     } else {
         bytes = Io.readFile(path) catch return unreadable(path)
     }

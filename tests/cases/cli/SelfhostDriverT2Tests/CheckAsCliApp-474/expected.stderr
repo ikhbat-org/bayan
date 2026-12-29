@@ -1,4 +1,4 @@
-error BYN3004: `items` is modified while `d` still borrows it
+error BYN3323: `items` is modified while `d` still borrows it
   --> <repo>/tmp/t2/diag/dyn-ref-this-list-field-modified/dyn-ref-this-list-field-modified.byn:18:13
 
   18 │             items.append(S { n: i })
@@ -6,7 +6,7 @@ error BYN3004: `items` is modified while `d` still borrows it
      │
   help: finish using `d` first, or copy what it needs before changing `items`
 
-error BYN3004: `items` is modified while `e` still borrows it
+error BYN3323: `items` is modified while `e` still borrows it
   --> <repo>/tmp/t2/diag/dyn-ref-this-list-field-modified/dyn-ref-this-list-field-modified.byn:22:17
 
   22 │         let _ = items.removeLast()
@@ -14,7 +14,7 @@ error BYN3004: `items` is modified while `e` still borrows it
      │
   help: finish using `e` first, or copy what it needs before changing `items`
 
-error BYN3004: `items` is modified while `e` still borrows it
+error BYN3323: `items` is modified while `e` still borrows it
   --> <repo>/tmp/t2/diag/dyn-ref-this-list-field-modified/dyn-ref-this-list-field-modified.byn:23:9
 
   23 │         items.clear()
@@ -23,4 +23,4 @@ error BYN3004: `items` is modified while `e` still borrows it
   help: finish using `e` first, or copy what it needs before changing `items`
 
 ✗ build failed: 3 errors, 0 warnings
-  explain: bayan explain BYN3004
+  explain: bayan explain BYN3323

@@ -23,12 +23,12 @@
 3:49 Identifier `é`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x86)
+error BYN1004: source is not valid UTF-8 (byte 0x86)
 
   1 │ t<i6�>>
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCF)
+error BYN1004: source is not valid UTF-8 (byte 0xCF)
 
   3 │ c >>= 1 foo Bar _x camelCase2 بيان μετρη�ής x_1 é
     │                                         ^

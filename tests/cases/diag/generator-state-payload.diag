@@ -1,4 +1,4 @@
-error BYN2842: `d` cannot be a parameter of the generator `ids`: `Doc` may borrow, and the generator
+error BYN4706: `d` cannot be a parameter of the generator `ids`: `Doc` may borrow, and the generator
 outlives the call
 
   26 │ Seq<i64> ids(Doc d) {
@@ -6,7 +6,7 @@ outlives the call
      │
   help: pass a value the generator can copy, such as a length or an index
 
-error BYN2845: a generator cannot yield `Order` in v1
+error BYN9214: a generator cannot yield `Order` in v1
 
   31 │ Seq<Order> orders() uses alloc {
      │ ^^^^^^^^^^ the item may borrow or needs cleanup
@@ -14,14 +14,14 @@ error BYN2845: a generator cannot yield `Order` in v1
   help: yield a plain value, such as an index into data the caller holds; `Seq<string>` waits for
         v1.1
 
-error BYN2844: `o` is a `Order`, which a generator cannot hold in v1
+error BYN9213: `o` is a `Order`, which a generator cannot hold in v1
 
   32 │     let Order o = Order.paid { id: 1, items: [1, 2] }
      │               ^
      │
   help: do the work that needs this value in the loop that steps the generator
 
-error BYN2842: `e` cannot be a parameter of the generator `named`: `Named` may borrow, and the
+error BYN4706: `e` cannot be a parameter of the generator `named`: `Named` may borrow, and the
 generator outlives the call
 
   36 │ Seq<i64> named(Named e) {
@@ -29,7 +29,7 @@ generator outlives the call
      │
   help: pass a value the generator can copy, such as a length or an index
 
-error BYN2844: the parameter `r` is a `Result<i64, Bag>`, which a generator cannot hold in v1
+error BYN9213: the parameter `r` is a `Result<i64, Bag>`, which a generator cannot hold in v1
 
   40 │ Seq<i64> bagged(Result<i64, Bag> r) {
      │                                  ^

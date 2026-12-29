@@ -90,22 +90,22 @@
 1:154 Identifier `é`
 5:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xD3)
+error BYN1004: source is not valid UTF-8 (byte 0xD3)
 
   1 │ $"a{b}c $"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x�_1 é
     │                              ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xE9)
+error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
   1 │ $"a{b}c $"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x�_1 é
     │                                                         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC6)
+error BYN1004: source is not valid UTF-8 (byte 0xC6)
 
   1 │ $"a{b}c $"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x�_1 é
     │                                                                                                                                                      ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ �
     │ ^

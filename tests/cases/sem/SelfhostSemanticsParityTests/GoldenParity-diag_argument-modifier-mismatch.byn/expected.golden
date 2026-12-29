@@ -1,4 +1,4 @@
-error BYN2306: argument for `total` must be passed as `ref`
+error BYN2507: argument for `total` must be passed as `ref`
 
   6 │ bump(t)
     │      ^

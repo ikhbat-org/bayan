@@ -1,0 +1,83 @@
+// Q1413: the release of a value of a recursive type needs no stack level per level of the value: a chain of 300,000
+// nodes held through a `List`, an `Owned` box, a `Map`, an optional or a union is released when its owner ends.
+struct Node {
+    i64        value
+    string     name
+    List<Node> kids
+}
+
+struct Link {
+    i64 value
+    Owned<Link>? next = null
+}
+
+struct Folder {
+    Map<string, Folder> entries = Map<string, Folder>()
+}
+
+union Tree {
+    leaf(i64 n)
+    pair(List<Tree> left, List<Tree>? right)
+}
+
+Node chain(i64 levels) {
+    var top = Node { value: 0, name: "leaf", kids: List<Node>() }
+    for i in 1..=levels {
+        var kids = List<Node>()
+        kids.append(move top)
+        kids.append(Node { value: -i, name: "side", kids: List<Node>() })
+        top = Node { value: i, name: "inner", kids: move kids }
+    }
+    return top
+}
+
+Link links(i64 levels) {
+    var top = Link { value: 0 }
+    for i in 1..=levels {
+        top = Link { value: i, next: Owned(move top) }
+    }
+    return top
+}
+
+Folder folders(i64 levels) {
+    var top = Folder {}
+    for _ in 0..levels {
+        var next = Folder {}
+        next.entries["a"] = move top
+        top = move next
+    }
+    return top
+}
+
+Tree tree(i64 levels) {
+    var top = Tree.leaf(1)
+    for i in 0..levels {
+        var one = List<Tree>()
+        one.append(move top)
+        var other = List<Tree>()
+        other.append(.leaf(i))
+        top = i % 2 == 0 ? .pair(move one, move other) : .pair(move other, move one)
+    }
+    return top
+}
+
+i64 wide() {
+    var top = Node { value: 0, name: "top", kids: List<Node>() }
+    for i in 0..300 {
+        top.kids.append(chain(i))
+    }
+    return top.kids.length
+}
+
+void main() {
+    let levels = 300000
+    let nodes = chain(levels)
+    print($"list {nodes.value} {nodes.kids.length}")
+    let boxes = links(levels)
+    print($"box {boxes.value}")
+    let maps = folders(levels / 10)
+    print($"map {maps.entries.length}")
+    let trees = tree(levels)
+    print(trees is .pair(_, _) ? "union pair" : "union leaf")
+    print($"wide {wide()}")
+}

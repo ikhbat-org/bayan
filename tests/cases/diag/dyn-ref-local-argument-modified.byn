@@ -1,4 +1,4 @@
-// Passing a writable `dyn ref` local on to a writable `dyn ref` parameter modifies what it borrows (BYN3004).
+// Passing a writable `dyn ref` local on to a writable `dyn ref` parameter modifies what it borrows (BYN3323).
 interface IReset { void reset(ref this) uses alloc }
 struct B : IReset {
     List<i64> items

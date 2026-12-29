@@ -1,0 +1,57 @@
+// Q1420: a `move this` call on `this` uses it up, as it does a local.
+struct Bag {
+    List<i64> items
+
+    i64 finish(move this) => this.items.length
+
+    i64 later(move this) {
+        let n = this.finish()
+        return n + this.items.length
+    }
+
+    i64 count(move this) {
+        let n = this.finish()
+        return n + items.length
+    }
+
+    i64 twice(move this) => this.finish() + this.finish()
+
+    i64 take(move this, bool now) {
+        var n = 0
+        if now {
+            n = this.finish()
+        }
+        return n + this.items.length
+    }
+
+    i64 looped(move this) {
+        var n = 0
+        for i in 0..2 {
+            n += this.finish()
+        }
+        return n
+    }
+
+    i64 clean(move this) uses console {
+        defer print($"{this.items.length}")
+        return this.finish()
+    }
+
+    // Accepted: read before the call, or on another path.
+    i64 first(move this) uses console {
+        let n = this.items.length
+        defer print("done")
+        return n + this.finish()
+    }
+
+    i64 pick(move this, bool now) {
+        if now {
+            return this.finish()
+        }
+        return this.items.length
+    }
+}
+
+void main() {
+    print($"{Bag { items: [1] }.first()} {Bag { items: [2] }.pick(now: true)}")
+}

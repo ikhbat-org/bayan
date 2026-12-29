@@ -1,4 +1,4 @@
-error BYN2802: `S.name` is `IA.name` but `IB` requires `string name()`
+error BYN2715: `S.name` is `IA.name` but `IB` requires `string name()`
 
   9 │ struct S : IA, IB {
     │                ^^ `name` also has a default in `IA`

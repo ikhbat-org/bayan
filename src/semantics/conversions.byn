@@ -197,7 +197,7 @@ ConversionKind? explicit(ref Ctx c, from Type a, to Type t) {
         return k
     }
     return .numericCast if isNumeric(a) && isNumeric(t)
-    // `dec` (spec §6.2): from a Bayān integer, and to a Bayān integer or float; never from a float (BYN2206) or a C type.
+    // `dec` (spec §6.2): from a Bayān integer, and to a Bayān integer or float; never from a float (BYN2304) or a C type.
     return .numericCast if isDecimal(t) && isInteger(a) && !isCType(a)
     return .numericCast if isDecimal(a) && (isInteger(t) || isFloat(t)) && !isCType(t)
     return .charToInteger if a == prim(.char) && isInteger(t)
@@ -257,7 +257,7 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
 }
 
 /// Whether a value of `t` holds a unique handle (`isUniqueHandle`, or an `Owned<dyn I>`) anywhere inside it: through a
-/// struct, union, tuple, optional, array, `List`, `Map` or `Owned`. A copy of such a value shares the handle (BYN2308).
+/// struct, union, tuple, optional, array, `List`, `Map` or `Owned`. A copy of such a value shares the handle (BYN3206).
 bool holdsUniqueHandle(ref Ctx c, for Type t, through ref List<Type> seen) {
     let i = typeIndex(t)
     switch kindOf(t) {
@@ -287,7 +287,8 @@ bool holdsUniqueHandle(ref Ctx c, for Type t, through ref List<Type> seen) {
             for f in fields {
                 return true if holdsUniqueHandle(ref c, for: c.fields[f].type, through: ref seen)
             }
-            return false
+            let states = statesOf(ref c, for: i)
+            return states != -1 && holdsUniqueHandle(ref c, for: unionTypeOf(states), through: ref seen)
         case .unionType:
             return false if listContains(in seen, by: t)
             seen.append(t)
@@ -376,6 +377,18 @@ T6Unique? t6Find(ref Ctx c, for Type t, through ref List<Type> seen) {
                 if let found = t6Find(ref c, for: ft, through: ref seen) {
                     let why = $"`{typeDisplay(ref c, by: t)}` is unique because field `{c.fields[f].name}` is a `{typeDisplay(ref c, by: ft)}`"
                     return T6Unique { part: found.part, why: why }
+                }
+            }
+            // A struct's state payloads live in it too.
+            let states = statesOf(ref c, for: s)
+            return null if states == -1
+            for v in copyIds(in c.unions[states].variants) {
+                for f in copyIds(in c.unionVariants[v].fields) {
+                    let ft = c.locals[f].type
+                    if let found = t6Find(ref c, for: ft, through: ref seen) {
+                        let why = $"`{typeDisplay(ref c, by: t)}` is unique because state `{c.unionVariants[v].name}` holds a `{typeDisplay(ref c, by: ft)}`"
+                        return T6Unique { part: found.part, why: why }
+                    }
                 }
             }
             return null

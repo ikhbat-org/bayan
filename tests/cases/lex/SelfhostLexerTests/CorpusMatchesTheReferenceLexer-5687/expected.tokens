@@ -9,44 +9,44 @@
 2:10 IntegerLiteral `3`
 4:7 EndOfFile
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ R\u{110000}'struct S
     │  ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ R\u{110000}'struct S
     │            ^^^^^^^^^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   2 │ let c  � 3
     │        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   4 │ ����� 
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   4 │ ����� 
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │ ����� 
     │     ^

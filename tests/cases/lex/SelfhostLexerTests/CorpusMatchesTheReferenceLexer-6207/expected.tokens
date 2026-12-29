@@ -32,19 +32,19 @@
 1:72 InterpolatedStringEnd `"`
 2:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"total {}" $"a {f($b {c}")} d" $"{{literal}}" $"{Po�nt { x = 1 }}!" $""
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ $"total {}" $"a {f($b {c}")} d" $"{{literal}}" $"{Po�nt { x = 1 }}!" $""
     │                    ^
 
-error BYN0002: unexpected character `\u{1F}`
+error BYN1003: unexpected character `\u{1F}`
 
   1 │ $"total {}" $"a {f($b {c}")} d" $"{{literal}}" $"{Po�nt { x = 1 }}!" $""
     │                                                     ^

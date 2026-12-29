@@ -29,12 +29,12 @@
 6:69 NumericSuffix `l`
 7:2 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0b`
+error BYN1033: invalid numeric literal: expected digits after `0b`
 
   5 │ 0b__
     │ ^^^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xDD)
+error BYN1004: source is not valid UTF-8 (byte 0xDD)
 
   6 │  0 42 1_000_000 0xF� 0x_ff 0b1010 0B11 s 250ms 4KiB 1u 0xFFu 0b1ul 7l
     │                    ^

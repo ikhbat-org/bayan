@@ -86,35 +86,35 @@ test "declare t29: names declared twice and union values" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2006 `A` is declared twice
-        BYN2006 `E` is declared twice
-        BYN2006 `K` is declared twice
-        BYN2006 `U` is declared twice
-        BYN2006 `IThing` is declared twice
-        BYN2006 `Alias` is declared twice
-        BYN2009 `A` must be camelCase
-        BYN2006 `A` is declared twice
-        BYN2006 `k` is declared twice
-        BYN2006 `k` is declared twice
-        BYN2009 `IThing` must be camelCase
-        BYN2006 `IThing` is declared twice
-        BYN2009 `Alias` must be camelCase
-        BYN2006 `Alias` is declared twice
-        BYN2009 `E` must be camelCase
-        BYN2006 `E` is declared twice
-        BYN2009 `U` must be camelCase
-        BYN2006 `U` is declared twice
-        BYN2009 `K` must be camelCase
-        BYN2006 `K` is declared twice
-        BYN2721 enum `Twice` already has a member `a`
-        BYN2006 `v` is declared twice
-        BYN2709 a case value must be an integer constant
-        BYN2709 a case value must be an integer constant
-        BYN2709 a case value must be an integer constant
-        BYN2709 a case value must be an integer constant
-        BYN2006 `a` is declared twice
-        BYN2006 `x` is declared twice
-        BYN2022 generic methods is not supported in v0.1
+        BYN2002 `A` is declared twice
+        BYN2002 `E` is declared twice
+        BYN2002 `K` is declared twice
+        BYN2002 `U` is declared twice
+        BYN2002 `IThing` is declared twice
+        BYN2002 `Alias` is declared twice
+        BYN5204 `A` must be camelCase
+        BYN2002 `A` is declared twice
+        BYN2002 `k` is declared twice
+        BYN2002 `k` is declared twice
+        BYN5204 `IThing` must be camelCase
+        BYN2002 `IThing` is declared twice
+        BYN5204 `Alias` must be camelCase
+        BYN2002 `Alias` is declared twice
+        BYN5204 `E` must be camelCase
+        BYN2002 `E` is declared twice
+        BYN5204 `U` must be camelCase
+        BYN2002 `U` is declared twice
+        BYN5204 `K` must be camelCase
+        BYN2002 `K` is declared twice
+        BYN2632 enum `Twice` already has a member `a`
+        BYN2002 `v` is declared twice
+        BYN2613 a case value must be an integer constant
+        BYN2613 a case value must be an integer constant
+        BYN2613 a case value must be an integer constant
+        BYN2613 a case value must be an integer constant
+        BYN2002 `a` is declared twice
+        BYN2002 `x` is declared twice
+        BYN9200 generic methods is not supported in v0.1
 
         """
     assert t29s1Diags(in c) == expected
@@ -161,21 +161,19 @@ test "declare t29: struct members, interfaces and enum parameters" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2006 `g` is declared twice
-        BYN2006 `h` is declared twice
-        BYN2008 type name `h` must be PascalCase
-        BYN2006 `f` is declared twice
-        BYN2724 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `d` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `e` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `q` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `r` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2724 enum parameter `s` must be a number, `bool`, `rune`, `string` or a plain enum
-        BYN2022 this kind of struct member is not supported in v0.1
-        BYN5004 `C` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `c` is a required parameter besides the object and needs a particle
-        BYN2022 overloaded constructors is not supported in v0.1
+        BYN2002 `g` is declared twice
+        BYN2002 `h` is declared twice
+        BYN5203 type name `h` must be PascalCase
+        BYN2002 `f` is declared twice
+        BYN2635 enum parameter `a` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `b` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `d` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `e` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `q` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `r` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN2635 enum parameter `s` must be a number, `bool`, `rune`, `string` or a plain enum
+        BYN9200 this kind of struct member is not supported in v0.1
+        BYN9200 overloaded constructors is not supported in v0.1
 
         """
     assert t29s1Diags(in c) == expected
@@ -222,8 +220,8 @@ test "declare t29: which overloads overlap" {
     }
     sb.append($"{t12LocationOf(in c, for: prim(.i64)) is null} {t12ModifierName(.none)}\n")
     let expected = """
-        BYN2006 `f` is declared twice
-        BYN2006 `f` is declared twice
+        BYN2002 `f` is declared twice
+        BYN2002 `f` is declared twice
         f1 ynyynyy
         f2 nynnnnn
         f2 ynyyyyy
@@ -281,13 +279,11 @@ test "declare t29: members named twice, positional counts and a duplicate in ano
     }
     sb.append($"{overlap(ref c, for: ks[0], as: ks[1])} {overlap(ref c, for: ks[1], as: ks[0])} ")
     let expected = """
-        BYN2002 unknown type `Nope`
-        BYN2006 `n` is declared twice
-        BYN2006 `g` is declared twice
-        BYN2006 `Item` is declared twice
-        BYN5004 `k` has 2 unlabeled parameters; give each but one a particle
-        BYN5006 `b` is a required parameter besides the object and needs a particle
-        BYN2006 `dup` is declared twice
+        BYN2011 unknown type `Nope`
+        BYN2002 `n` is declared twice
+        BYN2002 `g` is declared twice
+        BYN2002 `Item` is declared twice
+        BYN2002 `dup` is declared twice
         false false 
         """
     assert $"{t29s1Diags(in c)}{sb.finish()}" == expected
@@ -305,7 +301,7 @@ test "declare t29: an error variant named twice" {
         """
     let c = t29s1Compile(text)
     let expected = """
-        BYN2006 `bad` is declared twice
+        BYN2002 `bad` is declared twice
 
         """
     assert t29s1Diags(in c) == expected

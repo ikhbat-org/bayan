@@ -1,11 +1,11 @@
-error BYN1093: `is { } text` is not Bayān; bind the optional with `if let text = …`
+error BYN1844: `is { } text` is not Bayān; bind the optional with `if let text = …`
   --> <repo>/src/driver/audit.byn:72:29
 
   72 │             if (b.reason is { } text) {
      │                             ^^^^^^^^ an empty pattern that binds
      │
   help: write `if let text = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
+error BYN1844: `is { } p` is not Bayān; bind the optional with `if let p = …`
   --> <repo>/src/driver/build.byn:107:21
 
   107 │     if (path is not { } p) {
@@ -13,7 +13,7 @@ error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
       │
   help: write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } package` is not Bayān; bind the optional with `if let package = …`
+error BYN1844: `is { } package` is not Bayān; bind the optional with `if let package = …`
   --> <repo>/src/driver/build.byn:185:22
 
   185 │     if (o.package is { } package) {
@@ -21,7 +21,7 @@ error BYN1093: `is { } package` is not Bayān; bind the optional with `if let pa
       │
   help: write `if let package = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } given` is not Bayān; bind the optional with `if let given = …`
+error BYN1844: `is { } given` is not Bayān; bind the optional with `if let given = …`
   --> <repo>/src/driver/build.byn:318:29
 
   318 │             if (o.output is { } given) {
@@ -29,7 +29,7 @@ error BYN1093: `is { } given` is not Bayān; bind the optional with `if let give
       │
   help: write `if let given = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/build.byn:320:92
 
   320 │             } else if (t5PrepareOut(in compiled, by: o.mode, for: target, from: source) is { } dir) {
@@ -41,7 +41,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } remembered` is not Bayān; bind the optional with `if let remembered = …`
+error BYN1844: `is { } remembered` is not Bayān; bind the optional with `if let remembered = …`
   --> <repo>/src/driver/build.byn:424:103
 
   424 │         if (lookupScript(scripted, by: targetExecutableName("program", for: host), through: ref d) is { } remembered) {
@@ -53,7 +53,7 @@ error BYN1093: `is { } remembered` is not Bayān; bind the optional with `if let
       │
   help: write `if let remembered = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/build.byn:452:83
 
   452 │             if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
@@ -65,14 +65,14 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/driver/build.byn:476:16
 
   476 │     if (key is { } k) {
       │                ^^^^^ an empty pattern that binds
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
+error BYN1844: `is { } f` is not Bayān; bind the optional with `if let f = …`
   --> <repo>/src/driver/cache.byn:292:17
 
   292 │     if (file is { } f) {
@@ -80,14 +80,14 @@ error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
       │
   help: write `if let f = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+error BYN1844: `is { } path` is not Bayān; bind the optional with `if let path = …`
   --> <repo>/src/driver/cache.byn:537:18
 
   537 │     if (found is { } path) {
       │                  ^^^^^^^^ an empty pattern that binds
       │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
+error BYN1844: `is { } zig` is not Bayān; bind the optional with `if let zig = …`
   --> <repo>/src/driver/cc.byn:70:48
 
   70 │     if (ccFindOnPath("zig", for: Target.os) is { } zig) {
@@ -95,14 +95,14 @@ error BYN1093: `is { } zig` is not Bayān; bind the optional with `if let zig = 
      │
   help: write `if let zig = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+error BYN1844: `is { } path` is not Bayān; bind the optional with `if let path = …`
   --> <repo>/src/driver/cc.byn:76:51
 
   76 │         if (ccFindOnPath(name, for: Target.os) is { } path) {
      │                                                   ^^^^^^^^ an empty pattern that binds
      │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
+error BYN1844: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
   --> <repo>/src/driver/dist.byn:99:30
 
   99 │     if (compiled.manifest is { } manifest) {
@@ -110,14 +110,14 @@ error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let m
      │
   help: write `if let manifest = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } commit` is not Bayān; bind the optional with `if let commit = …`
+error BYN1844: `is { } commit` is not Bayān; bind the optional with `if let commit = …`
   --> <repo>/src/driver/dist.byn:410:30
 
   410 │         if (source.commit is { } commit) {
       │                              ^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let commit = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host = …`
+error BYN1844: `is { } host` is not Bayān; bind the optional with `if let host = …`
   --> <repo>/src/driver/doctor.byn:60:25
 
   60 │     if (targetHost() is { } host) {
@@ -125,7 +125,7 @@ error BYN1093: `is { } host` is not Bayān; bind the optional with `if let host 
      │
   help: write `if let host = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
+error BYN1844: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
   --> <repo>/src/driver/doctor.byn:106:22
 
   106 │         if (c.fix is { } fix) {
@@ -133,7 +133,7 @@ error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = 
       │
   help: write `if let fix = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } found` is not Bayān; bind the optional with `if let found = …`
+error BYN1844: `is { } found` is not Bayān; bind the optional with `if let found = …`
   --> <repo>/src/driver/doctor.byn:129:48
 
   129 │     if (t5Version(compiler[0], by: in args) is { } found) {
@@ -141,7 +141,7 @@ error BYN1093: `is { } found` is not Bayān; bind the optional with `if let foun
       │
   help: write `if let found = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } cc` is not Bayān; bind the optional with `if let cc = …`
+error BYN1844: `is { } cc` is not Bayān; bind the optional with `if let cc = …`
   --> <repo>/src/driver/doctor.byn:148:40
 
   148 │     if ((Env.get("BAYAN_CC") ?? "") is { } cc && cc.length > 0) {
@@ -149,7 +149,7 @@ error BYN1093: `is { } cc` is not Bayān; bind the optional with `if let cc = �
       │
   help: write `if let cc = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/driver/doctor.byn:178:40
 
   178 │     if (t5Version(zig, by: in args) is { } v) {
@@ -157,21 +157,21 @@ error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/driver/doctor.byn:198:40
 
   198 │     if (t5Version(git, by: in args) is { } v) {
       │                                        ^^^^^ an empty pattern that binds
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } text` is not Bayān; bind the optional with `if let text = …`
+error BYN1844: `is { } text` is not Bayān; bind the optional with `if let text = …`
   --> <repo>/src/driver/explain.byn:12:33
 
   12 │     if (explainText(args[0]) is { } text) {
      │                                 ^^^^^^^^ an empty pattern that binds
      │
   help: write `if let text = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
+error BYN1844: `is { } e` is not Bayān; bind the optional with `if let e = …`
   --> <repo>/src/driver/features.byn:229:54
 
   229 │         if (semantics.exprSyntax(in c, for: node) is { } e) {
@@ -179,7 +179,7 @@ error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
       │
   help: write `if let e = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/driver/features.byn:235:61
 
   235 │         } else if (semantics.nodeSyntax(in c, for: node) is { } s) {
@@ -187,14 +187,14 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │                                                                   binds
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } found` is not Bayān; bind the optional with `if let found = …`
+error BYN1844: `is { } found` is not Bayān; bind the optional with `if let found = …`
   --> <repo>/src/driver/fix.byn:221:17
 
   221 │     if (best is { } found) {
       │                 ^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let found = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } bytes` is not Bayān; bind the optional with `if let bytes = …`
+error BYN1844: `is { } bytes` is not Bayān; bind the optional with `if let bytes = …`
   --> <repo>/src/driver/format.byn:175:26
 
   175 │         if (formatted is { } bytes) {
@@ -202,7 +202,7 @@ error BYN1093: `is { } bytes` is not Bayān; bind the optional with `if let byte
       │
   help: write `if let bytes = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } reason` is not Bayān; bind the optional with `if let reason = …`
+error BYN1844: `is { } reason` is not Bayān; bind the optional with `if let reason = …`
   --> <repo>/src/driver/format.byn:428:36
 
   428 │             if (laid.skipReason is { } reason) {
@@ -210,7 +210,7 @@ error BYN1093: `is { } reason` is not Bayān; bind the optional with `if let rea
       │
   help: write `if let reason = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
+error BYN1844: `is { } fix` is not Bayān; bind the optional with `if let fix = …`
   --> <repo>/src/driver/format.byn:502:80
 
   502 │             if (operatorFix(in bytes, from: in tokens, at: i, by: booleans) is { } fix) {
@@ -221,7 +221,7 @@ error BYN1093: `is { } fix` is not Bayān; bind the optional with `if let fix = 
       │                                                                                        binds
       │
   help: write `if let fix = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } reason` is not Bayān; bind the optional with `if let reason = …`
+error BYN1844: `is { } reason` is not Bayān; bind the optional with `if let reason = …`
   --> <repo>/src/driver/layout.byn:167:10
 
   167 │     ) is { } reason) {
@@ -229,21 +229,21 @@ error BYN1093: `is { } reason` is not Bayān; bind the optional with `if let rea
       │
   help: write `if let reason = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
+error BYN1844: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
   --> <repo>/src/driver/layout.byn:591:33
 
   591 │         if (a.becauseKeyword is { } clause) {
       │                                 ^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let clause = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/driver/main.byn:201:26
 
   201 │         if (value is not { } v) {
       │                          ^^^^^ an empty pattern that binds
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/mutate.byn:77:75
 
   77 │     if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
@@ -253,7 +253,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
      │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } run` is not Bayān; bind the optional with `if let run = …`
+error BYN1844: `is { } run` is not Bayān; bind the optional with `if let run = …`
   --> <repo>/src/driver/mutate.byn:96:18
 
   96 │     if (o.run is { } run) {
@@ -261,7 +261,7 @@ error BYN1093: `is { } run` is not Bayān; bind the optional with `if let run = 
      │
   help: write `if let run = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } min` is not Bayān; bind the optional with `if let min = …`
+error BYN1844: `is { } min` is not Bayān; bind the optional with `if let min = …`
   --> <repo>/src/driver/mutate.byn:134:40
 
   134 │     if (t13MinMutation(in compiled) is { } min) {
@@ -269,14 +269,14 @@ error BYN1093: `is { } min` is not Bayān; bind the optional with `if let min = 
       │
   help: write `if let min = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
+error BYN1844: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
   --> <repo>/src/driver/mutate.byn:156:30
 
   156 │     if (compiled.manifest is { } manifest) {
       │                              ^^^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let manifest = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } u` is not Bayān; bind the optional with `if let u = …`
+error BYN1844: `is { } u` is not Bayān; bind the optional with `if let u = …`
   --> <repo>/src/driver/quality.byn:643:40
 
   643 │             if (m.site.unobservable is { } u) {
@@ -284,7 +284,7 @@ error BYN1093: `is { } u` is not Bayān; bind the optional with `if let u = …`
       │
   help: write `if let u = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/driver/quality.byn:648:31
 
   648 │             if (m.killedBy is { } k) {
@@ -292,7 +292,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/driver/quality.byn:651:33
 
   651 │             if (m.suggestion is { } s) {
@@ -300,14 +300,14 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } u` is not Bayān; bind the optional with `if let u = …`
+error BYN1844: `is { } u` is not Bayān; bind the optional with `if let u = …`
   --> <repo>/src/driver/quality.byn:800:36
 
   800 │         if (m.site.unobservable is { } u) {
       │                                    ^^^^^ an empty pattern that binds
       │
   help: write `if let u = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
+error BYN1844: `is { } p` is not Bayān; bind the optional with `if let p = …`
   --> <repo>/src/driver/test.byn:114:21
 
   114 │     if (path is not { } p) {
@@ -315,7 +315,7 @@ error BYN1093: `is { } p` is not Bayān; bind the optional with `if let p = …`
       │
   help: write `if let p = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
+error BYN1844: `is { } manifest` is not Bayān; bind the optional with `if let manifest = …`
   --> <repo>/src/driver/test.byn:235:30
 
   235 │     if (compiled.manifest is { } manifest) {
@@ -323,7 +323,7 @@ error BYN1093: `is { } manifest` is not Bayān; bind the optional with `if let m
       │
   help: write `if let manifest = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/driver/test.byn:254:75
 
   254 │     if (t5PrepareOut(in compiled, by: o.mode, for: host, from: source) is { } dir) {
@@ -333,7 +333,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } wanted` is not Bayān; bind the optional with `if let wanted = …`
+error BYN1844: `is { } wanted` is not Bayān; bind the optional with `if let wanted = …`
   --> <repo>/src/driver/test.byn:265:19
 
   265 │     if (o.only is { } wanted) {
@@ -341,7 +341,7 @@ error BYN1093: `is { } wanted` is not Bayān; bind the optional with `if let wan
       │
   help: write `if let wanted = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } only` is not Bayān; bind the optional with `if let only = …`
+error BYN1844: `is { } only` is not Bayān; bind the optional with `if let only = …`
   --> <repo>/src/driver/test.byn:292:19
 
   292 │     if (o.only is { } only) {
@@ -349,7 +349,7 @@ error BYN1093: `is { } only` is not Bayān; bind the optional with `if let only 
       │
   help: write `if let only = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } prefix` is not Bayān; bind the optional with `if let prefix = …`
+error BYN1844: `is { } prefix` is not Bayān; bind the optional with `if let prefix = …`
   --> <repo>/src/driver/test.byn:354:31
 
   354 │         if (coveragePrefix is { } prefix) {
@@ -357,7 +357,7 @@ error BYN1093: `is { } prefix` is not Bayān; bind the optional with `if let pre
       │
   help: write `if let prefix = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } cd` is not Bayān; bind the optional with `if let cd = …`
+error BYN1844: `is { } cd` is not Bayān; bind the optional with `if let cd = …`
   --> <repo>/src/driver/test.byn:499:24
 
   499 │     if (coverageDir is { } cd) {
@@ -365,7 +365,7 @@ error BYN1093: `is { } cd` is not Bayān; bind the optional with `if let cd = �
       │
   help: write `if let cd = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } m` is not Bayān; bind the optional with `if let m = …`
+error BYN1844: `is { } m` is not Bayān; bind the optional with `if let m = …`
   --> <repo>/src/driver/test.byn:589:30
 
   589 │     if (compiled.manifest is { } m) {
@@ -373,28 +373,28 @@ error BYN1093: `is { } m` is not Bayān; bind the optional with `if let m = …`
       │
   help: write `if let m = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } git` is not Bayān; bind the optional with `if let git = …`
+error BYN1844: `is { } git` is not Bayān; bind the optional with `if let git = …`
   --> <repo>/src/driver/test.byn:683:52
 
   683 │     if (ccFindOnPath("git", for: Target.os) is not { } git) {
       │                                                    ^^^^^^^ an empty pattern that binds
       │
   help: write `if let git = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } package` is not Bayān; bind the optional with `if let package = …`
+error BYN1844: `is { } package` is not Bayān; bind the optional with `if let package = …`
   --> <repo>/src/driver/testreport.byn:60:22
 
   60 │     if (r.package is { } package) {
      │                      ^^^^^^^^^^^ an empty pattern that binds
      │
   help: write `if let package = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } bound` is not Bayān; bind the optional with `if let bound = …`
+error BYN1844: `is { } bound` is not Bayān; bind the optional with `if let bound = …`
   --> <repo>/src/driver/walk.byn:25:19
 
   25 │     if (within is { } bound) {
      │                   ^^^^^^^^^ an empty pattern that binds
      │
   help: write `if let bound = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
+error BYN1844: `is { } e` is not Bayān; bind the optional with `if let e = …`
   --> <repo>/src/emitter/coverage.byn:95:47
 
   95 │     if (semantics.exprSyntax(in c, for: n) is { } e) {
@@ -402,7 +402,7 @@ error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
      │
   help: write `if let e = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/emitter/coverage.byn:99:47
 
   99 │     if (semantics.nodeSyntax(in c, for: n) is { } s) {
@@ -410,7 +410,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
      │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
+error BYN1844: `is { } e` is not Bayān; bind the optional with `if let e = …`
   --> <repo>/src/emitter/coverage.byn:108:47
 
   108 │     if (semantics.exprSyntax(in c, for: n) is { } e) {
@@ -418,7 +418,7 @@ error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
       │
   help: write `if let e = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/emitter/coverage.byn:112:47
 
   112 │     if (semantics.nodeSyntax(in c, for: n) is { } s) {
@@ -426,7 +426,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/emitter/coverage.byn:120:47
 
   120 │     if (semantics.nodeSyntax(in c, for: n) is { } s) {
@@ -434,7 +434,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/emitter/coverage.byn:128:47
 
   128 │     if (semantics.nodeSyntax(in c, for: n) is { } s) {
@@ -442,7 +442,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
+error BYN1844: `is { } e` is not Bayān; bind the optional with `if let e = …`
   --> <repo>/src/emitter/coverage.byn:196:74
 
   196 │             let isBinaryExpr = (semantics.exprSyntax(in c, for: node) is { } e) && e.kind == .binaryExpr
@@ -451,7 +451,7 @@ error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
       │                                                                                binds
       │
   help: write `if let e = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } konst` is not Bayān; bind the optional with `if let konst = …`
+error BYN1844: `is { } konst` is not Bayān; bind the optional with `if let konst = …`
   --> <repo>/src/emitter/cprint/expr.byn:141:49
 
   141 │     if (semantics.exprConstant(in c, for: e) is { } konst) {
@@ -459,7 +459,7 @@ error BYN1093: `is { } konst` is not Bayān; bind the optional with `if let kons
       │
   help: write `if let konst = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } stored` is not Bayān; bind the optional with `if let stored = …`
+error BYN1844: `is { } stored` is not Bayān; bind the optional with `if let stored = …`
   --> <repo>/src/emitter/cprint/expr.byn:180:22
 
   180 │                 ) is { } stored) {
@@ -467,7 +467,7 @@ error BYN1093: `is { } stored` is not Bayān; bind the optional with `if let sto
       │
   help: write `if let stored = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } d` is not Bayān; bind the optional with `if let d = …`
+error BYN1844: `is { } d` is not Bayān; bind the optional with `if let d = …`
   --> <repo>/src/emitter/cprint/expr.byn:765:16
 
   765 │     if (dyn is { } d) {
@@ -475,7 +475,7 @@ error BYN1093: `is { } d` is not Bayān; bind the optional with `if let d = …`
       │
   help: write `if let d = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/emitter/cprint/expr.byn:768:25
 
   768 │     } else if (value is { } v) {
@@ -483,7 +483,7 @@ error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } d2` is not Bayān; bind the optional with `if let d2 = …`
+error BYN1844: `is { } d2` is not Bayān; bind the optional with `if let d2 = …`
   --> <repo>/src/emitter/cprint/expr.byn:798:16
 
   798 │     if (dyn is { } d2) {
@@ -491,14 +491,14 @@ error BYN1093: `is { } d2` is not Bayān; bind the optional with `if let d2 = �
       │
   help: write `if let d2 = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v2` is not Bayān; bind the optional with `if let v2 = …`
+error BYN1844: `is { } v2` is not Bayān; bind the optional with `if let v2 = …`
   --> <repo>/src/emitter/cprint/expr.byn:800:25
 
   800 │     } else if (value is { } v2) {
       │                         ^^^^^^ an empty pattern that binds
       │
   help: write `if let v2 = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } stored` is not Bayān; bind the optional with `if let stored = …`
+error BYN1844: `is { } stored` is not Bayān; bind the optional with `if let stored = …`
   --> <repo>/src/emitter/cprint/func.byn:567:30
 
   567 │                 if (store is { } stored) {
@@ -506,7 +506,7 @@ error BYN1093: `is { } stored` is not Bayān; bind the optional with `if let sto
       │
   help: write `if let stored = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } spec` is not Bayān; bind the optional with `if let spec = …`
+error BYN1844: `is { } spec` is not Bayān; bind the optional with `if let spec = …`
   --> <repo>/src/emitter/cprint/func.byn:694:30
 
   694 │             if (part.spec is { } spec) {
@@ -514,21 +514,21 @@ error BYN1093: `is { } spec` is not Bayān; bind the optional with `if let spec 
       │
   help: write `if let spec = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } guards` is not Bayān; bind the optional with `if let guards = …`
+error BYN1844: `is { } guards` is not Bayān; bind the optional with `if let guards = …`
   --> <repo>/src/emitter/cprint/func.byn:704:35
 
   704 │         if (t.writes[i].guards is { } guards) {
       │                                   ^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let guards = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } states` is not Bayān; bind the optional with `if let states = …`
+error BYN1844: `is { } states` is not Bayān; bind the optional with `if let states = …`
   --> <repo>/src/emitter/cprint/helpers.byn:115:39
 
   115 │         if (c.states.tryGet(at: i) is { } states) {
       │                                       ^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let states = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/emitter/lowerassert.byn:34:40
 
   34 │     if (c.constants.tryGet(at: old) is { } k) {
@@ -536,7 +536,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
+error BYN1844: `is { } f` is not Bayān; bind the optional with `if let f = …`
   --> <repo>/src/emitter/lowerassert.byn:37:42
 
   37 │     if (c.syntaxFlags.tryGet(at: old) is { } f) {
@@ -544,7 +544,7 @@ error BYN1093: `is { } f` is not Bayān; bind the optional with `if let f = …`
      │
   help: write `if let f = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
+error BYN1844: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
   --> <repo>/src/emitter/lowerassert.byn:169:55
 
   169 │         if (semantics.exprSyntax(c, for: exprs[k]) is { } syntax) {
@@ -552,7 +552,7 @@ error BYN1093: `is { } syntax` is not Bayān; bind the optional with `if let syn
       │
   help: write `if let syntax = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
+error BYN1844: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
   --> <repo>/src/emitter/lowerassert.byn:341:47
 
   341 │     if (semantics.exprSyntax(c, for: call) is { } syntax) {
@@ -560,28 +560,28 @@ error BYN1093: `is { } syntax` is not Bayān; bind the optional with `if let syn
       │
   help: write `if let syntax = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
+error BYN1844: `is { } syntax` is not Bayān; bind the optional with `if let syntax = …`
   --> <repo>/src/emitter/lowerassert.byn:402:44
 
   402 │     if (semantics.exprSyntax(c, for: e) is { } syntax) {
       │                                            ^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let syntax = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/emitter/lowerexpr.byn:63:49
 
   63 │     if (semantics.exprConstant(in c, for: e) is { } k) {
      │                                                 ^^^^^ an empty pattern that binds
      │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } b` is not Bayān; bind the optional with `if let b = …`
+error BYN1844: `is { } b` is not Bayān; bind the optional with `if let b = …`
   --> <repo>/src/emitter/lowerpat.byn:321:25
 
   321 │     if (step.builtin is { } b) {
       │                         ^^^^^ an empty pattern that binds
       │
   help: write `if let b = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
+error BYN1844: `is { } dir` is not Bayān; bind the optional with `if let dir = …`
   --> <repo>/src/emitter/main.byn:228:17
 
   228 │     if (many is { } dir) {
@@ -589,7 +589,7 @@ error BYN1093: `is { } dir` is not Bayān; bind the optional with `if let dir = 
       │
   help: write `if let dir = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path = …`
+error BYN1844: `is { } path` is not Bayān; bind the optional with `if let path = …`
   --> <repo>/src/emitter/main.byn:231:17
 
   231 │     if (time is { } path) {
@@ -597,14 +597,14 @@ error BYN1093: `is { } path` is not Bayān; bind the optional with `if let path 
       │
   help: write `if let path = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } root` is not Bayān; bind the optional with `if let root = …`
+error BYN1844: `is { } root` is not Bayān; bind the optional with `if let root = …`
   --> <repo>/src/emitter/main.byn:234:20
 
   234 │     if (package is { } root) {
       │                    ^^^^^^^^ an empty pattern that binds
       │
   help: write `if let root = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } be` is not Bayān; bind the optional with `if let be = …`
+error BYN1844: `is { } be` is not Bayān; bind the optional with `if let be = …`
   --> <repo>/src/emitter/schemata.byn:183:58
 
   183 │             if (semantics.exprSyntax(in c, for: node) is { } be) {
@@ -612,7 +612,7 @@ error BYN1093: `is { } be` is not Bayān; bind the optional with `if let be = �
       │
   help: write `if let be = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } ue` is not Bayān; bind the optional with `if let ue = …`
+error BYN1844: `is { } ue` is not Bayān; bind the optional with `if let ue = …`
   --> <repo>/src/emitter/schemata.byn:190:58
 
   190 │             if (semantics.exprSyntax(in c, for: node) is { } ue) {
@@ -620,7 +620,7 @@ error BYN1093: `is { } ue` is not Bayān; bind the optional with `if let ue = �
       │
   help: write `if let ue = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } valueSyntax` is not Bayān; bind the optional with `if let valueSyntax = …`
+error BYN1844: `is { } valueSyntax` is not Bayān; bind the optional with `if let valueSyntax = …`
   --> <repo>/src/emitter/schemata.byn:237:41
 
   237 │                     if (syntax.value is { } valueSyntax) {
@@ -628,7 +628,7 @@ error BYN1093: `is { } valueSyntax` is not Bayān; bind the optional with `if le
       │
   help: write `if let valueSyntax = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } l` is not Bayān; bind the optional with `if let l = …`
+error BYN1844: `is { } l` is not Bayān; bind the optional with `if let l = …`
   --> <repo>/src/emitter/schemata.byn:334:67
 
   334 │         if (t10IntegerConstant(in c, for: c.bBinaries[i].left) is { } l) {
@@ -637,7 +637,7 @@ error BYN1093: `is { } l` is not Bayān; bind the optional with `if let l = …`
       │
   help: write `if let l = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } r` is not Bayān; bind the optional with `if let r = …`
+error BYN1844: `is { } r` is not Bayān; bind the optional with `if let r = …`
   --> <repo>/src/emitter/schemata.byn:335:72
 
   335 │             if (t10IntegerConstant(in c, for: c.bBinaries[i].right) is { } r) {
@@ -647,7 +647,7 @@ error BYN1093: `is { } r` is not Bayān; bind the optional with `if let r = …`
       │
   help: write `if let r = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/emitter/schemata.byn:351:49
 
   351 │     if (semantics.exprConstant(in c, for: e) is { } k) {
@@ -655,7 +655,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/emitter/schemata.byn:442:23
 
   442 │     if (lit.suffix is { } s) {
@@ -665,7 +665,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
        │
   help: write `if let mCall = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } sCall` is not Bayān; bind the optional with `if let sCall = …`
+error BYN1844: `is { } sCall` is not Bayān; bind the optional with `if let sCall = …`
   --> <repo>/src/semantics/express2.byn:1572:31
 
   1572 │             && (b.calleeOf is { } sCall)
@@ -673,7 +673,7 @@ error BYN1093: `is { } sCall` is not Bayān; bind the optional with `if let sCal
        │
   help: write `if let sCall = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } uCall` is not Bayān; bind the optional with `if let uCall = …`
+error BYN1844: `is { } uCall` is not Bayān; bind the optional with `if let uCall = …`
   --> <repo>/src/semantics/express2.byn:1585:31
 
   1585 │             && (b.calleeOf is { } uCall)
@@ -681,7 +681,7 @@ error BYN1093: `is { } uCall` is not Bayān; bind the optional with `if let uCal
        │
   help: write `if let uCall = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } hCall` is not Bayān; bind the optional with `if let hCall = …`
+error BYN1844: `is { } hCall` is not Bayān; bind the optional with `if let hCall = …`
   --> <repo>/src/semantics/express2.byn:1592:44
 
   1592 │         if isCalleeMatch && (b.calleeOf is { } hCall) && hCall.argCount == 0 {
@@ -689,14 +689,14 @@ error BYN1093: `is { } hCall` is not Bayān; bind the optional with `if let hCal
        │
   help: write `if let hCall = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express2.byn:1896:59
 
   1896 │     if tk == .array && (exprConstant(in c, for: index) is { } k) && k.kind == .integer {
        │                                                           ^^^^^ an empty pattern that binds
        │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } lk` is not Bayān; bind the optional with `if let lk = …`
+error BYN1844: `is { } lk` is not Bayān; bind the optional with `if let lk = …`
   --> <repo>/src/semantics/express3.byn:32:55
 
   32 │                     if (exprConstant(in c, for: l) is { } lk) {
@@ -704,7 +704,7 @@ error BYN1093: `is { } lk` is not Bayān; bind the optional with `if let lk = �
      │
   help: write `if let lk = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express3.byn:102:45
 
   102 │     if (exprConstant(in c, for: operand) is { } k) {
@@ -712,7 +712,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } folded` is not Bayān; bind the optional with `if let folded = …`
+error BYN1844: `is { } folded` is not Bayān; bind the optional with `if let folded = …`
   --> <repo>/src/semantics/express3.byn:103:61
 
   103 │         if (foldUnary(ref c, for: u.op, by: in k, as: t) is { } folded) {
@@ -721,7 +721,7 @@ error BYN1093: `is { } folded` is not Bayān; bind the optional with `if let fol
       │
   help: write `if let folded = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } lc` is not Bayān; bind the optional with `if let lc = …`
+error BYN1844: `is { } lc` is not Bayān; bind the optional with `if let lc = …`
   --> <repo>/src/semantics/express3.byn:204:47
 
   204 │             if (exprConstant(in c, for: l) is { } lc) {
@@ -729,7 +729,7 @@ error BYN1093: `is { } lc` is not Bayān; bind the optional with `if let lc = �
       │
   help: write `if let lc = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } rc` is not Bayān; bind the optional with `if let rc = …`
+error BYN1844: `is { } rc` is not Bayān; bind the optional with `if let rc = …`
   --> <repo>/src/semantics/express3.byn:205:51
 
   205 │                 if (exprConstant(in c, for: r) is { } rc) {
@@ -737,7 +737,7 @@ error BYN1093: `is { } rc` is not Bayān; bind the optional with `if let rc = �
       │
   help: write `if let rc = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express3.byn:206:98
 
   206 │                     if (foldBinary(ref c, for: e.op, from: in lc, by: in rc, as: prim(.bool)) is { } k) {
@@ -749,7 +749,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } lk` is not Bayān; bind the optional with `if let lk = …`
+error BYN1844: `is { } lk` is not Bayān; bind the optional with `if let lk = …`
   --> <repo>/src/semantics/express3.byn:325:50
 
   325 │             && (exprConstant(in c, for: left) is { } lk)
@@ -757,7 +757,7 @@ error BYN1093: `is { } lk` is not Bayān; bind the optional with `if let lk = �
       │
   help: write `if let lk = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } rk` is not Bayān; bind the optional with `if let rk = …`
+error BYN1844: `is { } rk` is not Bayān; bind the optional with `if let rk = …`
   --> <repo>/src/semantics/express3.byn:331:51
 
   331 │             && (exprConstant(in c, for: right) is { } rk)
@@ -765,7 +765,7 @@ error BYN1093: `is { } rk` is not Bayān; bind the optional with `if let rk = �
       │
   help: write `if let rk = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } lc` is not Bayān; bind the optional with `if let lc = …`
+error BYN1844: `is { } lc` is not Bayān; bind the optional with `if let lc = …`
   --> <repo>/src/semantics/express3.byn:476:46
 
   476 │     if (exprConstant(in c, for: left) is not { } lc) {
@@ -773,7 +773,7 @@ error BYN1093: `is { } lc` is not Bayān; bind the optional with `if let lc = �
       │
   help: write `if let lc = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } rc` is not Bayān; bind the optional with `if let rc = …`
+error BYN1844: `is { } rc` is not Bayān; bind the optional with `if let rc = …`
   --> <repo>/src/semantics/express3.byn:479:47
 
   479 │     if (exprConstant(in c, for: right) is not { } rc) {
@@ -781,7 +781,7 @@ error BYN1093: `is { } rc` is not Bayān; bind the optional with `if let rc = �
       │
   help: write `if let rc = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express3.byn:485:23
 
   485 │     if (folded is not { } k) {
@@ -789,7 +789,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/semantics/express3.byn:900:47
 
   900 │     if (exprConstant(in c, for: condition) is { } v) {
@@ -797,7 +797,7 @@ error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express3.byn:902:75
 
   902 │             if (exprConstant(in c, for: v.flag ? whenTrue : whenFalse) is { } k) {
@@ -807,7 +807,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/express3.byn:955:45
 
   955 │     if (exprConstant(in c, for: operand) is { } n) && n.kind == .integer && isInteger(target)
@@ -815,7 +815,7 @@ error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } kind` is not Bayān; bind the optional with `if let kind = …`
+error BYN1844: `is { } kind` is not Bayān; bind the optional with `if let kind = …`
   --> <repo>/src/semantics/express3.byn:960:54
 
   960 │     if (explicit(ref c, from: ot, to: target) is not { } kind) {
@@ -823,7 +823,7 @@ error BYN1093: `is { } kind` is not Bayān; bind the optional with `if let kind 
       │
   help: write `if let kind = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express3.byn:982:45
 
   982 │     if (exprConstant(in c, for: operand) is { } k) {
@@ -831,7 +831,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } folded` is not Bayān; bind the optional with `if let folded = …`
+error BYN1844: `is { } folded` is not Bayān; bind the optional with `if let folded = …`
   --> <repo>/src/semantics/express3.byn:983:65
 
   983 │         if (foldCast(ref c, for: in k, from: ot, to: target) is { } folded) {
@@ -840,14 +840,14 @@ error BYN1093: `is { } folded` is not Bayān; bind the optional with `if let fol
       │
   help: write `if let folded = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } sg` is not Bayān; bind the optional with `if let sg = …`
+error BYN1844: `is { } sg` is not Bayān; bind the optional with `if let sg = …`
   --> <repo>/src/semantics/express3.byn:1141:30
 
   1141 │                 help: sug is { } sg ? $"did you mean `{sg}`?" : "",
        │                              ^^^^^^ an empty pattern that binds
        │
   help: write `if let sg = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express4.byn:185:38
 
   185 │             let knownText = known is { } k ? $"{k}" : ""
@@ -855,7 +855,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } part` is not Bayān; bind the optional with `if let part = …`
+error BYN1844: `is { } part` is not Bayān; bind the optional with `if let part = …`
   --> <repo>/src/semantics/express4.byn:343:63
 
   343 │                     if (invalidKeyPart(ref c, by: keyType) is { } part) {
@@ -864,7 +864,7 @@ error BYN1093: `is { } part` is not Bayān; bind the optional with `if let part 
       │
   help: write `if let part = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/express4.byn:477:39
 
   477 │             if (t.elements[i].name is { } n) {
@@ -872,7 +872,7 @@ error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/express4.byn:526:35
 
   526 │         if (t.elements[i].name is { } n) {
@@ -880,7 +880,7 @@ error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } blk` is not Bayān; bind the optional with `if let blk = …`
+error BYN1844: `is { } blk` is not Bayān; bind the optional with `if let blk = …`
   --> <repo>/src/semantics/express4.byn:682:18
 
   682 │     if (block is { } blk) {
@@ -888,7 +888,7 @@ error BYN1093: `is { } blk` is not Bayān; bind the optional with `if let blk = 
       │
   help: write `if let blk = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
+error BYN1844: `is { } e` is not Bayān; bind the optional with `if let e = …`
   --> <repo>/src/semantics/express4.byn:684:24
 
   684 │     } else if (body is { } e) {
@@ -896,7 +896,7 @@ error BYN1093: `is { } e` is not Bayān; bind the optional with `if let e = …`
       │
   help: write `if let e = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = …`
+error BYN1844: `is { } why` is not Bayān; bind the optional with `if let why = …`
   --> <repo>/src/semantics/express4.byn:760:19
 
   760 │     if (reason is { } why) {
@@ -904,7 +904,7 @@ error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = 
       │
   help: write `if let why = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } an` is not Bayān; bind the optional with `if let an = …`
+error BYN1844: `is { } an` is not Bayān; bind the optional with `if let an = …`
   --> <repo>/src/semantics/express4.byn:877:35
 
   877 │                     if (a.name is { } an) {
@@ -912,7 +912,7 @@ error BYN1093: `is { } an` is not Bayān; bind the optional with `if let an = �
       │
   help: write `if let an = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } an` is not Bayān; bind the optional with `if let an = …`
+error BYN1844: `is { } an` is not Bayān; bind the optional with `if let an = …`
   --> <repo>/src/semantics/express4.byn:928:23
 
   928 │         if (a.name is { } an) {
@@ -920,7 +920,7 @@ error BYN1093: `is { } an` is not Bayān; bind the optional with `if let an = �
       │
   help: write `if let an = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/express4.byn:1007:50
 
   1007 │             if (exprConstant(in c, for: fill) is { } k) {
@@ -928,7 +928,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
        │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = …`
+error BYN1844: `is { } why` is not Bayān; bind the optional with `if let why = …`
   --> <repo>/src/semantics/express4.byn:1118:76
 
   1118 │             if (t35WhyNotDebugFormattable(ref c, for: ft, by: ref seen) is { } why) {
@@ -939,7 +939,7 @@ error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = 
        │
   help: write `if let why = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = …`
+error BYN1844: `is { } why` is not Bayān; bind the optional with `if let why = …`
   --> <repo>/src/semantics/express4.byn:1129:62
 
   1129 │     if (whyNotFormattable(ref c, for: part, by: ref seen) is { } why) {
@@ -947,7 +947,7 @@ error BYN1093: `is { } why` is not Bayān; bind the optional with `if let why = 
        │                                                                      binds
        │
   help: write `if let why = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/fold.byn:143:39
 
   143 │     if (exprConstant(in c, for: e) is { } k) {
@@ -955,7 +955,7 @@ error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
       │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/semantics/fold.byn:158:82
 
   158 │             if (evaluate(ref c, for: operand, from: in locals, by: in fields) is { } v) {
@@ -967,7 +967,7 @@ error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
+error BYN1844: `is { } o` is not Bayān; bind the optional with `if let o = …`
   --> <repo>/src/semantics/fold.byn:165:96
 
   165 │             if (evaluate(ref c, for: c.bUnaries[i].operand, from: in locals, by: in fields) is { } o) {
@@ -978,7 +978,7 @@ error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
       │                                                                                                      binds
       │
   help: write `if let o = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
+error BYN1844: `is { } o` is not Bayān; bind the optional with `if let o = …`
   --> <repo>/src/semantics/generics.byn:289:18
 
   289 │     if (outer is { } o) {
@@ -986,7 +986,7 @@ error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
       │
   help: write `if let o = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } pass` is not Bayān; bind the optional with `if let pass = …`
+error BYN1844: `is { } pass` is not Bayān; bind the optional with `if let pass = …`
   --> <repo>/src/semantics/generics.byn:467:31
 
   467 │     if (t13FirstPass(in c) is { } pass) {
@@ -994,7 +994,7 @@ error BYN1093: `is { } pass` is not Bayān; bind the optional with `if let pass 
       │
   help: write `if let pass = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } tm` is not Bayān; bind the optional with `if let tm = …`
+error BYN1844: `is { } tm` is not Bayān; bind the optional with `if let tm = …`
   --> <repo>/src/semantics/generics.byn:643:20
 
   643 │     if (typeMap is { } tm) {
@@ -1002,7 +1002,7 @@ error BYN1093: `is { } tm` is not Bayān; bind the optional with `if let tm = �
       │
   help: write `if let tm = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
+error BYN1844: `is { } o` is not Bayān; bind the optional with `if let o = …`
   --> <repo>/src/semantics/generics.byn:1045:35
 
   1045 │         if (t13FirstPass(in c) is { } o) {
@@ -1010,7 +1010,7 @@ error BYN1093: `is { } o` is not Bayān; bind the optional with `if let o = …`
        │
   help: write `if let o = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = …`
+error BYN1844: `is { } at` is not Bayān; bind the optional with `if let at = …`
   --> <repo>/src/semantics/generics.byn:1070:74
 
   1070 │         if (t13Find(in c.modules[module].allFunctions, for: instance) is { } at) {
@@ -1020,7 +1020,7 @@ error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = �
        │
   help: write `if let at = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } _` is not Bayān; bind the optional with `if let _ = …`
+error BYN1844: `is { } _` is not Bayān; bind the optional with `if let _ = …`
   --> <repo>/src/semantics/generics.byn:1155:53
 
   1155 │             if (t13Handle(c.functions[fn].iface) is { } _) {
@@ -1028,7 +1028,7 @@ error BYN1093: `is { } _` is not Bayān; bind the optional with `if let _ = …`
        │
   help: write `if let _ = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/semantics/generics.byn:1184:18
 
   1184 │     if (seeds is { } s) {
@@ -1036,7 +1036,7 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
        │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } template` is not Bayān; bind the optional with `if let template = …`
+error BYN1844: `is { } template` is not Bayān; bind the optional with `if let template = …`
   --> <repo>/src/semantics/generics.byn:1254:51
 
   1254 │                 if (templateOf(ref c, for: fn) is { } template) {
@@ -1044,21 +1044,21 @@ error BYN1093: `is { } template` is not Bayān; bind the optional with `if let t
        │
   help: write `if let template = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } k` is not Bayān; bind the optional with `if let k = …`
+error BYN1844: `is { } k` is not Bayān; bind the optional with `if let k = …`
   --> <repo>/src/semantics/generics.byn:1329:58
 
   1329 │             if (exprConstant(in c, for: arguments[a]) is { } k) {
        │                                                          ^^^^^ an empty pattern that binds
        │
   help: write `if let k = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } m` is not Bayān; bind the optional with `if let m = …`
+error BYN1844: `is { } m` is not Bayān; bind the optional with `if let m = …`
   --> <repo>/src/semantics/json.byn:28:23
 
   28 │     if (c.manifest is { } m) {
      │                       ^^^^^ an empty pattern that binds
      │
   help: write `if let m = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } caps` is not Bayān; bind the optional with `if let caps = …`
+error BYN1844: `is { } caps` is not Bayān; bind the optional with `if let caps = …`
   --> <repo>/src/semantics/main.byn:71:31
 
   71 │         if (m.capabilities is { } caps) {
@@ -1066,14 +1066,14 @@ error BYN1093: `is { } caps` is not Bayān; bind the optional with `if let caps 
      │
   help: write `if let caps = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/semantics/main.byn:173:22
 
   173 │         if (value is { } v) {
       │                      ^^^^^ an empty pattern that binds
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/manifest.byn:182:87
 
   182 │         if (t10Text(ref m, from: in r, at: name, for: "name", as: t10NameExpected) is { } n) {
@@ -1085,7 +1085,7 @@ error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
+error BYN1844: `is { } v` is not Bayān; bind the optional with `if let v = …`
   --> <repo>/src/semantics/manifest.byn:192:96
 
   192 │         if (t10Text(ref m, from: in r, at: version, for: "version", as: t10VersionExpected) is { } v) {
@@ -1097,7 +1097,7 @@ error BYN1093: `is { } v` is not Bayān; bind the optional with `if let v = …`
       │
   help: write `if let v = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
+error BYN1844: `is { } x` is not Bayān; bind the optional with `if let x = …`
   --> <repo>/src/semantics/manifest.byn:854:19
 
   854 │     if (pa.pre is { } x) {
@@ -1105,14 +1105,14 @@ error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
       │
   help: write `if let x = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/manifest.byn:995:59
 
   995 │         if (t10ParseLong(r.bytes.span[t.start..t.end]) is { } n) {
       │                                                           ^^^^^ an empty pattern that binds
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } verb` is not Bayān; bind the optional with `if let verb = …`
+error BYN1844: `is { } verb` is not Bayān; bind the optional with `if let verb = …`
   --> <repo>/src/semantics/naming.byn:589:34
 
   589 │     } else if (doerVerb(noun) is { } verb) {
@@ -1120,7 +1120,7 @@ error BYN1093: `is { } verb` is not Bayān; bind the optional with `if let verb 
       │
   help: write `if let verb = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } one` is not Bayān; bind the optional with `if let one = …`
+error BYN1844: `is { } one` is not Bayān; bind the optional with `if let one = …`
   --> <repo>/src/semantics/naming.byn:806:56
 
   806 │         if (singular(ref c, for: word, by: grammar) is { } one) {
@@ -1128,7 +1128,7 @@ error BYN1093: `is { } one` is not Bayān; bind the optional with `if let one = 
       │
   help: write `if let one = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } form` is not Bayān; bind the optional with `if let form = …`
+error BYN1844: `is { } form` is not Bayān; bind the optional with `if let form = …`
   --> <repo>/src/semantics/naming.byn:937:47
 
   937 │         if (grammar.forms.tryGet(at: word) is { } form) {
@@ -1136,14 +1136,14 @@ error BYN1093: `is { } form` is not Bayān; bind the optional with `if let form 
       │
   help: write `if let form = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } particle` is not Bayān; bind the optional with `if let particle = …`
+error BYN1844: `is { } particle` is not Bayān; bind the optional with `if let particle = …`
   --> <repo>/src/semantics/naming.byn:1448:27
 
   1448 │         if (p.particle is { } particle) {
        │                           ^^^^^^^^^^^^ an empty pattern that binds
        │
   help: write `if let particle = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } l` is not Bayān; bind the optional with `if let l = …`
+error BYN1844: `is { } l` is not Bayān; bind the optional with `if let l = …`
   --> <repo>/src/semantics/region.byn:123:18
 
   123 │     if (lends is { } l) {
@@ -1151,7 +1151,7 @@ error BYN1093: `is { } l` is not Bayān; bind the optional with `if let l = …`
       │
   help: write `if let l = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
+error BYN1844: `is { } x` is not Bayān; bind the optional with `if let x = …`
   --> <repo>/src/semantics/region.byn:191:14
 
   191 │     if (a is { } x) {
@@ -1159,7 +1159,7 @@ error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
       │
   help: write `if let x = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } y` is not Bayān; bind the optional with `if let y = …`
+error BYN1844: `is { } y` is not Bayān; bind the optional with `if let y = …`
   --> <repo>/src/semantics/region.byn:196:14
 
   196 │     if (b is { } y) {
@@ -1167,14 +1167,14 @@ error BYN1093: `is { } y` is not Bayān; bind the optional with `if let y = …`
       │
   help: write `if let y = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
+error BYN1844: `is { } x` is not Bayān; bind the optional with `if let x = …`
   --> <repo>/src/semantics/region.byn:436:33
 
   436 │         if (syntax[i].syntax is { } x) && x.isRest && kindOf(type) == .span {
       │                                 ^^^^^ an empty pattern that binds
       │
   help: write `if let x = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } lends` is not Bayān; bind the optional with `if let lends = …`
+error BYN1844: `is { } lends` is not Bayān; bind the optional with `if let lends = …`
   --> <repo>/src/semantics/region2.byn:11:20
 
   11 │     if (b.lends is { } lends) {
@@ -1182,7 +1182,7 @@ error BYN1093: `is { } lends` is not Bayān; bind the optional with `if let lend
      │
   help: write `if let lends = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = …`
+error BYN1844: `is { } at` is not Bayān; bind the optional with `if let at = …`
   --> <repo>/src/semantics/region2.byn:177:26
 
   177 │         if (pair.site is { } at) && c.functions[template].file != -1 && c.functions[template].file == r.source {
@@ -1190,14 +1190,14 @@ error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = �
       │
   help: write `if let at = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } lends` is not Bayān; bind the optional with `if let lends = …`
+error BYN1844: `is { } lends` is not Bayān; bind the optional with `if let lends = …`
   --> <repo>/src/semantics/region2.byn:537:28
 
   537 │         if (value.lends is { } lends) {
       │                            ^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let lends = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } becomes` is not Bayān; bind the optional with `if let becomes = …`
+error BYN1844: `is { } becomes` is not Bayān; bind the optional with `if let becomes = …`
   --> <repo>/src/semantics/states.byn:170:25
 
   170 │     if (decl.becomes is { } becomes) {
@@ -1205,7 +1205,7 @@ error BYN1093: `is { } becomes` is not Bayān; bind the optional with `if let be
       │
   help: write `if let becomes = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } own` is not Bayān; bind the optional with `if let own = …`
+error BYN1844: `is { } own` is not Bayān; bind the optional with `if let own = …`
   --> <repo>/src/semantics/states.byn:247:32
 
   247 │     return if (decl.becomes is { } own) && t15Text(in c, from: c.functions[caller].file, at: own) == toText
@@ -1213,7 +1213,7 @@ error BYN1093: `is { } own` is not Bayān; bind the optional with `if let own = 
       │
   help: write `if let own = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
+error BYN1844: `is { } x` is not Bayān; bind the optional with `if let x = …`
   --> <repo>/src/semantics/states.byn:254:16
 
   254 │     if (fix is { } x) {
@@ -1221,7 +1221,7 @@ error BYN1093: `is { } x` is not Bayān; bind the optional with `if let x = …`
       │
   help: write `if let x = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
+error BYN1844: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
   --> <repo>/src/semantics/states.byn:313:29
 
   313 │     if (decl.usesKeyword is { } clause) {
@@ -1229,7 +1229,7 @@ error BYN1093: `is { } clause` is not Bayān; bind the optional with `if let cla
       │
   help: write `if let clause = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = …`
+error BYN1844: `is { } at` is not Bayān; bind the optional with `if let at = …`
   --> <repo>/src/semantics/states.byn:423:23
 
   423 │         if (tested is { } at) {
@@ -1237,7 +1237,7 @@ error BYN1093: `is { } at` is not Bayān; bind the optional with `if let at = �
       │
   help: write `if let at = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } t` is not Bayān; bind the optional with `if let t = …`
+error BYN1844: `is { } t` is not Bayān; bind the optional with `if let t = …`
   --> <repo>/src/semantics/states.byn:692:38
 
   692 │         let isThis = (b.thisFacts is { } t) && f.item2 == t
@@ -1245,7 +1245,7 @@ error BYN1093: `is { } t` is not Bayān; bind the optional with `if let t = …`
       │
   help: write `if let t = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
+error BYN1844: `is { } s` is not Bayān; bind the optional with `if let s = …`
   --> <repo>/src/semantics/states.byn:714:63
 
   714 │             if (subject(ref b, through: ref c, for: value) is { } s) {
@@ -1254,14 +1254,14 @@ error BYN1093: `is { } s` is not Bayān; bind the optional with `if let s = …`
       │
   help: write `if let s = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } to` is not Bayān; bind the optional with `if let to = …`
+error BYN1844: `is { } to` is not Bayān; bind the optional with `if let to = …`
   --> <repo>/src/semantics/states.byn:867:25
 
   867 │     if (decl.becomes is { } to) {
       │                         ^^^^^^ an empty pattern that binds
       │
   help: write `if let to = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
+error BYN1844: `is { } n` is not Bayān; bind the optional with `if let n = …`
   --> <repo>/src/semantics/typeresolve.byn:170:31
 
   170 │                 if (e.name is { } n) {
@@ -1269,7 +1269,7 @@ error BYN1093: `is { } n` is not Bayān; bind the optional with `if let n = …`
       │
   help: write `if let n = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
+error BYN1844: `is { } clause` is not Bayān; bind the optional with `if let clause = …`
   --> <repo>/src/semantics/typeresolve.byn:201:41
 
   201 │             if (f.value.failsKeyword is { } clause) {
@@ -1277,14 +1277,14 @@ error BYN1093: `is { } clause` is not Bayān; bind the optional with `if let cla
       │
   help: write `if let clause = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } usesClause` is not Bayān; bind the optional with `if let usesClause = …`
+error BYN1844: `is { } usesClause` is not Bayān; bind the optional with `if let usesClause = …`
   --> <repo>/src/semantics/typeresolve.byn:227:40
 
   227 │             if (f.value.usesKeyword is { } usesClause) {
       │                                        ^^^^^^^^^^^^^^ an empty pattern that binds
       │
   help: write `if let usesClause = X` (`while let` in a loop); `bayan fix` rewrites it
-error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
+error BYN1844: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
   --> <repo>/src/semantics/types.byn:435:23
 
   435 │         if (f.name is { } nm) {
@@ -1292,7 +1292,7 @@ error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = �
       │
   help: write `if let nm = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
+error BYN1844: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
   --> <repo>/src/semantics/types.byn:651:23
 
   651 │         if (f.name is { } nm) {
@@ -1300,7 +1300,7 @@ error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = �
       │
   help: write `if let nm = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
+error BYN1844: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
   --> <repo>/src/semantics/types.byn:867:19
 
   867 │     if (f.name is { } nm) {
@@ -1308,7 +1308,7 @@ error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = �
       │
   help: write `if let nm = X` (`while let` in a loop); `bayan fix` rewrites it
 
-error BYN1093: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
+error BYN1844: `is { } nm` is not Bayān; bind the optional with `if let nm = …`
   --> <repo>/src/semantics/types.byn:934:23
 
   934 │         if (f.name is { } nm) {

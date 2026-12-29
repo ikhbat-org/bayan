@@ -1,0 +1,4 @@
+build
+<repo>/tmp/bayan-cc/missobj/main.byn
+--link-object
+missing/glue.o

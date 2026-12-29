@@ -1,4 +1,4 @@
-error BYN2404: `halt` returns `never` but can reach its end
+error BYN4006: `halt` returns `never` but can reach its end
   --> <repo>/tests/cases/diag/never-returns.byn:3:1
 
   3 │ }

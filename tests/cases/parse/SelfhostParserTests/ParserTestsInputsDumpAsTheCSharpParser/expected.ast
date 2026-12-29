@@ -3,7 +3,7 @@ CompilationUnit
     Block
       Return 1
 
-error BYN1042: `return` takes its value on the same line
+error BYN1803: `return` takes its value on the same line
 
   3 │         1
     │         ^ on the next line

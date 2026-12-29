@@ -46,7 +46,7 @@ let price = Money.dollars(3).adding(Money.dollars(4))
 print($"{price.total()}")</code></pre>
 <p><code>Money</code> is the type; <code>Money.dollars(3)</code> its static method. An import applies to the file that writes it, so a second file wanting <code>money</code> needs its own <code>import money</code>.</p>
 <p>Only types come in bare. A module's public functions and constants keep the module's name in front, <code>money.round(1)</code>, so a call always says where it goes. The qualified spelling of a type, <code>money.Money</code>, is always allowed too.</p>
-<p>You import a whole module, never a single name: <code>import money.Money</code> is read as a module path and fails with BYN2004, <code>no module `money.Money`</code>. Write <code>import money</code>, then <code>Money</code>.</p>
+<p>You import a whole module, never a single name: <code>import money.Money</code> is read as a module path and fails with BYN2041, <code>no module `money.Money`</code>. Write <code>import money</code>, then <code>Money</code>.</p>
 
 <h3 id="lookup">How a bare type name is found</h3>
 <p>The compiler looks a bare type name up in four places, in order, and the first one that has it wins. Your own module's types and core's come before anything imported, so an import never takes over the name of one of your own types or a core one.</p>
@@ -99,7 +99,7 @@ import sizes
 i64 area(Box b) =&gt; 0                  // which Box?
 i64 side(shapes.Box b) =&gt; b.side      // fine: qualified</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2035:</span> `Box` is exported by `shapes` and `sizes`
+<pre><span class="err">error BYN2012:</span> `Box` is exported by `shapes` and `sizes`
   --&gt; main.byn:5:10
 
   5 │ i64 area(Box b) =&gt; 0
@@ -126,7 +126,7 @@ let m.Money price = m.Money.dollars(5)</code></pre>
 <pre><code class="byn">import money
 let c = money.round(1)</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2005:</span> `round` is not visible here
+<pre><span class="err">error BYN2028:</span> `round` is not visible here
   --&gt; main.byn:2:15
 
   2 │ let c = money.round(1)
@@ -140,7 +140,7 @@ let c = money.round(1)</code></pre>
 <pre><code class="byn">import orders
 
 let orders.Draft d = { note: "x" }     // Draft and note are not public</code></pre>
-<pre><code>error BYN2005: `Draft` is not visible here
+<pre><code>error BYN2028: `Draft` is not visible here
   --&gt; src/app/main.byn:3:12
 
   3 │ let orders.Draft d = { note: "x" }     // Draft and note are not public
@@ -148,7 +148,7 @@ let orders.Draft d = { note: "x" }     // Draft and note are not public</code></
     │
   help: mark `Draft` `public` to use it from another module
 
-error BYN2005: `note` is not visible here
+error BYN2028: `note` is not visible here
   --&gt; src/app/main.byn:3:24
 
   3 │ let orders.Draft d = { note: "x" }     // Draft and note are not public
@@ -162,18 +162,18 @@ error BYN2005: `note` is not visible here
 <p>Reading <code>a.cents</code> from <code>main</code> is rejected. Add this line and run again:</p>
 <pre><code class="byn">    print($"{a.cents}")</code></pre>
 <figure class="diag">
-<pre><span class="err">error BYN2005:</span> `cents` is not visible here
+<pre><span class="err">error BYN2028:</span> `cents` is not visible here
   --&gt; book-11-private.byn:19:16
 
   19 │     print($"{a.cents}")
      │                ^^^^^ `private` to `Account`
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2005</pre>
+  explain: bayan explain BYN2028</pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
 <p>The message names the type that owns the field; the fix is a <code>public</code> method such as <code>balance()</code>. Building the struct from outside (<code>Account { cents: 5, … }</code>) fails too: the literal names the field, and <code>open</code> is the only way in, so every account starts at zero.</p>
-<note>The specification gives tests in a sibling <code>x.test.byn</code> file private access; the compiler does not, so such a test gets the same BYN2005. Test through the type's public methods.</note>
+<note>The specification gives tests in a sibling <code>x.test.byn</code> file private access; the compiler does not, so such a test gets the same BYN2028. Test through the type's public methods.</note>
 
 <h2 id="nested">Modules inside modules</h2>
 <p>A directory below another module is its own module, imported by its full path below <code>src/</code>. Add <code>src/orders/orders.byn</code>, which imports <code>money</code>:</p>
@@ -204,7 +204,7 @@ limit 10</code></pre>
 <h3 id="unknown">An unknown module</h3>
 <p>An import names a directory; with none, the compiler says where to put it.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2004:</span> no module `mony`
+<pre><span class="err">error BYN2041:</span> no module `mony`
 
   1 │ import mony
     │        ^^^^
@@ -215,21 +215,21 @@ limit 10</code></pre>
 <h3 id="entry">Statements outside the entry module</h3>
 <p>A statement that is not a declaration belongs in the entry module. Put <code>print("hi")</code> in <code>src/orders/</code> and you get:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2015:</span> top-level statements are allowed only in the entry module
+<pre><span class="err">error BYN0204:</span> top-level statements are allowed only in the entry module
   --&gt; src/orders/hidden.byn:1:1
 
   1 │ print("top level in a module")
     │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2015</pre>
+  explain: bayan explain BYN0204</pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
 <p>Two such files in one directory fail the same way, so scratch programs do not build as one.</p>
 <h3 id="cycles">Import cycles</h3>
 <p>If <code>a</code> imports <code>b</code> and <code>b</code> imports <code>a</code>, neither can be compiled first, and the compiler names the loop:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2010:</span> import cycle: a → b → a
+<pre><span class="err">error BYN2043:</span> import cycle: a → b → a
   --&gt; b/b.byn:1:8
 
   1 │ import a
@@ -239,7 +239,7 @@ limit 10</code></pre>
 <figcaption>Real output from the compiler, from <code>tests/cases/diag/import-cycle</code>.</figcaption>
 </figure>
 <h3 id="duplicates">The same name twice</h3>
-<p>Declaring <code>grade</code> in two files of one module is error BYN2006, <code>`grade` is declared twice</code>; the message points to both places.</p>
+<p>Declaring <code>grade</code> in two files of one module is error BYN2002, <code>`grade` is declared twice</code>; the message points to both places.</p>
 
 <h2 id="tests">Tests and modules</h2>
 <p>Chapter 12 covers tests; two facts matter here. A test file next to a module's sources, like <code>src/money/money.test.byn</code>, belongs to that module and sees its names without an import:</p>
@@ -309,7 +309,7 @@ Salam, Aisha!</code></pre>
 <h3 id="rev">Pin it with rev</h3>
 <p><code>rev</code> is optional: a tag or a full commit sha. With it, every build checks with git that the library's checkout is at that commit and that its <code>package.byn</code> and <code>src/</code> have no changed, untracked or ignored files. <code>build</code>, <code>test</code> and <code>dist</code> print the commit, and <code>run</code> prints it when it compiles. An edit in the library stops the build:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2869:</span> `local/greetings` at `../greetings` has changed, untracked or ignored files in
+<pre><span class="err">error BYN0434:</span> `local/greetings` at `../greetings` has changed, untracked or ignored files in
 `package.byn` or `src/`, so it is not exactly `v0.1.0`
 <span class="gut">  --&gt;</span> package.byn:6:12
 
@@ -319,7 +319,7 @@ Salam, Aisha!</code></pre>
 <span class="gut">  help: commit or remove them, or pass `--dep-unpinned local/greetings` while you work on both</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2869</span></pre>
+<span class="gut">  explain: bayan explain BYN0434</span></pre>
 <figcaption>Real output from the compiler.</figcaption>
 </figure>
 <p>Without <code>rev</code>, the build uses the directory as it is. There is no lock file; <code>rev</code> is the pin.</p>
@@ -330,7 +330,7 @@ Salam, Aisha!</code></pre>
 <tr><th>Source</th><th>Form</th><th>Notes</th></tr>
 <tr><td>The flag <code>--dep</code></td><td><code>--dep local/greetings=/abs/path</code></td><td>Repeatable, on <code>build</code>, <code>run</code>, <code>check</code>, <code>test</code> and <code>dist</code>. The path is absolute.</td></tr>
 <tr><td>The variable <code>BAYAN_DEPS</code></td><td><code>local/greetings=/abs/path;acme/ui=/abs/ui</code></td><td>An entry that matches no dependency is ignored.</td></tr>
-<tr><td>The file <code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../greetings-work"] }</code></td><td>Beside your <code>package.byn</code>. Git must ignore it (BYN2871 otherwise), so it is never committed. The language server reads it too.</td></tr>
+<tr><td>The file <code>package.local.byn</code></td><td><code>LocalPackage { deps: ["local/greetings": "../greetings-work"] }</code></td><td>Beside your <code>package.byn</code>. Git must ignore it (BYN0443 otherwise), so it is never committed. The language server reads it too.</td></tr>
 </table>
 <p>An override changes only where the library is read: its <code>rev</code> is still checked. While you edit both, skip that check with <code>--dep-unpinned local/greetings</code> or <code>BAYAN_DEPS_UNPINNED=local/greetings</code>; each build then warns <code>dep local/greetings is unpinned; rev v0.1.0 is not checked</code>, and <code>dist</code> refuses to build. The <code>rev</code> in <code>package.byn</code> stays as written.</p>
 <p><code>bayan deps</code> lists every dependency of the build, its path and its <code>rev</code> (<code>-</code> for none), transitive ones included:</p>
@@ -340,13 +340,13 @@ local/greetings ../greetings v0.1.0</code></pre>
 
 <h2 id="quiz">Check your understanding</h2>
 <details class="quiz"><summary>Two files in <code>src/money/</code> each declare a function called <code>format</code>. What happens?</summary>
-<p>BYN2006, <code>`format` is declared twice</code>: the files share one set of names, so neither shadows the other (<a href="#directory">details</a>).</p>
+<p>BYN2002, <code>`format` is declared twice</code>: the files share one set of names, so neither shadows the other (<a href="#directory">details</a>).</p>
 </details>
 <details class="quiz"><summary>A struct has <code>private i32 cents</code>. A free function in the same file reads <code>a.cents</code>. Does it compile?</summary>
-<p>No: BYN2005, "`cents` is not visible here", <code>`private` to `Account`</code>; <code>private</code> is narrower than the file (<a href="#private">details</a>).</p>
+<p>No: BYN2028, "`cents` is not visible here", <code>`private` to `Account`</code>; <code>private</code> is narrower than the file (<a href="#private">details</a>).</p>
 </details>
 <details class="quiz"><summary>You write <code>print("loaded")</code> at the top of <code>src/orders/orders.byn</code>. What do you get?</summary>
-<p>BYN2015, "top-level statements are allowed only in the entry module": only <code>src/app/</code> may hold statements, so it is an error, not a warning, and runs never.</p>
+<p>BYN0204, "top-level statements are allowed only in the entry module": only <code>src/app/</code> may hold statements, so it is an error, not a warning, and runs never.</p>
 </details>
 <details class="quiz"><summary><code>tests/app.test.byn</code> calls <code>money.Money.dollars(1)</code> and has no <code>import money</code>, although <code>src/orders/orders.byn</code> imports it. Does it compile?</summary>
 <p>No: BYN2001, "`money` is not defined"; an import applies to the file that writes it, so the one in <code>orders</code> does not carry over.</p>
@@ -355,7 +355,7 @@ local/greetings ../greetings v0.1.0</code></pre>
 <p><code>import dateTime.zones</code>: the prefix is the name after <code>/</code> in camelCase, then the library's own module path. <code>import zones</code> would look in your own <code>src/</code>, and <code>import dateTime</code> alone names no module (<a href="#deps">details</a>).</p>
 </details>
 <details class="quiz"><summary>The module <code>a</code> imports <code>b</code> and <code>b</code> imports <code>a</code>. What does the compiler do?</summary>
-<p>It stops with BYN2010, "import cycle: a → b → a", suggesting a third module both import. It does not pick an order or merely warn.</p>
+<p>It stops with BYN2043, "import cycle: a → b → a", suggesting a third module both import. It does not pick an order or merely warn.</p>
 </details>
 
 <div class="next-box">

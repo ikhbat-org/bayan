@@ -1,0 +1,13 @@
+error BYN3324: `xs` is moved while `s` still borrows it
+
+  10 │         this.finish()
+     │         ^^^^^^^^^^^^^ `s` is used again on line 11
+     │
+  help: finish using `s` first, or copy what it needs before moving `xs`
+
+error BYN3324: `d` is moved while `s` still borrows it
+
+  18 │     d.finish()
+     │     ^^^^^^^^^^ `s` is used again on line 19
+     │
+  help: finish using `s` first, or copy what it needs before moving `d`

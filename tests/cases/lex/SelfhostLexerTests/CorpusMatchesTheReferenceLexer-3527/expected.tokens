@@ -11,7 +11,7 @@
 3:16 Identifier `a`
 5:1 EndOfFile
 
-error BYN0005: identifier `é` is not in Unicode normalization form C
+error BYN1043: identifier `é` is not in Unicode normalization form C
 
   2 │  é 1.let b = �` 2
     │  ^^ same letters, different encoding
@@ -20,37 +20,37 @@ error BYN0005: identifier `é` is not in Unicode normalization form C
     │ 2 │  é 1.let b = �` 2
     │   │  +
 
-error BYN0002: unexpected character `\u{C}`
+error BYN1003: unexpected character `\u{C}`
 
   2 │  é 1.let b = �` 2
     │               ^
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │  é 1.let b = �` 2
     │                ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF8)
+error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
   4 │  �����
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x88)
+error BYN1004: source is not valid UTF-8 (byte 0x88)
 
   4 │  �����
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  �����
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  �����
     │     ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   4 │  �����
     │      ^

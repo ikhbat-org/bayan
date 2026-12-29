@@ -1,4 +1,4 @@
-error BYN2844: `list` is a `List<i32>`, which a generator cannot hold in v1
+error BYN9213: `list` is a `List<i32>`, which a generator cannot hold in v1
 
   2 │     var list = List<i32>()
     │         ^^^^

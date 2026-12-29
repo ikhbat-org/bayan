@@ -12,7 +12,7 @@ CompilationUnit
   Expr (call print (interp h " " (+ 0.1 0.2) " " (* 2.5 4.0) " " (% 7.5 2.0)))
   Let single: f32 = 0.1
   Expr (call print (interp single " " (call f64 single)))
-  Expr (call print (interp (call i64 3.99) " " (call i64 (- 3.99)) " " (call u8 300.0) " " (call i32 (/ 1.0 0.0))))
+  Expr (call print (interp (call i64 3.99) " " (call i64 (- 3.99)) " " (call (. u8 saturatingFrom) 300.0) " " (call (. i32 saturatingFrom) (/ 1.0 0.0))))
   Let wide: i64 = 1000
   Expr (call print (interp (call i16 wide) " " (call u16 wide)))
   Let c = 'A'

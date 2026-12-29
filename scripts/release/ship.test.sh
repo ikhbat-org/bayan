@@ -38,6 +38,16 @@ emit_json() {
   fi
 }
 case "$sub" in
+  api)
+    # actions/runs/<id> and actions/runs/<id>/jobs
+    for a in "${args[@]}"; do
+      case "$a" in
+        repos/*/actions/runs/*/jobs*) id="${a#*/runs/}"; cat "$state/jobs.${id%%/*}.json"; exit 0 ;;
+        repos/*/actions/runs/*) cat "$state/run.${a##*/}.json"; exit 0 ;;
+      esac
+    done
+    exit 1
+    ;;
   pr)
     act="${1:-}"; shift || true
     case "$act" in
@@ -101,6 +111,10 @@ case "$sub" in
         done
         cat "$state/runs.json" 2>/dev/null || echo "[]"
         ;;
+      download)
+        for ((j = 0; j < ${#args[@]}; j++)); do [ "${args[$j]}" != "-D" ] || d="${args[$((j + 1))]}"; done
+        cp "$state/compiler.tar" "$d/"
+        ;;
       *) exit 1 ;;
     esac
     ;;
@@ -108,6 +122,18 @@ case "$sub" in
 esac
 EOF
 chmod +x "$t/bin/gh"
+# local-ci runs only on macOS arm64; the stub lets every host run these tests
+cat > "$t/bin/uname" <<'EOF'
+#!/usr/bin/env bash
+case "${STUB_UNAME:-}:${1:-}" in
+  mac:-s) echo Darwin ;;
+  mac:-m) echo arm64 ;;
+  linux:-s) echo Linux ;;
+  linux:-m) echo x86_64 ;;
+  *) PATH="${PATH#*:}" exec uname "$@" ;;
+esac
+EOF
+chmod +x "$t/bin/uname"
 export PATH="$t/bin:$PATH"
 export GH_STUB_STATE="$t/gh-state" HOSTS_ARGS_FILE="$t/hosts.args"
 unset PRE_PUSH_HOST
@@ -194,6 +220,26 @@ cat > "$r/scripts/release/preflight.sh" <<'EOF'
 echo "$*" >> preflight.args
 exit 0
 EOF
+# local-ci runs these two from its own clone of the tested commit
+cat > "$r/scripts/ci/install-zig.sh" <<'EOF'
+#!/usr/bin/env bash
+mkdir -p "$1" && echo "$1"
+EOF
+cat > "$r/scripts/test.sh" <<'EOF'
+#!/usr/bin/env bash
+# args: --only golden --shard i/n; ../../shard-mode in the test directory picks the behavior
+[ -x "$BAYAN_EXE" ] && [ -z "${GH_STUB_STATE:-}" ] || exit 9
+mode="$(cat "$(git rev-parse --show-toplevel)/../../../../shard-mode")"
+case "$mode" in
+  fail) echo "test: golden   FAIL  1s  bayan test tests/cases --jobs 2, shard $4"; exit 1 ;;
+  silent) exit 0 ;;
+  dirty) echo x >> VERSION ;;
+  hog) sleep 30 ;;
+esac
+echo "test: golden   pass  1s  bayan test tests/cases --jobs 2, shard $4"
+echo "test: all passed"
+EOF
+printf 'tmp/\n' > "$r/.gitignore"
 chmod +x "$r/scripts/hosts/run.sh" "$r/scripts/release/"*.sh "$r/scripts/dev.sh" "$r/scripts/docs/check.sh" "$r/scripts/ci/bootstrap-check.sh"
 
 g add -A
@@ -230,6 +276,91 @@ gh_runs ci.yml "$green_rel"; gh_runs release.yml "$other"
 rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
 [ "$rc" -ne 0 ] && grep -q 'no green release.yml dry run' <<<"$out" || fail "cut accepted release.yml of another commit: $out"
 gh_runs release.yml "$green_rel"
+
+# A0b. local shards: cut accepts the newest ci.yml run only when all it lacks is macOS golden shards that never got a runner and that
+# local-ci passed for that run and tree
+mkdir -p "$t/art" && printf '#!/bin/sh\n' > "$t/art/bayan-stage1" && chmod +x "$t/art/bayan-stage1"
+tar -cf "$t/gh-state/compiler.tar" -C "$t/art" bayan-stage1
+job() { # <name> <conclusion> [runner_id] [steps]
+  printf '{"name":"%s","status":"completed","conclusion":"%s","runner_id":%s,"steps":%s}' "$1" "$2" "${3:-0}" "${4:-[]}"
+}
+set_run() { # <id> <sha> <event> <status> <pull_requests>
+  printf '{"path":".github/workflows/ci.yml","head_sha":"%s","event":"%s","status":"%s","pull_requests":%s}' "$2" "$3" "$4" "$5" > "$t/gh-state/run.$1.json"
+}
+set_jobs() { # <run id> <job>...
+  local id=$1 IFS=,; shift
+  printf '{"total_count":%d,"jobs":[%s]}' "$#" "$*" > "$t/gh-state/jobs.$id.json"
+}
+ok_job="$(job 'linux-x64 golden 1/2' success 5 '[{}]')"
+c1="$(job 'osx-arm64 golden 1/12' cancelled)"; c10="$(job 'osx-arm64 golden 10/12' cancelled)"
+red_ci() { gh_runs ci.yml "[{\"databaseId\":$1,\"headSha\":\"$dsha\",\"conclusion\":\"failure\",\"url\":\"u3\"}]"; }
+refuse_cut() { # <what> <expected message>
+  rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "cut accepted $1"
+  grep -q "$2" <<<"$out" || fail "cut with $1: expected '$2' in: $out"
+  grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut with $1 failed elsewhere: $out"
+  no_branch || fail "cut branched with $1"
+}
+local_ci() { rc=0; out="$(cd "$r" && STUB_UNAME="${uname_as:-mac}" LOCAL_CI_POLL_S=0.2 bash "$ship" local-ci "$1" 2>&1)" || rc=$?; }
+rec="$r/.git/bayan-local-ci/70"
+echo pass > "$t/shard-mode"
+red_ci 70; set_run 70 "$dsha" workflow_dispatch completed '[]'; set_jobs 70 "$ok_job" "$(job range-checks skipped)" "$c1" "$c10"
+refuse_cut "canceled shards with no local pass" 'has no local pass'
+uname_as=linux local_ci 70; [ "$rc" -ne 0 ] && grep -q 'macOS arm64' <<<"$out" || fail "local-ci ran on Linux: $out"
+unset uname_as
+for m in fail silent dirty; do
+  echo $m > "$t/shard-mode"; local_ci 70
+  [ "$rc" -ne 0 ] && grep -q 'local shards failed: 1/12 10/12' <<<"$out" || fail "local-ci passed a '$m' shard: $out"
+  refuse_cut "a '$m' local shard" 'has no local pass'
+done
+rm -rf "$r"/tmp/local-ci.*
+echo pass > "$t/shard-mode"; local_ci 70
+[ "$rc" -eq 0 ] && [ -f "$rec/shard-1-of-12.pass" ] && [ -f "$rec/shard-10-of-12.pass" ] || fail "local-ci failed: $out"
+[ -z "$(ls -d "$r"/tmp/local-ci.* 2>/dev/null)" ] || fail "local-ci left scratch after a pass"
+# a later failing local run removes the earlier pass
+echo fail > "$t/shard-mode"; local_ci 70; refuse_cut "a pass followed by a local failure" 'has no local pass'
+rm -rf "$r"/tmp/local-ci.*; echo pass > "$t/shard-mode"; local_ci 70; [ "$rc" -eq 0 ] || fail "local-ci rerun failed: $out"
+# with both passes on record, anything else that is not green still refuses
+for j in "$(job 'osx-arm64 golden 2/12' failure 5 '[{}]')" "$(job 'osx-arm64 golden 2/12' cancelled 5 '[{}]')" "$(job 'osx-arm64 golden 2/12' cancelled 5)" \
+  "$(job 'osx-arm64 golden 2/12' timed_out)" "$(job 'linux-x64 golden 2/2' cancelled)" "$(job compiler-osx-arm64 cancelled)" "$(job site failure 5 '[{}]')"; do
+  set_jobs 70 "$ok_job" "$c1" "$c10" "$j"
+  refuse_cut "job $j" 'a local run cannot replace'
+done
+set_jobs 70 "$ok_job" "$c1" "$c10" "$(job 'osx-arm64 golden 3/12' cancelled)"
+refuse_cut "one shard without a pass" 'shard 3/12 of run 70 has no local pass'
+printf '{"total_count":5,"jobs":[%s,%s]}' "$ok_job" "$c1" > "$t/gh-state/jobs.70.json"
+refuse_cut "a short job list" 'incomplete job list'
+set_jobs 70 "$ok_job" "$c1" "$c10"
+set_run 70 "$dsha" workflow_dispatch in_progress '[]'; refuse_cut "a run in progress" 'has not completed'
+set_run 70 "$dsha" workflow_dispatch completed '[]'
+gh_runs ci.yml "[{\"databaseId\":71,\"headSha\":\"$dsha\",\"conclusion\":\"failure\"},{\"databaseId\":70,\"headSha\":\"$dsha\",\"conclusion\":\"failure\"}]"
+set_run 71 "$dsha" workflow_dispatch completed '[]'; set_jobs 71 "$ok_job" "$(job site failure 5 '[{}]')"
+refuse_cut "a newer failed run" 'a local run cannot replace'
+red_ci 70
+cp "$rec/shard-1-of-12.log" "$t/keep.log"; echo x >> "$rec/shard-1-of-12.log"; refuse_cut "an edited log" 'does not match'
+cp "$t/keep.log" "$rec/shard-1-of-12.log"
+sed 's/tree=[0-9a-f]*/tree=0000/' "$rec/shard-1-of-12.pass" > "$t/keep.pass"; cp "$rec/shard-1-of-12.pass" "$t/good.pass"
+cp "$t/keep.pass" "$rec/shard-1-of-12.pass"; refuse_cut "a record of another tree" 'does not match'
+cp "$t/good.pass" "$rec/shard-1-of-12.pass"
+# release.yml has no local substitute
+gh_runs release.yml "[{\"databaseId\":70,\"headSha\":\"$dsha\",\"conclusion\":\"failure\"}]"
+refuse_cut "a red release.yml" 'no green release.yml dry run'
+gh_runs release.yml "$green_rel"
+# the memory cap kills the shard
+case "$(uname -s)" in
+  Darwin|Linux)
+    echo hog > "$t/shard-mode"
+    t0=$SECONDS; rc=0; out="$(cd "$r" && STUB_UNAME=mac LOCAL_CI_POLL_S=0.2 LOCAL_CI_MEM_MB=0 bash "$ship" local-ci 70 2>&1)" || rc=$?
+    [ "$rc" -ne 0 ] && grep -q 'exit 137' <<<"$out" && [ $((SECONDS - t0)) -lt 25 ] || fail "local-ci ignored the memory cap: $out"
+    rm -rf "$r"/tmp/local-ci.*; echo pass > "$t/shard-mode"; local_ci 70 ;;
+esac
+# and the good case cuts, naming the local shards in the commit
+out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "cut refused valid local shards: $out"
+grep -q 'run 70 accepted; macOS golden shards passed locally: 1/12 10/12' <<<"$out" || fail "cut did not name the local shards: $out"
+grep -q 'golden shards 1/12 10/12; they passed in a local run' <<<"$(g log dev..release/0.5.6 --format=%b)" || fail "the release commit does not name the local shards"
+grep -qx 'chore(release): 0.5.6' <<<"$(g log dev..release/0.5.6 --format=%s)" || fail "the release commit subject changed"
+g checkout -q dev; g branch -q -D release/0.5.6
+gh_runs ci.yml "$green_rel"
 
 # A1. gates dispatches both workflows on dev and refuses when dev != origin/dev
 : > "$t/gh-state/calls.log"
@@ -332,6 +463,31 @@ refuse_merge '[{"name":"laws","conclusion":"","status":"IN_PROGRESS"}]' 'laws: I
 refuse_merge '[{"name":"laws","conclusion":"","status":""}]' 'laws: PENDING'
 refuse_merge '[{"context":"ext","state":"PENDING"}]' 'ext: PENDING'
 refuse_merge '[{"name":"a","conclusion":"SUCCESS"},{"name":"b","conclusion":"CANCELLED"}]' 'b: CANCELLED'
+# C1b. local shards on a PR: its ci.yml run tested the PR merged into main
+g fetch -q origin
+rel_sha="$(g rev-parse origin/release/0.5.6)"
+pr_merge="$(g commit-tree -p origin/main -p "$rel_sha" -m m "$rel_sha^{tree}")"
+g push -q origin "$pr_merge:refs/pull/42/merge"
+pr_view() { printf '{"headRefOid":"%s","statusCheckRollup":[{"name":"site","conclusion":"SUCCESS"},{"name":"osx-arm64 golden 1/12","conclusion":"CANCELLED"}%s]}' "$rel_sha" "${1:-}" > "$t/gh-state/pr-view.json"; }
+refuse_pr() { # <what> <expected message>
+  rc=0; out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] && grep -q "$2" <<<"$out" || fail "merge-release with $1: expected '$2' in: $out"
+  ! grep -q '^pr merge ' "$t/gh-state/calls.log" || fail "merge-release merged with $1"
+}
+gh_runs ci.yml '[{"databaseId":80}]'
+set_run 80 "$rel_sha" pull_request completed '[{"number":42}]'; set_jobs 80 "$ok_job" "$c1"
+pr_view; refuse_pr "no local pass" 'has no local pass'
+echo pass > "$t/shard-mode"; local_ci 80; [ "$rc" -eq 0 ] || fail "local-ci on a PR run failed: $out"
+pr_view ',{"name":"laws","conclusion":"FAILURE"}'; refuse_pr "another red check" 'laws: FAILURE'
+pr_view ',{"name":"osx-arm64 golden 2/12","conclusion":"CANCELLED"}'; refuse_pr "a check the run does not list" 'are not those of ci.yml run 80'
+pr_view
+g push -q -f origin "$(g commit-tree -p "$rel_sha" -p "$rel_sha" -m m "$rel_sha^{tree}"):refs/pull/42/merge"; refuse_pr "a moved main" 'moved since run 80'
+g push -q -f origin "$pr_merge:refs/pull/42/merge"
+(
+  unset GH_MERGE_REPO GH_MERGE_VER
+  out="$(cd "$r" && bash "$ship" merge-release 0.5.6 2>&1)" || true
+  grep -q "^pr merge 42 --merge --match-head-commit $rel_sha\$" "$t/gh-state/calls.log" || fail "merge-release refused valid local shards: $out"
+)
 echo '{"statusCheckRollup":[{"name":"laws","conclusion":"SUCCESS"},{"name":"draft","conclusion":"SKIPPED"},{"name":"n","conclusion":"NEUTRAL"},{"context":"ext","state":"SUCCESS"}]}' > "$t/gh-state/pr-view.json"
 export GH_MERGE_REPO="$t/remote.git" GH_MERGE_HEAD="$r" GH_MERGE_VER="0.5.6"
 # C2. head lookup: neither release/X nor chore/release-X open -> error lists both; --pr must name an open PR into main

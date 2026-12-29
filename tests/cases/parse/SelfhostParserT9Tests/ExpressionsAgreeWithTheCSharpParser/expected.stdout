@@ -19,7 +19,7 @@
 (call f a (b: 2) (ref c)) @4..21
 (< a b) @4..9
 (. (?. a b) c) @4..10
-(try (+ (call f) 1)) @4..15
+(+ (try (call f)) 1) @4..15
 (+ (paren (try (call f))) 1) @4..17
 (catch (call f) 0) @4..15
 (?? a (return 1)) @4..17
@@ -30,10 +30,10 @@
 (?? a (break)) @4..14
 (?? a (fail b)) @4..15
 (call f (for: a) (as: b) (move c) (out d) (in e)) @4..41
-(catch (call f) (e) 0) @4..19 BYN1025@14..17
+(catch (call f) (e) 0) @4..19 BYN4804@14..17
 (catch (call f) (variant (call g)) 0) @4..21
-(call trust a (reason: "r")) @4..25 BYN1062@4..9
-(call trust (+ a b) (reason: c)) @4..27 BYN1062@4..9
+(call trust a (reason: "r")) @4..25 BYN8801@4..9
+(call trust (+ a b) (reason: c)) @4..27 BYN8801@4..9
 (<< a b) @4..12
 (?? a b) @4..12
-(+ a b) @4..10 BYN1002@7..7
+(+ a b) @4..10 BYN1300@7..7

@@ -20,7 +20,7 @@ template: docs
 <p><strong>Excludes.</strong> <code>;</code> as a terminator or separator in source.</p>
 <p><strong>Why.</strong> An unneeded terminator is noise. The editor still accepts <code>;</code> as an input form; <a href="ref-cli.html#format"><code>bayan format</code></a> rewrites it.</p>
 <figure class="diag">
-<pre><span class="err">error BYN1040:</span> `;` is an input form; a statement ends at the newline
+<pre><span class="err">error BYN1801:</span> `;` is an input form; a statement ends at the newline
   --&gt; main.byn:2:10
 
   2 │ let b = 2; print(a + b)
@@ -29,7 +29,7 @@ template: docs
   help: put the next statement on its own line
     │ 2 │ let b = 2
     │ 3 │ print(a + b)</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN1040</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1801</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="one-comment-form">Only <code>//</code> comments</h3>
@@ -47,7 +47,7 @@ template: docs
 <p><strong>Excludes.</strong> <code>char</code>: the name suggests a byte or 16-bit unit, and a scalar is neither.</p>
 <p><strong>Why.</strong> Text bugs come from confusing bytes, units, characters; the name should not blur them.</p>
 <figure class="diag">
-<pre><span class="err">error BYN1048:</span> `char` is now `rune`
+<pre><span class="err">error BYN1831:</span> `char` is now `rune`
   --&gt; main.byn:1:14
 
   1 │ bool isVowel(char c) =&gt; c == 'a' or c == 'e'
@@ -56,15 +56,15 @@ template: docs
   help: rename the type to `rune`
     │ 1 │ bool isVowel(rune c) =&gt; c == 'a' or c == 'e'
     │   │              ++++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN1048</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN1831</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="no-string-plus">No <code>+</code> on strings</h3>
-<p><strong>Choice.</strong> Strings join by interpolation (<code>"Hello, \(name)"</code>) or one literal.</p>
+<p><strong>Choice.</strong> Strings join by interpolation (<code>$"Hello, {name}"</code>) or one literal.</p>
 <p><strong>Excludes.</strong> <code>a + b</code> with two strings.</p>
 <p><strong>Why.</strong> Repeated <code>+</code> allocates each step and hides the cost; interpolation builds once and shows the shape.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2209:</span> strings cannot be joined with `+`; use interpolation
+<pre><span class="err">error BYN2805:</span> strings cannot be joined with `+`; use interpolation
   --&gt; main.byn:2:12
 
   2 │ let path = "/usr" + "/lib"
@@ -73,7 +73,7 @@ template: docs
   help: write one literal: `"/usr/lib"`
     │ 2 │ let path = "/usr" + "/lib"
     │   │                 -----</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2209</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2805</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="postfix-if">Postfix <code>if</code> and <code>unless</code></h3>
@@ -91,7 +91,7 @@ template: docs
 <p><strong>Excludes.</strong> <code>== null</code>.</p>
 <p><strong>Why.</strong> Equality is for values; null is their absence.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2027:</span> compare with `is null` / `is not null`, not `==`
+<pre><span class="err">error BYN2804:</span> compare with `is null` / `is not null`, not `==`
   --&gt; main.byn:3:13
 
   3 │     let c = n == null
@@ -100,7 +100,7 @@ template: docs
   help: write `n is null`
     │ 3 │     let c = n is null
     │   │               ++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2027</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2804</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="no-c-for">No three-part <code>for</code>, no <code>goto</code></h3>
@@ -113,7 +113,7 @@ template: docs
 <p><strong>Excludes.</strong> <code>@</code> as a lambda shorthand, and a <code>mut</code> keyword.</p>
 <p><strong>Why.</strong> <code>@</code> belongs to attributes; <code>ref this</code> tells reader and compiler the receiver can change.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2115:</span> `bump` modifies `this` but is not declared `ref this`
+<pre><span class="err">error BYN3113:</span> `bump` modifies `this` but is not declared `ref this`
   --&gt; main.byn:5:9
 
   5 │         n += 1
@@ -122,7 +122,7 @@ template: docs
   help: declare it `ref this` as the first parameter
     │ 4 │     void bump(ref this) {
     │   │               ++++++++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2115</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3113</code> prints the long form.</figcaption>
 </figure>
 
 <h2 id="values">Values and types</h2>
@@ -132,7 +132,7 @@ template: docs
 <p><strong>Excludes.</strong> Assigning to a <code>let</code>; silent mutability.</p>
 <p><strong>Why.</strong> A reader can trust a <code>let</code> without scanning the function.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2104:</span> `total` is immutable
+<pre><span class="err">error BYN3100:</span> `total` is immutable
   --&gt; main.byn:2:1
 
   2 │ total += 1
@@ -141,7 +141,7 @@ template: docs
   help: declare it with `var` if it should change
     │ 1 │ var total = 0
     │   │ +++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2104</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN3100</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="units">Units are types, not angle brackets</h3>
@@ -174,7 +174,7 @@ template: docs
 <p><strong>Excludes.</strong> Positional calls with several same-typed arguments.</p>
 <p><strong>Why.</strong> <code>copy(from: a, to: b)</code> cannot be called backwards.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2305:</span> argument for `verbose` must be named
+<pre><span class="err">error BYN2506:</span> argument for `verbose` must be named
   --&gt; main.byn:4:6
 
   4 │ show(true)
@@ -183,22 +183,22 @@ template: docs
   help: write `verbose: …`; a `bool` argument says nothing at the call site
     │ 4 │ show(verbose: true)
     │   │      +++++++++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2305</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2506</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="no-inheritance">No inheritance</h3>
 <p><strong>Choice.</strong> Behaviour is shared through interfaces and monomorphized generics.</p>
-<p><strong>Excludes.</strong> Class inheritance, until a GC tier exists to make it safe.</p>
+<p><strong>Excludes.</strong> Class inheritance; there is no GC tier either.</p>
 <p><strong>Why.</strong> It needs object lifetimes the language does not manage.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2802:</span> `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
+<pre><span class="err">error BYN2715:</span> `Box.count` is `i32 count` but `ICount` requires `i64 count { get }`
   --&gt; main.byn:6:9
 
   6 │     i32 count
     │         ^^^^^ does not match `ICount`
     │
   help: change the field's type to `i64`</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN2802</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN2715</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="json">JSON is library, not syntax</h3>
@@ -209,11 +209,11 @@ template: docs
 <h2 id="errors">Errors and effects</h2>
 
 <h3 id="fails">Failure is part of the signature</h3>
-<p><strong>Choice.</strong> A function that can fail says <code>fails E</code>; a caller writes <code>try</code> (covering the expression to its right) or <code>catch</code>. Error types are <code>union error</code>; a failing function exits with <code>fail .case</code>.</p>
+<p><strong>Choice.</strong> A function that can fail says <code>fails E</code>; a caller writes <code>try</code> (a prefix operator over the call after it and what is chained to that call) or <code>catch</code>. Error types are <code>union error</code>; a failing function exits with <code>fail .case</code>.</p>
 <p><strong>Excludes.</strong> Exceptions, the source <code>!</code> shorthand (<code>User!E</code> is an editor input form only), the older <code>error set</code> spelling, and returning an error case as an ordinary value.</p>
 <p><strong>Why.</strong> Every failing path is visible at the call site and in the type.</p>
 <figure class="diag">
-<pre><span class="err">error BYN1056:</span> `return .missing` returns an error; write `fail .missing`
+<pre><span class="err">error BYN4801:</span> `return .missing` returns an error; write `fail .missing`
   --&gt; main.byn:6:5
 
   6 │     return .missing if key.isEmpty
@@ -222,11 +222,11 @@ template: docs
   help: leave with the error: `fail .missing`
     │ 6 │     fail .missing if key.isEmpty
     │   │     ++++</pre>
-  <figcaption>The compiler's message for this program. <code>bayan explain BYN1056</code> prints the long form.</figcaption>
+  <figcaption>The compiler's message for this program. <code>bayan explain BYN4801</code> prints the long form.</figcaption>
 </figure>
 
 <h3 id="unused-values">An unused value is an error</h3>
-<p><strong>Choice.</strong> A non-void statement expression must be bound, returned or discarded with <code>let _ =</code>.</p>
+<p><strong>Choice.</strong> A non-void statement expression must be bound, returned or discarded with <code>let _ =</code>. The one exception is a builder method marked <code>@discardable</code>.</p>
 <p><strong>Excludes.</strong> Silently ignoring a result.</p>
 <p><strong>Why.</strong> Ignored results are how failures get lost.</p>
 
@@ -246,14 +246,14 @@ template: docs
 <p><strong>Why.</strong> A reviewer reads the reasons without opening each file. Two trust layers: outside values are untrusted until validated, and the bypass names its reason.</p>
 
 <h3 id="fibers">Fibers and borrows</h3>
-<p><strong>Choice.</strong> A struct holding a mutable reference is <code>unique</code>. No reference crosses into a fiber that may outlive it; keywords: <code>async</code>, <code>await</code>.</p>
-<p><strong>Excludes.</strong> Sharing a mutable borrow with a task that can outlive its owner.</p>
+<p><strong>Choice.</strong> A struct holding a mutable reference is <code>unique</code>. Tasks start with <code>spawn</code> inside a <code>scope</code>, which waits for all of them, so none outlives what it borrows.</p>
+<p><strong>Excludes.</strong> <code>async</code> and <code>await</code> (BYN6803), and sharing a mutable borrow with a task that can outlive its owner.</p>
 <p><strong>Why.</strong> It removes a class of data races without a runtime check.</p>
 
 <h2 id="names">Names and files</h2>
 
 <h3 id="naming">Naming grammar</h3>
-<p><strong>Choice.</strong> BYN50xx rules apply to all code; BYN51xx to a package's public API. Domain words go in <code>grammar</code>. The source extension is <code>.byn</code>; the language is Bayan. Operator members use an <code>Op</code> suffix.</p>
+<p><strong>Choice.</strong> BYN50xx to BYN52xx rules apply to all code; the BYN59xx lints to a package's public API. Domain words go in <code>grammar</code>. The source extension is <code>.byn</code>; the language is Bayan. Operator members use an <code>Op</code> suffix.</p>
 <p><strong>Excludes.</strong> Per-team naming arguments, and a separate linter configuration.</p>
 <p><strong>Why.</strong> The compiler enforces the names, so reviewers need not; see the <a href="ref-diagnostics.html">diagnostics index</a>.</p>
 

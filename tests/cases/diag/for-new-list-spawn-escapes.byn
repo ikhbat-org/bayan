@@ -1,0 +1,16 @@
+List<List<i64>> lists() => [[1, 2, 3], [4, 5, 6]]
+
+i64 last(List<i64> xs) uses suspend {
+    Fiber.sleep(for: 20ms)
+    return xs[xs.length - 1]
+}
+
+void main() uses alloc, console, suspend {
+    let List<i64>? own = [1, 2, 3]
+    let List<List<i64>> kept = lists()
+    scope {
+        var tasks = List<Task<i64>>()
+        for xs in lists() { tasks.append(spawn last(xs)) }
+        for t in tasks { print($"{t.join()}") }
+    }
+}

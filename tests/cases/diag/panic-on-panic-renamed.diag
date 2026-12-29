@@ -1,4 +1,4 @@
-error BYN2230: `onPanic` is now `handler`
+error BYN2801: `onPanic` is now `handler`
 
   7 │     Panic.onPanic = onCrash
     │           ^^^^^^^ the old name

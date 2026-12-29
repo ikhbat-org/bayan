@@ -1,13 +1,13 @@
 == x-fail
-BYN2604 17:17 `f` cannot fail, so it cannot pass on `ParseError` ||declare the error in a `fails` clause, or handle it here|
-BYN2604 22:17 `g` cannot fail, so it cannot pass on `.empty` ||declare the error in a `fails` clause, or handle it here|
-BYN2603 27:17 `.missing` is not in the `fails` clause of `h` ||name a case of `ParseError`|
-BYN2227 32:17 `.empty` is ambiguous; it exists in `ParseError`, `Other` |||
-BYN2603 37:17 `MoneyError` is not in the `fails` clause of `m` ||add it to the signature: `fails ParseError, MoneyError`|
-BYN2202 42:17 expected `an error`, found `i32` |||
-BYN2228 47:17 `empty` is not a variant of `the inferred error set` ||name the set: `fail MyError.x`|
-BYN2603 52:17 `Other.gone` is not in the `fails` clause of `r` ||pick another case, or remove `.gone` from the `except` list|
-BYN2604 62:10 `main` cannot fail, so it cannot pass on `.empty` ||declare the error in a `fails` clause, or handle it here|
+BYN4303 17:17 `f` cannot fail, so it cannot pass on `ParseError` ||declare the error in a `fails` clause, or handle it here|
+BYN4303 22:17 `g` cannot fail, so it cannot pass on `.empty` ||declare the error in a `fails` clause, or handle it here|
+BYN4203 27:17 `.missing` is not in the `fails` clause of `h` ||name a case of `ParseError`|
+BYN2622 32:17 `.empty` is ambiguous; it exists in `ParseError`, `Other` |||
+BYN4203 37:17 `MoneyError` is not in the `fails` clause of `m` ||add it to the signature: `fails ParseError, MoneyError`|
+BYN2300 42:17 expected `an error`, found `i32` |||
+BYN2621 47:17 `empty` is not a variant of `the inferred error set` ||name the set: `fail MyError.x`|
+BYN4203 52:17 `Other.gone` is not in the `fails` clause of `r` ||pick another case, or remove `.gone` from the `except` list|
+BYN4303 62:10 `main` cannot fail, so it cannot pass on `.empty` ||declare the error in a `fails` clause, or handle it here|
 fn f
 block 175..226
   ifStmt 181..211

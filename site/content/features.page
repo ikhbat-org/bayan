@@ -6,7 +6,7 @@ template: docs
 <p>Each feature exists in other languages; the combination does not. Every example is a complete program that compiles and runs. Features in the specification but not the compiler are marked "planned" and shown as fragments.</p>
 
 <h2 id="particles">Particles: argument roles in the name</h2>
-<p>A required parameter after the first carries a role word: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code> or <code>as</code>; the call writes the same word. The particle is part of the name: <code>transfer(from:to:)</code>.</p>
+<p>A required parameter after the first carries a role word: <code>from</code>, <code>to</code>, <code>until</code>, <code>through</code>, <code>at</code>, <code>by</code>, <code>for</code>, <code>as</code>, <code>with</code> or <code>into</code>; the call writes the same word. Without a role word, the call writes the parameter's name. The particle is part of the name: <code>transfer(from:to:)</code>.</p>
 <example name="features-particles"/>
 <p>Swapping the accounts swaps the labels, so the mistake shows in the text. A particle appears at most once per signature; a <code>bool</code> argument must be named.</p>
 
@@ -17,7 +17,7 @@ template: docs
 <tr><td><code>fail .x</code></td><td>Leaves with an error.</td></tr>
 <tr><td><code>try f()</code></td><td>Passes a failure up.</td></tr>
 <tr><td><code>f() catch value</code></td><td>Uses a fallback.</td></tr>
-<tr><td><code>f() catch { … }</code></td><td>Runs a block that must leave: <code>return</code>, <code>break</code> or <code>continue</code>.</td></tr>
+<tr><td><code>f() catch { … }</code></td><td>Runs a block. When <code>f()</code> returns a value, the block must leave: <code>return</code>, <code>break</code>, <code>continue</code> or a panic.</td></tr>
 <tr><td><code>f() catch switch { … }</code></td><td>Matches the error exhaustively.</td></tr>
 </table>
 <example name="features-errors"/>
@@ -31,7 +31,7 @@ template: docs
 <h2 id="effects">Effects: uses</h2>
 <p>A public function declares what it does besides computing. <code>checksum</code> has no <code>uses</code> clause, so it is pure: no allocation, no I/O. <code>squares</code> allocates, and says so.</p>
 <example name="features-effects"/>
-<p>Omitting <code>uses alloc</code> is a compile error (BYN6002). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> and <code>provide io:</code> work today.</p>
+<p>Omitting <code>uses alloc</code> is a compile error (BYN6003). Effects: <code>alloc suspend net fs clock random env process console</code>. Replacing a handler with <code>provide</code> is planned, so a network test needs no network: <code>provide net: FakeNet(…) { … }</code>. <code>provide allocator:</code> and <code>provide io:</code> work today.</p>
 
 <h2 id="units">Units</h2>
 <p>A unit is a number type with a literal suffix. The six time units (<code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>min</code>, <code>h</code>) and <code>Duration</code> come with the language; declare your own with <code>unit</code>.</p>
@@ -58,10 +58,10 @@ let whole = t.floor&lt;Seconds&gt;()   // going coarser names its rounding</code
 <p>Building such a type is fallible: it needs <code>try</code> or <code>catch</code>, and the error is <code>ValidationError&lt;Box&gt;</code>. Updates go through <code>with</code>, which checks again. Function preconditions are <code>expects</code>, which panics on a violation in every build mode.</p>
 
 <h2 id="because">@attr because "…"</h2>
-<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8001). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, and each <code>extern c</code> block.</p>
+<p>Anywhere code bypasses a safety rule, a written reason is required. A missing <code>because</code> is a compile error (BYN8003). <code>bayan audit &lt;path&gt;</code> lists each bypass with its reason, and each <code>extern c</code> block.</p>
 <table>
 <tr><th>Form</th><th>Today</th></tr>
-<tr><td><code>@allow(BYN5102) because "…"</code></td><td>Planned</td></tr>
+<tr><td><code>@allow(BYN5902) because "…"</code></td><td>Planned</td></tr>
 <tr><td><code>x.trustUnchecked() because "…"</code></td><td>Works</td></tr>
 <tr><td><code>unsafe because "…" { … }</code></td><td>Works: calls into C, <code>bitcast</code> (<a href="book-19-c.html">Talking to C</a>)</td></tr>
 </table>

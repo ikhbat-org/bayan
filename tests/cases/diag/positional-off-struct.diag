@@ -1,4 +1,4 @@
-error BYN1016: `@positional` is not allowed here
+error BYN1103: `@positional` is not allowed here
 
   1 │ @positional
     │ ^^^^^^^^^^^

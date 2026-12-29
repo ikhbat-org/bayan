@@ -3,7 +3,7 @@
 8:16 BecomeKeyword `become`
 9:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ // comment � hidden
     │            ^ invisible character that reorders how the text displays
@@ -13,7 +13,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ // comment � hidden
     │   │            -
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   3 │ /*
     │ ^^ block comment
@@ -29,12 +29,12 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │   │ ++
     │ 7 │ macro select become
 
-error BYN0015: source is not valid UTF-8 (byte 0xA7)
+error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   4 │ "{ += -= *= /= %�= &= |= ^= <<=
     │                 ^
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   8 │ */macro select become
     │   ^^^^^ reserved for a future version of Bayan

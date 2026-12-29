@@ -11,17 +11,17 @@
 3:36 CharLiteral `'\'`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ 1e ��
     │    ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ 1e ��
     │     ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'a' '\n' '\u{1F600}' '\'' 'é' '\\' '\'
     │                                    ^^^

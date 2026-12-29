@@ -3,7 +3,7 @@
 #   scripts/agents/land-branch.sh <worker-id> <host> <clone> <cause-sha> "<merge message>"
 # Steps, in the worker's worktree (found by `git worktree list`, branch worker/<id>):
 #   1. merge dev (rerere off). Conflicts it resolves: runtime version (scripts/agents/resolve-rtver.sh); generated
-#      files take dev's side and are regenerated (FREEZE.tsv, bootstrap/, diagdocs.byn, runtime.byn, DIAGNOSTICS.md);
+#      files take dev's side and are regenerated (FREEZE.tsv, bootstrap/, diagdocs.byn, runtime.byn, oldcodes.byn, DIAGNOSTICS.md);
 #      CHANGELOG.md, docs/bayan-progress-log.md and docs/bayan-questions.md keep both sides. Anything else aborts the merge.
 #   2. golden with --update on <host> (scripts/hosts/run.sh), then a commit of the changed expected files naming <cause-sha>.
 #   2b. the leak-shape gate, on a side host at the same time as golden (side_host below; on <host> after golden when no side
@@ -107,7 +107,7 @@ land_branch() {
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       case "$f" in
-        (tests/cases/FREEZE.tsv|bootstrap/*|src/driver/diagdocs.byn|src/driver/runtime.byn|docs/DIAGNOSTICS.md)
+        (tests/cases/FREEZE.tsv|bootstrap/*|src/driver/diagdocs.byn|src/driver/runtime.byn|src/driver/oldcodes.byn|docs/DIAGNOSTICS.md)
           git checkout -q "--$gside" -- "$f" ;;
         (docs/bayan-progress-log.md|CHANGELOG.md|docs/bayan-questions.md)
           awk '/^<<<<<<< /{c=1;next} c&&/^\|\|\|\|\|\|\| /{b=1;next} c&&/^=======$/{b=0;next} c&&/^>>>>>>> /{c=0;b=0;next} !b{print}' "$f" > "$f.land.$$" \

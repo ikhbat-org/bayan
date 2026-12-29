@@ -1,4 +1,4 @@
-error BYN1010: `goto` does not exist in Bayan
+error BYN1814: `goto` does not exist in Bayan
   --> tmp/t26-tests/cli/diag_goto.byn/goto.byn:3:9
 
   3 │         goto done
@@ -9,4 +9,4 @@ error BYN1010: `goto` does not exist in Bayan
     │   │         +++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN1010
+  explain: bayan explain BYN1814

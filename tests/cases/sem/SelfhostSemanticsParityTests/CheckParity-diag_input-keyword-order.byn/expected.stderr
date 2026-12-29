@@ -1,4 +1,4 @@
-error BYN1044: `unique struct` is an input form; write `struct unique`
+error BYN1822: `unique struct` is an input form; write `struct unique`
   --> tmp/t26-tests/cli/diag_input-keyword-order.byn/input-keyword-order.byn:1:1
 
   1 │ unique struct File {
@@ -8,7 +8,7 @@ error BYN1044: `unique struct` is an input form; write `struct unique`
     │ 1 │ struct unique File {
     │   │ +++++++++++++
 
-error BYN1044: `error enum` is an input form; write `union error`
+error BYN1822: `error enum` is an input form; write `union error`
   --> tmp/t26-tests/cli/diag_input-keyword-order.byn/input-keyword-order.byn:5:1
 
   5 │ error enum StockError {
@@ -18,7 +18,7 @@ error BYN1044: `error enum` is an input form; write `union error`
     │ 5 │ union error StockError {
     │   │ +++++++++++
 
-error BYN1044: `error union` is an input form; write `union error`
+error BYN1822: `error union` is an input form; write `union error`
   --> tmp/t26-tests/cli/diag_input-keyword-order.byn/input-keyword-order.byn:9:8
 
   9 │ public error union CarrierError {
@@ -28,7 +28,7 @@ error BYN1044: `error union` is an input form; write `union error`
     │ 9 │ public union error CarrierError {
     │   │        +++++++++++
 
-error BYN1044: `distinct type` is an input form; write `type distinct`
+error BYN1822: `distinct type` is an input form; write `type distinct`
   --> tmp/t26-tests/cli/diag_input-keyword-order.byn/input-keyword-order.byn:13:1
 
   13 │ distinct type Sku = string
@@ -39,4 +39,4 @@ error BYN1044: `distinct type` is an input form; write `type distinct`
      │    │ +++++++++++++
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN1044
+  explain: bayan explain BYN1822

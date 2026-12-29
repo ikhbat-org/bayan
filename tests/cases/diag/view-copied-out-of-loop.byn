@@ -1,0 +1,17 @@
+// An item copied out of a list, by index or by a loop, still views what the item views (Q1444).
+void main() uses alloc {
+    var a = StrBuf()
+    a.append("text of the first buffer")
+    let List<string> mid = [a.view]
+    let x = mid[0]
+    a.clear()
+    print(x)
+    var List<i64> src = [1, 2, 3]
+    var List<ReadOnlySpan<i64>> views = []
+    let List<ReadOnlySpan<i64>> spans = [src.span]
+    for s in spans {
+        views.append(s)
+    }
+    src.append(4)
+    print($"{views[0][0]}")
+}

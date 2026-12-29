@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Ledger` is unique because field `xs` is a
+error BYN3223: implicit copy of a unique value: `Ledger` is unique because field `xs` is a
 `List<i64>`
 
   13 │     let copy = ledger

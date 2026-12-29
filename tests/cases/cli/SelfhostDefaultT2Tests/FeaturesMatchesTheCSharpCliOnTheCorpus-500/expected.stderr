@@ -1,7 +1,8 @@
-error BYN2770: unknown attribute `json`
+error BYN1501: unknown attribute `json`
   --> <repo>/tests/cases/diag/doer-without-verb-exempt.byn:14:2
 
   14 │ @json(name: "csv_parser")
      │  ^^^^
      │
-  help: use `@exitCode(n)` on an error variant or `@cases(...)` on a test
+  help: use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`,
+        `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`

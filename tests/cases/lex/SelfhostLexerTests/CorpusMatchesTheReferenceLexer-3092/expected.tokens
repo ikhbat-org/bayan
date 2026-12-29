@@ -17,14 +17,14 @@
 3:1 CharLiteral `'x`
 4:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ {x}"}"}"}"}"}"}"}"}$"x{ $"{ // comment � hidden
     │                         ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ {x}"}"}"}"}"}"}"}"}$"x{ $"{ // comment � hidden
     │                                        ^ invisible character that reorders how the text
@@ -35,7 +35,7 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ {x}"}"}"}"}"}"}"}"}$"x{ $"{ // comment � hidden
     │   │                                        -
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x
     │ ^^

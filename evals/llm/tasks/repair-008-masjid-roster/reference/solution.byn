@@ -14,7 +14,7 @@ void main() {
     }
     var roster = List<string>()
     var i64 day = 0
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let text = line.trimmed()
         continue if text.isEmpty
         day += 1

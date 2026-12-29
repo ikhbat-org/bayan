@@ -1,5 +1,8 @@
 == 1
 == 2
+mutate: 2 sites in 1 files
+mutate: type-checking mutant 1/2
+mutate: type-checking mutant 2/2
 bayan: mutation 0% < 100%
 survived mutant: src/app/main.byn:3:12 emptyReturn `"Salam, world!"` -> `""`
 survived mutant: src/app/main.byn:6:1 statement `print(greeting())` -> ``

@@ -28,14 +28,14 @@ void main() {
     consume(move x)
 }
 E
-one uam use-after-move BYN2781 '    let _ = x'; check "a move of a local gets a read after it" $?
+one uam use-after-move BYN3203 '    let _ = x'; check "a move of a local gets a read after it" $?
 
 cat >"$tmp/esc.byn" <<'E'
 string name(i64 n) {
     return "a"
 }
 E
-one esc borrow-escape BYN3003 '    return mutantSb.finish()' && grep -qxF '    let mutantBuf = stackalloc u8[16]' "$tmp/out-esc/esc.borrow-escape.1.byn"
+one esc borrow-escape BYN3306 '    return mutantSb.finish()' && grep -qxF '    let mutantBuf = stackalloc u8[16]' "$tmp/out-esc/esc.borrow-escape.1.byn"
 check "a function returning string gets a returned borrow of a stackalloc local" $?
 
 cat >"$tmp/wwb.byn" <<'E'
@@ -44,7 +44,7 @@ void main() {
     let view = xs.span
 }
 E
-one wwb write-while-borrowed BYN3004 '    let _ = xs.removeLast()' && grep -qxF '    let _ = view.length' "$tmp/out-wwb/wwb.write-while-borrowed.1.byn"
+one wwb write-while-borrowed BYN3323 '    let _ = xs.removeLast()' && grep -qxF '    let _ = view.length' "$tmp/out-wwb/wwb.write-while-borrowed.1.byn"
 check "a span of a local gets a write and a later use of the span" $?
 
 cat >"$tmp/wwa.byn" <<'E'
@@ -53,26 +53,26 @@ void main() {
     let name = "a".copy(to: arena)
 }
 E
-one wwa write-while-borrowed BYN3004 '    arena.reset()' && grep -qxF '    let _ = name' "$tmp/out-wwa/wwa.write-while-borrowed.1.byn"
+one wwa write-while-borrowed BYN3323 '    arena.reset()' && grep -qxF '    let _ = name' "$tmp/out-wwa/wwa.write-while-borrowed.1.byn"
 check "a copy into a var arena gets a reset and a later use of the copy" $?
 
 cat >"$tmp/eff.byn" <<'E'
 void g() uses alloc {
 }
 E
-one eff effect-outside-uses BYN6002 '    print("mutant")'; check "a uses clause without console gets a print" $?
+one eff effect-outside-uses BYN6003 '    print("mutant")'; check "a uses clause without console gets a print" $?
 
 cat >"$tmp/effp.byn" <<'E'
 public i64 f(i64 a) {
     return a
 }
 E
-one effp effect-outside-uses BYN6002 '    print("mutant")'; check "a public function without uses gets a print" $?
+one effp effect-outside-uses BYN6003 '    print("mutant")'; check "a public function without uses gets a print" $?
 
 cat >"$tmp/untd.byn" <<'E'
 let Untrusted<List<string>> u = Untrusted(List<string>())
 E
-one untd untrusted-to-trusted BYN2202 'let List<string> mutantTrusted = u'; check "an Untrusted local is read as its T" $?
+one untd untrusted-to-trusted BYN2300 'let List<string> mutantTrusted = u'; check "an Untrusted local is read as its T" $?
 
 cat >"$tmp/untr.byn" <<'E'
 void main() fails IoError {
@@ -80,7 +80,7 @@ void main() fails IoError {
     let _ = try Io.run(u.trustUnchecked() because "checked", [])
 }
 E
-one untr untrusted-to-trusted BYN2786 '    let _ = try Io.run(u, [])'; check "a trustUnchecked passed to Io.run is removed" $?
+one untr untrusted-to-trusted BYN8103 '    let _ = try Io.run(u, [])'; check "a trustUnchecked passed to Io.run is removed" $?
 
 # decoys: a moved parameter type, a deferred move, a move in a string, a function-level arena, a span of a field, a
 # function with an inferred or console effect, the entry function, a list of Untrusted, a string? or `=>` function
@@ -105,11 +105,11 @@ public void main() uses fs {
 E
 mutate none && [ ! -s "$tmp/none.lines" ]; check "no site gives no mutant" $?
 
-printf 'error BYN2781: x\nerror BYN2780: y\n' >"$tmp/o1"; printf 'error BYN2780: y\n' >"$tmp/o2"; : >"$tmp/o3"
-[ "$(classify 1 BYN2781 "$tmp/o1")" = killed ]; check "rejected with the expected code is killed" $?
-[ "$(classify 1 BYN2781 "$tmp/o2")" = discarded ]; check "rejected with other codes only is discarded" $?
-[ "$(classify 0 BYN2781 "$tmp/o3")" = accepted ]; check "exit 0 is accepted" $?
-[ "$(classify 0 BYN2781 "$tmp/o1")" = accepted ]; check "exit 0 is accepted whatever the output" $?
+printf 'error BYN3203: x\nerror BYN3223: y\n' >"$tmp/o1"; printf 'error BYN3223: y\n' >"$tmp/o2"; : >"$tmp/o3"
+[ "$(classify 1 BYN3203 "$tmp/o1")" = killed ]; check "rejected with the expected code is killed" $?
+[ "$(classify 1 BYN3203 "$tmp/o2")" = discarded ]; check "rejected with other codes only is discarded" $?
+[ "$(classify 0 BYN3203 "$tmp/o3")" = accepted ]; check "exit 0 is accepted" $?
+[ "$(classify 0 BYN3203 "$tmp/o1")" = accepted ]; check "exit 0 is accepted whatever the output" $?
 
 echo "$pass passed, $failed failed"
 [ "$failed" = 0 ]

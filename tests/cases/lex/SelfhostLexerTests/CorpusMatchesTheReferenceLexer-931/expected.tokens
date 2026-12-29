@@ -10,7 +10,7 @@
 6:1 Star `*`
 6:2 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │  $"stray } here"
     │          ^
@@ -18,7 +18,7 @@ error BYN0014: `}` in an interpolated string must be doubled
     │ 2 │  $"stray }} here"
     │   │           +
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   4 │ 0b102
     │     ^

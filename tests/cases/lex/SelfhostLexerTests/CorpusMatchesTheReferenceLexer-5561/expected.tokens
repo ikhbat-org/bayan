@@ -131,36 +131,36 @@
 5:65 InterpolatedStringEnd `"`
 5:67 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" $"{ 0 42 1_000_000 0x�F 0x_ff 0b1010l0B11 5s 250ms�4KiB 1u 0xFFu 0b1ul 7l
     │                                                                                              ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0x89)
+error BYN1004: source is not valid UTF-8 (byte 0x89)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" $"{ 0 42 1_000_000 0x�F 0x_ff 0b1010l0B11 5s 250ms�4KiB 1u 0xFFu 0b1ul 7l
     │                                                                                                ^
 
-error BYN0011: unit suffix `l0B11` is not allowed on a binary literal
+error BYN1034: unit suffix `l0B11` is not allowed on a binary literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" $"{ 0 42 1_000_000 0x�F 0x_ff 0b1010l0B11 5s 250ms�4KiB 1u 0xFFu 0b1ul 7l
     │                                                                                                               ^^^^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0xDC)
+error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}" $"{ 0 42 1_000_000 0x�F 0x_ff 0b1010l0B11 5s 250ms�4KiB 1u 0xFFu 0b1ul 7l
     │                                                                                                                             ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}" 
     │                                  ^^

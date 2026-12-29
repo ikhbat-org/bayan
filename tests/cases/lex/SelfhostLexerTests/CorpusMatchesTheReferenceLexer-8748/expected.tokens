@@ -7,7 +7,7 @@
     doc `/// Do line two.`
 4:1 EndOfFile
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   3 │ � let café = 1;/// Do line two.
     │ ^ invisible character that reorders how the text displays
@@ -17,7 +17,7 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 3 │ � let café = 1;/// Do line two.
     │   │ -
 
-error BYN0005: identifier `café` is not in Unicode normalization form C
+error BYN1043: identifier `café` is not in Unicode normalization form C
 
   3 │ � let café = 1;/// Do line two.
     │       ^^^^^ same letters, different encoding

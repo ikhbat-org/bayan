@@ -1,0 +1,16 @@
+error BYN3305: arena `a` does not live as long as `s`, which borrows it
+
+  8 │     let s = held.mutableSpan()
+    │             ^^^^^^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+    │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `a` does not live as long as `held`, which borrows it
+
+  12 │         run(() => { s[0] = t })
+     │             ^^^^^ arena `a` is freed at the end of its block
+     │                            - the lambda stores it here
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

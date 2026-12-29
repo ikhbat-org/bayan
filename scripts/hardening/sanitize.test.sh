@@ -50,6 +50,28 @@ out=$(HARDEN_SETARCH="$tmp/no-such-setarch" bash "$san" --asan 2>&1); rc=$?
 has "$(cat "$tmp/seen")" "golden 2000000 0"; check "no setarch: the golden runner runs plainly, default cap 2000000" $?
 has "$(cat "$tmp/seen")" "runtime 2000000 0"; check "no setarch: run.sh runs plainly, default cap 2000000" $?
 
+# --tsan: the fake driver writes a report to TSAN_OPTIONS' log_path when $tmp/race exists.
+cat >"$tmp/tsan-bayan" <<STUB
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$tmp/tsan.args"
+log=\${TSAN_OPTIONS#*log_path=}; log=\${log%%:*}
+[ ! -f "$tmp/race" ] || echo "WARNING: ThreadSanitizer: data race (pid=1)" >"\$log.run_alpha.1"
+echo "passed run/alpha"
+STUB
+chmod +x "$tmp/tsan-bayan"
+# the fake run.sh skips the ASan build only when told why, as runtime/tests/run.sh does for sched-seed.c
+printf '%s\n' 'echo "ok a.c"' '[ -z "${BAYAN_RT_NO_ASAN:-}" ] || echo "skip sched-seed.c sanitizers: $BAYAN_RT_NO_ASAN"' >"$tmp/tsan-run.sh"
+out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?
+[ $rc = 0 ]; check "--tsan exits 0 without a report" $?
+has "$out" "tsan: golden 1 passed, 0 failed; runtime 1 ok, 0 failed; findings 0"; check "--tsan counts" $?
+has "$out" "  runtime skipped sched-seed.c sanitizers: TSan cannot be combined with ASan"; check "--tsan drops the ASan build and says why" $?
+grep -q -- '--only run/compute-' "$tmp/tsan.args" && ! grep -qE -- '--only run/( |$)' "$tmp/tsan.args"; check "--tsan selects the threaded cases" $?
+: >"$tmp/race"
+out=$(BAYAN_EXE="$tmp/tsan-bayan" HARDEN_RUNSH="$tmp/tsan-run.sh" bash "$san" --tsan 2>&1); rc=$?
+[ $rc = 3 ]; check "--tsan exits 3 on a race report" $?
+has "$out" "  finding alpha: WARNING: ThreadSanitizer: data race (pid=1)"; check "--tsan names the racing case" $?
+bash "$san" --tsan --asan >/dev/null 2>&1; [ $? = 2 ]; check "--tsan is not combined with another mode" $?
+
 # LeakSanitizer parsing and ratchet (plan 035): lsan-lib.sh sourced, no compiler.
 . "$root/scripts/hardening/lsan-lib.sh"
 # leak <dir> <file name> <bytes>: a leak report; asan <dir> <file name>: a heap-use-after-free report.
@@ -167,6 +189,8 @@ out=$(lsan_report "$d" "$r"); rc=$?
 fresh; leak "$d" san.run_alpha.100 10; printf 'alpha\t-3\n' >> "$r"
 lsan_report "$d" "$r" >/dev/null; [ $? = 1 ]; check "a ratchet row with a non-integer byte count is a harness error" $?
 
+[ "$(lsan_path '/usr/bin:/mnt/c/Program Files/x y:/opt/mnt/c:/mnt/d:/mnt/data/bin:/bin')" = "/usr/bin:/opt/mnt/c:/mnt/data/bin:/bin" ]; check "the Windows directories WSL adds are taken out of PATH, nothing else" $?
+
 # sanitize.sh --lsan end to end on a fake Linux: the fake run.sh has a FAIL line, so the cell is a harness failure; --all keeps --lsan.
 cat >"$tmp/bin/uname" <<'STUB'
 #!/bin/sh
@@ -176,6 +200,22 @@ chmod +x "$tmp/bin/uname"
 out=$(PATH="$tmp/bin:$PATH" HARDEN_LSAN_RATCHET="$tmp/none.tsv" bash "$san" --lsan 2>&1); rc=$?
 [ $rc = 1 ]; check "sanitize.sh --lsan with a failed runtime test exits 1" $?
 grep -q "  harness: 1 runtime test(s) failed" <<<"$out"; check "sanitize.sh --lsan names the harness failure" $?
+# --leak-shapes on the fake Linux: a compiler that cannot build, or whose program cannot run, fails the gate; it is no skip.
+printf '#!/bin/sh\necho "no -fsanitize=address here" >&2\nexit 1\n' >"$tmp/no-asan-cc"
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done\nprintf "#!/bin/sh\\nexit 1\\n" >"$o"; chmod +x "$o"\n' >"$tmp/dead-asan-cc"
+printf '#!/bin/sh\nshift\nexec "$@"\n' >"$tmp/bin/timeout"
+chmod +x "$tmp/no-asan-cc" "$tmp/dead-asan-cc" "$tmp/bin/timeout"
+for c in no-asan-cc dead-asan-cc; do
+    rm -f "$tmp/seen"
+    out=$(PATH="$tmp/bin:$PATH" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_CC="$tmp/$c" bash "$san" --leak-shapes 2>&1); rc=$?
+    [ $rc = 1 ]; check "--leak-shapes on Linux with $c exits 1" $?
+    grep -q "^leak-shapes: FAILED (" <<<"$out"; check "--leak-shapes on Linux with $c says why" $?
+    [ ! -e "$tmp/seen" ]; check "--leak-shapes on Linux with $c runs no golden case" $?
+done
+printf '#!/bin/sh\n[ "$1" = -s ] && echo Darwin\n' >"$tmp/bin/uname"
+out=$(PATH="$tmp/bin:$PATH" bash "$san" --leak-shapes 2>&1); rc=$?
+[ $rc = 0 ] && has "$out" "leak-shapes: skipped (LeakSanitizer needs Linux)"; check "--leak-shapes off Linux is a skip" $?
+printf '#!/bin/sh\nif [ "$1" = -s ]; then echo Linux; else exec /usr/bin/uname "$@"; fi\n' >"$tmp/bin/uname"
 printf 'exit 137\n' >"$tmp/dead-run.sh"
 fresh; printf 'alpha\t30\n' >> "$r"
 out=$(PATH="$tmp/bin:$PATH" HARDEN_RUNSH="$tmp/dead-run.sh" HARDEN_LSAN_RATCHET="$r" bash "$san" --lsan --lsan-update 2>&1); rc=$?

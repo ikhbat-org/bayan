@@ -62,12 +62,12 @@
 8:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n$"stray } here"\r\n 0xF__\r\n `
 11:2 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ let b =` 2
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   8 │   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
     │   ^^^ raw string starts here

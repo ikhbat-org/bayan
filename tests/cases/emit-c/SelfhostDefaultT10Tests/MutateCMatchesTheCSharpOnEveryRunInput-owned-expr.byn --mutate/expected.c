@@ -113,7 +113,9 @@ static byn_main_Expr* bynh_own_main__Expr(byn_main_Expr v);
 static void bynh_fmt_main__Expr(byn_writer* w, byn_main_Expr v);
 static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b);
 static void bynh_rel_main__Expr(byn_main_Expr* p);
+static void bynh_rel_main__Expr_w(void* v, byn_rel* w);
 static void bynh_rel_own_main__Expr(byn_main_Expr** p);
+static void bynh_rel_own_main__Expr_w(void* v, byn_rel* w);
 static void bynh_own_drop_own_main__Expr(byn_main_Expr* v);
 static void bynh_arena_drop(byn_arena* a);
 
@@ -161,23 +163,49 @@ static bool bynh_eq_main__Expr(byn_main_Expr a, byn_main_Expr b) {
 }
 
 static void bynh_rel_main__Expr(byn_main_Expr* p) {
+    byn_rel w = {0};
+    bynh_rel_main__Expr_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_main__Expr_w(void* v, byn_rel* w) {
+    byn_main_Expr* p = v;
+    w->depth++;
     switch (p->tag) {
     case 1:
-        bynh_rel_own_main__Expr(&p->u.add.r);
-        bynh_rel_own_main__Expr(&p->u.add.l);
+        bynh_rel_own_main__Expr_w(&p->u.add.r, w);
+        bynh_rel_own_main__Expr_w(&p->u.add.l, w);
         break;
     case 2:
-        bynh_rel_own_main__Expr(&p->u.mul.r);
-        bynh_rel_own_main__Expr(&p->u.mul.l);
+        bynh_rel_own_main__Expr_w(&p->u.mul.r, w);
+        bynh_rel_own_main__Expr_w(&p->u.mul.l, w);
         break;
     default: break;
     }
     *p = (byn_main_Expr){0};
+    w->depth--;
 }
 
 static void bynh_rel_own_main__Expr(byn_main_Expr** p) {
-    bynh_own_drop_own_main__Expr(*p);
+    byn_rel w = {0};
+    bynh_rel_own_main__Expr_w(p, &w);
+    byn_rel_drain(&w);
+}
+
+static void bynh_rel_own_main__Expr_w(void* v, byn_rel* w) {
+    byn_main_Expr** p = v;
+    if (!*p) return;
+    if (w->depth >= BYN_REL_DEPTH && byn_rel_defer(w, bynh_rel_own_main__Expr_w, p, sizeof *p)) {
+        *p = (byn_main_Expr*){0};
+        return;
+    }
+    w->depth++;
+    if (*p) {
+        bynh_rel_main__Expr_w(*p, w);
+        byn_owned_release(*p);
+    }
     *p = (byn_main_Expr*){0};
+    w->depth--;
 }
 
 static void bynh_own_drop_own_main__Expr(byn_main_Expr* v) {
@@ -258,7 +286,7 @@ switch_end_1:;
 #line 7 "owned-expr.byn"
     return t0;
 }
-#line 262 "main.c"
+#line 290 "main.c"
 
 byn_main_Expr byn_main__sum(int64_t p_n) {
     byn_main_Expr* t0 = {0};
@@ -272,7 +300,7 @@ byn_main_Expr byn_main__sum(int64_t p_n) {
 #line 18 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 1, .u.add = {t0, bynh_own_main__Expr(byn_main__sum((byn_mutant_is(9) ? byn_add_i64(p_n, (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 18) : byn_sub_i64(p_n, (byn_mutant_is(10) ? INT64_C(2) : (byn_mutant_is(11) ? INT64_C(0) : INT64_C(1))), byn_file_0, 18))))}});
 }
-#line 276 "main.c"
+#line 304 "main.c"
 
 byn_main_Expr byn_main__sample(void) {
     byn_main_Expr* t0 = {0};
@@ -284,7 +312,7 @@ byn_main_Expr byn_main__sample(void) {
 #line 22 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 2, .u.mul = {t1, bynh_own_main__Expr(byn_main__sum((byn_mutant_is(16) ? INT64_C(5) : (byn_mutant_is(17) ? INT64_C(3) : INT64_C(4)))))}});
 }
-#line 288 "main.c"
+#line 316 "main.c"
 
 int64_t byn_main__depth(byn_main_Expr p_e) {
     int64_t l0_a = {0};
@@ -326,7 +354,7 @@ int64_t byn_main__depth(byn_main_Expr p_e) {
     }
 switch_end_1:;
 }
-#line 330 "main.c"
+#line 358 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -461,7 +489,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 465 "main.c"
+#line 493 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

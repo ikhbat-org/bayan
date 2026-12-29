@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ported from NamingPackageGrammarTests.StdSourcesHaveOnlyTheKnownNamingLintHits (spec 019 T27): user builds skip the standard library
-# for BYN5104 to BYN5107 (Q1191); `bayan check` of each lib/std directory with a .byn file, compiled as an ordinary package where they
-# run, has exactly the hits Q1191 exempts: std.json's `JsonReader` reads with `next` (BYN5106). A new hit, or an exemption that is
+# for BYN5903, BYN5904, BYN5911, BYN5912 (Q1191); `bayan check` of each lib/std directory with a .byn file, compiled as an ordinary package where they
+# run, has exactly the hits Q1191 exempts: std.json's `JsonReader` reads with `next` (BYN5903). A new hit, or an exemption that is
 # gone, fails with the hit named.
 # BAYAN_EXE: the self-hosted driver; unset, bootstrap/bayan.c is built with cc into tmp/. bash 3.2, no dotnet.
 set -euo pipefail
@@ -13,26 +13,40 @@ if [ -z "$bayan" ]; then
   bayan="$root/tmp/std-naming-lints-bayan"
   cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off -w bootstrap/bayan.c bootstrap/bayan-rt.c -lm -o "$bayan" || fail "cannot build bootstrap/bayan.c"
 fi
-known="BYN5106 lib/std/json/reader.byn JsonReader"
+known="BYN5903 lib/std/json/reader.byn JsonReader"
 n=0; hits=""
 while IFS= read -r d; do
   ls "$d"/*.byn >/dev/null 2>&1 || continue
   n=$((n + 1))
   # `--diagnostics json` lines: code, file (absolute) and the name between the message's first backticks
-  hits="$hits$("$bayan" check --diagnostics json "$d" 2>&1 | grep -E '^\{"code":"BYN510[4-7]"' \
+  hits="$hits$("$bayan" check --diagnostics json "$d" 2>&1 | grep -E '^\{"code":"BYN59(03|04|11|12)"' \
     | sed -E 's/^\{"code":"([^"]*)".*"file":"([^"]*)".*"message":"[^`]*`([^`]*)`.*$/\1 \2 \3/' | sed "s# $root/# #" || true)
 "
 done < <(find lib/std -type d | LC_ALL=C sort)
 [ "$n" -gt 0 ] || fail "no directory under lib/std holds a .byn file"
 actual="$(printf '%s' "$hits" | grep -v '^$' | LC_ALL=C sort || true)"
 [ "$actual" = "$known" ] || fail "std-sources-have-only-the-known-naming-lint-hits: expected [$known], found [$(tr '\n' ';' <<<"$actual")]"
+# The `through:` ratchet (decision 033 P3): how many `through:` labels in `src/` and `lib/std` mark no inclusive end (BYN5931, off in
+# src/package.byn). More than the number here fails; lower the number when labels are renamed. At zero, src/package.byn drops its opt-out.
+through_max="${BAYAN_THROUGH_MAX:-841}"
+count_through() { "$bayan" check --count-lint particles.through "$@" 2>/dev/null | sed -n 's/^particles\.through: \([0-9][0-9]*\)$/\1/p'; }
+through="$(count_through --package src src/driver)"
+[ -n "$through" ] || fail "through-ratchet: src was not counted"
+while IFS= read -r d; do
+  ls "$d"/*.byn >/dev/null 2>&1 || continue
+  k="$(count_through "$d")"
+  [ -n "$k" ] || fail "through-ratchet: $d was not counted"
+  through=$((through + k))
+done < <(find lib/std -type d | LC_ALL=C sort)
+[ "$through" -le "$through_max" ] || fail "through-ratchet: $through \`through:\` labels mark no inclusive end, at most $through_max allowed; label new ones by their role (bayan explain BYN5931)"
+[ "$through" -eq "$through_max" ] || echo "through-ratchet: $through, below $through_max; lower through_max"
 # Ported from SelfhostStdImportTests.StdIsNotCheckedByTheNamingLints (spec 019 T26): the test's generated main.byn (MainSource, verbatim)
 # replaces src/semantics/main.byn and runs its `lint-std` and `lint-user` cases over the test's fixture trees; a std module is not
-# checked by the naming lints (no ` BYN510` line in `== path lint-std`), the same declarations in user code are (`diag BYN5104 `,
-# `BYN5105 ` and `BYN5106 ` lines in `== path lint-user`).
+# checked by the naming lints (no ` BYN59` line in `== path lint-std`), the same declarations in user code are (`diag BYN5911 `,
+# `BYN5912 ` and `BYN5903 ` lines in `== path lint-user`).
 t="$root/tmp/std-naming-lints-std-import"; rm -rf "$t"
 mkdir -p "$t/src" "$t/cases/stds/lint/lint" "$t/cases/stds/probe/probe" "$t/cases/lint" "$t/cases/lintuser"
-cp -R src/lexer src/parser src/semantics "$t/src/"
+cp -R src/lexer src/parser src/semantics src/package.byn "$t/src/"  # the package name: Q1445
 cat > "$t/src/semantics/main.byn" <<'EOF'
 import lexer
 import parser
@@ -171,8 +185,8 @@ EOF
 section() { awk -v h="== $1" '$0 == h { on = 1; next } /^== / { on = 0 } on' "$t/stdout"; }
 [ "$(grep -c '^== path lint-std$' "$t/stdout")" = 1 ] && [ "$(grep -c '^== path lint-user$' "$t/stdout")" = 1 ] \
   || fail "std-is-not-checked-by-the-naming-lints: sections not printed once: $(grep '^== ' "$t/stdout" | tr '\n' ';')"
-! grep -qF ' BYN510' <<<"$(section "path lint-std")" || fail "std-is-not-checked-by-the-naming-lints: lint-std has [$(section "path lint-std" | grep -F ' BYN510' | tr '\n' ';')]"
-for code in BYN5104 BYN5105 BYN5106; do
+! grep -qF ' BYN59' <<<"$(section "path lint-std")" || fail "std-is-not-checked-by-the-naming-lints: lint-std has [$(section "path lint-std" | grep -F ' BYN59' | tr '\n' ';')]"
+for code in BYN5911 BYN5912 BYN5903; do
   section "path lint-user" | grep -q "^diag $code " || fail "std-is-not-checked-by-the-naming-lints: lint-user has no diag $code line"
 done
 echo "std-naming-lints: ok ($n directories, std-is-not-checked-by-the-naming-lints)"

@@ -73,14 +73,14 @@
 2:69 NumericSuffix `l`
 3:2 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"""}"}"�}"}"}"}"
     │                   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0002: unexpected character `\u{11}`
+error BYN1003: unexpected character `\u{11}`
 
   1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"""}"}"�}"}"}"}"
     │                                                              ^

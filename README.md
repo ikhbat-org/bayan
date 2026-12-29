@@ -169,7 +169,7 @@ listed there yet, and `bayan dump-contracts` (`bayan help dump-contracts`), kept
 | `bayan test` | One process per test; `--coverage` (lines, branches, error paths); `--mutate` (mutation testing); `--changed` (modules touched since `HEAD`); `--json` |
 | `bayan check` | Report diagnostics without building; `--diagnostics json` for tools |
 | `bayan format` | Rewrite input forms and apply the `style` in `package.byn`; `--check` writes nothing |
-| `bayan explain` | Explain a diagnostic code, for example `bayan explain BYN6002` |
+| `bayan explain` | Explain a diagnostic code, for example `bayan explain BYN6003` |
 | `bayan doctor` | Check the C compiler, zig, git and build cache, with a fix for each problem |
 | `bayan dist` | Build release binaries into `dist/<version>/`; `--target all` cross-compiles through zig |
 | `bayan mutate` | Run a command once per mutant site of a prebuilt `--mutate` binary |
@@ -196,18 +196,19 @@ The standard library is compiled in, so no package manager is needed:
 | `Memory` | The process memory ceiling: `Memory.setLimit(bytes)`, `Memory.limit()` |
 | `Fiber` | Fibers started with `spawn` inside `scope`: `Fiber.sleep(for:)`, `Fiber.yieldNow()`, cancellation; channels, `Mutex`, `Arc`, `Atomic` |
 | `Utf8`, `Hex`, `Symbol` | Bytes to text and back (`Utf8.decode`), hex encoding, interned names (`Symbol.intern`) |
-| `Time`, `Duration` | The wall clock (`Time.now()`); time units such as `500ms` and `Duration`, no import needed |
+| `Instant`, `Duration` | The wall clock (`Instant.now()`); time units such as `500ms` and `Duration`, no import needed |
 | `Signals`, `Process` | Terminal and job-control signals as a receiver (`Signals.open`, `Signals.stopNow()`, POSIX only); `Process.cleanup = f` restores process-wide state on every way out, panics and fatal signals included |
 | `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
 | `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |
 | `std.regex` | Regular expressions that run in linear time, with Unicode `\w`, `\d`, `\b` and `(?i)`, `(?m)` flags: `import std.regex` |
+| `std.text` | Unicode text for every language: full upper, lower and title case, caseless comparison, normal forms, grapheme clusters: `import std.text` |
 | `std.encoding` | Base64: `import std.encoding` |
 | `std.fs`, `std.path` | Glob matching over files and paths |
 | `std.time` | `Uptime`, a monotonic clock reading (`Uptime.now()`): `import std.time`. The time units and `Duration` need no import |
 
-The rest of `std.time` in [`docs/bayan-spec.md`](docs/bayan-spec.md) §16.5 (`Instant`, `Date`, `DateTime`,
-`Offset`, `TimeZone`, formatting and parsing) is not built yet; `Time.now()` gives the wall clock meanwhile.
+The rest of `std.time` in [`docs/bayan-spec.md`](docs/bayan-spec.md) §16.5 (`Time`, `Date`, `DateTime`,
+`Offset`, `TimeZone`, formatting and parsing) is not built yet; `Instant.now()` gives the wall clock meanwhile.
 `std.db` (§16.3) is specified only.
 
 ---
@@ -333,7 +334,7 @@ the fix:
 <summary>The compiler error</summary>
 
 ```text
-error BYN6002: `guestsIn` uses `alloc` but does not declare it
+error BYN6003: `guestsIn` uses `alloc` but does not declare it
   --> ~/iftar/main.byn:12:20
 
   12 │     let list = try Io.readText(path)
@@ -344,7 +345,7 @@ error BYN6002: `guestsIn` uses `alloc` but does not declare it
      │    │                                         +++++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN6002
+  explain: bayan explain BYN6003
 ```
 
 </details>
@@ -409,7 +410,7 @@ Deliver before paying (drop `order.pay(120)`) and it does not compile:
 <summary>The compiler error</summary>
 
 ```text
-error BYN7001: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
+error BYN7003: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
   --> ~/iftar/main.byn:29:5
 
   29 │     order.deliver()
@@ -418,7 +419,7 @@ error BYN7001: `deliver` needs `order` to be `.paid`, but it is `Order.placed`
   help: check the state with `is` or `switch` first
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN7001
+  explain: bayan explain BYN7003
 ```
 
 </details>
@@ -456,7 +457,7 @@ Assalamu alaykum Bilal, join us for iftar on Friday
 - **Closures** are values of type `dyn (A -> B)`: a `move` lambda owns what it captures, so a struct
   field can hold one (`dyn (i64 -> void uses console) clicked`).
 - **`stmt if condition`** guards a statement: `fail .full if left == 0`.
-- **Errors teach.** Each has a code; `bayan explain BYN1043` explains it.
+- **Errors teach.** Each has a code; `bayan explain BYN1821` explains it.
 
 ---
 
@@ -512,7 +513,7 @@ per-target `latest/` that every build replaces, while `bayan dist` writes `dist/
 `dist/latest/`.
 
 ```sh
-scripts/dist.sh                                # this host: dist/macos-arm64/0.5.8/bayan
+scripts/dist.sh                                # this host: dist/macos-arm64/0.5.9/bayan
 scripts/dist.sh --rid linux-x64                # another target, cross-built through zig
 ```
 

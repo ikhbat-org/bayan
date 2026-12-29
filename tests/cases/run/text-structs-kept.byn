@@ -1,0 +1,97 @@
+// mode: debug
+// Q1400: a list of structs does not own the text of its items when that text may not be fresh or may be read once the
+// list is gone, so nothing is freed twice or read after it is freed: a literal or a parameter in a field, a field or an
+// item copied out, a field replaced, the list returned or passed on, a default value, and a struct made elsewhere.
+struct Row {
+    string name
+    string kind = "row"
+}
+
+string text(i64 i) uses alloc => $"text-{i}"
+
+string literalField() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(1), kind: "literal" })
+    return $"{rows[0].name} {rows[0].kind}"
+}
+
+string defaultField() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(2) })
+    return $"{rows[0].name} {rows[0].kind}"
+}
+
+i64 parameterField(string name) uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: name, kind: text(3) })
+    return rows.length
+}
+
+string fieldOut() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(4), kind: text(40) })
+    return rows[0].name
+}
+
+Row itemOut() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(5), kind: text(50) })
+    return rows[0]
+}
+
+string itemOfLoop() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(6), kind: text(60) })
+    var found = "none"
+    for row in rows {
+        found = row.name
+    }
+    return found
+}
+
+string replaced() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(7), kind: text(70) })
+    rows[0].name = "replaced"
+    return $"{rows[0].name}"
+}
+
+List<Row> returned() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(8), kind: text(80) })
+    return rows
+}
+
+string firstOf(List<Row> rows) => rows[0].name
+
+string passedOn() uses alloc {
+    var rows = List<Row>()
+    rows.append(Row { name: text(9), kind: text(90) })
+    return firstOf(rows)
+}
+
+string madeElsewhere() uses alloc {
+    let row = Row { name: text(10), kind: text(100) }
+    var rows = List<Row>()
+    rows.append(row)
+    rows.append(row)
+    return row.name
+}
+
+void main() uses alloc, console {
+    let name = text(0)
+    let count = parameterField(name) + parameterField(name)
+    let a = fieldOut()
+    let b = itemOut()
+    let c = itemOfLoop()
+    let d = passedOn()
+    let e = madeElsewhere()
+    let rows = returned()
+    // New blocks take the place of any that were freed too early.
+    var others = List<string>()
+    for i in 0..50 {
+        others.append($"noise-{i}")
+    }
+    print($"{name} {count} {literalField()} {defaultField()} {replaced()}")
+    print($"{a} {b.name} {b.kind} {c} {d} {e} {rows[0].name} {rows[0].kind} {others.length}")
+}

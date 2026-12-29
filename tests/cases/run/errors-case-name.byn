@@ -1,0 +1,78 @@
+// `e.name` is the name of a caught error's case (Q1434): with and without a payload, in a set, a composed set, a built-in
+// set and `Result.err`. It is static text, so it outlives the error.
+union error CopyError {
+    /// Something is there already.
+    exists
+    tooBig(i64 bytes)
+    /// Fields named `name` do not hide the case's name until the case is known.
+    badName(string name)
+    lost(List<string> parts)
+}
+
+union error NetError {
+    offline
+}
+
+union error AnyError = CopyError, NetError
+
+void copy(i64 n) fails CopyError {
+    fail .exists if n == 1
+    fail .tooBig(bytes: 9) if n == 2
+    fail .badName(name: "a:b") if n == 3
+    fail .lost(parts: ["x", "y"]) if n == 4
+}
+
+void send(i64 n) fails AnyError {
+    fail .offline if n == 0
+    try copy(n)
+}
+
+string label(CopyError e) => e.name
+
+i64 parsed(string text) => i64.parse(text) catch switch {
+    let e => e.name.length,
+}
+
+Result<i64, CopyError> size(i64 n) {
+    return .tooBig(bytes: n) if n > 5
+    return n
+}
+
+// A caught error in a `switch` expression.
+string why(i64 n) {
+    copy(n) catch switch {
+        CopyError e => return e switch {
+            .tooBig(let bytes) => $"{e.name} {bytes}",
+            _ => e.name,
+        },
+    }
+    return "copied"
+}
+
+void main() {
+    var reasons = List<string>()
+    for n in 0..6 {
+        send(n) catch switch {
+            let e => reasons.append(e.name),
+        }
+    }
+    print(reasons.joined(by: ", "))
+
+    for n in 1..5 {
+        copy(n) catch switch {
+            .badName e  => print($"{e.name} is a bad name"),
+            CopyError e => print($"{label(e)}: {e}"),
+        }
+    }
+
+    print($"{why(2)}, {why(4)}, {why(5)}")
+
+    let r = size(7)
+    print($"{r.isOk} {r.err.name} {size(8).err.name}")
+    let missing = Io.readText("no/such/file") catch switch {
+        IoError e => e.name,
+    }
+    print(missing)
+    print($"{parsed("12x")} {parsed("12")}")
+    print($"{r.err is .tooBig} {r.err.name == "tooBig"}")
+}

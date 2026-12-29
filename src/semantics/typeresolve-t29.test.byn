@@ -1,4 +1,4 @@
-// 019 T29 (coverage ratchet): typeresolve.byn paths no golden case reaches: `Result`, `dec`, `Time` and `Rule`
+// 019 T29 (coverage ratchet): typeresolve.byn paths no golden case reaches: `Result`, `dec`, `Instant` and `Rule`
 // types, tuple and function types with bad parts, dotted names, associated types without a declaring bound and error
 // unions joined from unions with excluded cases. The expected values are the output of the self-hosted checker at the
 // commit that added the test.
@@ -21,7 +21,7 @@ test "typeresolve t29: builtin and generic type names" {
         void r4(Result<Nope, A> x) {}
         void r5(Result<i64, Nope> x) {}
         void d(decimal x) {}
-        void t(Time x) {}
+        void t(Instant x) {}
         void u(Rule x) {}
         struct Checked {
             i64 n requires it > 0
@@ -43,21 +43,21 @@ test "typeresolve t29: builtin and generic type names" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2023 `Result` takes 2 type argument(s), not 1
-        BYN2608 `i64` is not an error enum
-        BYN2025 `void` is not a value type
-        BYN2002 unknown type `Nope`
-        BYN2002 unknown type `Nope`
-        BYN2022 the `decimal` type is not supported in v0.1
-        BYN2002 unknown type `Violation`
-        BYN2002 unknown type `Violation`
-        BYN2002 unknown type `Violation`
-        BYN2002 unknown type `Strng`
-        BYN2002 unknown type `Sx`
-        BYN2002 unknown type `S.Field`
-        BYN2002 unknown type `A.Field`
-        BYN2002 unknown type `a.b.C`
-        BYN2002 unknown type `S.Big`
+        BYN2703 `Result` takes 2 type argument(s), not 1
+        BYN4205 `i64` is not an error enum
+        BYN2305 `void` is not a value type
+        BYN2011 unknown type `Nope`
+        BYN2011 unknown type `Nope`
+        BYN9200 the `decimal` type is not supported in v0.1
+        BYN2011 unknown type `Violation`
+        BYN2011 unknown type `Violation`
+        BYN2011 unknown type `Violation`
+        BYN2011 unknown type `Strng`
+        BYN2011 unknown type `Sx`
+        BYN2011 unknown type `S.Field`
+        BYN2011 unknown type `A.Field`
+        BYN2011 unknown type `a.b.C`
+        BYN2011 unknown type `S.Big`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -85,9 +85,9 @@ test "typeresolve t29: tuple and function types with bad parts" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2002 unknown type `Nope`
-        BYN2608 `i64` is not an error enum
-        BYN2002 unknown type `Nope`
+        BYN2011 unknown type `Nope`
+        BYN4205 `i64` is not an error enum
+        BYN2011 unknown type `Nope`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -112,9 +112,9 @@ test "typeresolve t29: associated types without a declaring bound" {
         """
     let c = t29s2bCompile(text)
     let expected = """
-        BYN2002 unknown type `T.Item`
-        BYN2002 unknown type `T.Item`
-        BYN2002 unknown type `T.Item`
+        BYN2011 unknown type `T.Item`
+        BYN2011 unknown type `T.Item`
+        BYN2011 unknown type `T.Item`
 
         """
     assert t29s2bDiags(in c) == expected
@@ -143,7 +143,7 @@ test "typeresolve t29: error unions joined from unions with excluded cases" {
         void main() {}
         """
     let c = t29s2bCompile(text)
-    assert t29s2bDiags(in c) == "BYN2608 `i64` is not an error enum\n"
+    assert t29s2bDiags(in c) == "BYN4205 `i64` is not an error enum\n"
 }
 
 test "typeresolve t29: a type of an imported module that it does not have" {
@@ -156,7 +156,7 @@ test "typeresolve t29: a type of an imported module that it does not have" {
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
-    assert t29s2bDiags(in c) == "BYN2002 unknown type `m.Nope`\nBYN2005 `Hidden` is not visible here\n"
+    assert t29s2bDiags(in c) == "BYN2011 unknown type `m.Nope`\nBYN2028 `Hidden` is not visible here\n"
 }
 
 test "typeresolve t29: unit names as types, imported ones only when public (spec 028 T7)" {
@@ -169,7 +169,7 @@ test "typeresolve t29: unit names as types, imported ones only when public (spec
     var sources = List<lexer.SourceText>()
     sources.append(lexer.SourceText.create("a.byn", from: move bytes))
     let c = create(from: move sources, at: ".", by: CompilationOptions { std: move files })
-    assert t29s2bDiags(in c) == "BYN2005 `Secret` is not visible here\n"
+    assert t29s2bDiags(in c) == "BYN2028 `Secret` is not visible here\n"
 }
 
 test "typeresolve t29: `Uptime` is a type only in a file that imports std.time (spec 028 T24)" {
@@ -181,5 +181,5 @@ test "typeresolve t29: `Uptime` is a type only in a file that imports std.time (
     }
     assert found
     let without = t29s1Compile("Uptime keep(Uptime t) => t\n\nvoid main() {}\n")
-    assert t29s1Diags(in without) == "BYN2002 unknown type `Uptime`\nBYN2002 unknown type `Uptime`\n"
+    assert t29s1Diags(in without) == "BYN2011 unknown type `Uptime`\nBYN2011 unknown type `Uptime`\n"
 }

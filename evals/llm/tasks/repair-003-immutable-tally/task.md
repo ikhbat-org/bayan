@@ -1,6 +1,6 @@
 # repair-003-immutable-tally
 
-Title: Repair BYN2104
+Title: Repair BYN3100
 Category: repair
 Tier: 1
 Split: dev
@@ -15,7 +15,7 @@ Check: stdout
 - `reference/solution.byn`: a solution that passes every check.
 
 ## Notes
-`starter/solution.byn` fails `bayan check` with BYN2104 twice (two counters declared with `let` and then changed). The input covers: a blank line, a line with three fields, a line with one field, a reader with 0 pages, a name that repeats. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
+`starter/solution.byn` fails `bayan check` with BYN3100 twice (two counters declared with `let` and then changed). The input covers: a blank line, a line with three fields, a line with one field, a reader with 0 pages, a name that repeats. The diagnostic text in the prompt is the pinned compiler's output with the directory removed from the path.
 
 ## Check command
 ```sh

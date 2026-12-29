@@ -77,37 +77,37 @@
 2:2 Identifier `x́́`
 2:5 EndOfFile
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │         ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBF)
+error BYN1004: source is not valid UTF-8 (byte 0xBF)
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │          ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │                                                                ^
 
-error BYN0002: unexpected character `\u{10}`
+error BYN1003: unexpected character `\u{10}`
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │                                                                 ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │                                                                   ^^
 
-error BYN0015: source is not valid UTF-8 (byte 0xCB)
+error BYN1004: source is not valid UTF-8 (byte 0xCB)
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │                                                                                                        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let s = $�"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}�"}"}"}"
     │                                                                                                               ^ string

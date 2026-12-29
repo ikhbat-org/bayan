@@ -31,7 +31,7 @@ void main() {
     }
     var table = Table { guests: List<string>(), seats: 0 }
     var first = true
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let guest = line.trimmed()
         if first {
             table.seats = i64.tryParse(guest) ?? 0
@@ -49,7 +49,7 @@ void main() {
 The compiler reports:
 
 ```
-error BYN2602: `add` can fail; handle the error or pass it on
+error BYN4300: `add` can fail; handle the error or pass it on
   --> solution.byn:37:9
 
   37 │         table.add(guest)
@@ -60,7 +60,7 @@ error BYN2602: `add` can fail; handle the error or pass it on
      │    │         ++++
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN2602
+  explain: bayan explain BYN4300
 ```
 
 The loop must go on after a guest cannot be seated. For each guest it prints one line: `<guest>: seated`, `<guest>: already seated` or `<guest>: table full`. Once every seat is taken, each guest who arrives gets `table full`, even one already seated. After the guests it prints `<guests seated> of <seats> seats taken`.

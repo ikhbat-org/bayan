@@ -6,7 +6,7 @@
 1:13 Semicolon `;`
 3:1 EndOfFile
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   1 │ Å$"open {x�;
     │ ^^ same letters, different encoding
@@ -15,14 +15,14 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 1 │ Å$"open {x�;
     │   │ +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ Å$"open {x�;
     │   ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0015: source is not valid UTF-8 (byte 0xDF)
+error BYN1004: source is not valid UTF-8 (byte 0xDF)
 
   1 │ Å$"open {x�;
     │            ^

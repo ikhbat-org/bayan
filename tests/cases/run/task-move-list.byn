@@ -1,0 +1,86 @@
+// os: unix
+// docs/design/2026-12-24-moving-between-tasks.md: a list moved into a task and returned comes back through `join` with its storage, for a
+// child on this worker and a `.compute` child. The child's own lists and every text are copied out of its arena. A result
+// nobody joins, or that is dropped by a bare `spawn`, is released with what it holds (the `Sender`s end their channel).
+struct Row {
+    i64 id
+    string name
+}
+
+struct Work {
+    List<Row> rows
+    List<List<i64>> parts
+    Map<string, i64> counts
+}
+
+Work work(move Work given, by i64 step) {
+    var w = move given
+    for i in 0..w.rows.length {
+        w.rows[i].id += step
+    }
+    w.rows.append(Row { id: -1, name: $"added by {step}" })
+    w.parts.append([step, step * 2])
+    w.counts[$"step-{step}"] = step
+    return w
+}
+
+string describe(Work w) {
+    var sb = StrBuf()
+    for r in w.rows {
+        sb.append($"{r.id}:{r.name} ")
+    }
+    for p in w.parts {
+        sb.append($"[{p.length} {p[0]}] ")
+    }
+    for (k, v) in w.counts {
+        sb.append($"{k}={v} ")
+    }
+    return sb.finish()
+}
+
+Work start() {
+    var text = StrBuf()
+    text.append("built")
+    return Work { rows: [Row { id: 1, name: $"row {1}" }, Row { id: 2, name: text.finish() }], parts: [[0]], counts: [] }
+}
+
+List<Sender<i64>> hold(move List<Sender<i64>> xs) => xs
+
+List<Sender<i64>> pair(Sender<i64> tx) {
+    var xs = List<Sender<i64>>()
+    xs.append(tx.share())
+    xs.append(tx.share())
+    return xs
+}
+
+void main() {
+    var w = start()
+    scope {
+        let t = spawn work(move w, by: 10)
+        w = t.join()
+    }
+    print(describe(w))
+    scope(workers: .compute) {
+        let t = spawn work(move w, by: 100)
+        w = t.join()
+    }
+    print(describe(w))
+    scope(workers: .compute) {
+        let t = spawn work(move w, by: 1000)
+        w = t.join()
+        w.rows.append(Row { id: 0, name: "parent" })
+    }
+    print(describe(w))
+    let ends = Channel<i64>.open(capacity: 1)
+    switch move ends {
+        case (let tx, let rx):
+            scope(workers: .compute) {
+                spawn hold(pair(tx))
+                let kept = spawn hold(pair(tx))
+                let joined = spawn hold(pair(tx))
+                print($"joined {joined.join().length}")
+            }
+            tx.close()
+            print($"ended {rx.receive() is null}")
+    }
+}

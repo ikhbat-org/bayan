@@ -1,4 +1,4 @@
-error BYN2822: a function type is not supported as a return type yet
+error BYN9207: a function type is not supported as a return type yet
   --> tmp/t26-tests/cli/diag_function-type-placement.byn/function-type-placement.byn:19:1
 
   19 │ Pred pick() => pick()
@@ -6,7 +6,7 @@ error BYN2822: a function type is not supported as a return type yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as the value of an optional yet
+error BYN9207: a function type is not supported as the value of an optional yet
   --> tmp/t26-tests/cli/diag_function-type-placement.byn/function-type-placement.byn:21:8
 
   21 │ void a(Pred? p) {
@@ -14,7 +14,7 @@ error BYN2822: a function type is not supported as the value of an optional yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a tuple element yet
+error BYN9207: a function type is not supported as a tuple element yet
   --> tmp/t26-tests/cli/diag_function-type-placement.byn/function-type-placement.byn:27:14
 
   27 │ void c((i32, Pred) p) {
@@ -22,7 +22,7 @@ error BYN2822: a function type is not supported as a tuple element yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a type argument yet
+error BYN9207: a function type is not supported as a type argument yet
   --> tmp/t26-tests/cli/diag_function-type-placement.byn/function-type-placement.byn:33:12
 
   33 │ void e(Box<Pred> p) {
@@ -30,7 +30,7 @@ error BYN2822: a function type is not supported as a type argument yet
      │
   help: take the function as a parameter instead
 
-error BYN2822: a function type is not supported as a span element yet
+error BYN9207: a function type is not supported as a span element yet
   --> tmp/t26-tests/cli/diag_function-type-placement.byn/function-type-placement.byn:39:13
 
   39 │ void s(Span<Pred> p) {
@@ -39,4 +39,4 @@ error BYN2822: a function type is not supported as a span element yet
   help: take the function as a parameter instead
 
 ✗ build failed: 5 errors, 0 warnings
-  explain: bayan explain BYN2822
+  explain: bayan explain BYN9207

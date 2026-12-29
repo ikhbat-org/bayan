@@ -1,0 +1,62 @@
+// os: unix
+// Spec §13.10: what a lock holds refers to nothing outside it, so `take()` and `removeLast()` move a value out of a guard with
+// no copy, and the value may outlive the guard, the lock and the task that stored it.
+struct Inbox {
+    List<string> texts
+    List<List<i64>> parts
+    Map<string, i64> counts
+    List<i64>? note
+}
+
+void fill(Mutex<Inbox> box, by i64 n) {
+    let g = box.lock()
+    g.value.texts.append($"text-{n}")
+    g.value.parts.append([n, n + 1])
+    g.value.counts[$"key-{n}"] = n
+    g.value.note = [n]
+}
+
+List<string> texts(Mutex<Inbox> box) {
+    let g = box.lock()
+    return g.value.texts.take()
+}
+
+List<i64> lastPart(Mutex<Inbox> box) {
+    let g = box.lock()
+    return g.value.parts.removeLast()
+}
+
+Map<string, i64> counts(Mutex<Inbox> box) {
+    let g = box.lock()
+    return g.value.counts.take()
+}
+
+List<i64>? note(Mutex<Inbox> box) {
+    let g = box.lock()
+    return g.value.note.take()
+}
+
+List<string> all() {
+    let box = Mutex(Inbox { texts: [], parts: [], counts: [], note: null })
+    scope {
+        spawn fill(box, by: 1)
+        spawn fill(box, by: 2)
+    }
+    scope(workers: .compute) {
+        spawn fill(box, by: 3)
+    }
+    let part = lastPart(box)
+    let seen = counts(box)
+    print($"{part[0]} {part[1]} {seen.length} {seen["key-2"]} {note(box) is null} {note(box) is null}")
+    let xs = texts(box)
+    print($"left {texts(box).length}")
+    return xs
+}
+
+void main() {
+    var xs = all()
+    xs.append("after the lock")
+    for x in xs {
+        print(x)
+    }
+}

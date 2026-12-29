@@ -1,4 +1,4 @@
-error BYN6002: `report` uses `fs` but does not declare it
+error BYN6003: `report` uses `fs` but does not declare it
 
   5 │     let s = Io.readText("report.txt") catch { return }
     │             ^^^^^^^^^^^^^^^^^^^^^^^^^ uses `fs`

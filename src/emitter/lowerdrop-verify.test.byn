@@ -107,9 +107,9 @@ test "ownership verifier: the known gaps are allowlisted" {
     assert lvHits(source) == ""
 }
 
-test "ownership verifier: a call result read through a span is reported with its span" {
+test "ownership verifier: a call result read through a span is released with its statement" {
     // Found in the compiler (`withoutCarriageReturns(runesOf(doc).span, ...)`, parser/literals.byn): the list a call
-    // returns, viewed as a span for a borrowing argument, has no owner.
+    // returns, viewed as a span for a borrowing argument, had no owner until 0.5.9; the statement now holds it.
     let source = """
         List<i64> make(i64 n) {
             var xs = List<i64>()
@@ -125,7 +125,7 @@ test "ownership verifier: a call result read through a span is reported with its
             print($"{first(make(3).span)}")
         }
         """
-    assert lvHits(source) == "lv.byn:12:20: a `List<i64>` value is not moved, returned, bound or released (call)\n"
+    assert lvHits(source) == ""
 }
 
 test "ownership verifier: an unowned errorVariant payload is reported while fail and binding pass" {
@@ -173,4 +173,57 @@ test "ownership verifier: closure gap only allowlists calls ldMarkOperand skips"
         }
         """
     assert lvHits(source) == ""
+}
+
+test "ownership verifier: a temporary whose view a ref call may store elsewhere is not released" {
+    // The guard of `ldBorrowReadOnly`: `store` puts the view in `kept`, read after the block of the local that borrowed the
+    // temporary, so a release there would be a use after free. The findings are the known gap (Q1399, docs/memory-leaks.md);
+    // `lent` leaks only because its call returns a view.
+    let source = """
+        struct Views {
+            List<ReadOnlySpan<i64>>       views
+            List<Span<ReadOnlySpan<i64>>> into = []
+        }
+
+        List<i64> fresh(i64 n) => [n, n + 1, n + 2]
+
+        Views viewsOf(ReadOnlySpan<i64> s) => Views { views: [s] }
+
+        Views aimed(ReadOnlySpan<i64> s, at Span<ReadOnlySpan<i64>> to) => Views { views: [s], into: [to] }
+
+        ReadOnlySpan<i64> firstOf(ref List<ReadOnlySpan<i64>> xs) => xs[0]
+
+        void store(ref Views v) {
+            v.into[0][0] = v.views[0]
+        }
+
+        i64 lent() {
+            var v = viewsOf(fresh(40).span)
+            let s = firstOf(ref v.views)
+            return s[2]
+        }
+
+        void main() {
+            let List<i64> base = [1, 2, 3]
+            var List<ReadOnlySpan<i64>> kept = [base.span, base.span]
+            {
+                var v = viewsOf(fresh(10).span)
+                v.into = [kept.mutableSpan()]
+                store(ref v)
+            }
+            let first = kept[0][1]
+            {
+                var v = aimed(fresh(20).span, at: kept.mutableSpan())
+                store(ref v)
+            }
+            print($"{lent()} {first} {kept[0][1]}")
+        }
+        """
+    let expected = """
+        lv.byn:19:21: a `List<i64>` value is not moved, returned, bound or released (call)
+        lv.byn:28:25: a `List<i64>` value is not moved, returned, bound or released (call)
+        lv.byn:34:23: a `List<i64>` value is not moved, returned, bound or released (call)
+
+        """
+    assert lvHits(source) == expected
 }

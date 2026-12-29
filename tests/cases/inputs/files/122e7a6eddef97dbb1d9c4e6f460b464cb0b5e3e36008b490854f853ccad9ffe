@@ -1,0 +1,6 @@
+error BYN3103: field `value` is readonly
+
+  6 │ id.value = 2
+    │ ^^^^^^^^
+    │
+  help: set `readonly` fields only in a constructor or a struct literal

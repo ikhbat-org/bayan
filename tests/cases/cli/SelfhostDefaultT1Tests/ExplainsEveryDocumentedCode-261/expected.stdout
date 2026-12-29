@@ -1,4 +1,6 @@
-# BYN2811: `extension` conformance
+# BYN9205: `extension` conformance
+
+*BYN920x: not supported yet.*
 
 **What.** An `extension T : I` declaration adds a conformance to a type after the type is declared.
 

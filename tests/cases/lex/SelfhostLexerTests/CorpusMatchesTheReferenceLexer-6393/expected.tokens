@@ -125,24 +125,24 @@
 9:109 InterpolatedStringEnd `"`
 10:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x84)
+error BYN1004: source is not valid UTF-8 (byte 0x84)
 
   1 │ error set unit distinct type import as public private static readonly required const�let var embed extern unsafe'ab'
     │                                                                                     ^
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   1 │ error set unit distinct type import as public private static readonly required const�let var embed extern unsafe'ab'
     │                                                                                                                 ^^^^
     │
   help: use a string literal ("…") for text
 
-error BYN0015: source is not valid UTF-8 (byte 0xFF)
+error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
   4 │  let � = 2
     │      ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   9 │ let s = $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                         ^^

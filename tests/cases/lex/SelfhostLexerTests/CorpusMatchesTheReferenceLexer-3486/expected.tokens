@@ -3,7 +3,7 @@
 2:9 Identifier `S`
 4:1 EndOfFile
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   1 │ 1_
     │  ^
@@ -11,7 +11,7 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 1 │ 1_
     │   │  -
 
-error BYN0002: unexpected character `̈́`
+error BYN1003: unexpected character `̈́`
 
   3 │  ̈́
     │  ^

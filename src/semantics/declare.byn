@@ -532,7 +532,7 @@ void declareEnumMembers(ref Ctx c, for EnumId e) {
         })
         c.enums[e].members.append(sym)
     }
-    // Q1370: a `static` function or constant named after a member is BYN2006.
+    // Q1370: a `static` function or constant named after a member is BYN2002.
     var statics = List<Location>()
     for f in c.enums[e].statics {
         statics.append(loc(c.functions[f].file, at: c.functions[f].nameSpan))
@@ -943,7 +943,11 @@ struct T12Param {
 
 /// What `Overlap` reads of a parameter's C# `Syntax`: its particle, default and `...`.
 struct T12Syntax {
+    /// A particle, or the parameter's own name as its label (Q1312): a call must write `label`.
     bool hasParticle
+    bool ownName     = false
+    /// The first plain parameter, what the call acts on: a call may leave its name out.
+    bool isObject    = false
     bool hasDefault
     bool isRest
 }
@@ -1041,11 +1045,55 @@ List<T12Param> t12Params(in Ctx c, for FuncId fn) {
     return result
 }
 
+/// Whether `fn`'s parameters need no labels: an `extern` function, or an `@exportC` one, whose signature a C caller fixes.
+/// A particle such a declaration writes all the same is a label like any other, and calls write it (spec §10).
+bool labelsExempt(in Ctx c, for FuncId fn) =>
+    (c.functions[fn].modifiers & 128) != 0
+        || c.exportCNames.contains(declKey(c.functions[fn].file, at: c.functions[fn].declIndex))
+
+/// The function `fn` was instantiated from: its template, or the same member of its owner's or interface's template.
+FuncId templateFunction(in Ctx c, for FuncId fn) {
+    let template = c.functions[fn].template
+    return templateFunction(in c, for: template) if template != -1
+    var members = List<FuncId>()
+    let owner = c.functions[fn].owner
+    let iface = c.functions[fn].iface
+    if owner != -1 && c.structs[owner].template != -1 {
+        let generic = c.structs[owner].template
+        members = copyIds(in c.functions[fn].kind == .constructor ? c.structs[generic].constructors : c.structs[generic].methods)
+    } else if iface != -1 && c.interfaces[iface].template != -1 {
+        members = copyIds(in c.interfaces[c.interfaces[iface].template].methods)
+    }
+    for m in members {
+        return m if c.functions[m].declIndex == c.functions[fn].declIndex
+            && c.functions[m].memberIndex == c.functions[fn].memberIndex
+            && c.functions[m].file == c.functions[fn].file
+    }
+    return fn
+}
+
+/// Whether `fn`'s parameter `p` is a flag, which a call always names (spec §10): declared `bool`. A type parameter that
+/// stands for `bool` is not one: the labels belong to the declaration, not to a type argument.
+bool isFlagParameter(in Ctx c, for LocalId p, from FuncId fn) {
+    return false if !isBool(c.locals[p].type)
+    let template = templateFunction(in c, for: fn)
+    let o = c.locals[p].ordinal
+    return template == fn
+        || o >= c.functions[template].parameters.length
+        || isBool(c.locals[c.functions[template].parameters[o]].type)
+}
+
 List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param> ps) {
     let f = c.functions[fn].file
+    let exempt = labelsExempt(in c, for: fn)
+    var hasObject = false
     var result = List<T12Param>()
     for p in c.functions[fn].parameters {
         let o = c.locals[p].ordinal
+        // The first plain parameter is the object; a later one is labeled by its own name (spec §10, Q1312).
+        let plain = ps[o].particle is null && ps[o].defaultKeyword is .none && !ps[o].rest && !isFlagParameter(in c, for: p, from: fn)
+        let ownName = plain && hasObject && !exempt
+        hasObject = hasObject || plain
         var label = c.locals[p].name
         if let part = ps[o].particle {
             label = t12Text(in c, from: f, at: part)
@@ -1053,7 +1101,9 @@ List<T12Param> t12FromSyntax(in Ctx c, for FuncId fn, from in List<parser.Param>
         result.append(T12Param {
             label: label,
             syntax: T12Syntax {
-                hasParticle: ps[o].particle is not null,
+                hasParticle: ps[o].particle is not null || ownName,
+                ownName: ownName,
+                isObject: plain && !ownName && !exempt,
                 hasDefault: ps[o].defaultKeyword is not .none,
                 isRest: ps[o].rest,
             },

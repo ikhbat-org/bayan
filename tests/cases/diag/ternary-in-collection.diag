@@ -1,4 +1,4 @@
-error BYN1013: a conditional expression inside a collection literal must be parenthesized
+error BYN1303: a conditional expression inside a collection literal must be parenthesized
 
   1 │ let xs = [a ? 1 : 2, 3]
     │           ^^^^^^^^^

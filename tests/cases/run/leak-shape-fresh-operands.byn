@@ -1,0 +1,59 @@
+// mode: debug
+// Q1415: values that own storage and that no place names, found by running the ownership verifier over the test blocks
+// of `src/` and `lib/std/`: the items of an array literal a `for` reads, the value of `f() ?? v` read for a field, the
+// text of an item or field of a call's result bound by `let`.
+
+struct Holder {
+    string    name
+    List<i64> items
+}
+
+List<i64> makeList(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i)
+    }
+    return xs
+}
+
+Holder? find(i64 n) {
+    return null if n == 0
+    return Holder { name: "found", items: makeList(n) }
+}
+
+List<string> names(i64 n) {
+    var xs = List<string>()
+    for i in 0..n {
+        xs.append(i % 2 == 0 ? "even" : "odd")
+    }
+    return xs
+}
+
+i64 arrays(i64 n) {
+    var t = 0
+    for xs in [makeList(n), makeList(n + 1)] {
+        continue if xs.length == 3
+        t += xs.length
+        break if t > 40
+    }
+    return t
+}
+
+i64 coalesced(i64 n) {
+    let t = (find(n) ?? panic("nothing found")).items.length
+    return t + (find(n % 2) ?? Holder { name: "none", items: makeList(5) }).items.length
+}
+
+i64 bound(i64 n) {
+    let w = names(n + 2)[1]
+    let s = (find(n) ?? panic("nothing found")).name
+    return w.length + s.length
+}
+
+void main() {
+    var t = 0
+    for i in 1..501 {
+        t += arrays(i % 7) + coalesced(i % 5 + 1) + bound(i % 5 + 1)
+    }
+    print($"{t}")
+}

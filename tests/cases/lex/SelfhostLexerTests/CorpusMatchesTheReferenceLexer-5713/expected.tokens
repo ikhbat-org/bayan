@@ -54,19 +54,19 @@
 2:113 Identifier `é`
 3:1 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   2 │ let eff`  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x_1 é
     │        ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let eff`  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                            ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let eff`  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"foo Bar _x camelCase2 بيان μετρητής x_1 é
     │                                                           ^^

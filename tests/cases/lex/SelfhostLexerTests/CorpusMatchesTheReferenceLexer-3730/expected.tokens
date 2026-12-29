@@ -3,7 +3,7 @@
 2:15 InterpolatedStringEnd `"`
 3:1 EndOfFile
 
-error BYN0014: `}` in an interpolated string must be doubled
+error BYN1016: `}` in an interpolated string must be doubled
 
   2 │ $"stray } here"
     │         ^

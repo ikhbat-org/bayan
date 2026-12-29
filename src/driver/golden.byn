@@ -427,12 +427,13 @@ bool goldenUpdate() uses alloc, env {
     return value == "1" || value == "true"
 }
 
-/// Golden.cs:35 `Compare`: in update mode (`goldenUpdate`, R5) a differing or missing expected file is rewritten with `actual` (LF) and null
-/// returned, unless a `.pending` file sits beside it (RunTests.cs:58); else `goldenDiffer` with `host`.
+/// Golden.cs:35 `Compare`: in update mode (`goldenUpdate`, R5) an expected file that is missing or fails `goldenDiffer` is rewritten with `actual`
+/// (LF) and null returned, unless a `.pending` file sits beside it (RunTests.cs:58); else `goldenDiffer` with `host`.
 string? goldenCompare(string actual, for string input, at string expected, by string? host = null) uses alloc, env, fs {
     if goldenUpdate() && !Fs.fileExists(goldenExpected(expected, for: ".pending")) {
+        // A file that passes as it is stays: a refresh on Linux must not write its host's name over the `macos-arm64` of the export.
+        return null if goldenDiffer(actual, for: input, at: expected, by: host) is null
         let lf = goldenLf(actual)
-        return null if Fs.fileExists(expected) && goldenLf(Io.readText(expected) catch "") == lf
         Io.writeFile(expected, lf.bytes) catch return $"{input}\ncannot write {expected}"
         return null
     }
@@ -2616,7 +2617,7 @@ string goldenStyleShape(string shape, for string ending, by string exe, through 
         case "test-control-chars":
             tests = "test \"ok\\u{1b}]0;PWNED\\u{7}\" {\n    assert(true);\n}\n\ntest \"later\\u{1b}[2J\" {\n    todo(\"soon\");\n}\n\ntest \"y\\u{1b}]0;PWNED\\u{7}\\u{1b}[2J\" {\n    panic(\"boom\\u{1b}[2J\\u{9b}31m\");\n}\n"
         case "audit":
-            source = "@allow(BYN2230) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n"
+            source = "@allow(BYN2801) because \"kept for the C ABI\"\nvoid toHex() {\n}\n\nunsafe void poke() {\n}\n"
             args.append("audit")
         default:
             failure = $"unknown style shape `{shape}`"
@@ -3722,8 +3723,8 @@ test "a diag case's first line `// target: <name>` sets its build target, and a 
     let wasm = goldenDiag(Path.combine(root, "wasm.byn"))
     let host = goldenDiag(Path.combine(root, "host.byn"))
     deleteWorkDir(root)
-    assert(wasm.contains("BYN6012"))
-    assert(!host.contains("BYN6012"))
+    assert(wasm.contains("BYN9104"))
+    assert(!host.contains("BYN9104"))
 }
 
 /// `chmod <mode> <path>`; false when it cannot run or fails.
@@ -4724,7 +4725,7 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     }
     // The sampled run's report is in the work directory, deleted below: keep its `failed` and `timed out` rows (at most 20) for the message,
     // each with the first 12 indented lines under it (the case's file and why it failed; laws-nightly 44875305683 named only the rows,
-    // and 44886790373 kept 4, which cut a BYN4001 row before the C compiler's own output).
+    // and 44886790373 kept 4, which cut a BYN9003 row before the C compiler's own output).
     var failedRows = List<string>()
     var i64 detail = -1
     for line in goldenLines(Io.readText(Path.combine(root, "exit.out")) catch "") {
@@ -4775,10 +4776,10 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     // `cache` is the program cache `goldenEnv` names (CACHEDIR.TAG, kept between runs as the C# classes keep it), not scratch: a fresh
     // clone has no tmp/cache before the first run. `golden-programs` is the exported cases' program cache (`goldenProgram`, its `<key>`
     // entries kept between runs), not scratch either. `zig-global` is the zig cache a T9 case gets when ZIG_GLOBAL_CACHE_DIR is unset
-    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs.
+    // (goldenexport.byn `goldenCliZigCache`, as scripts/test.sh exports it), kept between runs (`goldenKept`).
     var left = List<string>()
     for name in after {
-        continue if name is "cache" or "golden-programs" or "zig-global"
+        continue if goldenKept(tmp, for: name)
         var old = false
         for b in before {
             old = old || b == name
@@ -4798,6 +4799,29 @@ test "a run over tests/cases keeps the runner and each worker under 15 MB and le
     assert(worker > 0 && worker < 15 * 1024)
     assert(prebuild < goldenPrebuildBound)
     assert(left.length == 0)
+}
+
+/// Whether `name` in `tmp` is kept between runs, so is not left-over scratch: the caches by name, and `golden-history.tsv`
+/// (the history `bayan test` writes) only as a regular file, so a directory or a link at that path still counts.
+bool goldenKept(string tmp, for string name) uses alloc, fs {
+    return true if name is "cache" or "golden-programs" or "zig-global"
+    return false if name != "golden-history.tsv"
+    for e in Fs.entries(tmp) catch List<DirEntry>() {
+        return e.kind is .file if e.name == name
+    }
+    return false
+}
+
+test "the bound test keeps golden-history.tsv only as a regular file: a directory at that path is left-over scratch" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-kept")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "file/golden-history.tsv", as: "")
+    goldenWrite(root, for: "dir/golden-history.tsv/leaked", as: "")
+    assert(goldenKept(Path.combine(root, "file"), for: "golden-history.tsv"))
+    assert(!goldenKept(Path.combine(root, "dir"), for: "golden-history.tsv"))
+    assert(!goldenKept(Path.combine(root, "file"), for: "golden-history.tsv.tmp"))
+    assert(goldenKept(Path.combine(root, "file"), for: "cache"))
+    deleteWorkDir(root)
 }
 
 /// `goldenPeakScript` over the fake driver `fake` (the runner waits for a one-second process whose args are those of worker 7 of `root`/golden-jobs-1):
@@ -4989,6 +5013,24 @@ test "BAYAN_UPDATE=1 with --jobs 4 rewrites only the differing expected files, l
     assert(changed == (Io.readText(Path.fullPath("tests/cases/lex/bad-chars.tokens")) catch "-"))
     assert(stdout == goldenLf(Io.readText(Path.fullPath("tests/cases/run/arithmetic.stdout")) catch "-"))
     assert(sameAfter == sameBefore && pendingAfter == pendingBefore)
+}
+
+test "BAYAN_UPDATE=1 leaves an expected file that passes as it is, though the output's words differ from it" {
+    let root = Path.combine(Path.fullPath("tmp"), "golden-update-masked")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "diag/no-module.byn", as: "import std.nope\n\nvoid main() { }\n")
+    let first = goldenUpdateRun(root, as: "1", by: "1")
+    let path = Path.combine(root, "diag/no-module.diag")
+    let printed = Io.readText(path) catch ""
+    let masked = goldenStdModules(printed, by: "<std modules>")
+    goldenWrite(root, for: "diag/no-module.diag", as: masked)
+    let second = goldenUpdateRun(root, as: "1", by: "1")
+    let kept = Io.readText(path) catch ""
+    deleteWorkDir(root)
+    assert(first.stdout.contains("    rewrote "))
+    assert(masked.contains("import one of <std modules>") && masked != printed)
+    assert(!second.stdout.contains("    rewrote "))
+    assert(kept == masked)
 }
 
 // L042: a run without BAYAN_UPDATE writes nothing under the cases directory
@@ -5236,7 +5278,8 @@ test "a changed new, emit or quality expected line fails naming the file and the
     for rel in ["new/lib.tree", "emit/run-c.sha256", "quality/mutation-report.json"] {
         let path = Path.combine(root, rel)
         let text = Io.readText(path) catch ""
-        wants.append(goldenLines(text)[1])
+        let was = goldenLines(text)
+        wants.append(was[1])
         goldenWrite(root, for: rel, as: goldenChangeLine(text, at: 1))
     }
     var failures = List<string>()
@@ -5283,7 +5326,7 @@ test "a run case is built in its // mode:, the C of its build arguments matching
 }
 
 // `@cases` rows (spec 019 T7, R7): each case of a test is one reported test that `--only` can select by its title; a non-constant value is
-// BYN2774. The expected text is the frozen `run/test-cases.test` and `diag/cases-not-constant` files.
+// BYN0304. The expected text is the frozen `run/test-cases.test` and `diag/cases-not-constant` files.
 
 /// `bayan test -v` through `$BAYAN_EXE` of `dir` with `extra` after it: its exit code and stdout with the seconds masked.
 GoldenOutcome goldenRowsRun(string dir, by in List<string> extra) uses alloc, clock, env, fs, process {
@@ -5395,7 +5438,7 @@ test "--only with one row's title runs that row alone, passing or failing" {
     assert(fRows.length == 1 && fRows[0] == failing)
 }
 
-test "a non-constant @cases value is BYN2774 under check, as the frozen diag case says" {
+test "a non-constant @cases value is BYN0304 under check, as the frozen diag case says" {
     let root = Path.combine(Path.fullPath("tmp"), "golden-cases-constant")
     deleteWorkDir(root)
     goldenCopy(root, for: "diag/cases-not-constant.byn")

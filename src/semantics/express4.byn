@@ -747,7 +747,7 @@ BExpr bindLambda(
     b.firstStatementFile = firstStatementFile
     b.firstStatementSpan = firstStatementSpan
     // Closures task 4 (rule *Mutable captures*): a `var` or a unique value the closure captures moves into it, so a later
-    // read is BYN2781.
+    // read is BYN3203.
     var moves = List<BExpr>()
     if closureType >= 0 && moved {
         for l in copyIds(in c.functions[lambda].captures) {
@@ -865,7 +865,7 @@ Type expectedClosure(ref Ctx c, for Type expected) {
 /// Closures task 4: the function type `F` of closure type `t`.
 Type closureFunction(ref Ctx c, for Type t) => c.dynRefTypes[typeIndex(c.ownedTypes[typeIndex(t)])].function
 
-/// BinderExpressions.cs:1950 InLambda: a read of `this` inside a lambda, which does not capture it: BYN2821 (spec 007 R8).
+/// BinderExpressions.cs:1950 InLambda: a read of `this` inside a lambda, which does not capture it: BYN3313 (spec 007 R8).
 bool inLambda(ref Binder b, through ref Ctx c, at TextSpan span, for string name, by string reason) {
     return false if b.fn == -1 || c.functions[b.fn].kind != .lambda
     report(
@@ -887,7 +887,7 @@ FuncId t35LambdaAt(in Binder b, at i64 i) {
 }
 
 /// BinderExpressions.cs:1961 Capture: records `local`, read as `type`, as a capture of each lambda being bound that it is outer
-/// to; false after BYN2821 when it is mutable or a parameter with a modifier (spec 007 R8).
+/// to; false after BYN3313 when it is mutable or a parameter with a modifier (spec 007 R8).
 bool capture(ref Binder b, through ref Ctx c, for in parser.NameExpr n, by LocalId local, as Type type) {
     return true if b.lambdas.length == 0
         || listContains(in c.functions[t35LambdaAt(in b, at: b.lambdas.length - 1)].locals, by: local)
@@ -1085,7 +1085,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
 }
 
 /// BinderExpressions.cs:2030 BindFormatSpec: `as:` a radix on integers or `.debug`, `digits:` on floats, `width:`, `fill:` and
-/// `align:` on any value (spec §16.4). Each is a constant; a spec that does not apply is BYN2021.
+/// `align:` on any value (spec §16.4). Each is a constant; a spec that does not apply is BYN2501.
 BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.Argument> specs, as Type type) {
     var spec = BFormatSpec { radix: 0, debug: false, width: 0, fill: 32, align: -1, digits: -1 }
     var seen = List<string>()
@@ -1366,9 +1366,10 @@ FuncId host(Binder b, through Ctx c) {
 }
 
 /// Closures task 6 (Q1396, conservative): a `dyn F` passed as a plain `F` lends the callee a trampoline over the
-/// closure's place. The borrow does not reach the call's result yet, so a callee whose result or `ref`/`out` parameter
-/// could keep a function value cannot take one (BYN2022).
+/// closure's place. A Bayān callee cannot keep it (BYN3318, decision 035 item 1); an `extern` or builtin one whose result
+/// or `ref`/`out` parameter could keep a function value cannot take one (BYN9200).
 void closureBorrowArguments(ref Binder b, through ref Ctx c, for FuncId fn, by in List<BExpr> args) {
+    return if c.functions[fn].builtin == .none && !isExternModifier(i64(c.functions[fn].modifiers))
     var lent = false
     for a in args {
         if a != -1 && boundKind(a) == .conversion && c.bConversions[boundIndex(a)].kind == .closureToFunction {

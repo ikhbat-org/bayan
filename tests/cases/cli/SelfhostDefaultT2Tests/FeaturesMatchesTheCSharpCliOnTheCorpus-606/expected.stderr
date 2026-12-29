@@ -1,20 +1,4 @@
-error BYN5004: `pick` has 2 unlabeled parameters; give each but one a particle
-  --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:15:5
-
-  15 │ i64 pick<T>(move Slot s, T v) uses alloc, console {
-     │     ^^^^ 2 unlabeled parameters
-     │
-  help: keep one unlabeled parameter, the object
-
-error BYN5006: `v` is a required parameter besides the object and needs a particle
-  --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:15:28
-
-  15 │ i64 pick<T>(move Slot s, T v) uses alloc, console {
-     │                            ^ needs a particle
-     │
-  help: label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:17:32
 
@@ -23,7 +7,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:17:32
 
@@ -32,7 +16,17 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-warning BYN2311: `v` is never reassigned; declare it with `let`
+error BYN5104: `v` is passed without its label `v:`
+  --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:25:30
+
+  25 │     let _ = pick(Slot.empty, 1)
+     │                              ^ needs `v:`
+     │
+  help: add `v:` before the argument
+     │ 25 │     let _ = pick(Slot.empty, v: 1)
+     │    │                              +++
+
+warning BYN3901: `v` is never reassigned; declare it with `let`
   --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:32:9
 
   32 │     var v = 5
@@ -42,7 +36,7 @@ warning BYN2311: `v` is never reassigned; declare it with `let`
      │ 32 │     let v = 5
      │    │     +++
 
-error BYN2104: `k` is immutable
+error BYN3100: `k` is immutable
   --> <repo>/tests/cases/diag/generic-guard-mutate-rebind.byn:33:13
 
   33 │     let _ = k.grow()

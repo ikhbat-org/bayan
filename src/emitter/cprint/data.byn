@@ -27,6 +27,20 @@ public string enumNames(ref CCtx cc, from ref Ctx c, for semantics.EnumId e) use
     return name
 }
 
+/// The name of the static table of every error case's name by its code (`e.name`, Q1434), registering it. Row 0 is code 0, "no error".
+public string errorNames(ref CCtx cc, from ref Ctx c) uses alloc {
+    let name = "byn_error_names"
+    return name if !t6StaticReserve(ref cc, for: name)
+    var sb = StrBuf()
+    sb.append("static const byn_str byn_error_names[] = {\n    BYN_STR(\"\", 0),\n")
+    for v in c.errorVariants {
+        sb.append($"    {stringLiteral(v.name)},\n")
+    }
+    sb.append("};\n\n")
+    cc.statics[name] = sb.finish()
+    return name
+}
+
 /// CEmitter.cs:1064 `EnumValues` (Q845): the name of the static table of `e`'s members in order, registering it.
 public string enumValues(ref CCtx cc, from ref Ctx c, for semantics.EnumId e) uses alloc {
     let name = $"{cType(ref cc, from: ref c, for: semantics.enumTypeOf(e))}_values"

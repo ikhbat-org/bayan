@@ -4,7 +4,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         continue if line.isEmpty
         let at = line.position(":") ?? -1
         if at < 0 {

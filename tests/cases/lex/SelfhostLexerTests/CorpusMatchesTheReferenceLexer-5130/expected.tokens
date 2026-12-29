@@ -48,29 +48,29 @@
 8:52 StringLiteral `"}"`
 10:1 EndOfFile
 
-error BYN0002: unexpected character `\`
+error BYN1003: unexpected character `\`
 
   1 │ x́́ \u{110000}'
     │     ^
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ x́́ \u{110000}'
     │               ^
     │
   help: close it with `'`
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   4 │ let b = ` 2
     │         ^
 
-error BYN0002: unexpected character `\u{7}`
+error BYN1003: unexpected character `\u{7}`
 
   5 │ let c = � 3
     │         ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   7 │ 0x_
     │ ^^^

@@ -1,5 +1,5 @@
 // Spec 027 P15 (review 2026-12-12 of 027-p2-w6): a guard a loop body leaves alive, at its end or at a `continue`, is
-// alive when the next iteration starts, so a suspend point earlier in the body is BYN6020 there; a guard alive at a
+// alive when the next iteration starts, so a suspend point earlier in the body is BYN6413 there; a guard alive at a
 // `break` is alive after the loop. A guard the body takes and drops in one iteration is accepted.
 void lateInBody() uses alloc, suspend {
     let Mutex<i64> m = Mutex(0)

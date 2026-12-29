@@ -1,0 +1,11 @@
+# Generated or historical files, hidden from rg and fd. Name the file or directory, or use `rg -u`, to search them.
+bootstrap/
+src/driver/runtime.byn
+src/driver/diagdocs.byn
+src/semantics/stdsource.byn
+runtime/tests/cases/*-matches-dotnet.*
+runtime/tests/cases/*/*-matches-dotnet.*
+runtime/tests/cases/*/batch-cmdline.*
+docs/bayan-progress-log.md
+docs/handoffs/
+work/archive/

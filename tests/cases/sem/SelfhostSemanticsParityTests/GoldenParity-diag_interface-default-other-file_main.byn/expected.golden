@@ -1,4 +1,4 @@
-error BYN2802: `S.area` is `IA.area` but `IB` requires `i32 area()`
+error BYN2715: `S.area` is `IA.area` but `IB` requires `i32 area()`
   --> main.byn:3:23
 
   3 │ struct S : shapes.IA, shapes.IB {

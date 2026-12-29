@@ -64,26 +64,26 @@
 9:11 IntegerLiteral `1`
 10:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x85)
+error BYN1004: source is not valid UTF-8 (byte 0x85)
 
   1 │ $"{�"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"// line comment
     │    ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{�"{$"{$"{$"{$"{$"{$"{"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"// line comment
     │             ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0007: empty char literal
+error BYN1023: empty char literal
 
   2 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
-error BYN0010: invalid numeric literal: `_` must sit between digits
+error BYN1033: invalid numeric literal: `_` must sit between digits
 
   4 │ 1__
     │  ^^
@@ -91,34 +91,34 @@ error BYN0010: invalid numeric literal: `_` must sit between digits
     │ 4 │ 1__
     │   │  --
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   6 │ � '\u{D800}'
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   6 │ � '\u{D800}'
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   6 │ � '\u{D800}'
     │  ^
 
-error BYN0013: `\u{D800}` is not a Unicode scalar value
+error BYN1015: `\u{D800}` is not a Unicode scalar value
 
   6 │ � '\u{D800}'
     │    ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   8 │ // ok � in comment
     │       ^
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   9 │ let a = $ 1
     │         ^

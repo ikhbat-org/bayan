@@ -1,4 +1,6 @@
-# BYN2815: only structs can conform
+# BYN9206: only structs can conform
+
+*BYN920x: not supported yet.*
 
 **What.** A union or an enum lists interfaces after `:`.
 
@@ -17,8 +19,8 @@ union Shape : IShape {
 
 ```
 union Shape {
-    circle(i64 r),
-    none,
+    circle(i64 r)
+    none
 }
 
 struct AnyShape : IShape {

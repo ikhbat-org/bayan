@@ -1,0 +1,45 @@
+// `trySend(move xs)`: a queued list is the receiver's; on a full channel it comes back as it was, texts included, and can
+// be sent again; once the receiver is gone the value is released, so a `Sender` in it ends its channel.
+struct Batch {
+    List<string> names
+    List<Sender<i64>> outs
+}
+
+void main() {
+    let inner = Channel<i64>.open(capacity: 1)
+    let ends = Channel<Batch>.open(capacity: 1)
+    switch move inner {
+        case (let itx, let irx):
+            switch move ends {
+                case (var tx, let rx):
+                    let one = Batch { names: [$"one{1}", "x"], outs: [] }
+                    let first = tx.trySend(move one) catch null
+                    print($"queued {first is null}")
+                    var outs = List<Sender<i64>>()
+                    outs.append(move itx)
+                    let two = Batch { names: [$"two{2}"], outs: move outs }
+                    var back = tx.trySend(move two) catch null
+                    if back is not null {
+                        print($"full: {back.names[0]} {back.outs.length} came back")
+                        if let got = rx.receive() {
+                            print($"received {got.names[0]} {got.names[1]}")
+                        }
+                        let again = tx.trySend(back.take()) catch null
+                        print($"queued {again is null}")
+                    }
+                    var got = rx.receive()
+                    if got is not null {
+                        print($"received {got.names[0]} {got.outs.length}")
+                        gone(move rx)
+                        let _ = tx.trySend(got.take()) catch null
+                    }
+                    if irx.receive() is null {
+                        print("the inner channel ended")
+                    }
+            }
+    }
+}
+
+void gone(move Receiver<Batch> rx) {
+    print("receiver dropped")
+}

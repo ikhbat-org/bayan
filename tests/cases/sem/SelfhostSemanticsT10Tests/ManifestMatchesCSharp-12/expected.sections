@@ -1,5 +1,5 @@
 == case inline/capabilities-mixed
 errors 1
-error BYN3102: `capabilities` must be a list of capabilities, e.g. `[.fs, .net]`
+error BYN0105: `capabilities` must be a list of capabilities, e.g. `[.fs, .net]`
   1 │ Package { name: "local/a", version: "0.1.0", capabilities: [.fs, "net"] }
     │                                                            ^^^^^^^^^^^^

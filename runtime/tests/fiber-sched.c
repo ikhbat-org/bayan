@@ -100,6 +100,19 @@ static void yield_once(void* p) {
     byn_sched_yield();
 }
 
+/* Real time the fake clock run may take. A real sleep to s30 takes 30 ms. Under TSan, creating the fibers alone takes
+ * 6 to 9 ms. */
+#if defined(__SANITIZE_THREAD__)
+#define FAKE_RUN_NS 25000000
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define FAKE_RUN_NS 25000000
+#endif
+#endif
+#ifndef FAKE_RUN_NS
+#define FAKE_RUN_NS 5000000
+#endif
+
 int main(void) {
     byn_sched_spawn(yielder, "a");
     byn_sched_spawn(yielder, "b");
@@ -113,7 +126,7 @@ int main(void) {
     int64_t real_start = byn_io_monotonic_nanos();
     for (size_t i = 0; i < sizeof s / sizeof s[0]; i++) byn_sched_spawn(sleep_then_note, &s[i]);
     byn_sched_run();
-    if (byn_io_monotonic_nanos() - real_start >= 5000000) fail("the fake clock run slept for real");
+    if (byn_io_monotonic_nanos() - real_start >= FAKE_RUN_NS) fail("the fake clock run slept for real");
     flush("sleep");
     byn_sched_set_clock(NULL, NULL);
 

@@ -48,7 +48,7 @@ void show(bool verbose) {
 print($"{area(3, by: 4)}")
 show(true)
 == diag/argument-needs-particle.byn
-// A particle is part of the function's name, so the call writes it (BYN5005).
+// A particle is part of the function's name, so the call writes it (BYN5104).
 i64 width(i64 start, until i64 end) => end - start
 
 print($"{width(2, 5)}")
@@ -58,7 +58,7 @@ i64 g(i64 x, i32 y = 0) => x + y
 let y: i64 = 5
 print($"{g(y)}")
 == diag/arguments-swapped.byn
-// A swapped pair is a particle mismatch (BYN5005); BYN2307 is retired.
+// A swapped pair is a particle mismatch (BYN5104); BYN2307 is retired.
 i64 width(i64 start, until i64 end) => end - start
 
 let start: i64 = 2
@@ -463,7 +463,7 @@ void either(Span<string> dst, bool useCaller) {
     view[0] = sb.finish()
 }
 == diag/borrow-then-mutated-in-initializer.byn
-// A borrow taken early in an initializer is live while the rest of it runs: a later argument that grows the owner conflicts (BYN3004).
+// A borrow taken early in an initializer is live while the rest of it runs: a later argument that grows the owner conflicts (BYN3323).
 interface IThing {
     i64 get()
 }
@@ -645,7 +645,7 @@ test "flags" (i32 n, bool ok) {
     assert(ok)
 }
 == diag/cast-input.byn
-// `(T)x` is an input form; a conversion is a call, `T(x)` (BYN1057).
+// `(T)x` is an input form; a conversion is a call, `T(x)` (BYN1842).
 let wide: i64 = 300
 let narrow = u8(wide)
 let sum = i32(wide + 1)
@@ -1037,7 +1037,7 @@ public struct Table {
 // A function-type alias is not a type named for a doer.
 public type TableParser = string -> Table
 
-// A stored function field named for a doer is not a type and is not checked (a function-typed field is BYN2822 today).
+// A stored function field named for a doer is not a type and is not checked (a function-typed field is BYN9207 today).
 public struct Pipeline {
     public i64 -> i64 parser
 }
@@ -1287,7 +1287,7 @@ void main() {
     show(xs[0], to: ref xs)
 }
 == diag/dyn-ref-local-argument-modified.byn
-// Passing a writable `dyn ref` local on to a writable `dyn ref` parameter modifies what it borrows (BYN3004).
+// Passing a writable `dyn ref` local on to a writable `dyn ref` parameter modifies what it borrows (BYN3323).
 interface IReset { void reset(ref this) uses alloc }
 
 struct B : IReset {
@@ -1312,7 +1312,7 @@ void main() {
     print($"{s[0]}")
 }
 == diag/dyn-ref-local-receiver-modified.byn
-// A `ref this` call through a writable `dyn ref` local modifies what it borrows (BYN3004).
+// A `ref this` call through a writable `dyn ref` local modifies what it borrows (BYN3323).
 interface IReset { void reset(ref this) uses alloc }
 
 struct B : IReset {
@@ -1333,7 +1333,7 @@ void main() {
     print($"{s[0]}")
 }
 == diag/dyn-ref-ref-argument-outlived.byn
-// A `dyn ref` returned from a `ref` argument lives no longer than the argument, even when the argument lends no storage of its own (BYN3002).
+// A `dyn ref` returned from a `ref` argument lives no longer than the argument, even when the argument lends no storage of its own (BYN3305).
 interface IThing {
     i64 get()
 }
@@ -1386,7 +1386,7 @@ dyn ref IThing make() {
 
 void main() {}
 == diag/dyn-ref-this-argument-changed-fields.byn
-// A `ref this` method that passes `this` as a writable `dyn ref` changes every field for its callers (BYN3004).
+// A `ref this` method that passes `this` as a writable `dyn ref` changes every field for its callers (BYN3323).
 interface IReset { void reset(ref this) uses alloc }
 
 struct B : IReset {
@@ -1418,7 +1418,7 @@ void main() {
     b.run()
 }
 == diag/dyn-ref-this-argument-modified.byn
-// Passing `this` as a writable `dyn ref` lets the callee change every field, like `ref this` (BYN3004).
+// Passing `this` as a writable `dyn ref` lets the callee change every field, like `ref this` (BYN3323).
 interface IReset { void reset(ref this) uses alloc }
 
 struct B : IReset {
@@ -1593,7 +1593,7 @@ enum Size(i64 bytes) {
     large(twice(512))
 }
 == diag/env-fs-target-far-member.byn
-// A member far from every name gets no `did you mean` help on `Env`, `Fs` or `Target` (BYN2003).
+// A member far from every name gets no `did you mean` help on `Env`, `Fs` or `Target` (BYN2021).
 void main() {
     print(Env.zzzzzzzz("HOME") ?? "")
     let found = Fs.zzzzzzzz("a.txt")
@@ -1618,7 +1618,7 @@ void main() uses env, alloc {
     print(home ?? "-")
 }
 == diag/env-get-needs-env.byn
-// `Env.get` reads the environment and allocates its result, so a public function calling it declares `env` and `alloc` (BYN6002).
+// `Env.get` reads the environment and allocates its result, so a public function calling it declares `env` and `alloc` (BYN6003).
 public string? undeclaredHome() {
     return Env.get("HOME")
 }
@@ -1631,7 +1631,7 @@ void main() {
     print($"{undeclaredHome() ?? "-"} {declaredHome() ?? "-"}")
 }
 == diag/env-unknown-member.byn
-// `Env` has `get`; a misspelt member gets the nearest one (BYN2003).
+// `Env` has `get`; a misspelt member gets the nearest one (BYN2021).
 print(Env.gett("HOME") ?? "")
 == diag/errdefer-without-fails.byn
 void f() {
@@ -1974,7 +1974,7 @@ void clear(ref Order order) {
     order.total = 0
 }
 == diag/for-dyn-ref-coalesce.byn
-// A coalesce whose fallback is a place borrows it: a writable `for dyn ref` over it is checked writable (BYN2106).
+// A coalesce whose fallback is a place borrows it: a writable `for dyn ref` over it is checked writable (BYN3104).
 interface IC {
     void bump(ref this)
 
@@ -2001,7 +2001,7 @@ void main() {
     print($"{a[0].n}")
 }
 == diag/for-dyn-ref-conditional.byn
-// A conditional over places borrows them: a writable `for dyn ref` over it is checked writable (BYN2106).
+// A conditional over places borrows them: a writable `for dyn ref` over it is checked writable (BYN3104).
 interface IC {
     void bump(ref this)
 
@@ -2027,7 +2027,7 @@ void main() {
     print($"{a[0].n}")
 }
 == diag/for-dyn-ref-get-or.byn
-// `tryGet(at:) ??` gives a place in the map or the fallback: a writable `for dyn ref` over it is checked writable (BYN2106).
+// `tryGet(at:) ??` gives a place in the map or the fallback: a writable `for dyn ref` over it is checked writable (BYN3104).
 interface IC {
     void bump(ref this)
 
@@ -2077,7 +2077,7 @@ void main() {
     print($"{a[0].n}")
 }
 == diag/for-dyn-ref-map-index.byn
-// A map lookup is a place, not a temporary: a writable `for dyn ref` over it is checked writable (BYN2106), like `k["a"][0].bump()`.
+// A map lookup is a place, not a temporary: a writable `for dyn ref` over it is checked writable (BYN3104), like `k["a"][0].bump()`.
 interface IC {
     void bump(ref this)
 
@@ -2104,7 +2104,7 @@ void main() {
     print($"{k["a"][0].n}")
 }
 == diag/for-dyn-ref-readonly-span.byn
-// A writable `for dyn ref` over a `ReadOnlySpan` would write elements the span may not change (BYN2106).
+// A writable `for dyn ref` over a `ReadOnlySpan` would write elements the span may not change (BYN3104).
 interface IThing {
     i64 get()
 
@@ -2157,7 +2157,7 @@ void main() {
     print($"{b[0].n}")
 }
 == diag/for-dyn-ref-span-index.byn
-// An index into a `ReadOnlySpan` points into existing storage, from whatever expression: a writable `for dyn ref` over it is rejected (BYN2106).
+// An index into a `ReadOnlySpan` points into existing storage, from whatever expression: a writable `for dyn ref` over it is rejected (BYN3104).
 interface IC {
     void bump(ref this)
 
@@ -2243,7 +2243,7 @@ void main() {
     print($"{e.get()}")
 }
 == diag/for-dyn-ref-with.byn
-// A `with` shares the unique fields it does not replace: a writable `for dyn ref` over one of a `let` is rejected (BYN2106).
+// A `with` shares the unique fields it does not replace: a writable `for dyn ref` over one of a `let` is rejected (BYN3104).
 interface IC {
     void bump(ref this)
 
@@ -2470,7 +2470,7 @@ void main() {
 == diag/from-end-outside-index.byn
 let i = ^ 1
 == diag/fs-copy-needs-fs.byn
-// `Fs.copy` reads or writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.copy` reads or writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     try Fs.copy(p, to: "b")
 }
@@ -2483,7 +2483,7 @@ void main() {
     print("ok")
 }
 == diag/fs-file-exists-needs-fs.byn
-// `Fs.fileExists` reads the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.fileExists` reads the file system, so a public function calling it declares `fs` (BYN6003).
 public bool undeclaredExists(string p) {
     return Fs.fileExists(p)
 }
@@ -2496,7 +2496,7 @@ void main() {
     print($"{undeclaredExists("/a")} {declaredExists("/b")}")
 }
 == diag/fs-modified-needs-fs.byn
-// `Fs.modified` reads or writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.modified` reads or writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     let t = try Fs.modified(p)
 }
@@ -2509,7 +2509,7 @@ void main() {
     print("ok")
 }
 == diag/fs-real-path-needs-fs.byn
-// `Fs.realPath` reads the file system and allocates its result, so a public function calling it declares `fs` and `alloc` (BYN6002).
+// `Fs.realPath` reads the file system and allocates its result, so a public function calling it declares `fs` and `alloc` (BYN6003).
 public string undeclared(string p) fails IoError {
     return try Fs.realPath(p)
 }
@@ -2522,7 +2522,7 @@ void main() {
     print("ok")
 }
 == diag/fs-rename-needs-fs.byn
-// `Fs.rename` reads or writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.rename` reads or writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     try Fs.rename(p, to: "b")
 }
@@ -2535,7 +2535,7 @@ void main() {
     print("ok")
 }
 == diag/fs-set-modified-needs-fs.byn
-// `Fs.setModified` reads or writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Fs.setModified` reads or writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     try Fs.setModified(p, to: Time.fromNanos(0))
 }
@@ -2548,7 +2548,7 @@ void main() {
     print("ok")
 }
 == diag/fs-unknown-member.byn
-// `Fs` has `fileExists`; a misspelt member gets the nearest one (BYN2003).
+// `Fs` has `fileExists`; a misspelt member gets the nearest one (BYN2021).
 let found = Fs.fileExist("a.txt")
 == diag/function-type-bare-validation-error.byn
 struct Form {
@@ -3023,7 +3023,7 @@ Package {
     },
 }
 == diag/hashmap-not-supported.byn
-// `HashMap` is one diagnostic with a fix to `Map`, wherever a type is written (BYN2830).
+// `HashMap` is one diagnostic with a fix to `Map`, wherever a type is written (BYN9208).
 struct Counter {
     HashMap<string, i32> counts
 }
@@ -3037,7 +3037,7 @@ void main() {
     print($"{total(local)} {nested.length}")
 }
 == diag/hashmap-type-argument-count.byn
-// `HashMap` with the wrong number of type arguments is BYN2830, then `Map`'s argument count (BYN2023).
+// `HashMap` with the wrong number of type arguments is BYN9208, then `Map`'s argument count (BYN2703).
 void main() {
     let m: HashMap<i32> = []
 }
@@ -3795,7 +3795,7 @@ void compare() {
     }
 }
 == diag/io-create-directory-needs-fs.byn
-// `Io.createDirectory` reads and writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Io.createDirectory` reads and writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     try Io.createDirectory(p)
 }
@@ -3824,7 +3824,7 @@ void main() fails IoError {
     print($"{bytes.length}")
 }
 == diag/io-remove-directory-needs-fs.byn
-// `Io.removeDirectory` reads and writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Io.removeDirectory` reads and writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclared(string p) fails IoError {
     try Io.removeDirectory(p)
 }
@@ -3837,7 +3837,7 @@ void main() {
     print("ok")
 }
 == diag/io-remove-needs-fs.byn
-// `Io.remove` reads and writes the file system, so a public function calling it declares `fs` (BYN6002).
+// `Io.remove` reads and writes the file system, so a public function calling it declares `fs` (BYN6003).
 public void undeclaredRemove(string p) fails IoError {
     try Io.remove(p)
 }
@@ -4200,14 +4200,14 @@ void main() {
     let _ = f(3)
 }
 == diag/line-join-and.byn
-// `&&` cannot start a statement, but the lint goes by indentation alone (BYN5103).
+// `&&` cannot start a statement, but the lint goes by indentation alone (BYN1902).
 let a = true
 let b = false
 let both = a
     && b
 print($"{both}")
 == diag/line-join-enum-shorthand.byn
-// `.green` on its own line reads as an enum shorthand, but it joins the statement above as a member (BYN5103).
+// `.green` on its own line reads as an enum shorthand, but it joins the statement above as a member (BYN1902).
 enum Color {
     red
     green
@@ -4220,7 +4220,7 @@ c = pick()
     .green
 print(c.name)
 == diag/line-join-member.byn
-// A `.member` line at the indentation of its statement joins it, though `let n = s` reads as complete (BYN5103).
+// A `.member` line at the indentation of its statement joins it, though `let n = s` reads as complete (BYN1902).
 let s = "abc"
 let n = s
     .length
@@ -4232,7 +4232,7 @@ if n > 0 {
     print($"{t}")
 }
 == diag/line-join-quiet.byn
-// Continuations indented deeper than their statement are quiet, and so are `catch` right after `}` and a struct-level `requires` at a field's indentation (BYN5103).
+// Continuations indented deeper than their statement are quiet, and so are `catch` right after `}` and a struct-level `requires` at a field's indentation (BYN1902).
 union error ParseError {
     empty
 }
@@ -4600,7 +4600,7 @@ void use() {
     names.slot(1) = "one"
 }
 == diag/matches-after-v0-1.byn
-// Revision 0011: regexes arrive with `std.regex` after v0.1, so `matches` is an unknown member (BYN2003).
+// Revision 0011: regexes arrive with `std.regex` after v0.1, so `matches` is an unknown member (BYN2021).
 void main() {
     let s = "abc"
     let ok = s.matches("a")
@@ -4731,7 +4731,7 @@ i64 sign(i64 n) {
 
 print($"{sign(1)}")
 == diag/move-narrowed-use-after.byn
-// Moving a narrowed optional consumes the local; reading it afterwards is use-after-move (BYN2781).
+// Moving a narrowed optional consumes the local; reading it afterwards is use-after-move (BYN3203).
 List<i64>? make(i64 n) {
     if n < 1 {
         return null
@@ -4750,7 +4750,7 @@ void main() {
     }
 }
 == diag/move-with-parenthesized.byn
-// `move (tx with { … })` moves a fresh value, not a local (BYN2782).
+// `move (tx with { … })` moves a fresh value, not a local (BYN3204).
 struct Ledger {
     string    label
     List<i64> items
@@ -4762,7 +4762,7 @@ void main() {
     print($"{copy.label}")
 }
 == diag/moved-while-borrowed.byn
-// Moving a value hands its storage to a new owner, which may grow or free it: a borrow into it ends there (BYN3006).
+// Moving a value hands its storage to a new owner, which may grow or free it: a borrow into it ends there (BYN3324).
 interface IThing {
     i64 get()
 }
@@ -5139,7 +5139,7 @@ struct Point {
 let p = Point { x: 1, y: 2 }
 print($"{p}")
 == diag/not-formattable-untrusted-part.byn
-// An optional or collection holding `Untrusted<T>` is not formattable: the label names the part (BYN2225).
+// An optional or collection holding `Untrusted<T>` is not formattable: the label names the part (BYN2306).
 // A struct without `formatInto` is not formattable whatever its fields hold, so `Box` gets no label.
 struct Box {
     Untrusted<string> s
@@ -5559,7 +5559,7 @@ void main() {
     n.item = 2
 }
 == diag/panic-handler-env.byn
-// `Env.get` allocates, so a panic handler cannot call it (BYN2612).
+// `Env.get` allocates, so a panic handler cannot call it (BYN4604).
 void onCrash(Panic p) {
     let home = Env.get("HOME")
 }
@@ -5568,7 +5568,7 @@ void main() {
     Panic.handler = onCrash
 }
 == diag/panic-handler-path.byn
-// `Path.fileName` and `Path.relative` allocate, so a panic handler cannot call them (BYN2612); `Path.isRooted` does not allocate.
+// `Path.fileName` and `Path.relative` allocate, so a panic handler cannot call them (BYN4604); `Path.isRooted` does not allocate.
 void onCrash(Panic p) {
     let rooted = Path.isRooted(p.message)
     let name = Path.fileName(p.message)
@@ -5579,7 +5579,7 @@ void main() {
     Panic.handler = onCrash
 }
 == diag/panic-handler-reads-moved.byn
-// A panic handler can run at any later panic in its scope, so what it reads may not be moved after it (BYN2615).
+// A panic handler can run at any later panic in its scope, so what it reads may not be moved after it (BYN4606).
 void sink(move List<i64> ys) {
     print($"{ys.length}")
 }
@@ -5674,7 +5674,7 @@ void main() {
     print("ok")
 }
 == diag/panic-handler-symbol-intern.byn
-// `Symbol.intern` allocates, so a panic handler cannot call it (BYN2612).
+// `Symbol.intern` allocates, so a panic handler cannot call it (BYN4604).
 void onCrash(Panic p) {
     let s = Symbol.intern(p.message)
 }
@@ -5683,7 +5683,7 @@ void main() {
     Panic.handler = onCrash
 }
 == diag/panic-on-panic-renamed.byn
-// Round 2's `Panic.onPanic` is `Panic.handler` (BYN2230); the assignment still binds as the hook.
+// Round 2's `Panic.onPanic` is `Panic.handler` (BYN2801); the assignment still binds as the hook.
 void onCrash(Panic p) {
     print(p.message, to: .stderr)
 }
@@ -5826,7 +5826,7 @@ void main() {
     print($"{undeclaredName("a/b")} {undeclaredRelative("/a", to: "/a/b")} {declared("c/d")} {rooted("/x")}")
 }
 == diag/path-unknown-member.byn
-// `Path` has `isRooted`, `relative`, `fileName`, `directoryName`, `combine` and `fullPath`; a misspelt member gets the nearest one (BYN2003).
+// `Path` has `isRooted`, `relative`, `fileName`, `directoryName`, `combine` and `fullPath`; a misspelt member gets the nearest one (BYN2021).
 print(Path.fileNme("x"))
 == diag/pattern-const-not-bound.byn
 struct Line {
@@ -6416,7 +6416,7 @@ void main() {
     print(nested)
 }
 == diag/ref-this-argument-modifies-borrowed-field.byn
-// Passing `ref this` hands the callee the whole receiver: it may change every field, so a live span into a field conflicts (BYN3004).
+// Passing `ref this` hands the callee the whole receiver: it may change every field, so a live span into a field conflicts (BYN3323).
 struct B {
     List<i64> items
 
@@ -6709,7 +6709,7 @@ void main() {
     print(sb.asString())
 }
 == diag/repeated-particle.byn
-// A particle appears at most once per signature (BYN5013).
+// A particle appears at most once per signature (BYN5102).
 void copy(from string src, from string backup) {
     return
 }
@@ -6786,7 +6786,7 @@ void sum(rest ReadOnlySpan<i32> xs, i32 extra) {
 void both(rest ReadOnlySpan<i32> xs, rest ReadOnlySpan<i32> ys) {
 }
 == diag/return-error-input.byn
-// `return .x` returns a value; leaving with an error is `fail .x` (BYN1056).
+// `return .x` returns a value; leaving with an error is `fail .x` (BYN4801).
 union error ParseError {
     empty
     tooLong
@@ -7231,7 +7231,7 @@ public void main() uses console {
     print($"{f()}")
 }
 == diag/strbuf-unknown-static-member.byn
-// A built-in type that has no static members of its own (here `StrBuf`) reports an unknown member by its type name (BYN2003).
+// A built-in type that has no static members of its own (here `StrBuf`) reports an unknown member by its type name (BYN2021).
 void main() {
     let x = StrBuf.nope
 }
@@ -7293,7 +7293,7 @@ void main() {
     let _ = fixed.toList()
 }
 == diag/style-conditions-named.byn
-// BYN1074: a control head that wraps; name the condition with a `let`.
+// BYN1921: a control head that wraps; name the condition with a `let`.
 void main() {
     let a = 1
     let b = 2
@@ -7306,7 +7306,7 @@ void main() {
     print($"{both}")
 }
 == diag/style-conditions-patterns.byn
-// BYN1078: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
+// BYN1922: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
 enum Op {
     add
     sub
@@ -7406,7 +7406,7 @@ void main() {
     )
 }
 == diag/style-fix-keeps-comments.byn
-// BYN1072 and BYN1073 with a block comment in the span the fix would replace: the lint stays, with no fix, and `bayan fix` leaves the file.
+// BYN1911 and BYN1931 with a block comment in the span the fix would replace: the lint stays, with no fix, and `bayan fix` leaves the file.
 struct Customer {
     bool isActive
 }
@@ -7442,7 +7442,7 @@ void main() {
     print($"{before}{after}")
 }
 == diag/style-fix-keeps-line-comments.byn
-// BYN1072, BYN1073 and the typed BYN1078 with a `//` comment in the span the fix would replace: the lint stays, with no fix, and
+// BYN1911, BYN1931 and the typed BYN1922 with a `//` comment in the span the fix would replace: the lint stays, with no fix, and
 // `bayan fix` leaves the file.
 struct Customer {
     bool isActive
@@ -7475,7 +7475,7 @@ void main() {
     print($"{wrapped}{few(1)}")
 }
 == diag/style-functions-length-bound/main.byn
-// BYN1076 at `.warning`: a body of exactly 60 lines is quiet.
+// BYN1913 at `.warning`: a body of exactly 60 lines is quiet.
 void main() {
     print("step 1")
     print("step 2")
@@ -7548,7 +7548,7 @@ Package {
     },
 }
 == diag/style-functions-length-off.byn
-// BYN1076 is off by default: a body over 60 lines is quiet without `lints`.
+// BYN1913 is off by default: a body over 60 lines is quiet without `lints`.
 void main() {
     print("step 1")
     print("step 2")
@@ -7613,7 +7613,7 @@ void main() {
     print("step 61")
 }
 == diag/style-functions-length-on/main.byn
-// BYN1076 at `.warning`: a body of 61 lines is over the bound of 60.
+// BYN1913 at `.warning`: a body of 61 lines is over the bound of 60.
 void main() {
     print("step 1")
     print("step 2")
@@ -7687,7 +7687,7 @@ Package {
     },
 }
 == diag/style-guards-postfix.byn
-// BYN1072: an `if` block holding only an early exit; the fix is the postfix guard. Reported by `bayan check` at its default severity.
+// BYN1911: an `if` block holding only an early exit; the fix is the postfix guard. Reported by `bayan check` at its default severity.
 union error CartError {
     empty
 }
@@ -7714,7 +7714,7 @@ void main() fails CartError {
     print($"{try firstLine(lines)}")
 }
 == diag/style-lambdas-it.byn
-// BYN1073: a lambda argument that only reads a member of its parameter; the fix is `it`.
+// BYN1931: a lambda argument that only reads a member of its parameter; the fix is `it`.
 struct Customer {
     bool isActive
 }
@@ -7735,7 +7735,7 @@ void main() {
     print($"{before}{after}{grouped}")
 }
 == diag/style-literals-empty.byn
-// BYN1079: an empty collection or struct whose type the target already gives; the fix writes `[]` or `{}`.
+// BYN1932: an empty collection or struct whose type the target already gives; the fix writes `[]` or `{}`.
 struct Point {
     i32 x = 0
     i32 y = 0
@@ -7759,7 +7759,7 @@ void main() {
     print($"{xs.length}{m.length}{p.x}{ys.length}{zs.length}{other.length}{b.items.length}")
 }
 == diag/style-nesting-depth.byn
-// BYN1075: more than 4 block levels inside a function. Four levels are quiet.
+// BYN1912: more than 4 block levels inside a function. Four levels are quiet.
 void main() {
     let n = 1
     if n > 0 {
@@ -7784,7 +7784,7 @@ void main() {
     }
 }
 == diag/style-optionals-bind.byn
-// BYN1080: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
+// BYN1923: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
 i32? find(List<i32> xs, at i32 v) {
     for x in xs {
         return x if x == v
@@ -7877,7 +7877,7 @@ void main() {
     print($"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}")
 }
 == diag/style-sections-banner.byn
-// BYN1077: a banner comment fills with `─` to column 80; the fix refills it.
+// BYN1901: a banner comment fills with `─` to column 80; the fix refills it.
 
 // ── Short ─────
 void a() {}
@@ -7996,7 +7996,7 @@ Package {
     },
 }
 == diag/switch-move-field.byn
-// `switch move …` needs a local or a `move` parameter as its subject (BYN2789).
+// `switch move …` needs a local or a `move` parameter as its subject (BYN3213).
 union Slot {
     empty
     full(List<i64> items)
@@ -8020,7 +8020,7 @@ void inspect(Slot plain) {
     }
 }
 == diag/switch-move-guard-mutate.byn
-// In `switch move …` a `when` guard only reads the arm's bindings (BYN2791): a guard that fails gives the value back.
+// In `switch move …` a `when` guard only reads the arm's bindings (BYN3215): a guard that fails gives the value back.
 struct Bag {
     List<i64> items
 
@@ -8078,7 +8078,7 @@ void inspectValue(move Slot t) {
     print($"{n}")
 }
 == diag/switch-move-overlap.byn
-// A pattern in `switch move …` may not bind the same storage twice (BYN2790).
+// A pattern in `switch move …` may not bind the same storage twice (BYN3214).
 struct Ledger {
     List<i64> items
 }
@@ -8119,7 +8119,7 @@ void inspect() {
     }
 }
 == diag/switch-move-use-after.byn
-// After `switch move r`, `r` is moved on every path (BYN2781); without `move`, bindings still borrow (BYN2783).
+// After `switch move r`, `r` is moved on every path (BYN3203); without `move`, bindings still borrow (BYN3325).
 union Slot {
     empty
     full(List<i64> items)
@@ -8146,7 +8146,7 @@ void main() {
     }
 }
 == diag/symbol-from-string.byn
-// Only a string literal converts to `Symbol`; any other `string` is interned with `Symbol.intern` (BYN2832).
+// Only a string literal converts to `Symbol`; any other `string` is interned with `Symbol.intern` (BYN2435).
 void keep<T>(T value) {
 }
 
@@ -8214,7 +8214,7 @@ void main() {
     let d = items.take()
 }
 == diag/take-unsupported.byn
-// `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type (BYN2788).
+// `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type (BYN3205).
 struct Point {
     i64 x
 }
@@ -8240,7 +8240,7 @@ void main() {
     let same = Target.os == Target.arch
 }
 == diag/target-unknown-member.byn
-// `Target` has `os` and `arch`; a misspelt member gets the nearest one (BYN2003).
+// `Target` has `os` and `arch`; a misspelt member gets the nearest one (BYN2021).
 print(Target.osx)
 == diag/ternary-in-collection.byn
 let xs = [a ? 1 : 2, 3]
@@ -8483,7 +8483,7 @@ void main() {
     b.run()
 }
 == diag/time-now-needs-clock.byn
-// `Time.now` reads the wall clock, so a public function calling it declares `clock` (BYN6002).
+// `Time.now` reads the wall clock, so a public function calling it declares `clock` (BYN6003).
 public i64 undeclared() {
     return Time.now().nanos
 }
@@ -8746,7 +8746,7 @@ union Shape {
     none = 2
 }
 == diag/unique-borrowed-mutation.byn
-// A loop or pattern binding of a unique type borrows from its subject, even with `var` (BYN2783).
+// A loop or pattern binding of a unique type borrows from its subject, even with `var` (BYN3325).
 union Slot {
     empty
     full(List<i64> items)
@@ -8786,7 +8786,7 @@ void main() {
     const n = 3
 }
 == diag/unique-implicit-copy.byn
-// Storing an existing `List`, `Map` or `StrBuf` copies it implicitly (BYN2780).
+// Storing an existing `List`, `Map` or `StrBuf` copies it implicitly (BYN3223).
 void main() {
     using let arena = Arena()
     var a = List<i64>()
@@ -8803,7 +8803,7 @@ void main() {
     print($"{fine.length} {moved.length}")
 }
 == diag/unique-move-after-defer.byn
-// A local a `defer` uses runs at scope exit: moving it later in the scope is a use after move (BYN2781).
+// A local a `defer` uses runs at scope exit: moving it later in the scope is a use after move (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }
@@ -8860,7 +8860,7 @@ void assignOnly() {
 
 void main() { }
 == diag/unique-move-errdefer-failing-exit.byn
-// An `errdefer` runs at a failing exit: a `try` reached with `xs` moved is a use after move (BYN2781).
+// An `errdefer` runs at a failing exit: a `try` reached with `xs` moved is a use after move (BYN3203).
 union error E {
     bad
 }
@@ -8902,7 +8902,7 @@ i64 partial() fails F {
     return pick() catch (F.a) 0
 }
 == diag/unique-move-from-field.byn
-// Only a local or a `move` parameter can be moved (BYN2782).
+// Only a local or a `move` parameter can be moved (BYN3204).
 struct Bag {
     List<i64> items
 }
@@ -8928,7 +8928,7 @@ void takeOwned(move List<i64> owned) {
     let f = move owned
 }
 == diag/unique-move-in-branch.byn
-// A move in one branch makes the local unusable after the branches join (BYN2781).
+// A move in one branch makes the local unusable after the branches join (BYN3203).
 void consume(move List<i64> xs) {
     print($"{xs.length}")
 }
@@ -8943,7 +8943,7 @@ void main(ReadOnlySpan<string> args) {
     print($"{a.length}")
 }
 == diag/unique-move-in-failed-guard.byn
-// A guard that fails has still run its moves: later sections see the local as maybe moved (BYN2781).
+// A guard that fails has still run its moves: later sections see the local as maybe moved (BYN3203).
 union U {
     a
     b
@@ -8971,7 +8971,7 @@ i64 expression(U u) {
 
 void main() { }
 == diag/unique-move-in-loop.byn
-// A move inside a loop of a local declared outside it fails on the second iteration (BYN2781),
+// A move inside a loop of a local declared outside it fails on the second iteration (BYN3203),
 // unless the local is reassigned before the next one.
 void consume(move List<i64> xs) {
     print($"{xs.length}")
@@ -8989,7 +8989,7 @@ void main() {
     }
 }
 == diag/unique-param-store.byn
-// A plain parameter of unique type is a read-only borrow: storing it copies (BYN2780).
+// A plain parameter of unique type is a read-only borrow: storing it copies (BYN3223).
 struct Holder {
     List<i64> items
 }
@@ -9017,7 +9017,7 @@ void keep(Bag.empty bag) {
     let copy = bag
 }
 == diag/unique-struct-containment.byn
-// A struct with a unique field is unique itself, so copying it is BYN2780.
+// A struct with a unique field is unique itself, so copying it is BYN3223.
 struct Ledger {
     List<i64> xs
 }
@@ -9035,7 +9035,7 @@ void main() {
     print($"{copy.xs.length} {q.x}")
 }
 == diag/unique-use-after-move.byn
-// A local cannot be read after it was moved (BYN2781); assigning a fresh value revives it.
+// A local cannot be read after it was moved (BYN3203); assigning a fresh value revives it.
 void main() {
     var a = List<i64>()
     a.append(1)
@@ -9546,7 +9546,7 @@ let letter = 'a'
 let total = fixed[0] + fixed[2]
 print($"{pair.name} {pair.cents} {p.sum} {q.y} {narrowed} {ratio} {price} {fallback} {letter} {total} {negative}")
 == diag/validation-error-ambiguous-arm.byn
-// Revision 0011: a bare `.invalid` arm over several `ValidationError` instantiations is ambiguous (BYN2227).
+// Revision 0011: a bare `.invalid` arm over several `ValidationError` instantiations is ambiguous (BYN2622).
 struct Signup {
     string name
         requires it.runeCount >= 3
@@ -9567,7 +9567,7 @@ register("amira") catch switch {
     .invalid e => print("rejected"),
 }
 == diag/validation-error-bare.byn
-// Revision 0011: `ValidationError` takes its type argument; without `T` there is no `T.Field` (BYN2023).
+// Revision 0011: `ValidationError` takes its type argument; without `T` there is no `T.Field` (BYN2703).
 struct Order {
     i64 quantity requires it > 0
 }
@@ -9577,7 +9577,7 @@ void check(Order o) fails ValidationError {
 
 union error OrderError = ValidationError
 == diag/validation-error-clash.byn
-// Revision 0011: BYN3202 still rejects two different sets sharing a case name, and names `ValidationError<Signup>`.
+// Revision 0011: BYN4202 still rejects two different sets sharing a case name, and names `ValidationError<Signup>`.
 // The same instantiation listed twice is one component.
 struct Signup {
     string name
@@ -9592,7 +9592,7 @@ union error Twice = ValidationError<Signup>, ValidationError<Signup>
 
 union error Clash = ValidationError<Signup>, SignupError
 == diag/validation-error-missing-arm.byn
-// Revision 0011: a `catch switch` over several `ValidationError` instantiations is exhaustive by type (BYN2410).
+// Revision 0011: a `catch switch` over several `ValidationError` instantiations is exhaustive by type (BYN4100).
 struct Signup {
     string name
         requires it.runeCount >= 3
@@ -9715,7 +9715,7 @@ void main() {
     }
 }
 == diag/validation-error-undeclared.byn
-// Revision 0011: BYN2603 names each `ValidationError` with its type argument, in the message and the help.
+// Revision 0011: BYN4203 names each `ValidationError` with its type argument, in the message and the help.
 struct Signup {
     string name
         requires it.runeCount >= 3
@@ -15954,7 +15954,7 @@ print($"{m}")
 m["z"] += 5
 print("unreachable")
 == run/map-copy-allowed.byn
-// Uses of a `Map` that read it in place or move a fresh one: none is a copy (BYN2780).
+// Uses of a `Map` that read it in place or move a fresh one: none is a copy (BYN3223).
 struct Store {
     string name
     Map<string, i64> data
@@ -18236,7 +18236,7 @@ print($"{p}")
 let pair = (name: "ann", age: 30)
 print($"{pair.name} {pair.age} {pair}")
 == run/style-fix-conditions-patterns-fixed.byn
-// BYN1078: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
+// BYN1922: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
 enum Op {
     add
     sub
@@ -18336,7 +18336,7 @@ void main() {
     )
 }
 == run/style-fix-conditions-patterns.byn
-// BYN1078: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
+// BYN1922: one `||` or `&&` group tests a path against constants; the fix writes one pattern.
 enum Op {
     add
     sub
@@ -18436,7 +18436,7 @@ void main() {
     )
 }
 == run/style-fix-literals-empty-fixed.byn
-// BYN1079: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
+// BYN1932: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
 struct Point {
     i32 x = 3
     i32 y = 4
@@ -18458,7 +18458,7 @@ void main() {
     print($"{xs.length}{m.length}{p.x + p.y}")
 }
 == run/style-fix-literals-empty.byn
-// BYN1079: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
+// BYN1932: `bayan fix` writes `[]` or `{}` where the target gives the type; the fixed copy prints the same.
 struct Point {
     i32 x = 3
     i32 y = 4
@@ -18480,7 +18480,7 @@ void main() {
     print($"{xs.length}{m.length}{p.x + p.y}")
 }
 == run/style-fix-optionals-bind-fixed.byn
-// BYN1080: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
+// BYN1923: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
 i32? find(List<i32> xs, at i32 v) {
     for x in xs {
         return x if x == v
@@ -18561,7 +18561,7 @@ void main() {
     print($"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}")
 }
 == run/style-fix-optionals-bind.byn
-// BYN1080: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
+// BYN1923: an optional bound with `is { } k` where `let`, `while let` or `is not null` says it plainly.
 i32? find(List<i32> xs, at i32 v) {
     for x in xs {
         return x if x == v
@@ -18654,7 +18654,7 @@ void main() {
     print($"{hitOnly(xs)}{inAnd(xs, at: true)}{varOperand(xs)}")
 }
 == run/style-fix-sections-banner-fixed.byn
-// BYN1077: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
+// BYN1901: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
 
 // ── Short ────────────────────────────────────────────────────────────────────
 i32 one() => 1
@@ -18667,7 +18667,7 @@ void main() {
     print($"{one()}{two()}")
 }
 == run/style-fix-sections-banner.byn
-// BYN1077: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
+// BYN1901: `bayan fix` refills each banner to column 80; the fixed copy prints the same.
 
 // ── Short ─────
 i32 one() => 1

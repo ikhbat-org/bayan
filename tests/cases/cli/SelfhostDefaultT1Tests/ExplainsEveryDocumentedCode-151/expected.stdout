@@ -1,4 +1,6 @@
-# BYN2217: cannot infer type
+# BYN2363: cannot infer type
+
+*BYN236x: types and conversions, inference and holes.*
 
 **Why.** A local's type comes from its value; `null`, `[]`, and a declaration with no value say nothing about the type.
 
@@ -8,4 +10,4 @@
 let x = null
 ```
 
-**Fix.** Write the type: `i64? x = null;`.
+**Fix.** Write the type: `var i64? x = null`.

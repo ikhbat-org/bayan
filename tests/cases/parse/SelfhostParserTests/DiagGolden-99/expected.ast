@@ -5,7 +5,7 @@ CompilationUnit
         Block
           Expr (call print i)
 
-error BYN1015: C-style `for` loops do not exist in Bayan
+error BYN1815: C-style `for` loops do not exist in Bayan
 
   2 │     for (var i = 0; i < 10; i++) {
     │                ^ expected `in`

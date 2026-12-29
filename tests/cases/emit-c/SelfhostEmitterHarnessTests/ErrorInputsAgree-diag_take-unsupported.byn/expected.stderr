@@ -1,4 +1,4 @@
-error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64`
+error BYN3205: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64`
   --> input.byn:14:17
 
   14 │     let a = x.n.take()
@@ -7,7 +7,7 @@ error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniq
   help: copy it, or move the whole local; only an owned collection or optional has an empty value to
         leave behind
 
-error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not
+error BYN3205: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not
 `string`
   --> input.byn:15:17
 
@@ -17,7 +17,7 @@ error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniq
   help: copy it, or move the whole local; only an owned collection or optional has an empty value to
         leave behind
 
-error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `Point`
+error BYN3205: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `Point`
   --> input.byn:16:17
 
   16 │     let c = x.p.take()
@@ -26,7 +26,7 @@ error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniq
   help: copy it, or move the whole local; only an owned collection or optional has an empty value to
         leave behind
 
-error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64?`
+error BYN3205: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a unique type, not `i64?`
   --> input.byn:17:17
 
   17 │     let d = x.o.take()
@@ -36,4 +36,4 @@ error BYN2788: `take()` needs a `List`, `Map`, `StrBuf` or an optional of a uniq
         leave behind
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2788
+  explain: bayan explain BYN3205

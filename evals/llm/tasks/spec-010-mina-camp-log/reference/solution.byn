@@ -48,7 +48,7 @@ void main() {
         return
     }
     var log = List<Entry>()
-    for raw in read.value.lines {
+    for raw in (read.value.trustUnchecked() because "the task's input").lines {
         let text = raw.trimmed()
         log.append(parse(text)) unless text.isEmpty
     }

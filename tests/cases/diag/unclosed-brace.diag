@@ -1,4 +1,4 @@
-error BYN1001: expected `}`, found `void`
+error BYN1000: expected `}`, found `void`
 
   5 │ void g() {}
     │ ^^^^

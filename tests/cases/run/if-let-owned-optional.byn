@@ -1,0 +1,110 @@
+// Q1417: `if let ys = f()` and `while let ys = f()`, where `f` returns an owned optional: the `if`, or each pass of the
+// loop, releases the value when it ends, however it is left (the end of the body, `else`, `return`, `break`, `continue`, a failure), and a place's value stays its owner's.
+union error StopError { stopped }
+
+struct Bag {
+    List<i64>? items = null
+}
+
+List<i64>? maybe(i64 n) {
+    return null if n == 0
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+List<i64>? maybeFail(i64 n) fails StopError {
+    fail .stopped if n == 3
+    return maybe(n)
+}
+
+Map<string, List<i64>>? table(i64 n) {
+    return null if n == 0
+    var m = Map<string, List<i64>>()
+    m["a"] = maybe(n) ?? List<i64>()
+    return m
+}
+
+List<string>? words(i64 n) {
+    return null if n == 0
+    var ws = List<string>()
+    ws.append($"word {n}")
+    return ws
+}
+
+i64 returned(i64 n) {
+    if let ys = maybe(n) {
+        return ys.length if n > 1
+        return -1
+    } else {
+        return 0
+    }
+}
+
+i64 failed(i64 n) fails StopError {
+    if let ys = try maybeFail(n) {
+        fail .stopped if ys.length == 2
+        return ys[0]
+    }
+    return 0
+}
+
+i64 drained(i64 n) {
+    var left = n
+    while let ys = maybe(left) {
+        return ys.length * 10 if left == 1
+        left -= 1
+    }
+    return 0
+}
+
+void main() {
+    var i64 total = 0
+    for round in 0..400 {
+        if let ys = maybe(round % 3) {
+            total += ys.length
+            if let zs = maybe(ys.length) {
+                total += zs[zs.length - 1]
+            }
+        }
+        total += returned(round % 3)
+        total += failed(round % 4) catch 100
+        if let m = table(round % 3) {
+            continue if m["a"].length == 1
+            total += m["a"][0]
+        } else if let more = maybe(2) {
+            total += more[1]
+        }
+    }
+    for round in 0..200 {
+        var left = round % 5
+        while let ys = maybe(left) {
+            left -= 1
+            continue if ys.length == 3
+            break if ys.length == 1
+            while let zs = maybe(left) {
+                left -= 1
+                total += zs.length
+            }
+            total += ys[0]
+        }
+        total += drained(round % 4)
+    }
+    var last = ""
+    while true {
+        if let ws = words(3) {
+            last = ws[0]
+            break
+        }
+    }
+    let bag = Bag { items: maybe(4) }
+    if let items = bag.items {
+        total += items.length
+    }
+    if let items = bag.items {
+        total += items[3]
+    }
+    print($"total {total} {last}")
+}

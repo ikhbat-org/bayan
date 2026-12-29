@@ -1,4 +1,4 @@
-error BYN2239: no unit has the symbol `g`
+error BYN2331: no unit has the symbol `g`
   --> main.byn:4:14
 
   4 │     let w = 5g

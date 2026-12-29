@@ -14,7 +14,7 @@ template: docs
 <h2 id="map-filter-fold">Map, filter and fold</h2>
 <p><strong>Runnable today as a loop.</strong> Accumulate into a <code>var</code>, appending to a new list.</p>
 <example name="cookbook-fold"/>
-<p><strong>Filtering works.</strong> <code>events.where(it.isValid)</code> returns a new list of the matching elements (it allocates); <code>count(pred)</code> and <code>any(pred)</code> answer without one. <strong>Planned:</strong> lazy queries, <code>select</code> and <code>sumBy</code> (§16); the compiler reserves <code>select</code>.</p>
+<p><strong>Filtering works.</strong> <code>events.where(it.isValid)</code> returns a new list of the matching elements (it allocates); <code>count(pred)</code> and <code>any(pred)</code> answer without one. <code>select(f)</code> maps each element into a new list. <strong>Planned:</strong> lazy queries and <code>sumBy</code> (§16).</p>
 <pre><code class="byn">let valid = events.where(it.isValid)</code></pre>
 <pre><code class="other" data-lang="Python">total = sum(x for x in xs if x % 2 == 0)</code></pre>
 

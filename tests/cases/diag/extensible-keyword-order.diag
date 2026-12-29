@@ -1,4 +1,4 @@
-error BYN1044: `extensible union error` is an input form; write `union error extensible`
+error BYN1822: `extensible union error` is an input form; write `union error extensible`
 
   1 │ extensible union error Fault {
     │ ^^^^^^^^^^^^^^^^^^^^^^ the input form
@@ -7,7 +7,7 @@ error BYN1044: `extensible union error` is an input form; write `union error ext
     │ 1 │ union error extensible Fault {
     │   │ ++++++++++++++++++++++
 
-error BYN1044: `extensible union error` is an input form; write `union error extensible`
+error BYN1822: `extensible union error` is an input form; write `union error extensible`
 
   5 │ public extensible union error Other {
     │        ^^^^^^^^^^^^^^^^^^^^^^ the input form

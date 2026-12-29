@@ -1,5 +1,5 @@
 == 1
-warning BYN1072: an early exit in a block can be a postfix guard
+warning BYN1911: an early exit in a block can be a postfix guard
   --> src/app/main.byn:6:5
 
   6 │     if lines.isEmpty {
@@ -9,7 +9,7 @@ warning BYN1072: an early exit in a block can be a postfix guard
     │ 6 │     fail .empty if lines.isEmpty
     │   │     ++++++++++++++++++++++++++++
 == 2
-note BYN1072: an early exit in a block can be a postfix guard
+note BYN1911: an early exit in a block can be a postfix guard
   --> src/app/main.byn:6:5
 
   6 │     if lines.isEmpty {

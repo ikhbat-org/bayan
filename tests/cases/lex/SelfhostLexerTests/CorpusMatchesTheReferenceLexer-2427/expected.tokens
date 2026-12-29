@@ -9,12 +9,12 @@
 3:9 StringLiteral `"opeHn`
 4:1 EndOfFile
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   1 │ 0x_
     │ ^^^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ let a = "opeHn
     │         ^^^^^^ string ends at the end of the line

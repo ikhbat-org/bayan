@@ -3,7 +3,7 @@ let input = Io.stdin.readAll()
 if !input.isOk {
     print("read failed")
 } else {
-    let text = input.value
+    let text = input.value.trustUnchecked() because "the test counts its bytes"
     print($"{text.length} bytes, {text.runeCount} runes")
     var i64 lines = 0
     for b in text.bytes {

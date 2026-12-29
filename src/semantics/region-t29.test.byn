@@ -34,7 +34,7 @@ test "region t29: a run into a bag reports there" {
         }
         """
     var c = t29s1Compile(text)
-    assert t29s1Diags(in c) == "BYN3003 cannot return a borrow of `xs`, which is freed when `leak` returns\n"
+    assert t29s1Diags(in c) == "BYN3306 cannot return a borrow of `xs`, which is freed when `leak` returns\n"
     let outer = pushBag(ref c)
     let bag = c.sink
     for fn in 0..c.functions.length {
@@ -49,7 +49,7 @@ test "region t29: a run into a bag reports there" {
     for d in c.bags[bag].items {
         codes.append($"{d.code} ")
     }
-    assert codes.finish() == "BYN3003 "
+    assert codes.finish() == "BYN3306 "
 }
 
 test "region t29: a rest tail named twice keeps the last name" {
@@ -108,7 +108,7 @@ test "region t29: a dyn ref loop over a user type holds no loan" {
         }
         """
     let c = t29s1Compile(text)
-    assert t29s1Diags(in c) == "BYN3004 `xs` is modified while the `for` loop still borrows it\n"
+    assert t29s1Diags(in c) == "BYN3323 `xs` is modified while the `for` loop still borrows it\n"
     assert c.diagnostics[0].span.start == 327
     assert c.diagnostics[0].span.length == 21
 }
@@ -122,7 +122,7 @@ test "region t29: ref this outside a struct is no store target" {
         }
         """
     var c = t29s1Compile(text)
-    assert t29s1Diags(in c) == "BYN2022 `ref this` outside a struct is not supported in v0.1\n"
+    assert t29s1Diags(in c) == "BYN9200 `ref this` outside a struct is not supported in v0.1\n"
     var seen = 0
     for fn in 0..c.functions.length {
         if c.functions[fn].name == "f" && c.functions[fn].isMutating {

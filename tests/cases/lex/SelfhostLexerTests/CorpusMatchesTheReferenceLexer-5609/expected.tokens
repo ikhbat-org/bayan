@@ -15,24 +15,24 @@
 2:4 NumericSuffix `ms`
 4:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8E)
+error BYN1004: source is not valid UTF-8 (byte 0x8E)
 
   1 │ struct unique union enum flags open ext�nsible interface delegate extensijn derivation attribute
     │                                        ^
 
-error BYN0011: unit suffix `ms` is not allowed on a binary literal
+error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
   2 │ 0b1ms
     │    ^^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
-error BYN0015: source is not valid UTF-8 (byte 0xDE)
+error BYN1004: source is not valid UTF-8 (byte 0xDE)
 
   3 │  ///// �omment � hidden
     │        ^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   3 │  ///// �omment � hidden
     │                ^ invisible character that reorders how the text displays

@@ -1,0 +1,8 @@
+main got 0:child0-0:fixed+tag-0 1:child0-1:fixed+tag-1 
+main got 0:moved0-0:fixed+tag-0 
+main got 0:child1-0:fixed+tag-0 1:child1-1:fixed+tag-1 
+main got 0:moved1-0:fixed+tag-0 
+child got 0: 
+child got 1: 0:main-0:fixed+tag-0 
+child got 2: 0:main-0:fixed+tag-0 1:main-1:fixed+tag-1 
+map 5 9 9 false

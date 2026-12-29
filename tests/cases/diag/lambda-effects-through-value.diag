@@ -1,4 +1,4 @@
-error BYN6002: `run` uses `console` but does not declare it
+error BYN6003: `run` uses `console` but does not declare it
 
   3 │     h(x => print($"leak {x}"))
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `console`
@@ -7,7 +7,7 @@ error BYN6002: `run` uses `console` but does not declare it
     │ 1 │ public void run() uses console {
     │   │                  +++++++++++++
 
-error BYN6002: `inner` uses `console` but does not declare it
+error BYN6003: `inner` uses `console` but does not declare it
 
   7 │     p(x => print($"leak2 {x}"))
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ uses `console`

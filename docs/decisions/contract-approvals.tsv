@@ -1,1 +1,15 @@
 path	symbol	branch	date	note
+evals/llm/tasks/repair-006-sadaqah-purses/starter/solution.byn	<file>	eval/repair-006-starter	2026-12-26	owner ticked Q3 of work/digest/2026-12-25-release-059-roadmap.md; starter does not parse (BYN1063)
+docs/laws/004-union-switch-exhaustive.md	004	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/007-untrusted-never-reaches-a-command.md	007	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/014-capture-by-copy-never-aliases.md	014	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/052-no-bare-unit-literals.md	052	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/057-uptime-duration-effects.md	057	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/058-no-silent-clock-fallback.md	058	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/072-argument-order.md	072	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/073-effect-soundness.md	073	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/074-borrow-and-mutability-soundness.md	074	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/077-comptime-if-target-independent-checking.md	077	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/078-comptime-if-erasure.md	078	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/079-format-keeps-the-build.md	079	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed
+docs/laws/080-cc-and-build-agree.md	080	worker/lead-335e	2026-12-27	diagnostic numbers only (spec 038 T8 renumbering); no other word changed

@@ -1,0 +1,649 @@
+// std.text (spec §16.4): case mapping, case folding, normalization and grapheme clusters of the Unicode version named in
+// tables.byn, the same for every locale and machine. Every function takes time linear in the text.
+
+/// A normal form of UAX #15 for canonically equivalent text.
+public enum NormalForm {
+    /// Composed: `é` is one code point where Unicode has one.
+    nfc
+    /// Decomposed: `é` is `e` and a combining accent.
+    nfd
+}
+
+/// Which mapping of a case record to use; the numbers are the order of the four mappings in `fullEnds`.
+enum CaseMapping {
+    upper
+    lower
+    title
+    fold
+}
+
+/// Unicode operations on text. `uppercased`, `lowercased`, `caseFolded` and `normalized` return `text` itself, without a
+/// copy, when there is nothing to change, so the result borrows `text`: `copy()` it to keep it longer.
+public struct Text {
+    /// `text` in upper case, with Unicode's full mappings: `ß` gives `SS` and `ﬁ` gives `FI`.
+    /// `string.uppercased` maps one character to one character instead.
+    public static string uppercased(string text) uses alloc => mapCase(text, as: .upper)
+
+    /// `text` in lower case, with Unicode's full mappings: `İ` gives `i` and a combining dot, and `Σ` gives `ς` at the end
+    /// of a word and `σ` elsewhere. `string.lowercased` maps one character to one character instead.
+    public static string lowercased(string text) uses alloc => mapCase(text, as: .lower)
+
+    /// `text` with the first cased letter of each word (UAX #29) in title case and the letters after it in lower case,
+    /// Unicode's default title casing: `o'neill's FILE` gives `O'neill's File`. It knows no language, so no word stays
+    /// lower case for being small, and Dutch `ij` gives `Ij`.
+    public static string titlecased(string text) uses alloc {
+        var buf = StrBuf(capacity: text.length)
+        var start = 0
+        while start < text.length {
+            let end = wordEnd(text, from: start)
+            var at = start
+            while at < end && (caseFlagsOf(runeAt(text, at: at).value) & 1) == 0 {
+                at += runeAt(text, at: at).width
+            }
+            buf.append(text[start..at])
+            if at < end {
+                let rest = at + runeAt(text, at: at).width
+                appendCase(text, from: at, to: rest, as: .title, into: ref buf)
+                appendCase(text, from: rest, to: end, as: .lower, into: ref buf)
+            }
+            start = end
+        }
+        return buf.finish()
+    }
+
+    /// `text` with the differences of case removed (Unicode's full case folding, without the Turkic mappings), for a key
+    /// to compare or look up, not to show: `Straße`, `STRASSE` and `strasse` all give `strasse`.
+    public static string caseFolded(string text) uses alloc => mapCase(text, as: .fold)
+
+    /// Whether `text` and `other` have the same `caseFolded` text, without building it. A composed and a decomposed `é`
+    /// still differ: normalize both to one form first where they should not (file names of macOS are often `.nfd`).
+    public static bool equalsCaseless(string text, to string other) {
+        var a = Folding { text: text }
+        var b = Folding { text: other }
+        while true {
+            let r = a.next()
+            return false if r != b.next()
+            return true if r < 0
+        }
+    }
+
+    /// The upper case of one character where it is one character, else `r` itself (`ß`): Simple_Uppercase_Mapping.
+    public static rune simpleUppercase(rune r) => rune(simpleCase(u32(r), as: .upper))
+
+    /// The lower case of one character: Simple_Lowercase_Mapping. `İ` gives `i`.
+    public static rune simpleLowercase(rune r) => rune(simpleCase(u32(r), as: .lower))
+
+    /// The title case of one character, which differs from its upper case for a few letters (`ǆ` gives `ǅ`):
+    /// Simple_Titlecase_Mapping.
+    public static rune simpleTitlecase(rune r) => rune(simpleCase(u32(r), as: .title))
+
+    /// One character with the differences of case removed: Simple_Case_Folding. `ς` and `Σ` give `σ`.
+    public static rune simpleCaseFold(rune r) => rune(simpleCase(u32(r), as: .fold))
+
+    /// `text` in the normal form `form`. Text already in it is found out by a quick check and returned as it is.
+    public static string normalized(string text, as NormalForm form) uses alloc {
+        return text if text.isAscii
+        var runes = List<u32>()
+        var change = nextChange(text, from: 0, as: form, with: ref runes)
+        return text if change.start < 0
+        var buf = StrBuf(capacity: text.length + text.length / 2)
+        var done = 0
+        while change.start >= 0 {
+            buf.append(text[done..change.start])
+            for r in runes {
+                buf.append(rune(r))
+            }
+            done = change.end
+            change = nextChange(text, from: done, as: form, with: ref runes)
+        }
+        buf.append(text[done..])
+        return buf.finish()
+    }
+
+    /// Whether `text` is in the normal form `form`.
+    public static bool isNormalized(string text, as NormalForm form) uses alloc {
+        return true if text.isAscii
+        var runes = List<u32>()
+        return nextChange(text, from: 0, as: form, with: ref runes).start < 0
+    }
+
+    /// The grapheme clusters of `text` (UAX #29, extended), what a reader takes for one character: `e` with a combining
+    /// accent, a flag, a family emoji, `\r\n`. `for g in Text.graphemes(text)` gives each as a view of `text`.
+    public static Graphemes graphemes(string text) => Graphemes { text: text }
+}
+
+/// The grapheme clusters of a text, first to last (`Text.graphemes`).
+public struct Graphemes : IEnumerator {
+    type Item = string
+
+    string text
+    i64    start = 0
+    i64    end   = 0
+
+    public bool moveNext(ref this) {
+        start = end
+        return false if start >= text.length
+        end = graphemeEnd(text, from: start)
+        return true
+    }
+
+    public string current => text[start..end]
+}
+
+/// The rune at byte `at` of `text`, a rune start, and its width in bytes.
+(u32 value, i64 width) runeAt(string text, at i64 at) {
+    let b0 = u32(text.bytes[at])
+    return (value: b0, width: 1) if b0 < 0x80
+    let b1 = u32(text.bytes[at + 1]) & 0x3F
+    return (value: ((b0 & 0x1F) << 6) | b1, width: 2) if b0 < 0xE0
+    let b2 = u32(text.bytes[at + 2]) & 0x3F
+    return (value: ((b0 & 0x0F) << 12) | (b1 << 6) | b2, width: 3) if b0 < 0xF0
+    let b3 = u32(text.bytes[at + 3]) & 0x3F
+    return (value: ((b0 & 0x07) << 18) | (b1 << 12) | (b2 << 6) | b3, width: 4)
+}
+
+/// The value of `r` in a table of three stages: `index` starts with the number of a run for each 4,096 code points; a run
+/// of 64 entries, from entry 272 on, gives the number of a block for each 64 code points; `leaves` holds the blocks.
+i64 staged(ReadOnlySpan<u8> index, ReadOnlySpan<u8> leaves, for u32 r) {
+    let run = i64(index[r >> 12])
+    let block = i64(index[272 + run * 64 + i64((r >> 6) & 63)])
+    return i64(leaves[block * 64 + i64(r & 63)])
+}
+
+/// `staged` for a table with more than 256 blocks.
+i64 stagedWide(ReadOnlySpan<u16> index, ReadOnlySpan<u8> leaves, for u32 r) {
+    let run = i64(index[r >> 12])
+    let block = i64(index[272 + run * 64 + i64((r >> 6) & 63)])
+    return i64(leaves[block * 64 + i64(r & 63)])
+}
+
+/// The place of `r` in the sorted `keys`, or -1.
+i64 indexOf(u32 r, ReadOnlySpan<u32> keys) {
+    var low = 0
+    var high = keys.length
+    while low < high {
+        let mid = low + (high - low) / 2
+        if keys[mid] < r {
+            low = mid + 1
+        } else {
+            high = mid
+        }
+    }
+    return low < keys.length && keys[low] == r ? low : -1
+}
+
+// ---- Case
+
+/// 1 Cased, 2 Case_Ignorable, 4 with a full mapping.
+u8 caseFlagsOf(u32 r) => caseFlags[stagedWide(caseIndex, leaves: caseLeaves, for: r)]
+
+/// The simple mapping of `r`.
+u32 simpleCase(u32 r, as CaseMapping mapping) {
+    let record = stagedWide(caseIndex, leaves: caseLeaves, for: r)
+    let delta = mapping switch {
+        .upper => caseUpper[record],
+        .lower => caseLower[record],
+        .title => caseTitle[record],
+        .fold  => caseFold[record],
+    }
+    return u32(i64(r) + i64(delta))
+}
+
+/// The full mapping of `r` as a range of `fullRunes`, empty when the simple one holds.
+(i64 start, i64 end) fullCase(u32 r, as CaseMapping mapping) {
+    return (start: 0, end: 0) if (caseFlagsOf(r) & 4) == 0
+    let slot = mapping switch {
+        .upper => 0,
+        .lower => 1,
+        .title => 2,
+        .fold  => 3,
+    }
+    let at = indexOf(r, keys: fullKeys) * 4 + slot
+    return (start: i64(fullEnds[at]), end: i64(fullEnds[at + 1]))
+}
+
+/// What `mapping` gives for the ASCII byte `b`.
+u8 asciiCase(u8 b, as CaseMapping mapping) {
+    return mapping == .lower || mapping == .fold ? b + 32 : b if b >= 'A' && b <= 'Z'
+    return mapping == .upper || mapping == .title ? b - 32 : b if b >= 'a' && b <= 'z'
+    return b
+}
+
+/// The full `mapping` of all of `text`, or `text` itself when it changes nothing.
+string mapCase(string text, as CaseMapping mapping) uses alloc {
+    var at = 0
+    while at < text.length {
+        let b = text.bytes[at]
+        if b < 0x80 {
+            break if asciiCase(b, as: mapping) != b
+            at += 1
+            continue
+        }
+        let r = runeAt(text, at: at)
+        let full = fullCase(r.value, as: mapping)
+        break if full.start < full.end || simpleCase(r.value, as: mapping) != r.value
+        at += r.width
+    }
+    return text if at == text.length
+    var buf = StrBuf(capacity: text.length + 16)
+    buf.append(text[0..at])
+    appendCase(text, from: at, to: text.length, as: mapping, into: ref buf)
+    return buf.finish()
+}
+
+/// Appends the full `mapping` of the bytes `from` until `to` of `text`; the final sigma sees all of `text`.
+void appendCase(string text, from i64 from, to i64 to, as CaseMapping mapping, into ref StrBuf buf) uses alloc {
+    var at = from
+    // The start of the unchanged text not appended yet.
+    var kept = from
+    while at < to {
+        let b = text.bytes[at]
+        if b < 0x80 {
+            let changed = asciiCase(b, as: mapping)
+            if changed != b {
+                buf.append(text[kept..at])
+                buf.append(rune(u32(changed)))
+                kept = at + 1
+            }
+            at += 1
+            continue
+        }
+        let r = runeAt(text, at: at)
+        let full = fullCase(r.value, as: mapping)
+        var single = simpleCase(r.value, as: mapping)
+        single = 0x3C2 if r.value == 0x3A3 && mapping == .lower && isFinalSigma(text, at: at)
+        if full.start < full.end || single != r.value {
+            buf.append(text[kept..at])
+            if full.start < full.end {
+                for i in full.start..full.end {
+                    buf.append(rune(fullRunes[i]))
+                }
+            } else {
+                buf.append(rune(single))
+            }
+            kept = at + r.width
+        }
+        at += r.width
+    }
+    buf.append(text[kept..to])
+}
+
+/// The Final_Sigma condition of the Unicode Standard §3.13 for the `Σ` at byte `at`: a cased letter before it and none
+/// after it, with only case-ignorable characters between. A `Σ` is itself cased, so the scans of a text overlap at most twice.
+bool isFinalSigma(string text, at i64 at) {
+    var before = at
+    while true {
+        return false if before == 0
+        before -= 1
+        while (text.bytes[before] & 0xC0) == 0x80 {
+            before -= 1
+        }
+        let flags = caseFlagsOf(runeAt(text, at: before).value)
+        break if (flags & 1) != 0
+        return false if (flags & 2) == 0
+    }
+    var after = at + 2
+    while after < text.length {
+        let r = runeAt(text, at: after)
+        let flags = caseFlagsOf(r.value)
+        return false if (flags & 1) != 0
+        return true if (flags & 2) == 0
+        after += r.width
+    }
+    return true
+}
+
+/// The runes of the full case folding of a text, one at a time.
+struct Folding {
+    string text
+    i64    at      = 0
+    /// What is left of the last full mapping, a range of `fullRunes`.
+    i64    pending = 0
+    i64    last    = 0
+
+    /// The next rune, or -1 at the end.
+    i64 next(ref this) {
+        if pending < last {
+            pending += 1
+            return i64(fullRunes[pending - 1])
+        }
+        return -1 if at >= text.length
+        let b = text.bytes[at]
+        if b < 0x80 {
+            at += 1
+            return i64(asciiCase(b, as: .fold))
+        }
+        let r = runeAt(text, at: at)
+        at += r.width
+        let full = fullCase(r.value, as: .fold)
+        return i64(simpleCase(r.value, as: .fold)) if full.start == full.end
+        pending = full.start + 1
+        last = full.end
+        return i64(fullRunes[full.start])
+    }
+}
+
+// ---- Normalization
+
+/// The first Hangul syllable and the first leading consonant, vowel and trailing consonant (one before the first, as in
+/// the Unicode Standard §3.12); a syllable is `(lead * 21 + vowel) * 28 + trail` past `hangulBase`.
+const u32 hangulBase  = 0xAC00
+const u32 hangulCount = 11172
+const u32 leadBase    = 0x1100
+const u32 vowelBase   = 0x1161
+const u32 trailBase   = 0x11A7
+
+u8 combiningClass(u32 r) => normClass[staged(normIndex, leaves: normLeaves, for: r)]
+
+/// The next part of `text` from byte `from` on, a boundary, that `form` changes: its bytes and, in `runes`, its new text.
+/// `start` is -1 when nothing changes any more.
+///
+/// The text is taken apart before each character that no normalization joins to what is before it. A part whose
+/// characters all pass the quick check in canonical order stays; any other is normalized and compared.
+(i64 start, i64 end) nextChange(string text, from i64 from, as NormalForm form, with ref List<u32> runes) uses alloc {
+    let isComposed = form == .nfc
+    let refused = isComposed ? u8(6) : u8(1)
+    let joined = isComposed ? u8(6) : u8(8)
+    var start = from
+    var at = from
+    var isDoubtful = false
+    var lastClass = u8(0)
+    while at < text.length {
+        let b = text.bytes[at]
+        var r = (value: u32(b), width: i64(1))
+        var class = u8(0)
+        var flags = u8(0)
+        if b >= 0x80 {
+            r = runeAt(text, at: at)
+            let record = staged(normIndex, leaves: normLeaves, for: r.value)
+            class = normClass[record]
+            flags = normFlags[record]
+        }
+        if class == 0 && (flags & joined) == 0 {
+            if isDoubtful {
+                normalizePart(text[start..at], as: form, into: ref runes)
+                return (start: start, end: at) if !isSame(text[start..at], to: runes)
+            }
+            start = at
+            isDoubtful = false
+        }
+        isDoubtful = isDoubtful || (flags & refused) != 0 || (class != 0 && class < lastClass)
+        lastClass = class
+        at += r.width
+    }
+    if isDoubtful {
+        normalizePart(text[start..], as: form, into: ref runes)
+        return (start: start, end: text.length) if !isSame(text[start..], to: runes)
+    }
+    return (start: -1, end: -1)
+}
+
+/// Whether `text` is the characters `runes`.
+bool isSame(string text, to List<u32> runes) {
+    var i = 0
+    for c in text.runes {
+        return false if i >= runes.length || runes[i] != u32(c)
+        i += 1
+    }
+    return i == runes.length
+}
+
+/// The normal form of `part`, put into `runes`, which it clears first.
+void normalizePart(string part, as NormalForm form, into ref List<u32> runes) uses alloc {
+    runes.clear()
+    for c in part.runes {
+        decompose(u32(c), into: ref runes)
+    }
+    reorder(ref runes)
+    compose(ref runes) if form == .nfc
+}
+
+/// Appends the full canonical decomposition of `r`.
+void decompose(u32 r, into ref List<u32> runes) uses alloc {
+    if r >= hangulBase && r < hangulBase + hangulCount {
+        let syllable = r - hangulBase
+        runes.append(leadBase + syllable / 588)
+        runes.append(vowelBase + syllable % 588 / 28)
+        runes.append(trailBase + syllable % 28) if syllable % 28 != 0
+        return
+    }
+    if (normFlags[staged(normIndex, leaves: normLeaves, for: r)] & 1) == 0 {
+        runes.append(r)
+        return
+    }
+    let i = indexOf(r, keys: decompKeys)
+    // At most four levels deep; a second code point never decomposes (checked by the generator).
+    decompose(decompFirst[i], into: ref runes)
+    runes.append(decompSecond[i]) if decompSecond[i] != 0
+}
+
+/// Puts each run of combining marks into canonical order: by class, equal classes as they are. A run out of order is
+/// sorted by counting, so a long one costs no more than its length.
+void reorder(ref List<u32> runes) uses alloc {
+    var at = 0
+    while at < runes.length {
+        if combiningClass(runes[at]) == 0 {
+            at += 1
+            continue
+        }
+        let start = at
+        var isSorted = true
+        var last = u8(0)
+        while at < runes.length {
+            let class = combiningClass(runes[at])
+            break if class == 0
+            isSorted = isSorted && last <= class
+            last = class
+            at += 1
+        }
+        sortMarks(ref runes, from: start, to: at) if !isSorted
+    }
+}
+
+/// Sorts the marks from `from` until `to` by class, stable.
+void sortMarks(ref List<u32> runes, from i64 from, to i64 to) uses alloc {
+    var next = List<i64>()
+    for _ in 0..257 {
+        next.append(0)
+    }
+    var marks = List<u32>()
+    for i in from..to {
+        marks.append(runes[i])
+        next[i64(combiningClass(runes[i])) + 1] += 1
+    }
+    for class in 1..257 {
+        next[class] += next[class - 1]
+    }
+    for mark in marks {
+        let class = i64(combiningClass(mark))
+        runes[from + next[class]] = mark
+        next[class] += 1
+    }
+}
+
+/// Composes decomposed `runes` in canonical order, in place (the Unicode Standard §3.11, D117).
+void compose(ref List<u32> runes) {
+    var starter = -1
+    var lastClass = u8(0)
+    var kept = 0
+    for i in 0..runes.length {
+        let r = runes[i]
+        let record = staged(normIndex, leaves: normLeaves, for: r)
+        let class = normClass[record]
+        // Between the starter and `r` stand only marks of a lower class, or nothing.
+        let isNear = kept == starter + 1 || (lastClass != 0 && lastClass < class)
+        if starter >= 0 && isNear && (normFlags[record] & 4) != 0 {
+            let whole = composite(runes[starter], with: r)
+            if whole != 0 {
+                runes[starter] = whole
+                continue
+            }
+        }
+        if class == 0 {
+            starter = kept
+        }
+        lastClass = class
+        runes[kept] = r
+        kept += 1
+    }
+    while runes.length > kept {
+        let _ = runes.removeLast()
+    }
+}
+
+/// The primary composite of `first` and `second`, or 0.
+u32 composite(u32 first, with u32 second) {
+    if first >= leadBase && first < leadBase + 19 && second >= vowelBase && second < vowelBase + 21 {
+        return hangulBase + ((first - leadBase) * 21 + second - vowelBase) * 28
+    }
+    let isOpenSyllable = first >= hangulBase && first < hangulBase + hangulCount && (first - hangulBase) % 28 == 0
+    return first + second - trailBase if isOpenSyllable && second > trailBase && second < trailBase + 28
+    var low = 0
+    var high = composePairs.length
+    while low < high {
+        let mid = low + (high - low) / 2
+        let i = i64(composePairs[mid])
+        return decompKeys[i] if decompFirst[i] == first && decompSecond[i] == second
+        if decompFirst[i] < first || (decompFirst[i] == first && decompSecond[i] < second) {
+            low = mid + 1
+        } else {
+            high = mid
+        }
+    }
+    return 0
+}
+
+// ---- Boundaries (UAX #29)
+
+i64 graphemeClass(u32 r) => staged(graphemeIndex, leaves: graphemeLeaves, for: r)
+
+/// The end of the grapheme cluster that starts at byte `from`, which is before the end of `text`.
+i64 graphemeEnd(string text, from i64 from) {
+    let first = runeAt(text, at: from)
+    var last = graphemeClass(first.value)
+    var at = from + first.width
+    // GB11: 1 after a pictograph and its Extend marks, 2 after a ZWJ behind that.
+    var pictograph = last == graphemePictographic ? 1 : 0
+    // GB9c: 1 after a consonant and its conjunct marks, 2 when one of them is a linker.
+    var conjunct = last == graphemeConsonant ? 1 : 0
+    // GB12, GB13: whether the regional indicator before still lacks its partner.
+    var isOpenFlag = last == graphemeRegionalIndicator
+    while at < text.length {
+        let r = runeAt(text, at: at)
+        let class = graphemeClass(r.value)
+        // GB3 to GB5
+        return at + r.width if last == graphemeCr && class == graphemeLf
+        break if isGraphemeControl(last) || isGraphemeControl(class)
+        let isExtend = class == graphemeExtend || class == graphemeConjunctExtend || class == graphemeLinker
+        let isJoined = isExtend || class == graphemeZwj || class == graphemeSpacingMark || last == graphemePrepend
+            || isHangulJoined(last, to: class) || (pictograph == 2 && class == graphemePictographic)
+            || (conjunct == 2 && class == graphemeConsonant) || (isOpenFlag && class == graphemeRegionalIndicator)
+        break if !isJoined
+        isOpenFlag = class == graphemeRegionalIndicator && !isOpenFlag
+        if class == graphemePictographic {
+            pictograph = 1
+        } else if class == graphemeZwj && pictograph == 1 {
+            pictograph = 2
+        } else if !(isExtend && pictograph == 1) {
+            pictograph = 0
+        }
+        if class == graphemeConsonant {
+            conjunct = 1
+        } else if class == graphemeLinker && conjunct != 0 {
+            conjunct = 2
+        } else if class != graphemeConjunctExtend && class != graphemeZwj {
+            conjunct = 0
+        }
+        last = class
+        at += r.width
+    }
+    return at
+}
+
+bool isGraphemeControl(i64 class) => class == graphemeControl || class == graphemeCr || class == graphemeLf
+
+/// GB6 to GB8.
+bool isHangulJoined(i64 last, to i64 class) {
+    return class == graphemeL || class == graphemeV || class == graphemeLv || class == graphemeLvt if last == graphemeL
+    return class == graphemeV || class == graphemeT if last == graphemeLv || last == graphemeV
+    return class == graphemeT && (last == graphemeLvt || last == graphemeT)
+}
+
+i64 wordClass(u32 r) => stagedWide(wordIndex, leaves: wordLeaves, for: r)
+
+/// Whether WB4 passes over the class: what follows a character without ending its word.
+bool isWordMark(i64 class) => class == wordExtend || class == wordFormat || class == wordZwj
+
+/// AHLetter of UAX #29.
+bool isWordLetter(i64 class) => class == wordALetter || class == wordHebrewLetter || class == wordPictographicLetter
+
+/// The class of the first character at or after `at` that is no mark, or `wordOther` at the end.
+i64 wordClassAfter(string text, at i64 at) {
+    var next = at
+    while next < text.length {
+        let r = runeAt(text, at: next)
+        let class = wordClass(r.value)
+        return class if !isWordMark(class)
+        next += r.width
+    }
+    return i64(wordOther)
+}
+
+/// The end of the word, or of the text between words, that starts at the word boundary `from`, before the end of `text`.
+i64 wordEnd(string text, from i64 from) {
+    let first = runeAt(text, at: from)
+    // The last class without marks and the one before it, and the class right before `at`.
+    var last = wordClass(first.value)
+    var before = i64(wordOther)
+    var near = last
+    var at = from + first.width
+    var isOpenFlag = last == wordRegionalIndicator
+    // WB3, WB3a
+    return at < text.length && text.bytes[at] == '\n' ? at + 1 : at if last == wordCr
+    return at if last == wordLf || last == wordNewline
+    while at < text.length {
+        let r = runeAt(text, at: at)
+        let class = wordClass(r.value)
+        break if class == wordCr || class == wordLf || class == wordNewline
+        if isWordMark(class) {
+            near = class
+            at += r.width
+            continue
+        }
+        // WB3c, WB3d
+        let isNear = (near == wordZwj && (class == wordPictographic || class == wordPictographicLetter))
+            || (near == wordWSegSpace && class == wordWSegSpace)
+        break if !isNear
+            && !(isOpenFlag && class == wordRegionalIndicator)
+            && !isWordJoined(last, to: class, before: before, after: text[at + r.width..])
+        isOpenFlag = class == wordRegionalIndicator && !isOpenFlag
+        before = last
+        last = class
+        near = class
+        at += r.width
+    }
+    return at
+}
+
+/// WB5 to WB13b between `last`, with `before` before it, and `class`, with `after` after it.
+bool isWordJoined(i64 last, to i64 class, i64 before, string after) {
+    let isQuoteOrDot = class == wordMidNumLet || class == wordSingleQuote
+    let wasQuoteOrDot = last == wordMidNumLet || last == wordSingleQuote
+    if isWordLetter(class) {
+        return true if isWordLetter(last) || last == wordNumeric || last == wordExtendNumLet
+        return true if isWordLetter(before) && (wasQuoteOrDot || last == wordMidLetter)
+        return class == wordHebrewLetter && last == wordDoubleQuote && before == wordHebrewLetter
+    }
+    if class == wordNumeric {
+        return true if isWordLetter(last) || last == wordNumeric || last == wordExtendNumLet
+        return before == wordNumeric && (wasQuoteOrDot || last == wordMidNum)
+    }
+    if isWordLetter(last) && (isQuoteOrDot || class == wordMidLetter) {
+        return (last == wordHebrewLetter && class == wordSingleQuote) || isWordLetter(wordClassAfter(after, at: 0))
+    }
+    return wordClassAfter(after, at: 0) == wordHebrewLetter if last == wordHebrewLetter && class == wordDoubleQuote
+    return wordClassAfter(after, at: 0) == wordNumeric if last == wordNumeric && (isQuoteOrDot || class == wordMidNum)
+    return last == wordKatakana || last == wordExtendNumLet if class == wordKatakana
+    return class == wordExtendNumLet
+        && (isWordLetter(last) || last == wordNumeric || last == wordKatakana || last == wordExtendNumLet)
+}

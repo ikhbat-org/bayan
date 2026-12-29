@@ -40,9 +40,9 @@ bool isDynFunctionAt(ref Parser p, at i64 index) =>
 /// Speculatively scans a type starting at `index`; returns the index after it, or -1.
 i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nested: false).end
 
-/// `scanType`; `nested` (inside a type's parentheses or type arguments, or where `parseType` takes BYN1055)
+/// `scanType`; `nested` (inside a type's parentheses or type arguments, or where `parseType` takes BYN1832)
 /// scans `=>` as a function type's arrow, and `function` says whether the type scanned is a function type. With
-/// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1016).
+/// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1103).
 (i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
     var at = index
     var i64 i = 0
@@ -142,7 +142,7 @@ bool isTypeArrow(ref Parser p, at i64 index, bool nested) =>
 /// Scans `-> R uses e fails E` starting at the arrow; returns the index after it, or -1.
 (i64 end, bool function) scanFunctionType(ref Parser p, at i64 index, bool nested) {
     var i = scanTypeNested(ref p, at: index + 1, nested: nested).end
-    // Either order, once each: the parser reports `fails` before `uses` (BYN1065).
+    // Either order, once each: the parser reports `fails` before `uses` (BYN1104).
     var seenFails = false
     var seenUses = false
     while i > 0 && (p.kindAt(i) == .failsKeyword && !seenFails || p.kindAt(i) == .usesKeyword && !seenUses) {
@@ -212,7 +212,7 @@ public string cSharpTypeName(string name) => name switch {
 }
 
 /// A type. With `fatArrow` (a parameter type, an alias target, a local's annotation, a type argument) `=>` after a
-/// type is a function type's input form (BYN1055); elsewhere it is left to an expression body. With `lists` (the
+/// type is a function type's input form (BYN1832); elsewhere it is left to an expression body. With `lists` (the
 /// same places but a type argument) a function type's `fails` and `uses` take comma lists; elsewhere one name or
 /// a parenthesized list (Q352).
 TypeSyntax parseType(ref Parser p, bool fatArrow = false, bool lists = false) =>
@@ -251,7 +251,7 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
         if p.kind() != .closeParen {
             do {
                 let elementStart = p.current().start
-                // Callbacks task 1: `ref` or `out` belongs before a function type's parameter; in a tuple type it is BYN1016.
+                // Callbacks task 1: `ref` or `out` belongs before a function type's parameter; in a tuple type it is BYN1103.
                 var modifier = ParamModifier.none
                 if firstModifier is null && p.kind() is .refKeyword or .outKeyword {
                     firstModifier = spanOf(p.current())
@@ -394,7 +394,7 @@ bool starsEndType(ref Parser p, bool fatArrow) {
 }
 
 /// `-> R uses e fails E` after the parameter types of a function type, right-associative: `A -> B -> C` returns
-/// `B -> C`. `=>` for the arrow is BYN1055, fixed to `->`; `fails` before `uses` is BYN1065.
+/// `B -> C`. `=>` for the arrow is BYN1832, fixed to `->`; `fails` before `uses` is BYN1104.
 FunctionTypeSyntax parseFunctionType(
     ref Parser p,
     from i64 start,
@@ -520,7 +520,7 @@ List<TextSpan> parseClauseNames(ref Parser p, bool lists) {
     return items
 }
 
-/// `*T`, `*mut T` and `*const T`, the BYN1066 input forms of `T*` and `readonly T*`.
+/// `*T`, `*mut T` and `*const T`, the BYN1833 input forms of `T*` and `readonly T*`.
 TypeSyntax parsePrefixPointer(ref Parser p) {
     let start = p.current().start
     let star = p.advance()
@@ -531,7 +531,7 @@ TypeSyntax parsePrefixPointer(ref Parser p) {
     let pointee = parseType(ref p)
     let span = p.spanFrom(start)
     let canonical = $"{readOnly ? "readonly " : ""}{pointeeText(in pointee, from: ref p)}*"
-    // `**T` nests input forms; the inner one gets the fix first, and has already raised BYN1067.
+    // `**T` nests input forms; the inner one gets the fix first, and has already raised BYN1113.
     let nested = pointee is .pointerType(_)
     if nested {
         let _ = p.report(
@@ -571,14 +571,14 @@ string pointeeText(in TypeSyntax pointee, from ref Parser p) {
     }
 }
 
-/// BYN1067 at `span`, the C# `ReportPointerOutsideExtern(type)` with `type.Span`.
+/// BYN1113 at `span`, the C# `ReportPointerOutsideExtern(type)` with `type.Span`.
 void reportPointerOutsideExtern(ref Parser p, at TextSpan span) {
     return if p.inExtern || p.inUnsafe
     if p.deferPointers {
         p.deferredPointers.append(span)
         return
     }
-    // Not through `report`: the type parsed in full, so no recovery is needed, and BYN1066 for a prefix pointer
+    // Not through `report`: the type parsed in full, so no recovery is needed, and BYN1833 for a prefix pointer
     // starts at the same `*` and would make `report`'s same-start check drop this one.
     p.lexed.diagnostics.append(Diagnostic {
         code: codeText(.pointerOutsideExtern),

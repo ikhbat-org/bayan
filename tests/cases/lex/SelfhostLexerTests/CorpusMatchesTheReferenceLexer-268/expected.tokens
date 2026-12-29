@@ -25,14 +25,14 @@
 8:26 GotoKeyword `goto`
 9:1 EndOfFile
 
-error BYN0012: `macro` is reserved and cannot be used as an identifier
+error BYN1044: `macro` is reserved and cannot be used as an identifier
 
   1 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   2 │ let a = $ 
     │         ^

@@ -38,9 +38,9 @@ local p 0 3 bool using false keyword - const -
 local x 1 5 bool using false keyword - const -
 local y 2 5 bool using false keyword - const -
 local z 3 5 ? using false keyword - const -
-BYN2408 53:5 label `lab` must be on a loop or `switch` |||
-BYN2006 56:9 `top` is declared twice |an enclosing statement has this label||
-BYN2234 59:19 `while let` needs a `T?` value, got `bool` ||loop with `while` and a condition, or bind it once: `let x = …`|
-BYN2234 61:24 `while let` needs a `T?` value, got `bool` ||loop with `while` and a condition, or bind it once: `let y = …`|
+BYN4015 53:5 label `lab` must be on a loop or `switch` |||
+BYN2002 56:9 `top` is declared twice |an enclosing statement has this label||
+BYN2326 59:19 `while let` needs a `T?` value, got `bool` ||loop with `while` and a condition, or bind it once: `let x = …`|
+BYN2326 61:24 `while let` needs a `T?` value, got `bool` ||loop with `while` and a condition, or bind it once: `let y = …`|
 BYN2001 63:19 `zz` is not defined |||
 handled -

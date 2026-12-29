@@ -1,0 +1,33 @@
+// While a `.compute` child reads a list, the parent neither writes it nor takes a writable view of it (spec §13.9).
+i64 sum(List<i64> items) => items[0]
+
+void stored() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn sum(xs)
+        xs[0] = 1
+    }
+}
+
+void grown() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn sum(xs)
+        xs.append(1)
+    }
+}
+
+void viewed() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn sum(xs)
+        let items = xs.mutableSpan()
+        items[0] = 1
+    }
+}
+
+void main() {
+    stored()
+    grown()
+    viewed()
+}

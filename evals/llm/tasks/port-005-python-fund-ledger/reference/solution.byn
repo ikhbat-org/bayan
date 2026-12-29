@@ -77,7 +77,7 @@ void main() {
         return
     }
     var funds = List<Fund>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         var words = List<string>()
         for part in line.parts(by: " ") {
             continue if part.trimmed().isEmpty

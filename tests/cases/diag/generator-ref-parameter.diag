@@ -1,4 +1,4 @@
-error BYN2842: `start` cannot be a parameter of the generator `countUp`: the generator copies its
+error BYN4706: `start` cannot be a parameter of the generator `countUp`: the generator copies its
 parameters into its value
 
   1 │ Seq<i32> countUp(ref i32 start) {

@@ -186,6 +186,18 @@ deleted directory, empty PATH entry: 0 code 0
 "
 fi
 
+# io-run-threads.c: runs from several threads (inherited pipe ends, group slots, SIGPIPE)
+if [ $windows = 1 ]; then skip io-run-threads.c "POSIX only"
+else
+    check io-run-threads "pipes: failed 0 inherited 0
+groups: failed 0 listed 12 left 0
+input: failed 0
+blocked: survived 0
+no streams: exit 0
+interrupt: signal 2 started yes alive 0
+"
+fi
+
 # interrupt.c (spec 029 T5, T6): interrupt forwarding, POSIX only; the PR_SET_PDEATHSIG line is Linux only. Then the
 # timed-out-unreaped check, against a runtime whose SIGKILL on the timeout path always fails (the child stays unreaped).
 if [ $windows = 1 ]; then skip interrupt.c "POSIX only"
@@ -309,6 +321,15 @@ ok
 "
 fi
 
+# xattr-list.c: byn_fs_xattr_list leaves an empty list behind an error (a NUL in the path, a missing path).
+if build xattr-list; then
+    "$work/xattr-list.exe" >"$work/xattr-list.out" 2>"$work/xattr-list.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/xattr-list.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok xattr-list.c
+    else bad xattr-list.c "exit $rc: $out"; fi
+else bad xattr-list.c "build failed: $(cat "$work/xattr-list.build")"; fi
+
 # fs-size.c: the size of a 12345-byte file, and notFound (code 1) for a missing path.
 if build fs-size; then
     "$work/fs-size.exe" "$work/io/size.bin" >"$work/fsz.out" 2>"$work/fsz.err"
@@ -390,6 +411,16 @@ if build memory-limit "$work/none.c"; then
     else bad memory-limit.c "exit $rc: $out"; fi
 else bad memory-limit.c "build failed: $(cat "$work/memory-limit.build")"; fi
 
+# strbuf-limits.c: StrBuf capacity arithmetic at its limits (numbers only, nothing large is allocated) and in-place
+# growth of a block nothing viewed. It calls a static function, so it includes bayan-rt.c and is built alone.
+if build strbuf-limits "$work/none.c"; then
+    "$work/strbuf-limits.exe" >"$work/strbuf-limits.out" 2>"$work/strbuf-limits.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/strbuf-limits.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok strbuf-limits.c
+    else bad strbuf-limits.c "exit $rc: $out"; fi
+else bad strbuf-limits.c "build failed: $(cat "$work/strbuf-limits.build")"; fi
+
 # file-bounds.c: byn_file_write and byn_file_read_at refuse a write past INT64_MAX and a negative offset, and the file times
 # saturate at the int64 nanosecond range. It reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
 if build file-bounds "$work/none.c"; then
@@ -409,6 +440,16 @@ if build fs-entries-kind "$work/none.c"; then
     if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-kind.c
     else bad fs-entries-kind.c "exit $rc: $out"; fi
 else bad fs-entries-kind.c "build failed: $(cat "$work/fs-entries-kind.build")"; fi
+
+# fs-entries-bulk.c (macOS; elsewhere it only prints ok): `Fs.entries` read in bulk gives what one fstatat per name gives. It
+# reaches the runtime's private parts, so it includes bayan-rt.c and is built alone.
+if build fs-entries-bulk "$work/none.c"; then
+    "$work/fs-entries-bulk.exe" >"$work/fs-entries-bulk.out" 2>"$work/fs-entries-bulk.err"
+    rc=$?
+    out=$(tr -d '\r' <"$work/fs-entries-bulk.out")
+    if [ $rc -eq 0 ] && [ "$out" = "ok" ]; then ok fs-entries-bulk.c
+    else bad fs-entries-bulk.c "exit $rc: $out"; fi
+else bad fs-entries-bulk.c "build failed: $(cat "$work/fs-entries-bulk.build")"; fi
 
 # uptime-clock.c: byn_uptime_now between two reads of the platform clock, never decreasing, and the macOS timebase scale.
 check uptime-clock "ok
@@ -441,14 +482,15 @@ ok
 # sched-seed.c (spec 027, the interleaving fuzz): BAYAN_SCHED_SEED unset or empty is FIFO, one seed replays one order,
 # seeds 1..5 give at least two, Io.Simulated still wakes in wake-time order. Built with ASan+UBSan and run with the leak
 # check; a toolchain whose ASan has no leak check (Apple clang) runs it without one and says so as a skip (CC=a
-# Homebrew or LLVM clang has one). Windows (MinGW, zig) has no ASan: there it runs unsanitized.
+# Homebrew or LLVM clang has one). Windows (MinGW, zig) has no ASan: there it runs unsanitized. So does a run whose caller
+# sets BAYAN_RT_NO_ASAN to the reason its CC cannot add ASan (sanitize.sh --tsan).
 seedwant='fifo 012345012345012345
 simulated in wake-time order
 ok'
-if [ $windows = 1 ]; then
+if [ $windows = 1 ] || [ -n "${BAYAN_RT_NO_ASAN:-}" ]; then
     check sched-seed "$seedwant
 "
-    skip "sched-seed.c sanitizers" "no ASan+UBSan on this Windows toolchain"
+    skip "sched-seed.c sanitizers" "${BAYAN_RT_NO_ASAN:-no ASan+UBSan on this Windows toolchain}"
 elif "${cc[@]}" -std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address,undefined \
         -fno-sanitize-recover=undefined -I "$rt" "$here/sched-seed.c" "$rt/bayan-rt.c" -o "$work/sched-seed.exe" $lib \
         >"$work/sched-seed.build" 2>&1; then
@@ -1049,6 +1091,11 @@ lines 1600 whole:1
 ok
 "
 fi
+
+# own-table-threads.c: the ownership table of a debug build has a lock.
+if [ $windows = 1 ]; then skip own-table-threads.c "POSIX only (the driver uses pthreads)"
+else check own-table-threads "ok
+"; fi
 
 # symbol-intern-threads.c (spec 027 T215, P8): eight threads intern 5000 overlapping texts in their own orders while
 # reading texts back as the table grows: one id per text on every thread, distinct ids, each text reads back, literals

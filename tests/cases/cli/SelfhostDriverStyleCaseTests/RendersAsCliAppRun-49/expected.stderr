@@ -1,4 +1,4 @@
-warning BYN2311: `x` is never reassigned; declare it with `let`
+warning BYN3901: `x` is never reassigned; declare it with `let`
   --> <repo>/tmp/t7-style/diag-warning-plain/tally/main.byn:2:9
 
   2 │     var x = 1

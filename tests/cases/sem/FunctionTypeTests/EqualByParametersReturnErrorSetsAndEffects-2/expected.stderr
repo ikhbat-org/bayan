@@ -1,4 +1,4 @@
-error BYN2202: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`, found
+error BYN2300: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`, found
 `bool g(i32, string) fails IoError, Utf8Error`
   --> input.byn:14:16
 
@@ -7,7 +7,7 @@ error BYN2202: expected `(i64, string) -> bool uses fs, net fails IoError, Utf8E
      │
   help: pass a function of type `(i64, string) -> bool uses fs, net fails IoError, Utf8Error`
 
-error BYN2202: expected `i32 -> bool uses fs, net fails IoError, Utf8Error`, found
+error BYN2300: expected `i32 -> bool uses fs, net fails IoError, Utf8Error`, found
 `bool g(i32, string) fails IoError, Utf8Error`
   --> input.byn:15:16
 
@@ -16,7 +16,7 @@ error BYN2202: expected `i32 -> bool uses fs, net fails IoError, Utf8Error`, fou
      │
   help: pass a function of type `i32 -> bool uses fs, net fails IoError, Utf8Error`
 
-error BYN2202: expected `(i32, string) -> i32 uses fs, net fails IoError, Utf8Error`, found
+error BYN2300: expected `(i32, string) -> i32 uses fs, net fails IoError, Utf8Error`, found
 `bool g(i32, string) fails IoError, Utf8Error`
   --> input.byn:16:16
 
@@ -25,7 +25,7 @@ error BYN2202: expected `(i32, string) -> i32 uses fs, net fails IoError, Utf8Er
      │
   help: pass a function of type `(i32, string) -> i32 uses fs, net fails IoError, Utf8Error`
 
-error BYN2202: expected `(i32, string) -> bool uses fs, net fails IoError`, found
+error BYN2300: expected `(i32, string) -> bool uses fs, net fails IoError`, found
 `bool g(i32, string) fails IoError, Utf8Error`
   --> input.byn:17:16
 
@@ -35,4 +35,4 @@ error BYN2202: expected `(i32, string) -> bool uses fs, net fails IoError`, foun
   help: pass a function of type `(i32, string) -> bool uses fs, net fails IoError`
 
 ✗ build failed: 4 errors, 0 warnings
-  explain: bayan explain BYN2202
+  explain: bayan explain BYN2300

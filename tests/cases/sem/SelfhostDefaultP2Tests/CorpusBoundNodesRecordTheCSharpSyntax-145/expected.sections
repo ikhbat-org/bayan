@@ -1,23 +1,27 @@
 == tests/cases/run/io-stdin-bytes-move.byn
-105..251 blockStmt
+105..336 blockStmt
 111..159 localDecl
 123..159 catchExpr
 123..146 callExpr
 153..159 jumpExpr
 153..159 returnStmt
-164..182 exprStmt
-164..182 callExpr
-164..169 nameExpr
-177..181 literalExpr integer
-187..249 exprStmt
-187..249 callExpr
-193..248 interpolatedExpr
-196..208 memberExpr
-196..201 nameExpr
-223..246 indexExpr
-223..228 nameExpr
-229..245 binaryExpr sub right 244..245
-229..241 memberExpr
-229..234 nameExpr
-244..245 literalExpr integer
-187..249 callExpr
+164..244 localDecl
+176..205 callExpr because
+177..181 moveExpr
+182..187 nameExpr
+249..267 exprStmt
+249..267 callExpr
+249..254 nameExpr
+262..266 literalExpr integer
+272..334 exprStmt
+272..334 callExpr
+278..333 interpolatedExpr
+281..293 memberExpr
+281..286 nameExpr
+308..331 indexExpr
+308..313 nameExpr
+314..330 binaryExpr sub right 329..330
+314..326 memberExpr
+314..319 nameExpr
+329..330 literalExpr integer
+272..334 callExpr

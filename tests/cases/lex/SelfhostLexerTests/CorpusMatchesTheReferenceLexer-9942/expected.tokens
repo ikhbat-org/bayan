@@ -90,24 +90,24 @@
 7:3 RawStringLiteral `""" c"text" u16"wide" \n2\n\n//// not a doc commen\n\nlet actor = 1\n`
 13:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   2 │ let s = $"a$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                               ^^
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   4 │ ﻿    comZment */ a
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │   """ c"text" u16"wide" 
     │   ^^^ raw string starts here

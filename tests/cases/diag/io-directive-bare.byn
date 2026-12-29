@@ -1,5 +1,5 @@
 #:io
-// A bare `#:io` names no choice: BYN1083.
+// A bare `#:io` names no choice: BYN6301.
 void main() {
     print("hi")
 }

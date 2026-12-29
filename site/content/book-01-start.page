@@ -35,14 +35,14 @@ bayan doctor</code></pre>
 <p><code>string greeting(string name) =&gt; $"Salam, {name}!"</code> declares a function (<a href="book-04-functions.html">chapter 4</a> covers them). The return type comes first; <code>=&gt;</code> reads "evaluates to". <code>$"…{name}…"</code> is an interpolated string: braces hold an expression, whose value goes into the text.</p>
 <p>One way in: with both <code>main</code> and top-level statements, the compiler stops:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2013:</span> the program has two entry points
+<pre><span class="err">error BYN0202:</span> the program has two entry points
   <span class="gut">--&gt;</span> twoentry.byn:5:1
 
 <span class="gut">  5 │</span> print("top level")
 <span class="gut">    │</span> ^^^^^^^^^^^^^^^^^^ `main` is also declared on line 1
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2013</span></pre>
+<span class="gut">  explain: bayan explain BYN0202</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check twoentry.byn</code>). The path is shortened to <code>twoentry.byn</code>.</figcaption>
 </figure>
 <p>The message names the problem and points at the second entry; pick one. Top-level statements suit scripts and short examples; <code>main</code> suits anything with a few functions, and is where you read command-line arguments and report errors (<a href="book-02-project-words.html">chapter 2</a> does both).</p>
@@ -52,7 +52,7 @@ bayan doctor</code></pre>
 <example name="book-01-comments"/>
 <p>A newline ends a statement, so there are no semicolons. Write one and the compiler says to remove it:</p>
 <figure class="diag">
-<pre><span class="err">error BYN1040:</span> `;` is an input form; a statement ends at the newline
+<pre><span class="err">error BYN1801:</span> `;` is an input form; a statement ends at the newline
   <span class="gut">--&gt;</span> semicolon.byn:1:23
 
 <span class="gut">  1 │</span> print("Salam, world!");
@@ -63,17 +63,18 @@ bayan doctor</code></pre>
 <span class="gut">    │   │</span><span class="add">                       -</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN1040</span></pre>
+<span class="gut">  explain: bayan explain BYN1801</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check semicolon.byn</code>). The path is shortened to <code>semicolon.byn</code>.</figcaption>
 </figure>
 <p>Every Bayan error has this shape, read top to bottom:</p>
 <ol>
-  <li>The first line has the code (<code>BYN1040</code>) and a sentence saying what is wrong.</li>
+  <li>The first line has the code (<code>BYN1801</code>) and a sentence saying what is wrong.</li>
   <li>The arrow line gives file, line and column.</li>
   <li>The source line follows: <code>^</code> under the exact spot, a short label.</li>
   <li><code>help:</code> shows the fix; a line with <code>│</code> and a number is the corrected source, <code>+</code> added text, <code>-</code> removed.</li>
-  <li>The last line names <code>bayan explain BYN1040</code>, a longer page about that code with an example and the usual fix.</li>
+  <li>The last line names <code>bayan explain BYN1801</code>, a longer page about that code with an example and the usual fix.</li>
 </ol>
+<p><strong>Codes can be read.</strong> The first digit of a code is the kind of mistake: 1 means the text does not parse, 2 that a name or a type does not fit, 3 that a value was changed, moved or borrowed in a way it cannot be. A 9 in second place is a suggestion, not an error. So <code>BYN2001</code> is about what something is, and <code>BYN1801</code> about how it is written. You do not need to learn them; after a while you will recognize them. The full scheme is in the <a href="ref-diagnostics.html#codes">diagnostics index</a>.</p>
 <p>Two more first-hour errors; a misspelled name gets a suggestion:</p>
 <figure class="diag">
 <pre><span class="err">error BYN2001:</span> `prnt` is not defined
@@ -92,14 +93,14 @@ bayan doctor</code></pre>
 </figure>
 <p>A wrong-typed value is stopped where written. This label has no help line: nothing can be suggested, so the fix is yours.</p>
 <figure class="diag">
-<pre><span class="err">error BYN2202:</span> expected `i64`, found `string`
+<pre><span class="err">error BYN2300:</span> expected `i64`, found `string`
   <span class="gut">--&gt;</span> mismatch.byn:1:15
 
 <span class="gut">  1 │</span> let i64 age = "ten"
 <span class="gut">    │</span>               ^^^^^
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2202</span></pre>
+<span class="gut">  explain: bayan explain BYN2300</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check mismatch.byn</code>). The path is shortened to <code>mismatch.byn</code>.</figcaption>
 </figure>
 <p>Read the message in full before changing anything; fix the first error first, as later ones can follow. The compiler shows the first 20 errors, and <code>--all</code> shows the rest.</p>
@@ -117,7 +118,7 @@ bayan doctor</code></pre>
   cd demo
   bayan run
   bayan test</code></pre>
-<p>It creates this layout (plus a <code>README.md</code>, an <code>.editorconfig</code> and <code>.gitignore</code>):</p>
+<p>It creates this layout (plus a <code>README.md</code>, an <code>.editorconfig</code>, <code>.gitignore</code> and <code>.gitattributes</code>):</p>
 <pre><code>demo/
   package.byn
   src/app/main.byn
@@ -156,9 +157,9 @@ print(greeting())</code></pre>
 <p>Put the word counter from <a href="book-02-project-words.html">chapter 2</a>, which reads a file, in a new project's <code>main.byn</code>: the first <code>bayan run</code> stops:</p>
 <figure class="diag">
 <pre>error BYN6004: `main` uses `fs`, which package `local/wc` does not declare in `capabilities`
-  --&gt; src/app/main.byn:38:6
+  --&gt; src/app/main.byn:40:6
 
-  38 │ void main(ReadOnlySpan&lt;string&gt; args) fails IoError {
+  40 │ void main(ReadOnlySpan&lt;string&gt; args) fails IoError {
      │      ^^^^ uses `fs`
      │
   help: add `.fs` to `capabilities`, or remove the use
@@ -227,7 +228,7 @@ done</code></pre>
 </details>
 <details class="quiz">
   <summary>You write <code>print("hi");</code>. What happens, and what do you do?</summary>
-  <p>The compiler stops with <code>BYN1040</code>: <code>;</code> is not Bayan's syntax, because a newline ends a statement. The help line shows the fix, remove the <code>;</code>, and <code>bayan format</code> does it for you. It is an error, not a warning: the program does not build until it is gone.</p>
+  <p>The compiler stops with <code>BYN1801</code>: <code>;</code> is not Bayan's syntax, because a newline ends a statement. The help line shows the fix, remove the <code>;</code>, and <code>bayan format</code> does it for you. It is an error, not a warning: the program does not build until it is gone.</p>
 </details>
 <details class="quiz">
   <summary>Why is <code>capabilities: []</code> in a new project, and what happens if a function in it reads a file?</summary>

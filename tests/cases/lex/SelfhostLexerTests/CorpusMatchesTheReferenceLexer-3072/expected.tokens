@@ -22,29 +22,29 @@
 3:5 CharLiteral `'ab'`
 4:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xE2)
+error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
   1 │ �if else unless switch cas default for in while do break continue rturn yield defer errdefer us�ing context
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x82)
+error BYN1004: source is not valid UTF-8 (byte 0x82)
 
   1 │ �if else unless switch cas default for in while do break continue rturn yield defer errdefer us�ing context
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC2)
+error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
   1 │ �if else unless switch cas default for in while do break continue rturn yield defer errdefer us�ing context
     │                                                                                                ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │  $"{'ab'
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0009: a char literal holds exactly one Unicode scalar
+error BYN1025: a char literal holds exactly one Unicode scalar
 
   3 │  $"{'ab'
     │     ^^^^

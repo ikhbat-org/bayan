@@ -1,0 +1,45 @@
+// `Io.create(path, replacing: false)` makes the file only if nothing has the name: a second call, and one on a directory,
+// fail `alreadyExists` and leave what is there; `replacing: true` empties it as `Io.create(path)` does. `Fs.syncDirectory`
+// flushes a folder after a rename, and names what is wrong with a path that is not one.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-create-new.tmp"
+    try Io.createDirectory(dir)
+    print($"new: {made($"{dir}/a", with: "one", replacing: false)}")
+    print($"again: {made($"{dir}/a", with: "two", replacing: false)}")
+    print(try Io.readText($"{dir}/a"))
+    print($"a directory: {made(dir, with: "two", replacing: false)}")
+    print($"no folder: {made($"{dir}/none/a", with: "two", replacing: false)}")
+    print($"replacing: {made($"{dir}/a", with: "three", replacing: true)}")
+    try Fs.rename($"{dir}/a", to: $"{dir}/b", replacing: false)
+    try Fs.syncDirectory(dir)
+    print(try Io.readText($"{dir}/b"))
+    print($"sync a file: {synced($"{dir}/b")}")
+    print($"sync a missing path: {synced($"{dir}/none")}")
+    print($"sync a NUL: {synced("fs\0.tmp")}")
+    try Io.remove($"{dir}/b")
+    try Io.removeDirectory(dir)
+}
+
+string made(string path, with string text, bool replacing) uses fs, alloc {
+    write(path, with: text, replacing: replacing) catch switch {
+        .alreadyExists => return "already exists",
+        .notFound => return "not found",
+        _ => return "other",
+    }
+    return "made"
+}
+
+void write(string path, with string text, bool replacing) uses fs, alloc fails IoError {
+    var file = try Io.create(path, replacing: replacing)
+    try file.write(text.bytes)
+}
+
+string synced(string path) uses fs {
+    Fs.syncDirectory(path) catch switch {
+        .notADirectory => return "not a directory",
+        .notFound => return "not found",
+        .invalidInput => return "invalid input",
+        _ => return "other",
+    }
+    return "synced"
+}

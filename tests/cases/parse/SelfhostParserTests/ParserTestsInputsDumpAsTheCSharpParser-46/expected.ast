@@ -2,7 +2,7 @@ CompilationUnit
   Function f(i64 a) -> void
     Block
 
-error BYN1043: `a: i64` is an input form; write `i64 a`
+error BYN1821: `a: i64` is an input form; write `i64 a`
 
   1 │ void f(a: i64) { }
     │        ^^^^^^ name before type

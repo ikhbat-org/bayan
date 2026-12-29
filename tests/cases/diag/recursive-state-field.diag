@@ -1,4 +1,4 @@
-error BYN2761: `Wrap` contains itself by value: Wrap → Wrap
+error BYN2036: `Wrap` contains itself by value: Wrap → Wrap
 
   1 │ struct Wrap {
     │        ^^^^

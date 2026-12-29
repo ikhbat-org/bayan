@@ -1,23 +1,19 @@
 == diags.broad
-BYN2800 1:11 `Sink` must start with `I` and an uppercase letter
+BYN5205 1:11 `Sink` must start with `I` and an uppercase letter
   label an interface name
   help rename it to `ISink`
   fix 1:11-1:15 ISink
-BYN5004 13:6 `viaDyn` has 2 unlabeled parameters; give each but one a particle
-  label 2 unlabeled parameters
-  help keep one unlabeled parameter, the object
-BYN5006 13:36 `v` is a required parameter besides the object and needs a particle
-  label needs a particle
-  help label it with `from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`
-BYN3002 22:9 arena `arena` does not live as long as `b`, which borrows it
+BYN5104 22:19 `v` is passed without its label `v:`
+  label needs `v:`
+  help add `v:` before the argument
+  fix 22:19-22:19 v: 
+BYN3305 22:9 arena `arena` does not live as long as `b`, which borrows it
   label arena `arena` is freed at the end of its block
-  help copy the data with `.copy(to: alloc)` into an allocator that lives long enough
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
   related 14:5-14:13 `viaDyn` stores `v` into `k` here
-BYN3004 24:9 `arena` is modified while `b` still borrows it
-  label `b` is used again on line 26
-  help finish using `b` first, or copy what it needs before changing `arena`
-  related 22:24-22:24 `b` borrows `arena` here
-  related 26:11-26:11 `b` is used again here
+BYN3305 24:9 arena `arena` does not live as long as `b`, which borrows it
+  label arena `arena` is freed at the end of its block
+  help copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long enough
 returns put
 returns viaDyn
 store put 0 -1 134..135

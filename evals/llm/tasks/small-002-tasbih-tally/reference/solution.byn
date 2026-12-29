@@ -6,7 +6,7 @@ void main() {
     }
     var phrases = List<string>()
     var counts = Map<string, i64>()
-    for line in read.value.lines {
+    for line in (read.value.trustUnchecked() because "the task's input").lines {
         let phrase = line.trimmed()
         continue if phrase.isEmpty
         if !counts.contains(phrase) {

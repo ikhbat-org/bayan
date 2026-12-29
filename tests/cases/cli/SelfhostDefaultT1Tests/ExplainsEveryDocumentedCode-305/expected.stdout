@@ -1,10 +1,10 @@
 # BYN5004: too many unlabeled parameters
 
-**Why.** A particle is part of a function's name: `copy(from: a, to: b)` says what each argument is for, where `copy(a, b)` leaves the reader to guess. A function has at most one unlabeled required parameter, the object; every other one starts with a particle (`from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`). The receiver of a method never counts as the object. `bool` parameters, parameters with a default, `extern` declarations, operators, union and state payloads and laws are exempt.
+**No longer reported.** Retired in 0.5.9 (Q1312); the number stays allocated.
+
+**Why.** A function has at most one unlabeled required parameter, the object; the compiler gives every later one a label, the particle it declares (`from`, `to`, `until`, `through`, `at`, `by`, `for`, `as`, `with` or `into`) or else its own name, so a function with too many unlabeled parameters cannot be written. The receiver of a method never counts as the object. `bool` parameters, parameters with a default, `extern` and `@exportC` declarations, operators, union and state payloads and laws are exempt.
 
 **Message.** `{0}` has {1} unlabeled parameters; give each but one a particle
-
-**Help.** keep one unlabeled parameter, the object
 
 **Example.**
 
@@ -14,16 +14,12 @@ void transfer(i64 amount, i64 payer, i64 payee) {
 }
 ```
 
-Each parameter besides the object is also reported as BYN5006.
-
-**Fix.** Keep the object unlabeled and give the others a particle by meaning:
+**Fix.** None is needed: it is called `transfer(5, payer: 1, payee: 2)`. Where a particle fits the role, it reads better:
 
 ```
 void transfer(i64 amount, from i64 payer, to i64 payee) {
     return
 }
 ```
-
-The diagnostic has no machine-applicable fix.
 
 See GRAMMAR: Role marks (docs/bayan-grammar.md §15).

@@ -1,4 +1,6 @@
-# BYN1011: invalid assignment target
+# BYN1204: invalid assignment target
+
+*BYN120x: statements, statement shape.*
 
 **Why.** Only variables, fields, properties and indexed elements can be assigned. Calls, literals and operator results are values, not storage.
 

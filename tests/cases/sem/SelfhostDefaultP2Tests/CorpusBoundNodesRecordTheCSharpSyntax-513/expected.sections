@@ -1,20 +1,20 @@
 == tests/cases/diag/fs-set-modified-needs-fs.byn
-157..209 blockStmt
-163..207 exprStmt
-163..207 tryExpr
-167..207 callExpr
+157..212 blockStmt
+163..210 exprStmt
+163..210 tryExpr
+167..210 callExpr
 182..183 nameExpr
-189..206 callExpr
-204..205 literalExpr integer
-264..316 blockStmt
-270..314 exprStmt
-270..314 tryExpr
-274..314 callExpr
-289..290 nameExpr
-296..313 callExpr
-311..312 literalExpr integer
-330..349 blockStmt
-336..347 exprStmt
-336..347 callExpr
-342..346 literalExpr string
-336..347 callExpr
+189..209 callExpr
+207..208 literalExpr integer
+267..322 blockStmt
+273..320 exprStmt
+273..320 tryExpr
+277..320 callExpr
+292..293 nameExpr
+299..319 callExpr
+317..318 literalExpr integer
+336..355 blockStmt
+342..353 exprStmt
+342..353 callExpr
+348..352 literalExpr string
+342..353 callExpr

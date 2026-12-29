@@ -1,6 +1,7 @@
 {
   "version": 1,
   "nodes": [
+    "BecauseClause",
     "BinaryExpr",
     "BlockStmt",
     "CallExpr",
@@ -13,6 +14,7 @@
     "LiteralExpr",
     "LocalDecl",
     "MemberExpr",
+    "MoveExpr",
     "NameExpr",
     "ReturnStmt"
   ],
@@ -20,7 +22,8 @@
     "IoStdinReadAllBytes",
     "ListAdd",
     "ListLength",
-    "Print"
+    "Print",
+    "Trust"
   ],
   "diagnostics": []
 }

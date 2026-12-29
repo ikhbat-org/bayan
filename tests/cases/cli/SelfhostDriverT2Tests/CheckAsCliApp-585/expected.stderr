@@ -1,4 +1,4 @@
-error BYN7001: `ship` needs `order` to be `.paid`, but it is `Order`
+error BYN7003: `ship` needs `order` to be `.paid`, but it is `Order`
   --> <repo>/tmp/t2/diag/wrong-state-member-test/wrong-state-member-test.byn:14:16
 
   14 │         return order.ship()
@@ -6,7 +6,7 @@ error BYN7001: `ship` needs `order` to be `.paid`, but it is `Order`
      │
   help: `isPaid` doesn't narrow; write `if order is .paid`
 
-error BYN7001: `ship` needs `order` to be `.paid`, but it is `Order`
+error BYN7003: `ship` needs `order` to be `.paid`, but it is `Order`
   --> <repo>/tmp/t2/diag/wrong-state-member-test/wrong-state-member-test.byn:17:16
 
   17 │         return order.ship()
@@ -15,4 +15,4 @@ error BYN7001: `ship` needs `order` to be `.paid`, but it is `Order`
   help: check the state with `is` or `switch` first
 
 ✗ build failed: 2 errors, 0 warnings
-  explain: bayan explain BYN7001
+  explain: bayan explain BYN7003

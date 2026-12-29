@@ -2,7 +2,7 @@
 1:2 NumericSuffix `e`
 2:1 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ 1e// comment � hidden
     │              ^ invisible character that reorders how the text displays

@@ -5,4 +5,8 @@ Package {
     kind: .app,
     deps: [],
     memoryLimit: "16G",
+    // Until the old `through:` labels are renamed (decision 033 P3); scripts/ci/std-naming-lints.test.sh counts them.
+    style: Style {
+        lints: ["particles.through": .none],
+    },
 }

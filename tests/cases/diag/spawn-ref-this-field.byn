@@ -1,0 +1,20 @@
+void add(ref List<i64> xs) uses alloc {
+    xs.append(2)
+}
+
+struct Data {
+    public List<i64> xs
+
+    void read(ref this) uses suspend, alloc, console {
+        scope {
+            spawn add(ref this.xs)
+            let s = this.xs.span
+            print($"{s[0]}")
+        }
+    }
+}
+
+void main() uses suspend, alloc, console {
+    var d = Data { xs: [1] }
+    d.read()
+}

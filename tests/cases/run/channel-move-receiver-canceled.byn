@@ -1,0 +1,38 @@
+// A receiver canceled with lists still in the channel leaves them there: another receive gets them whole, and what is
+// left goes with the receiver. One child is canceled while parked in its second `receive`, one before it starts.
+void take(ref Receiver<List<string>> source, by string who) {
+    defer { print($"{who} ends") }
+    while let xs = source.receive() {
+        print($"{who} got {xs.length} {xs[0]}")
+    }
+    print("not reached")
+}
+
+void main() fails ChannelError {
+    let ends = Channel<List<string>>.open(capacity: 4)
+    switch move ends {
+        case (let tx, var rx):
+            let src = CancelSource()
+            let stop = src.share()
+            try tx.send([$"first-{1}"])
+            scope(cancel: src) {
+                spawn take(ref rx, by: "parked")
+                Fiber.sleep(for: 2ms)
+                stop.cancel()
+                Fiber.yieldNow()
+            }
+            for i in 0..3 {
+                let List<string> xs = [$"item-{i}", "tail"]
+                try tx.send(move xs)
+            }
+            let early = CancelSource()
+            early.cancel()
+            scope(cancel: early) {
+                spawn take(ref rx, by: "early")
+            }
+            if let xs = rx.receive() {
+                print($"main got {xs[0]} {xs[1]}")
+            }
+            print("two lists left")
+    }
+}

@@ -18,17 +18,17 @@
 6:5 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   1 │ ���
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   1 │ ���
     │  ^
 
-error BYN0001: bidirectional control character U+2069 is not allowed outside string literals
+error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
   1 │ ���
     │   ^ invisible character that reorders how the text displays
@@ -38,27 +38,27 @@ error BYN0001: bidirectional control character U+2069 is not allowed outside str
     │ 1 │ ���
     │   │   -
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   2 │ ��test assert property fuzz model foreach new goto
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   2 │ ��test assert property fuzz model foreach new goto
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xC0)
+error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
   3 │  �� let café = 2
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x80)
+error BYN1004: source is not valid UTF-8 (byte 0x80)
 
   3 │  �� let café = 2
     │   ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x84)
+error BYN1004: source is not valid UTF-8 (byte 0x84)
 
   4 │ �ρητής x_1 é
     │ ^

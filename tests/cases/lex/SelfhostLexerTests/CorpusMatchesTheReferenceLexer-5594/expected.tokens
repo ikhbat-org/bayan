@@ -16,37 +16,37 @@
 5:2 CharLiteral `'\u{202E}'`
 5:5 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x8B)
+error BYN1004: source is not valid UTF-8 (byte 0x8B)
 
   2 │ foo Bar _x camelCase2 بيان ��ετρητής x_1 é
     │                            ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xBC)
+error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
   2 │ foo Bar _x camelCase2 بيان ��ετρητής x_1 é
     │                             ^
 
-error BYN0015: source is not valid UTF-8 (byte 0xF0)
+error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
   3 │ �
     │ ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x9F)
+error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
   3 │ �
     │  ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x98)
+error BYN1004: source is not valid UTF-8 (byte 0x98)
 
   3 │ �
     │  ^
 
-error BYN0010: invalid numeric literal: expected digits after `0x`
+error BYN1033: invalid numeric literal: expected digits after `0x`
 
   4 │ }}" $"0x_
     │       ^^^
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   5 │  '�'
     │   ^ invisible character that reorders how the text displays

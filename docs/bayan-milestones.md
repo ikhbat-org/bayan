@@ -1,6 +1,6 @@
 # Bayān milestones
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 What v0.1 was, its milestones M0 to M12, what came after, and the road to self-hosting. The coarse table of releases is `work/milestones.md`; the plan after 0.3.0 is `docs/bayan-roadmap.md`.
 
@@ -48,7 +48,7 @@ Comptime beyond constant folding · the DIR interpreter · async and `Io.Evented
 
 **Status:** shipped in 0.1.0 (`CHANGELOG.md` [0.1.0]).
 
-- UTF-8 input; NFC check on identifiers (normalize or report, BYN0005); reject bidi control characters outside string literals (BYN0001).
+- UTF-8 input; NFC check on identifiers (normalize or report, BYN1043); reject bidi control characters outside string literals (BYN1005).
 - All tokens in spec §2: keywords (including reserved ones, which must be rejected as identifiers), identifiers (Unicode), integer literals with `_`, hex, binary; floats with exponents; char literals (32-bit scalars, `\u{…}`); strings, raw `"""` strings, `$"…{expr}…"` interpolation (lex nested expressions), `c"…"`; comments; `///` doc comments kept as trivia attached to the next token.
 - Unit suffixes are lexed as a suffix token on numeric literals (semantics come later); reject them on hex/binary literals.
 - Recovery: an invalid character produces a diagnostic and lexing continues.
@@ -63,7 +63,7 @@ Grammar for the v0.1 subset:
 - Module-level functions; `struct` with fields (defaults, `required`, `readonly`), properties (`=>` getters), constructors, methods, `public`/`private`.
 - Statements: `let`/`var`/`const`, assignment and compound assignment, `++`/`--`, expression statements, `return`, `if`/`else`, `unless` (reject `else`, reject `unless (!x)`), **postfix modifiers** (simple statements only, spec §7.3), `while`, `for (let x in a..b)` / `for (let x in xs)`, labeled `break`/`continue`, `switch` statements (no fall-through, optional trailing `break`), `defer`, `errdefer`, blocks.
 - Expressions with C# precedence plus `..`, `..=`, `^`, `+%`, `+|`, `??`, `catch`, `try`, `is` with patterns (constant, relational, `and`/`or`/`not`, `var`, `_`, property, list with slices), `switch` expressions, calls with named arguments, member access, indexing, struct literals `T { f = v }` and target-typed `{ f = v }`, collection literals `[…]`, `$"…"` interpolation, casts `(T)x`, tuples.
-- `new` accepted (and noted for the formatter); `goto` produces BYN1010 with the labeled-break fix-it.
+- `new` accepted (and noted for the formatter); `goto` produces BYN1814 with the labeled-break fix-it.
 - Error recovery at statement and declaration boundaries; one missing `;` must not produce a cascade.
 - `bayan parse --ast file.byn` dumps the AST (used by golden tests).
 
@@ -80,7 +80,7 @@ Grammar for the v0.1 subset:
 - Casing rules (spec §5.1) as **errors**.
 - `let` immutability, immutable parameters, definite assignment, `required` fields, unreachable code after `never`.
 - Named-argument rules: same-typed parameters and `bool` parameters must be named at call sites.
-- `string` has no indexer (BYN2201 with the four fix-its from spec §3.2).
+- `string` has no indexer (BYN2414 with the four fix-its from spec §3.2).
 
 **Done when:** every rule above has passing and failing `diag/` cases.
 
@@ -101,7 +101,7 @@ Grammar for the v0.1 subset:
 
 - `error enum` declarations with doc comments; `fails` clauses (explicit sets; inferred sets for private functions only); multiple sets; `Result<T, E>` as a type.
 - `try`, `catch value`, `catch return …`, `catch (e) switch { … }` with exhaustiveness, `?? return / break / continue`.
-- `defer` and `errdefer` with reverse-order execution; bodies may not contain `try` (BYN2601).
+- `defer` and `errdefer` with reverse-order execution; bodies may not contain `try` (BYN4503).
 - `$"{e}"` prints the doc-comment summary.
 - `main` that fails prints the error and exits with code 1.
 
@@ -115,7 +115,7 @@ Grammar for the v0.1 subset:
 - `stackalloc T[N]` (constant `N` only in v0.1).
 - `Arena` and `context (allocator: …) { … }`; `List<T>` allocates from the context allocator; `General` allocator as the default for `main`.
 - `.copy(to: alloc)`.
-- **Region rules, conservative version:** borrowed values (`Span<T>`, string slices) may be locals, parameters and return values, but **not struct fields** in v0.1 (BYN3001, "storing borrows in structs arrives in a later version; copy the data instead"). Enforce spec §9.4 rules 3, 4 (conservative: all arguments) and 5 (no structural mutation while a local borrow is alive).
+- **Region rules, conservative version:** borrowed values (`Span<T>`, string slices) may be locals, parameters and return values, but **not struct fields** in v0.1 (BYN3303, "storing borrows in structs arrives in a later version; copy the data instead"). Enforce spec §9.4 rules 3, 4 (conservative: all arguments) and 5 (no structural mutation while a local borrow is alive).
 
 **Done when:** `run/` cases cover slicing and arenas; `diag/` cases cover a borrow escaping its region, mutation while borrowed, and `List` modified while a span of it is alive.
 
@@ -324,7 +324,7 @@ Laws, contracts and parallel iterators (`docs/design/laws-contracts-and-parallel
 
 Filed from the user, for round 4 (after 012) and later; none changes 011–013. Open contradictions and decisions: `docs/misc/2026-11-04-design-inputs-review.md`.
 
-- `docs/bayan-design-round-4-draft.md`: now with the clause order `where → expects → uses → becomes → fails` (first commit after 012: flip BYN1065, `bayan format` the repo) and C-only interop (the .NET interop question is closed).
+- `docs/bayan-design-round-4-draft.md`: now with the clause order `where → expects → uses → becomes → fails` (first commit after 012: flip BYN1104, `bayan format` the repo) and C-only interop (the .NET interop question is closed).
 - `docs/bayan-shorthands-proposal.md`: round-4 syntax batch (views `T[]`, implicit type parameters, `some I`, `.member`, `T[U]`, …).
 - `docs/bayan-style-proposal.md`: layout rules for `bayan format` and `docs/bayan-style.md`, idiom lints; §3.4 needs a grammar revision.
 - `docs/bayan-concurrency.md`: thread-per-core fibers, `scope`/`spawn`, cancellation, locks; spec in round 4, runtime in v0.2 (this section's v0.3 line predates it).
@@ -397,21 +397,21 @@ Gates and tooling run `bayan` from `scripts/pinned-bayan.sh`, never the working 
 Phase 1 tool: `tools/lex-diff/` (M15). Phase 2: `src/lexer/` checked against the C# lexer by the test suite (M22–M23).
 
 **Friction found porting the lexer (T19).** The port needed no compiler changes, but these cost the most and are candidates for the next spec:
-- Must-name rule (BYN2305): ~100 errors; it fires even when argument names equal the parameter names (`fromBounds(start, end)`).
-- Returning borrows (BYN3003): a method can't return a span borrowed from its own `List` field; `return sb.asString()` from a local growable `StrBuf` is rejected (workaround `$"{sb.asString()}"`); `string f(span) => utf8(span)` is treated as borrowing the argument.
-- No span fields (BYN3001), so source bytes live in a `List<u8>`. Ref aliasing (BYN3005) rejected `renderAll(ref sb, ref result.source, result.diagnostics.asSpan())`.
+- Must-name rule (BYN2506): ~100 errors; it fires even when argument names equal the parameter names (`fromBounds(start, end)`).
+- Returning borrows (BYN3306): a method can't return a span borrowed from its own `List` field; `return sb.asString()` from a local growable `StrBuf` is rejected (workaround `$"{sb.asString()}"`); `string f(span) => utf8(span)` is treated as borrowing the argument.
+- No span fields (BYN3303), so source bytes live in a `List<u8>`. Ref aliasing (BYN3326) rejected `renderAll(ref sb, ref result.source, result.diagnostics.asSpan())`.
 - `var x = 0` is `i32` while `.length` is `i64`: every position needs an explicit `i64`.
 - `error` and `flags` are keywords, so they can't be names.
 - No `catch { block }`; no bytes→string conversion (decode appends `$"{(char)cp}"` per scalar); no hex format specifier; no `const string[]`; no delegates; no `List.removeRange`.
 
 **Friction found porting the parser (009).** The port needed no compiler changes beyond making lexer items `public` with `uses alloc` (Q431), but these shaped the code and are candidates for later specs:
-- `Owned<T>` payloads and unique node unions (Q436, Q446, Q451, Q461, Q471): `.value` is read-only (BYN2106) and a field cannot be moved out of `Owned` (BYN2782, no `take` on `Owned`), while any node union holding a `List` is unique (BYN2780), so `doc`, `attributes`, `tryKeyword` and split field `requires` rules must be set before wrapping in `Owned`, `a except 1..2` rewinds and reparses the constant instead of moving its child out, `checkUnlessCondition` recurses through `.parenExpr` instead of an `Unwrap` reference return, and readers take nodes `in`.
-- No tuple destructuring or field moves (Q450, Q477, Q487): `let (a, b) = …` does not parse and moving out of a tuple or local struct field is BYN2782, so `parseNameThenType` writes the type through a `ref` parameter, `parseParenOrTuple` parses the first element from parts, and `Sexp` is inlined because there is no `params` and move-only union children cannot be put in a list.
-- Borrow tracking on decoded strings (Q452, Q455, Q477): `StrBuf.finish()` borrows the local buffer (BYN3003 on return) and a `string` returned from a function taking a byte span counts as borrowing that span (BYN3004 when `p` is used again in a loop), so literal decoders and callers copy with `$"{…}"` in the arena.
-- Flow typing on fields and `is`-pattern syntax (Q472, Q480, Q486): `is not null` narrows locals and parameters, not field paths (`d.value.failsKeyword` stays nullable, BYN2211; workaround `if (d.value.failsKeyword is { } fails)`), an empty property pattern `if (x is { } n)` must be parenthesized (BYN1002), a payload variant in `is` needs `(_)` (BYN2705), a pattern binding named like a keyword (`as`) misparses, optionals require `is null`/`is not null` (BYN2027), and `unless` rejects `&&`/`||` (BYN1022).
-- Package-root, module and declaration limits (Q430, Q431, Q451, Q480): `bayan build <dir>` has no package-root option so `src/parser` is built through `Compilation.Create`; a struct literal cannot be module-qualified (`lexer.TextSpan { … }` is BYN1001, needing `type` aliases); tuple and `List` parameter defaults are not constant (BYN2219); a parameter sharing its function's name shadows the function in recursive calls (BYN2220).
+- `Owned<T>` payloads and unique node unions (Q436, Q446, Q451, Q461, Q471): `.value` is read-only (BYN3104) and a field cannot be moved out of `Owned` (BYN3204, no `take` on `Owned`), while any node union holding a `List` is unique (BYN3223), so `doc`, `attributes`, `tryKeyword` and split field `requires` rules must be set before wrapping in `Owned`, `a except 1..2` rewinds and reparses the constant instead of moving its child out, `checkUnlessCondition` recurses through `.parenExpr` instead of an `Unwrap` reference return, and readers take nodes `in`.
+- No tuple destructuring or field moves (Q450, Q477, Q487): `let (a, b) = …` does not parse and moving out of a tuple or local struct field is BYN3204, so `parseNameThenType` writes the type through a `ref` parameter, `parseParenOrTuple` parses the first element from parts, and `Sexp` is inlined because there is no `params` and move-only union children cannot be put in a list.
+- Borrow tracking on decoded strings (Q452, Q455, Q477): `StrBuf.finish()` borrows the local buffer (BYN3306 on return) and a `string` returned from a function taking a byte span counts as borrowing that span (BYN3323 when `p` is used again in a loop), so literal decoders and callers copy with `$"{…}"` in the arena.
+- Flow typing on fields and `is`-pattern syntax (Q472, Q480, Q486): `is not null` narrows locals and parameters, not field paths (`d.value.failsKeyword` stays nullable, BYN2325; workaround `if (d.value.failsKeyword is { } fails)`), an empty property pattern `if (x is { } n)` must be parenthesized (BYN1300), a payload variant in `is` needs `(_)` (BYN2604), a pattern binding named like a keyword (`as`) misparses, optionals require `is null`/`is not null` (BYN2804), and `unless` rejects `&&`/`||` (BYN1215).
+- Package-root, module and declaration limits (Q430, Q431, Q451, Q480): `bayan build <dir>` has no package-root option so `src/parser` is built through `Compilation.Create`; a struct literal cannot be module-qualified (`lexer.TextSpan { … }` is BYN1000, needing `type` aliases); tuple and `List` parameter defaults are not constant (BYN2316); a parameter sharing its function's name shadows the function in recursive calls (BYN2513).
 - Missing library pieces (Q440, Q442, Q475): `List` has no `removeAt` (`unreport` tombstones diagnostics with `code: ""` and skips them in `errorCount` and the dump); there is no Unicode case table so `startsUpper`/`startsLower` are ASCII-only.
-- Particles, naming and reserved words (Q431, Q437, Q452, Q461, Q472): the particle rule (BYN5004/BYN5006) requires particles on non-object required parameters (moving cursor and report helpers to `ref this` methods on `Parser`), bool literal arguments must be named (BYN2305), dropped results require `let _ = …` (BYN3201), C# flag and helper names raise BYN5014 word warnings with no `package.byn` under `src/`, and non-contextual keywords (`float`, `import`, `struct`, `if`, `requires`, `except`, `try`, `unless`, `default`) require `…Keyword` or `…Decl`/`…Stmt` suffixes.
+- Particles, naming and reserved words (Q431, Q437, Q452, Q461, Q472): the particle rule (BYN5004/BYN5006) requires particles on non-object required parameters (moving cursor and report helpers to `ref this` methods on `Parser`), bool literal arguments must be named (BYN2506), dropped results require `let _ = …` (BYN3403), C# flag and helper names raise BYN5921 word warnings with no `package.byn` under `src/`, and non-contextual keywords (`float`, `import`, `struct`, `if`, `requires`, `except`, `try`, `unless`, `default`) require `…Keyword` or `…Decl`/`…Stmt` suffixes.
 
 **Friction found porting the semantics (010).** The port needed no compiler change beyond the 009 visibility edits and the T28 fixes recorded in its Questions; what it needed and did not get:
 - Language: no `public const` (Q520), no tuple or struct-field moves, so shared state is index-addressed arenas (`Ctx`, handles) and every borrow shape of 009 returns; C# immutable collections and `HashSet` became lists and `Map<string, i64>` keys (Q640, Q655); parameter defaults must be constants (Q526); `stripParens` cannot return an expression from a unique union (Q703).
@@ -431,7 +431,7 @@ The result is `a.out`, and `./a.out version` prints `bayan <version>`. `bootstra
 - Processes and files (Q1009, Q1016, Q1042): `Io.run` has no working directory, so compiler diagnostics name `<dir>/main.c` where the C# says `main.c` (open); with no delete or directory builtin the scratch files stayed beside the output and `run` built beside the program, until `Io.remove`, `Io.createDirectory` and `Io.removeDirectory` were decided (Q1042, Q1026).
 - The driver compiling itself found two checker faults (Q1017, Q1031, Q1032, Q1035): a static call through a `type` alias bound to an error expression with no diagnostic, and modules numbered in load order instead of the C# post-order. The user chose one renumber pass after loading; there is no debug-only assert form, so the checks that follow it are plain `assert` statements and the selfhost checker's safe-mode C changes (Q1034, decided 2026-11-05).
 - No terminal style in the selfhost (Q941, Q947): the lex and parse dumps, the check summary, the progress line and `--ascii`/`--color` diagnostics differ from the C# on a terminal or with a style flag; the user decided a small spec after 012.
-- Cut or accepted divergences (Q917, Q940, Q1018, Q1052): the refusal text has no C# oracle; `parse` without `--ast` is refused because no Bayan renderer prints one file's syntax diagnostics with a path; `-o` into an existing directory fails with BYN4001 where the C# reports a cache error; `diag/` and `run` stderr are compared with the C# CLI because the golden `.diag` is not what any command prints.
+- Cut or accepted divergences (Q917, Q940, Q1018, Q1052): the refusal text has no C# oracle; `parse` without `--ast` is refused because no Bayan renderer prints one file's syntax diagnostics with a path; `-o` into an existing directory fails with BYN9003 where the C# reports a cache error; `diag/` and `run` stderr are compared with the C# CLI because the golden `.diag` is not what any command prints.
 - Cost (Q1019, Q1043, Q1055): the C# builds the driver in about 33 s; unset-tier L027 and L028 fit the 3-minute budget, but the `full` tier of L028 takes 13 m 51 s against `timeout: 900` (open).
 **Friction found porting the emitter (011).** The port widened `public` in `semantics` and added a bound-node syntax side table to the binder (T21); what it needed and did not get:
 - Language: import cycles are rejected, so the lowered tree lives in its own `ltree` module and the arenas are a struct passed beside `Ctx` (Q759); every ported entry point that builds a string needs `uses alloc` written into `011-api.md` (Q788, Q855); `parser.Expr` owns its children, so the bound tree's syntax is kept as a non-owning copy in a side table (Q849, Q850).
@@ -447,7 +447,7 @@ Run unattended, one spec at a time, each merged into `dev` (unpushed) with its w
 - **Lambdas and function types (§3.16):** function types (`A -> B`, named with `type` aliases), named functions as values, non-capturing lambdas, and lambdas that capture `let` values and parameters **by copy** (a struct with fields). `ref` captures of `var` and escaping closures wait.
 - **Regions (§9.4):** deferred past bootstrap; syntax nodes and tokens keep byte offsets into a source buffer, as `src/lexer/` does.
 - **Finish line:** the Bayan compiler does `lex`, `parse`, `check`, `build` (incl. `--emit-c`) and `run`; stage 2's generated C is byte-identical to stage 3's; the full golden suite passes against the Bayan-built compiler; `bootstrap/bayan.c` is committed. Met by 012 on 2026-11-06 in branch: the driver does `lex`, `parse --ast`, `check`, `build` (incl. `--emit-c`) and `run`; stage 2's C equals stage 3's in `safe` and `debug` on one host (`BootstrapTests`); the golden suite runs against stage 2 (`SelfhostDriverGoldenTests`); `bootstrap/bayan.c` is committed. Spec 017 ported every remaining command, the cache and `--json`; from 0.3.0 the release binary `bayan` is the self-hosted compiler (stage 2, built by stage 1, which the C# CLI builds; `bayan-lsp` stays C#), see row 017 of the spec table.
-- **Argument names (BYN2305):** an argument that is an identifier equal to its parameter's name, or a member access whose last segment is (`tok.start` for `start`), counts as named. Arguments whose names match the parameters in a swapped order are an error.
+- **Argument names (BYN2506):** an argument that is an identifier equal to its parameter's name, or a member access whose last segment is (`tok.start` for `start`), counts as named. Arguments whose names match the parameters in a swapped order are an error.
 - **Contextual keywords:** every declaration-only keyword is contextual: `error`, `flags`, `unit`, `distinct`, `open`, `extensible`, `set`, `type`, `law`, `derivation`, `attribute`, `embed`. Control-flow and expression keywords stay reserved. Both lexers change together (L001).
 - **Integer literal typing:** an untyped integer literal initializing an unannotated `var` takes its type from the variable's first constraining use in the same function (assignment, comparison, arithmetic or argument involving a typed value); unconstrained, it is `i32`. Spec update, plus a typed dump of bound declarations (no typed dump exists yet; only the syntax `AstDump` used by `parse/` goldens) that records each local's resolved type, with goldens for: constrained to `i64`, unconstrained `i32`, constrained by a comparison, by an argument, and by an assignment. `fmt --explicit` shows the type once `bayan fmt` exists; spec 004 records that as a Question. The typed dump is stable and deterministic, with a documented JSON form (`docs/` page): entries in declaration order, then by source position; no addresses, hash-order output or run-specific IDs (symbols are named by path and span). Spec 010 uses it for a binder-equivalence law between the C# and Bayan binders, as L001 does for the lexers.
 - **Laws:** a law a spec proposes is enacted in the same change as its passing proof (standing authorization, 2026-10-21); a law without a proof stays proposed.
@@ -461,7 +461,7 @@ Spec order (numbers are provisional; a spec may split):
 | 005 | **Done 2026-10-22.** Terminal style (remaining work of M12 — CLI completeness and machine-readable output), before any renderer is ported again |
 | 006 | **Done 2026-10-23.** Interfaces and iterators (subset above) |
 | 007 | **Done 2026-10-25.** Lambdas and function types (non-capturing and capture by copy) |
-| 008 | **Done 2026-10-25.** `Symbol` interning (§3.3) and `Map` keys (§3.5): `Symbol` with compile-time literals and `Symbol.intern`, composite tuple and struct keys hashed field by field; `HashMap` is BYN2830 with a fix to `Map` (revision 0013, Questions 371–381); L015 "Interning is identity on text", L016 "Equal keys are one entry" |
+| 008 | **Done 2026-10-25.** `Symbol` interning (§3.3) and `Map` keys (§3.5): `Symbol` with compile-time literals and `Symbol.intern`, composite tuple and struct keys hashed field by field; `HashMap` is BYN9208 with a fix to `Map` (revision 0013, Questions 371–381); L015 "Interning is identity on text", L016 "Equal keys are one entry" |
 | 009 | **Done 2026-10-26.** Parser in Bayan (`src/parser/`), checked against `bayan parse --ast` on every parse golden; L017 "Parser equivalence" enacted; L018 "No parser panic" proved but kept proposed (C# counterexamples, Q509–Q510) |
 | 010 | **Done in branch 2026-11-01 (not yet merged to `dev`).** Semantics in Bayan (`src/semantics/`, `bayan-check`), checked against every `diag/` and `typed/` golden (1,068 parity rows pass), the generator seeds and a 1 MB input (ratio 1.42 against `bayan check`); L022 "Binder equivalence" enacted; L023 "No checker panic" proved but kept proposed (C# parser counterexamples, Q662, Q663) |
 | 011 | **Done in branch 2026-11-04 (not yet merged to `dev`).** Lowering and the C emitter in Bayan (`src/emitter/`, `bayan-emit`), checked against `--emit-c` on every `run/` golden (parity 290 of 290, T13), the generator seeds and the R7 speed test (ratio 120 -> 1.26, asserted <= 10, Q827); L024 "Emitter equivalence" and L025 "No emitter panic" enacted and proved (`laws-check --run`: 25 enacted, 0 proposed; L024 makes 2,632 comparisons quick and 9,544 comparisons full, L025 reaches emission with 51 of 1,000 corrupted inputs quick and 533 of 10,000 full); `FullyQualifiedName~SelfhostEmitter`: 1684 passed, full `dotnet test Bayan.slnx -c Release`: 8860 passed (T14); batch mutation scores are added to `tests/quality-baseline.json` by the dispatcher |

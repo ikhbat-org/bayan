@@ -1,4 +1,4 @@
-error BYN2780: implicit copy of a unique value: `Registration<Ref>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Registration<Ref>` is unique: it owns its storage
 
   24 │     let copy = registration
      │                ^^^^^^^^^^^^
@@ -7,7 +7,7 @@ error BYN2780: implicit copy of a unique value: `Registration<Ref>` is unique: i
      │ 24 │     let copy = move registration
      │    │                +++++
 
-error BYN6017: `Registration<Ref>` can't move to another thread: `Registration<Ref>` is
+error BYN6403: `Registration<Ref>` can't move to another thread: `Registration<Ref>` is
 `Registration<Ref>`
 
   26 │         let moved = spawn keep(move registration)

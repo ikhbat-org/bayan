@@ -1,4 +1,4 @@
-error BYN2202: expected `List<string>`, found `List<string>?`
+error BYN2300: expected `List<string>`, found `List<string>?`
 
   17 │             it.items.append("b") // i == 1: the enumerator emptied it.items
      │             ^^^^^^^^

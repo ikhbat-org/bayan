@@ -1,0 +1,42 @@
+// A `dyn ref readonly I` and a closure capturing one can store arena allocations
+// through a conformer's writable view (`List<Span<string>>`) (Q1444).
+interface ISink {
+    void run() uses alloc
+}
+
+struct Holder : ISink {
+    List<Span<string>> items
+
+    void run() uses alloc {
+        items[0][0] = $"arena-{1}"
+    }
+}
+
+void dispatchReadonly(dyn ref readonly ISink r) uses alloc {
+    r.run()
+}
+
+void captureReadonly(dyn ref readonly ISink r) uses alloc {
+    let () -> void uses alloc f = () => {
+        r.run()
+    }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            f()
+        }
+    }
+}
+
+void main() uses alloc, console {
+    var dst = ["init"]
+    let h = Holder { items: [dst.mutableSpan()] }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            dispatchReadonly(h)
+        }
+    }
+    captureReadonly(h)
+    print(dst[0])
+}

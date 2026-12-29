@@ -1,7 +1,7 @@
 CompilationUnit
   ErrorSet public S = A, B, C
 
-error BYN1029: an error set is declared `union error S = A, B`
+error BYN4803: an error set is declared `union error S = A, B`
 
   1 │ public error set S = A | B | C
     │        ^^^^^^^^^ the input form

@@ -1,6 +1,6 @@
 # Bayān: not planned
 
-Version: 0.5.8 (matches `bayan --version`)
+Version: 0.5.9 (matches `bayan --version`)
 
 What Bayān will not do, or not soon. State of `dev` at c3db14c7, 2026-11-14. Every row names its source. The plan for what does come is `docs/bayan-roadmap.md`. Settled decisions are not re-proposed (`docs/bayan-spec.md`, Appendix A).
 
@@ -13,8 +13,8 @@ Decided against.
 | Garbage collector, `Gc<T>`, `.gc` capability | There is no GC tier | Shared heap objects come from library types; interop is C only, so there is no GC edge to serve | `docs/bayan-spec.md` Appendix A; `docs/revisions/0019-round-4-batches-1-8-consistency.md` items 1, 2, 21, 23; `docs/bayan-design-round-4-draft.md` §8 |
 | Inheritance, `class`, `object`, `dynamic` | Not in the language | Replaced by structs, interfaces and comptime | `docs/bayan-spec.md` Appendix A and the C# comparison table ("Classes, inheritance, …"); `docs/bayan-design-round-4-draft.md` §8 |
 | `async` / `await`, `Io.group()` | Replaced by `scope` / `spawn` (user, 2026-11-04) | One spelling for concurrency; structured cancellation | `docs/revisions/0019-round-4-batches-1-8-consistency.md` item 3; `docs/misc/2026-11-04-design-inputs-review.md` (D-A); `docs/bayan-concurrency.md` |
-| `provide timeout: d { … }` | Replaced by `scope(timeout:)` and `until:` (user, 2026-11-04) | Two spellings for one deadline; clashes with BYN6007 | `docs/misc/2026-11-04-design-inputs-review.md` (D-B); `docs/bayan-concurrency.md` |
-| Casts `(T)x` | Not a form of the language; `T(x)` is the conversion and `(T)x` is accepted only as an input form with a fix-it (BYN1057) | One spelling per construct; a conversion reads as a call | `docs/bayan-spec.md` lines 852, 865, 2530 |
+| `provide timeout: d { … }` | Replaced by `scope(timeout:)` and `until:` (user, 2026-11-04) | Two spellings for one deadline; clashes with BYN6101 | `docs/misc/2026-11-04-design-inputs-review.md` (D-B); `docs/bayan-concurrency.md` |
+| Casts `(T)x` | Not a form of the language; `T(x)` is the conversion and `(T)x` is accepted only as an input form with a fix-it (BYN1842) | One spelling per construct; a conversion reads as a call | `docs/bayan-spec.md` lines 852, 865, 2530 |
 | Integer casts and integer-to-enum casts | Closed: data enters through `T.tryParse` | Unknown input must fail | `docs/bayan-spec.md` lines 431, 456 |
 | Exceptions | Failure is `fails`, `Result` and panics | Errors are values in the signature | `docs/bayan-spec.md` line 12 and the comparison table ("Exceptions"); `docs/bayan-design-round-4-draft.md` §9 |
 | Runtime reflection | Compile-time reflection only | Reflection that needs runtime metadata breaks AOT | `docs/bayan-design-round-4-draft.md` §9 and the comptime note; `docs/design/lessons-from-other-languages.md` (X05) |

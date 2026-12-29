@@ -1,0 +1,76 @@
+// Q1387: a new subject with a `not null let x` arm is released on every path: the name owns the value it binds, a failed
+// guard and an arm that binds less leave the rest to release, and `move`, `continue` and `return` free nothing twice.
+struct Party {
+    List<i64> names
+    List<i64> more
+}
+
+List<i64>? row(i64 n) => n > 0 ? [n, n, n] : null
+
+Party? seat(i64 n) => n > 0 ? Party { names: [1, n], more: [n, n, n] } : null
+
+i64 eat(move List<i64> xs) => xs.length
+
+void plain(i64 n) {
+    switch row(n) {
+        case not null let xs: print($"row {xs[0]}")
+        case null: print("no row")
+    }
+}
+
+void failedGuard(i64 n) {
+    switch row(n) {
+        case not null let xs when xs[0] > 5: print("large")
+        default: print("small or none")
+    }
+    switch row(n) {
+        case not null let xs when xs[0] > 5: print("large")
+        case not null let ys: print($"moved {eat(move ys)}")
+        case null: print("no row")
+    }
+}
+
+void otherArm(i64 n) {
+    switch seat(n) {
+        case { names: let ns } when ns[1] > 5: print($"view {ns[1]}")
+        case not null let p: print($"owner {p.more[0]}")
+        case null: print("no seat")
+    }
+}
+
+i64 early(i64 n) {
+    switch seat(n) {
+        case not null let p: return p.names[1] + p.more[0]
+        case null: return 0
+    }
+}
+
+void loop() {
+    var kept = List<List<i64>>()
+    for n in 0..4 {
+        switch row(n) {
+            case not null let xs when n == 2: kept.append(move xs)
+            case not null let ys:
+                continue if n == 1
+                print($"round {ys[0]}")
+            case null: print("no row")
+        }
+    }
+    print($"kept {kept.length}: {kept[0][2]}")
+}
+
+i64 expression(i64 n) => row(n) switch {
+    not null let xs when xs[0] > 5 => eat(move xs),
+    not null let ys                => ys[0],
+    null                           => 0,
+}
+
+void main() {
+    for n in [0, 3, 9] {
+        plain(n)
+        failedGuard(n)
+        otherArm(n)
+        print($"early {early(n)}, expression {expression(n)}")
+    }
+    loop()
+}

@@ -1,4 +1,4 @@
-// §7.6: `Process.cleanup` is set by the program's entry `main` only (BYN2614).
+// §7.6: `Process.cleanup` is set by the program's entry `main` only (BYN4603).
 void restore() {
 }
 

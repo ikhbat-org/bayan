@@ -1,4 +1,4 @@
-error BYN3202: `CarrierError` and `StockError` both have a case `rejected`
+error BYN4202: `CarrierError` and `StockError` both have a case `rejected`
 
   11 │ union error ShipError = CarrierError, StockError
      │ ^^^^^^^^^^^ two cases `rejected`

@@ -1,4 +1,4 @@
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:30:32
 
@@ -7,7 +7,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:32:32
 
@@ -16,7 +16,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:34:32
 
@@ -25,7 +25,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:36:41
 
@@ -34,7 +34,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:38:41
 
@@ -43,7 +43,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `x` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:40:37
 
@@ -52,7 +52,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:50:27
 
@@ -61,7 +61,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:51:36
 
@@ -70,7 +70,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-error BYN2791: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
+error BYN3215: `y` is mutated in the guard of `switch move …`; a guard that fails gives the value
 back
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:52:32
 
@@ -79,7 +79,7 @@ back
      │
   help: read it in the guard and change it in the arm's body
 
-warning BYN2712: `_` hides future cases of `Slot`, declared in this package
+warning BYN4902: `_` hides future cases of `Slot`, declared in this package
   --> tmp/t26-tests/cli/diag_switch-move-guard-mutate.byn/switch-move-guard-mutate.byn:54:9
 
   54 │         _ => 0,
@@ -88,4 +88,4 @@ warning BYN2712: `_` hides future cases of `Slot`, declared in this package
   help: list the cases instead: .full, .empty
 
 ✗ build failed: 9 errors, 1 warning
-  explain: bayan explain BYN2791
+  explain: bayan explain BYN3215

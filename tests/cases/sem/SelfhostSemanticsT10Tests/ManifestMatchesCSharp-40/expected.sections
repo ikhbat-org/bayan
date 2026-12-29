@@ -1,6 +1,6 @@
 == case inline/list-no-comma
 errors 1
-error BYN3100: `package.byn` is data only: expected `,` or `]`
+error BYN0100: `package.byn` is data only: expected `,` or `]`
   1 │ Package { name: "local/a", version: "0.1.0", capabilities: [.fs .net] }
     │                                                                 ^
     │

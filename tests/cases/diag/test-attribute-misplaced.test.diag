@@ -1,25 +1,25 @@
-error BYN2837: `@nightly` goes only on a test block, with no arguments
+error BYN0324: `@nightly` goes only on a test block, with no arguments
 
   1 │ @nightly
     │ ^^^^^^^^
     │
   help: put `@nightly` on a test block that runs only in nightly builds
 
-error BYN2837: `@nightly("x")` goes only on a test block, with no arguments
+error BYN0324: `@nightly("x")` goes only on a test block, with no arguments
 
   5 │ @nightly("x")
     │ ^^^^^^^^^^^^^
     │
   help: write `@nightly` with no arguments, and an optional `because "…"`
 
-error BYN2837: `@pairwise(2)` goes only on a test block, with no arguments
+error BYN0324: `@pairwise(2)` goes only on a test block, with no arguments
 
   10 │ @pairwise(2)
      │ ^^^^^^^^^^^^
      │
   help: write `@pairwise` with no arguments, and an optional `because "…"`
 
-error BYN2837: `@pairwise` goes only on a test block, with no arguments
+error BYN0324: `@pairwise` goes only on a test block, with no arguments
 
   15 │ @pairwise
      │ ^^^^^^^^^

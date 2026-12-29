@@ -1,8 +1,10 @@
-# BYN2775: `assert` needs a `bool`
+# BYN0323: `assert` needs a `bool`
+
+*BYN032x: tests, test blocks, `assert`, `Test.skip`.*
 
 **What.** The expression after `assert` is not a `bool`.
 
-**Why.** `assert expr;` checks that `expr` is `true` and panics otherwise, showing the value of each sub-expression (spec §20). There is no truthiness in Bayan: a number, a string or an optional is not true or false by itself, so the comparison must be written out.
+**Why.** `assert expr` checks that `expr` is `true` and panics otherwise, showing the value of each sub-expression (spec §20). There is no truthiness in Bayan: a number, a string or an optional is not true or false by itself, so the comparison must be written out.
 
 **Example.**
 
@@ -19,4 +21,4 @@ let count = items.length
 assert count == 3
 ```
 
-For an optional, test it with `is not null`: `assert found is not null;`.
+For an optional, test it with `is not null`: `assert found is not null`.

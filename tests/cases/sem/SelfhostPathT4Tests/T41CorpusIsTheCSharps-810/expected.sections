@@ -1,3 +1,4 @@
 == diags.run/io-list-dir
 returns count
 returns describe
+returns main

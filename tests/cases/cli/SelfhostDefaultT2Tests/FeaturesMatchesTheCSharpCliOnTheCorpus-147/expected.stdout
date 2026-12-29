@@ -2,6 +2,7 @@
   "version": 1,
   "nodes": [
     "AssignStmt",
+    "BecauseClause",
     "BinaryExpr",
     "BlockStmt",
     "CallExpr",
@@ -25,7 +26,8 @@
     "ResultValue",
     "StringBytes",
     "StringLength",
-    "StringRuneCount"
+    "StringRuneCount",
+    "Trust"
   ],
   "diagnostics": []
 }

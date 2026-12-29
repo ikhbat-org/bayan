@@ -57,7 +57,7 @@
 7:11 InterpolationStart `{`
 7:12 EndOfFile
 
-error BYN0001: bidirectional control character U+202E is not allowed outside string literals
+error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
   1 │ �
     │ ^ invisible character that reorders how the text displays
@@ -67,29 +67,29 @@ error BYN0001: bidirectional control character U+202E is not allowed outside str
     │ 1 │ �
     │   │ -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ let a = "open
     │         ^^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
-error BYN0002: unexpected character `$`
+error BYN1003: unexpected character `$`
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │                                        ^
 
-error BYN0015: source is not valid UTF-8 (byte 0x87)
+error BYN1004: source is not valid UTF-8 (byte 0x87)
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │                                         ^
 
-error BYN0016: interpolated strings are nested too deeply
+error BYN1017: interpolated strings are nested too deeply
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │                                                        ^^
 
-error BYN1047: `/* */` is an input form; write `//` lines
+error BYN1804: `/* */` is an input form; write `//` lines
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │                                                                          ^^^^^^^ block comment
@@ -98,7 +98,7 @@ error BYN1047: `/* */` is an input form; write `//` lines
     │ 6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ // �
     │   │                                                                           +++
 
-error BYN0001: bidirectional control character U+202D is not allowed outside string literals
+error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
   6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │                                                                             ^ invisible
@@ -111,7 +111,7 @@ error BYN0001: bidirectional control character U+202D is not allowed outside str
     │ 6 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"{ /* � */
     │   │                                                                             -
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   7 │ 1e $"x{ $"{
     │         ^^ this string never ends

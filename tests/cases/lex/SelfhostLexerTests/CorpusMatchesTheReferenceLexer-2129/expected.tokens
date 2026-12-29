@@ -4,21 +4,21 @@
 3:1 CharLiteral `'x(`
 4:2 EndOfFile
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   1 │ }'
     │  ^
     │
   help: close it with `'`
 
-error BYN0006: invalid escape sequence `\u{110000`
+error BYN1014: invalid escape sequence `\u{110000`
 
   2 │ '\u{110000'
     │  ^^^^^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
-error BYN0008: unterminated char literal
+error BYN1024: unterminated char literal
 
   3 │ 'x(
     │ ^^^

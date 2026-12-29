@@ -29,7 +29,7 @@ template: docs
 </ul>
 <p>Without <code>try</code>, the compiler says the call can fail:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2602:</span> `readText` can fail; handle the error or pass it on
+<pre><span class="err">error BYN4300:</span> `readText` can fail; handle the error or pass it on
   <span class="gut">--&gt;</span> nottry.byn:2:16
 
 <span class="gut">  2 │</span>     let text = Io.readText("sample.txt")
@@ -40,12 +40,12 @@ template: docs
 <span class="gut">    │   │</span><span class="add">                ++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2602</span></pre>
+<span class="gut">  explain: bayan explain BYN4300</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check nottry.byn</code>). The path is shortened to <code>nottry.byn</code>.</figcaption>
 </figure>
 <p>Keep <code>try</code> but drop <code>fails IoError</code> from <code>main</code>, and it says the error has nowhere to go:</p>
 <figure class="diag">
-<pre><span class="err">error BYN2604:</span> `main` cannot fail, so it cannot pass on `IoError`
+<pre><span class="err">error BYN4303:</span> `main` cannot fail, so it cannot pass on `IoError`
   <span class="gut">--&gt;</span> nofails.byn:2:16
 
 <span class="gut">  2 │</span>     let text = try Io.readText("sample.txt")
@@ -54,7 +54,7 @@ template: docs
 <span class="gut">  help: handle the error with `catch`, or declare `fails IoError`</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN2604</span></pre>
+<span class="gut">  explain: bayan explain BYN4303</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check nofails.byn</code>). The path is shortened to <code>nofails.byn</code>.</figcaption>
 </figure>
 <p>Both messages offer two ways out: pass the error up, or <code>catch</code> it where it happens.</p>
@@ -99,7 +99,7 @@ template: docs
     }
 }</code></pre>
 <p>A struct groups named fields. <code>Entry</code>'s <code>isBefore</code> method says whether this entry comes before another: higher count first, then the alphabetically first word. Strings compare byte by byte, so capitals sort before lowercase; our words are all lowercase, so it does not matter. <a href="book-05-structs.html">Chapter 5</a> covers structs.</p>
-<p>The standard <code>sort()</code> works on lists of numbers and strings; sorting your own type by a rule is not available yet, so you write the sort. An insertion sort is short: take each entry and swap it left while it belongs before its neighbour:</p>
+<p>The standard <code>sort()</code> works on lists of numbers and strings. A <code>List</code> also has <code>sort(by:)</code>, which takes your rule (<a href="book-07-collections.html">chapter 7</a>): <code>entries.sort(by: (a, b) =&gt; a.isBefore(b))</code>. Here you write the sort yourself, to practice <code>ref</code> and loops. An insertion sort is short: take each entry and swap it left while it belongs before its neighbour:</p>
 <pre><code class="byn">void sortEntries(ref List&lt;Entry&gt; entries) {
     for i in 1..entries.length {
         var j = i
@@ -112,7 +112,7 @@ template: docs
     }
 }</code></pre>
 <p><code>ref List&lt;Entry&gt;</code> means the function changes the caller's list in place; the call says <code>ref</code> too: <code>sortEntries(ref entries)</code>. <a href="book-04-functions.html">Chapter 4</a> covers this. <code>1..entries.length</code> is a range from 1 to before the length.</p>
-<p>The loop is quadratic: fine for a few thousand distinct words; a large corpus wants a better sort once <code>sort(by:)</code> arrives.</p>
+<p>The loop is quadratic: fine for a few thousand distinct words; a large corpus wants <code>sort(by:)</code>.</p>
 
 <h2 id="together">Step 5: put it together</h2>
 <p>Now the whole program, with three changes: counting moved into <code>countWords</code>; <code>main</code> takes the command-line arguments, using the first as the path when given; and prints a summary line first.</p>
@@ -123,7 +123,7 @@ template: docs
   <li><code>countWords</code> has no <code>uses</code> clause, being private to the file. A <code>public</code> function must declare when it allocates memory, so a public <code>countWords</code> would need <code>uses alloc</code>; even one making an empty map is refused:</li>
 </ul>
 <figure class="diag">
-<pre><span class="err">error BYN6002:</span> `emptyCounts` uses `alloc` but does not declare it
+<pre><span class="err">error BYN6003:</span> `emptyCounts` uses `alloc` but does not declare it
   <span class="gut">--&gt;</span> publicalloc.byn:2:12
 
 <span class="gut">  2 │</span>     return Map&lt;string, i32&gt;()
@@ -134,7 +134,7 @@ template: docs
 <span class="gut">    │   │</span><span class="add">                                      +++++++++++</span>
 
 <span class="gut">✗ build failed: 1 error, 0 warnings</span>
-<span class="gut">  explain: bayan explain BYN6002</span></pre>
+<span class="gut">  explain: bayan explain BYN6003</span></pre>
 <figcaption>Real output from the compiler (<code>bayan check publicalloc.byn</code>). The path is shortened to <code>publicalloc.byn</code>.</figcaption>
 </figure>
 <p><a href="book-14-effects.html">Chapter 14</a> explains effects.</p>
@@ -180,7 +180,7 @@ c 1</code></pre>
 </details>
 <details class="quiz">
   <summary>You delete <code>fails IoError</code> from <code>main</code> but leave the <code>try</code> calls. What does the compiler do?</summary>
-  <p>It refuses to build (<code>BYN2604</code>): <code>main</code> cannot fail, so it cannot pass on an <code>IoError</code>. The help line offers two fixes: restore <code>fails IoError</code>, or <code>catch</code> the error in place. It neither ignores the error silently nor turns it into a crash.</p>
+  <p>It refuses to build (<code>BYN4303</code>): <code>main</code> cannot fail, so it cannot pass on an <code>IoError</code>. The help line offers two fixes: restore <code>fails IoError</code>, or <code>catch</code> the error in place. It neither ignores the error silently nor turns it into a crash.</p>
 </details>
 <details class="quiz">
   <summary>Why does <code>sortEntries</code> take <code>ref List&lt;Entry&gt;</code> and not <code>List&lt;Entry&gt;</code>?</summary>

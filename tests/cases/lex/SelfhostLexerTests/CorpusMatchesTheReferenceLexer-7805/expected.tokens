@@ -25,12 +25,12 @@
 3:10 RawStringLiteral `"""never closed\n\nList<List<i64>>\na >> b\nc >>= 1\n\n`
 9:1 EndOfFile
 
-error BYN0002: unexpected character `﻿`
+error BYN1003: unexpected character `﻿`
 
   3 │ ﻿let c = """never closed
     │ ^
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   3 │ ﻿let c = """never closed
     │          ^^^ raw string starts here

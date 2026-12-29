@@ -1,4 +1,4 @@
-error BYN3219: `bogus` is not a mutation operator
+error BYN2401: `bogus` is not a mutation operator
   --> tmp/t26-tests/cli/diag_unobservable-operator.byn/unobservable-operator.byn:2:19
 
   2 │     @unobservable(bogus) because "x is clamped by the caller"
@@ -8,4 +8,4 @@ error BYN3219: `bogus` is not a mutation operator
         `literal`, `negation`, `statement`, `emptyReturn`, `variant`, or no argument for all
 
 ✗ build failed: 1 error, 0 warnings
-  explain: bayan explain BYN3219
+  explain: bayan explain BYN2401

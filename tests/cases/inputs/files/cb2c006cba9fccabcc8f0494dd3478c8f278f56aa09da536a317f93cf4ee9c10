@@ -1,0 +1,4 @@
+error BYN4206: error enum `NoError` has no variants
+
+  1 │ union error NoError {
+    │             ^^^^^^^

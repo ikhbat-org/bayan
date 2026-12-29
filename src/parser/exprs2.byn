@@ -471,7 +471,7 @@ Expr parseCollection(ref Parser p) {
     return Expr.collectionExpr(Owned(CollectionExpr { span: p.spanFrom(start), elements: move elements }))
 }
 
-/// An element, map key or map value; a bare conditional is BYN1013.
+/// An element, map key or map value; a bare conditional is BYN1303.
 Expr parseCollectionPart(ref Parser p) {
     let part = parseExpression(ref p)
     switch part {
@@ -500,7 +500,7 @@ Expr parseInterpolated(ref Parser p) {
                 let token = p.advance()
                 parts.append(InterpolationPart.interpolationText(Owned(InterpolationText {
                     span: spanOf(token),
-                    // A decoded text would borrow `p` through `text` (BYN3004); the hole copies it (Q477).
+                    // A decoded text would borrow `p` through `text` (BYN3323); the hole copies it (Q477).
                     text: $"{decodeInterpolatedText(p.text(token))}",
                 })))
             case .interpolationStart:
@@ -565,7 +565,7 @@ List<Argument> parseFormatSpecs(ref Parser p) {
     return specs
 }
 
-/// `:hex`, `:binary`, `:octal`, `:iso`, `:debug` or `:.2` after a hole's value: the BYN1068 input
+/// `:hex`, `:binary`, `:octal`, `:iso`, `:debug` or `:.2` after a hole's value: the BYN1843 input
 /// forms of `, as: .hex` and `, digits: 2`, parsed as those specs.
 List<Argument> parseCompactSpec(ref Parser p) {
     let colon = p.advance()

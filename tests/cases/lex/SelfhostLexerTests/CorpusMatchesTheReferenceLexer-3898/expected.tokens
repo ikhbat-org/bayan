@@ -3,14 +3,14 @@
 2:1 Identifier `a`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   1 │ $"{
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0004: unterminated block comment
+error BYN1006: unterminated block comment
 
   2 │ a /* never closed
     │   ^^ comment starts here

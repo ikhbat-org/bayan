@@ -30,12 +30,12 @@
 6:1 RawStringLiteral `""" b\r\n\r\nb\r\n\u{17}/ ok � in comment\r\n `
 10:2 EndOfFile
 
-error BYN0015: source is not valid UTF-8 (byte 0x81)
+error BYN1004: source is not valid UTF-8 (byte 0x81)
 
   2 │ + - * / % +% -% * +| -�| *| ++
     │                       ^
 
-error BYN0005: identifier `Å` is not in Unicode normalization form C
+error BYN1043: identifier `Å` is not in Unicode normalization form C
 
   5 │  Å
     │  ^^ same letters, different encoding
@@ -44,14 +44,14 @@ error BYN0005: identifier `Å` is not in Unicode normalization form C
     │ 5 │  Å
     │   │  +
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   6 │ """ b
     │ ^^^ raw string starts here
     │
   help: close it with `"""`
 
-error BYN0015: source is not valid UTF-8 (byte 0xFE)
+error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
   9 │ �/ ok � in comment
     │       ^

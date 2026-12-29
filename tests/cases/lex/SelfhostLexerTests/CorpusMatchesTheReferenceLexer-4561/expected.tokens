@@ -42,14 +42,14 @@
 5:75 InterpolatedStringEnd `"`
 7:1 EndOfFile
 
-error BYN0003: unterminated string literal
+error BYN1013: unterminated string literal
 
   2 │ 	$"{a//// not a doc comment
     │ 	^^ this string never ends
     │
   help: close the `{` and the string
 
-error BYN0010: invalid numeric literal: binary literals use only `0` and `1`
+error BYN1033: invalid numeric literal: binary literals use only `0` and `1`
 
   4 │ 0b102
     │     ^

@@ -1,0 +1,23 @@
+// A generic `.compute` child instantiated with a writable view is refused like the plain one (spec §13.9).
+void use<T>(T value) {}
+void keep<T>(move T value) {}
+
+void borrowed() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn use(xs.mutableSpan())
+    }
+}
+
+void moved() {
+    var List<i64> xs = [0]
+    let items = xs.mutableSpan()
+    scope(workers: .compute) {
+        spawn keep(move items)
+    }
+}
+
+void main() {
+    borrowed()
+    moved()
+}

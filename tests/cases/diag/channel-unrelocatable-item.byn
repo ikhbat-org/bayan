@@ -1,6 +1,6 @@
 // Spec 027 R9, plan Decision 5: `send` and `receive` relocate the item between allocators, so an item the compiler
 // cannot relocate is not sendable (an `Owned<T>`, a struct holding one, a state type), and neither is a function value
-// (which no struct, tuple or list may hold yet): `NotSendable`, BYN6017, which replaced BYN3221 and BYN3217 in phase 2.
+// (which no struct, tuple or list may hold yet): `NotSendable`, BYN6403, which replaced BYN3221 and BYN6213 in phase 2.
 // A `Map` and a union with payloads are relocated and report nothing.
 struct Holder {
     Owned<string> inner

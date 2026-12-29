@@ -7,7 +7,7 @@
 3:8 FalseKeyword `false`
 3:15 EndOfFile
 
-error BYN0002: unexpected character ```
+error BYN1003: unexpected character ```
 
   1 │ let b = ` 2
     │         ^

@@ -9,7 +9,7 @@
 #   4. the step, under systemd-run --user --scope -p MemoryMax=<mem>
 #   5. zig's global cache is shared by every clone of the host, ~/code/.hosts/zig-cache (ZIG_GLOBAL_CACHE_DIR; zig's cache is
 #      safe for concurrent use), kept between runs and deleted before a run when it exceeds 4 GB; the local cache is
-#      <clone>/tmp/zig-local. Before the disk test (after the flock, so one run per clone): this clone's tmp/hosts-stale/*
+#      <clone>/tmp/zig-local, deleted before a run over 8 GB. Before the disk test (after the flock, so one run per clone): this clone's tmp/hosts-stale/*
 #      and tmp/test.* older than 24 h are deleted, and when free disk under $HOME is below --disk-gb + 10 GB,
 #      scripts/cleanup/remote-test-clones.sh --all-idle --idle-hours 24 deletes idle test clones (not this one, not warm).
 #      Both are logged as "in-clone: pruned ..." / "in-clone: prune: ..." lines. --keep-zig-cache is accepted and does nothing.
@@ -26,7 +26,7 @@
 #   leakshapes [run/<case>...] scripts/hardening/sanitize.sh --leak-shapes [--also ...] with stage 1 (the leak-shape gate, release 0.5.8):
 #                             ASan + LSan over run/leak-shape-* and any extra run/<case> selectors, failing on any ASan report or leak
 #                             over allowance (leak-shape-gaps.tsv for leak-shape-*, lsan-ratchet.tsv or 0 for extra cases); prints
-#                             `leak-shapes: skipped ...` and passes where ASan/LSan cannot run; progress lines stream every 60 s
+#                             `leak-shapes: skipped ...` and passes off Linux; a compiler with no ASan fails it; progress lines stream every 60 s
 # After golden and regen, the tracked files they changed and the new ones are packed to ~/code/.hosts/<clone>-changes.tar
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
@@ -106,10 +106,19 @@ zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
 if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
 mkdir -p "$zcache"
 export ZIG_GLOBAL_CACHE_DIR=$zcache
+# the clone's local cache holds only what can be made again; a suite and a golden run add about 10 GB, and nothing else trims it
+lmb=$(du -sm "$d/tmp/zig-local" 2>/dev/null | cut -f1)
+if [ "${lmb:-0}" -gt 8192 ]; then echo "in-clone: zig local cache $lmb MB over 8192 MB, removed"; rm -rf "$d/tmp/zig-local"; fi
 # the golden programs and the compiler's C cache they are built with are shared by the clones of this host too: entries are
 # content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
 if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
 else export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"; fi
+# the age sweep is not a size bound (40 GB in a few days filled wp1): over 12 GB, the golden programs older than 3 h are removed
+gmb=$(du -sm "$HOME/code/.hosts/bayan-cache/golden-programs" 2>/dev/null | cut -f1)
+if [ "${gmb:-0}" -gt 12288 ]; then
+  echo "in-clone: golden program cache $gmb MB over 12288 MB, removing what is older than 3 h"
+  find "$HOME/code/.hosts/bayan-cache/golden-programs" -mindepth 1 -maxdepth 1 -mmin +180 -exec rm -rf {} + 2>/dev/null
+fi
 # disk auto-prune before the disk test: stale files of this clone, then idle test clones when the disk runs low
 for p in "$d"/tmp/hosts-stale/* "$d"/tmp/test.*; do
   [ -e "$p" ] || continue
