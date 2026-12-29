@@ -1982,7 +1982,19 @@ List<BExpr> t21BindArgumentList(
                 for x in ps {
                     labels.append(label(ref c, for: x))
                 }
-                let s = suggest(text, by: in labels)
+                let slotLabel = t20ExpectedSlotLabel(
+                    ref c,
+                    from: b.file,
+                    for: in ps,
+                    by: in args,
+                    at: ai,
+                    through: in given,
+                    as: fn,
+                    rest: rest,
+                    enforceNames: enforceNames,
+                    inInstance: inInstance,
+                )
+                let s = slotLabel ?? suggest(text, by: in labels)
                 report(
                     ref b,
                     through: ref c,
@@ -1994,6 +2006,9 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: s is not null ? n : null,
                     fixReplacement: s ?? "",
                 )
+                if let expectedLabel = s {
+                    setMismatchLast(in b, through: ref c, for: "label", by: expectedLabel, as: text)
+                }
                 let _ = t20BindArgumentValue(ref b, through: ref c, for: args[ai], as: -1)
                 mismatched = true
                 continue
@@ -2048,6 +2063,7 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: TextSpan { start: argSpan.start, length: 0 },
                     fixReplacement: $"{particle}: ",
                 )
+                setMismatchLast(in b, through: ref c, for: "label", by: particle, as: "")
             } else if enforceNames
                     && !inInstance
                     && (fn == -1 ? isBool(c.locals[p].type) : isFlagParameter(in c, for: p, from: fn))
@@ -2252,6 +2268,91 @@ T12Param t20Param(Ctx c, for LocalId p) {
 
 /// BinderCalls.cs:481 Label: the label a call writes for `p`: its particle (`to:`), else its name.
 string label(ref Ctx c, for LocalId p) => t20Param(c, for: p).label
+
+/// Whether `fn` has more than one overload in its module or owner type.
+bool t20HasOverloads(ref Ctx c, for FuncId fn) {
+    return false if fn == -1
+    let name = c.functions[fn].name
+    if c.functions[fn].owner != -1 {
+        return findMethods(ref c, by: c.functions[fn].owner, for: name).length > 1
+    }
+    if let fs = c.modules[c.functions[fn].module].functions.tryGet(at: name) {
+        if t15ContainsLocal(in fs, for: fn) {
+            return fs.length > 1
+        }
+    }
+    return false
+}
+
+/// Whether parameter `p` of `fn` has a default value (explicit or builtin).
+bool t20ParamHasDefault(in Ctx c, for LocalId p, as FuncId fn) {
+    if let x = t20Param(c, for: p).syntax {
+        return true if x.hasDefault && fn != -1
+    }
+    if fn != -1 {
+        let builtin = c.functions[fn].builtin
+        let ord = c.locals[p].ordinal
+        return true if (builtin is .log or .print or .signalsOpen) && ord == 1
+        return true if ((builtin is .ioRun or .ioStart) && ord >= 2) || builtin == .ioEvented
+    }
+    return false
+}
+
+/// Spec 040 R2: for an unknown named argument at slot `ai`, returns the declared particle or own-name label when `ai`
+/// maps unambiguously to one unclaimed required parameter with `hasParticle`; null when ambiguous or overloaded.
+string? t20ExpectedSlotLabel(
+    ref Ctx c,
+    from FileId file,
+    for in List<LocalId> ps,
+    by in List<parser.Argument> args,
+    at i64 ai,
+    through in List<bool> given,
+    as FuncId fn,
+    LocalId rest,
+    bool enforceNames,
+    bool inInstance
+) {
+    return null if !enforceNames || inInstance || t20HasOverloads(ref c, for: fn)
+    var claimed = List<bool>()
+    for g in given {
+        claimed.append(g)
+    }
+    var i64 unknownNamed = 0
+    for j in 0..args.length {
+        if let argName = args[j].name {
+            let text = t15Text(in c, from: file, at: argName)
+            let matched = parameterLabeled(ref c, by: text, from: in ps, inInstance: inInstance)
+            if matched != -1 {
+                claimed[c.locals[matched].ordinal] = true
+            } else {
+                unknownNamed += 1
+            }
+        } else if j > ai {
+            // A positional argument after a named one is a separate ordering error; do not guess a slot.
+            return null
+        }
+    }
+    var unclaimedReq = List<i64>()
+    for k in 0..ps.length {
+        continue if claimed[k]
+        continue if t20ParamHasDefault(in c, for: ps[k], as: fn)
+        continue if rest != -1 && ps[k] == rest
+        unclaimedReq.append(k)
+    }
+    var i64 target = -1
+    if unknownNamed == 1 && unclaimedReq.length == 1 {
+        target = unclaimedReq[0]
+    } else if rest == -1 && ai < ps.length && !claimed[ai] && !t20ParamHasDefault(in c, for: ps[ai], as: fn)
+            && unknownNamed == unclaimedReq.length {
+        target = ai
+    }
+    return null if target == -1
+    let param = t20Param(c, for: ps[target])
+    if let x = param.syntax {
+        return param.label if x.hasParticle
+    }
+    return null
+}
 
 /// The parameter of `ps` that a call's label `text` names, or -1. In an instance's body a label no parameter has is the
 /// interface's name for the object: conformance requires every other label to be the same (`t14SameLabels`).

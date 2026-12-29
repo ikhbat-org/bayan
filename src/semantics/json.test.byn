@@ -153,3 +153,101 @@ test "diag json: typed hole payload on BYN2365" {
         """
     assert t26DiagnosticJson(in c, for: in d) == expected
 }
+
+/// Applies the first diagnostic's `fixSpan -> fixReplacement` edit to `source` and returns the patched source.
+string t26ApplyFirstFix(string source, from in Ctx c) uses alloc {
+    assert c.diagnostics.length > 0
+    assert c.diagnostics[0].hasFix
+    let head = source[0..c.diagnostics[0].fixSpan.start]
+    let tail = source[c.diagnostics[0].fixSpan.end..source.length]
+    return $"{head}{c.diagnostics[0].fixReplacement}{tail}"
+}
+
+test "diag json: wrong particle in unambiguous slot emits label mismatch and machine-applicable fix-it" {
+    let broken = """
+        void insert(i64 item, at i64 index, with i64 value) {
+            print($"{item} {index} {value}")
+        }
+        void main() {
+            insert(1, on: 0, with: 42)
+        }
+        """
+    let c = t26TestCtx("a.byn", by: broken)
+    assert c.diagnostics.length == 1
+    let j = t26DiagnosticJson(in c, for: in c.diagnostics[0])
+    assert j.contains("\"code\":\"BYN2501\"")
+    assert j.contains("\"mismatch\":{\"kind\":\"label\",\"expected\":\"at\",\"actual\":\"on\"}")
+    assert j.contains("\"replacement\":\"at\"")
+    let fixed = t26ApplyFirstFix(broken, from: in c)
+    let c2 = t26TestCtx("a.byn", by: fixed)
+    assert c2.diagnostics.length == 0
+}
+
+test "diag json: wrong own-name label and reordered wrong particle emit deterministic fix-its" {
+    let ownBroken = """
+        void transfer(i64 amount, i64 payer, i64 payee) {
+            print($"{amount} {payer} {payee}")
+        }
+        void main() {
+            transfer(5, from: 1, payee: 2)
+        }
+        """
+    let cOwn = t26TestCtx("a.byn", by: ownBroken)
+    assert cOwn.diagnostics.length == 1
+    let jOwn = t26DiagnosticJson(in cOwn, for: in cOwn.diagnostics[0])
+    assert jOwn.contains("\"mismatch\":{\"kind\":\"label\",\"expected\":\"payer\",\"actual\":\"from\"}")
+    assert jOwn.contains("\"replacement\":\"payer\"")
+    let cOwnFixed = t26TestCtx("a.byn", by: t26ApplyFirstFix(ownBroken, from: in cOwn))
+    assert cOwnFixed.diagnostics.length == 0
+
+    let reordered = """
+        void insert(i64 item, at i64 index, with i64 value) {
+            print($"{item} {index} {value}")
+        }
+        void main() {
+            insert(1, with: 42, on: 0)
+        }
+        """
+    let cRe = t26TestCtx("a.byn", by: reordered)
+    assert cRe.diagnostics.length == 1
+    let jRe = t26DiagnosticJson(in cRe, for: in cRe.diagnostics[0])
+    assert jRe.contains("\"mismatch\":{\"kind\":\"label\",\"expected\":\"at\",\"actual\":\"on\"}")
+    let cReFixed = t26TestCtx("a.byn", by: t26ApplyFirstFix(reordered, from: in cRe))
+    assert cReFixed.diagnostics.length == 0
+}
+
+test "diag json: omitted particle BYN5104 carries label mismatch and overloaded/ambiguous wrong labels stay unguessed" {
+    let omitted = """
+        void insert(i64 item, at i64 index) {
+            print($"{item} {index}")
+        }
+        void main() {
+            insert(1, 0)
+        }
+        """
+    let cOm = t26TestCtx("a.byn", by: omitted)
+    assert cOm.diagnostics.length == 1
+    let jOm = t26DiagnosticJson(in cOm, for: in cOm.diagnostics[0])
+    assert jOm.contains("\"code\":\"BYN5104\"")
+    assert jOm.contains("\"mismatch\":{\"kind\":\"label\",\"expected\":\"at\",\"actual\":\"\"}")
+    assert jOm.contains("\"replacement\":\"at: \"")
+    let cOmFixed = t26TestCtx("a.byn", by: t26ApplyFirstFix(omitted, from: in cOm))
+    assert cOmFixed.diagnostics.length == 0
+
+    let overloaded = """
+        void shift(i64 x, to i64 dst) {
+            print($"{x} {dst}")
+        }
+        void shift(i64 x, by i64 delta) {
+            print($"{x} {delta}")
+        }
+        void main() {
+            shift(1, on: 2)
+        }
+        """
+    let cOv = t26TestCtx("a.byn", by: overloaded)
+    assert cOv.diagnostics.length == 1
+    let jOv = t26DiagnosticJson(in cOv, for: in cOv.diagnostics[0])
+    assert jOv.contains("\"fixes\":[]")
+    assert !jOv.contains("\"mismatch\":")
+}

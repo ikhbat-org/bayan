@@ -1,1 +1,1 @@
-$ for f in --coverage --json; do $BAYAN test --mutate $f $WORK/p > /dev/null 2> err.txt; echo "$f: $? $(grep -c "unexpected argument \`$f\`" err.txt)"; done
+$ $BAYAN test --mutate --coverage $WORK/p > /dev/null 2> err.txt; echo "--coverage: $? $(grep -c "unexpected argument \`--coverage\`" err.txt)"; $BAYAN test --mutate --json --no-cache $WORK/p > out.json 2> err2.txt; echo "--json: $? $(grep -c '"kind": "mutation"' out.json)"

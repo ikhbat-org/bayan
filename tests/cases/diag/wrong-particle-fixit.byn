@@ -1,0 +1,19 @@
+// Spec 040 R2: wrong particle or own-name label in an unambiguous positional slot emits a deterministic replacement fix-it.
+void insert(i64 item, at i64 index, with i64 value) {
+    print($"{item} {index} {value}")
+}
+
+void shift(i64 x, to i64 dst) {
+    print($"{x} {dst}")
+}
+
+void shift(i64 x, by i64 delta) {
+    print($"{x} {delta}")
+}
+
+void main() {
+    insert(1, on: 0, with: 42)
+    insert(1, with: 42, on: 0)
+    insert(1, 0, with: 42)
+    shift(1, on: 2)
+}
