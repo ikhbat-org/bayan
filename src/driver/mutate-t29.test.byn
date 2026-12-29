@@ -261,7 +261,7 @@ test "mutate t29: qualityMutationResultJson emits summary, surviving span/sugges
     assert(qualityText.contains("\"tool\": \"bayan test --mutate\""))
     // Parse with std.json to guarantee well-formed JSON.
     let parsed = json.Json.parse(resultsText) catch { panic("invalid results.json") }
-    let _ = parsed
+    let _ = move parsed
 }
 
 test "mutate t29: --mutate --json preserves exit 3 on minMutation failure and writes results.json" {
