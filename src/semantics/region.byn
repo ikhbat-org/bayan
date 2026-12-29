@@ -169,8 +169,12 @@ struct Regions {
     /// Local roots of each enclosing `provide allocator:` on `contexts`, for drop-order checks.
     List<List<LocalId>>          contextRoots      = []
     /// Local holding a callback key (`let key = reserved.key`) mapped to every possible `Reserved<K>` local it may
-    /// hold (`-1` means an unknown/external owner, forcing a program-long check).
+    /// hold (`-1` means an unknown/external owner, forcing a program-long check). Replaced on straight-line
+    /// assignments and joined across branches and loops.
     Map<LocalId, List<LocalId>>  keyReserved       = []
+    /// Nesting depth inside loops while walking statements; when > 0 callback-key assignments union instead of
+    /// overwriting so loop-carried and zero-trip owners stay visible.
+    i64                          keyLoopDepth      = 0
     List<(i64, i64)>             reported          = []
     List<RestTail>               restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
@@ -882,9 +886,11 @@ void runRegions(ref Regions r, through ref Ctx c) {
     var i64 seen = 0
     while r.raisedRead && r.raised.regions.length > seen {
         seen = r.raised.regions.length
+        r.keyReserved.clear()
         stmtRegions(ref r, through: ref c, for: body)
     }
     r.reporting = true
+    r.keyReserved.clear()
     stmtRegions(ref r, through: ref c, for: body)
     if !r.summary {
         checkMutations(ref r, through: ref c)
@@ -1016,10 +1022,16 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let held = letHoldsValue(in c, for: c.bIfs[i].condition) ? 1 : 0
             r.depth += held
             let _ = exprRegions(ref r, through: ref c, for: c.bIfs[i].condition)
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
             stmtRegions(ref r, through: ref c, for: then)
             r.depth -= held
             if elseBranch != -1 {
+                let thenKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+                r.keyReserved = move beforeKeys
                 stmtRegions(ref r, through: ref c, for: elseBranch)
+                mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: thenKeys)
+            } else {
+                mergeKeyReserved(c, for: r.fn, to: ref r.keyReserved, from: beforeKeys)
             }
         case .whileStmt:
             let body = c.bWhiles[i].body
@@ -1040,8 +1052,11 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             t25For(ref r, through: ref c, for: s)
         case .switchStmt:
             let value = exprRegions(ref r, through: ref c, for: c.bSwitches[i].value)
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            var joinedKeys = copyKeyReserved(c, for: r.fn, from: beforeKeys)
             for k in 0..c.bSwitches[i].sections.length {
                 r.depth += 1
+                r.keyReserved = copyKeyReserved(c, for: r.fn, from: beforeKeys)
                 let pattern = c.bSwitches[i].sections[k].pattern
                 let guard = c.bSwitches[i].sections[k].guard
                 let body = copyIds(in c.bSwitches[i].sections[k].body)
@@ -1054,10 +1069,15 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 for st in body {
                     stmtRegions(ref r, through: ref c, for: st)
                 }
+                mergeKeyReserved(c, for: r.fn, to: ref joinedKeys, from: r.keyReserved)
                 r.depth -= 1
             }
+            r.keyReserved = move joinedKeys
         case .deferStmt:
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: c.bDefers[i].body)
+            r.keyReserved = move beforeKeys
         case .errdeferStmt:
             let body = c.bErrdefers[i].body
             if c.bErrdefers[i].error != -1 {
@@ -1067,13 +1087,19 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 storeBorrow(ref r, through: ref c, for: error, by: raised, at: c.bErrdefers[i].span)
                 r.raisedRead = true
             }
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
+            r.keyReserved = move beforeKeys
         case .panicDefer:
             let body = c.bPanicDefers[i].body
             if c.bPanicDefers[i].panic != -1 {
                 declareBorrow(ref r, through: ref c, for: c.bPanicDefers[i].panic, at: c.bPanicDefers[i].span.start)
             }
+            let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
+            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
+            r.keyReserved = move beforeKeys
         case .contextStmt:
             let body = c.bContexts[i].body
             r.contexts.append(allocatedFrom(ref r, through: ref c, for: c.bContexts[i].allocator))
@@ -1229,6 +1255,8 @@ void iterateRegions(
     let cap = 2 * c.functions[r.fn].locals.length + 8
     var changed = false
     var i64 runs = 0
+    r.keyLoopDepth += 1
+    seedKeyAssignments(ref r, through: ref c, for: body)
     while true {
         r.dirty = false
         if before != -1 {
@@ -1245,6 +1273,7 @@ void iterateRegions(
         changed = true
         panic("internal error: region analysis did not converge") if runs >= cap
     }
+    r.keyLoopDepth -= 1
     r.dirty = outerDirty || changed
 }
 

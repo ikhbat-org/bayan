@@ -1887,11 +1887,61 @@ Borrow allocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator) {
     return t41AllocatedFrom(ref r, through: ref c, for: allocator, by: borrow)
 }
 
-/// Monotonically unions every possible `Reserved<K>` owner of `expr` into `r.keyReserved[local]` (`-1` marks an
-/// unknown/external owner). Merging instead of overwriting preserves longer-lived owners across branches and loops.
-void trackCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+/// Deep-copies a callback-key owner map for control-flow snapshotting.
+Map<LocalId, List<LocalId>> copyKeyReserved(Ctx c, for FuncId fn, from Map<LocalId, List<LocalId>> m) {
+    var Map<LocalId, List<LocalId>> dst = []
+    return dst if m.length == 0
+    for k in c.functions[fn].locals {
+        if m.contains(k) {
+            dst[k] = copyIds(in m[k])
+        }
+    }
+    for k in c.functions[fn].captures {
+        if m.contains(k) && !dst.contains(k) {
+            dst[k] = copyIds(in m[k])
+        }
+    }
+    return dst
+}
+
+/// Joins `src`'s callback-key owner sets into `dst` (unioning per local; a local missing in one branch retains the
+/// other branch's owners, and outer locals present in `before` keep their pre-branch owners).
+void mergeKeyReserved(
+    Ctx c,
+    for FuncId fn,
+    to ref Map<LocalId, List<LocalId>> dst,
+    from Map<LocalId, List<LocalId>> src
+) {
+    return if src.length == 0
+    var keys = copyIds(in c.functions[fn].locals)
+    for k in c.functions[fn].captures {
+        keys.append(k) if !t37HasId(keys, for: k)
+    }
+    for k in keys {
+        continue if !src.contains(k)
+        if !dst.contains(k) {
+            dst[k] = copyIds(in src[k])
+            continue
+        }
+        var current = copyIds(in dst[k])
+        var grew = false
+        for item in src[k] {
+            if !t37HasId(current, for: item) {
+                current.append(item)
+                grew = true
+            }
+        }
+        if grew {
+            dst[k] = move current
+        }
+    }
+}
+
+/// Unions every possible `Reserved<K>` owner of `expr` into `r.keyReserved[local]` (`-1` marks an unknown/external
+/// owner). Returns true when `r.keyReserved[local]` gained a new entry.
+bool unionCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
     let t = c.locals[local].type
-    return if kindOf(t) != .handle
+    return false if kindOf(t) != .handle
         || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
     var found = List<LocalId>()
     callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
@@ -1910,6 +1960,51 @@ void trackCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BE
             r.dirty = true
         }
     }
+    return grew
+}
+
+/// Unions every callback-key assignment inside `stmt` into `r.keyReserved` until fixed point, so loop back-edges and
+/// deferred blocks see every owner a key local may later receive.
+void seedKeyAssignments(ref Regions r, through ref Ctx c, for BStmt stmt) {
+    return if stmt == -1
+    let nodes = descendants(in c, for: stmt)
+    var assigns = List<(LocalId, BExpr)>()
+    for node in nodes {
+        if boundKind(node) == .assign {
+            let target = c.bAssigns[boundIndex(node)].target
+            if boundKind(target) == .local {
+                let loc = c.bLocals[boundIndex(target)].local
+                let t = c.locals[loc].type
+                if kindOf(t) == .handle && (c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey) {
+                    assigns.append((loc, c.bAssigns[boundIndex(node)].value))
+                }
+            }
+        }
+    }
+    return if assigns.length == 0
+    for _ in 0..(assigns.length + 1) {
+        var grew = false
+        for (loc, rhs) in assigns {
+            grew = unionCallbackKey(ref r, through: ref c, for: loc, by: rhs) || grew
+        }
+        break if !grew
+    }
+}
+
+/// Updates `r.keyReserved[local]` on a declaration or assignment: replaces the owner set on straight-line definite
+/// assignments (`r.keyLoopDepth == 0`) and unions inside loops (`r.keyLoopDepth > 0`).
+void trackCallbackKey(ref Regions r, through ref Ctx c, for LocalId local, by BExpr expr) {
+    if r.keyLoopDepth > 0 {
+        let _ = unionCallbackKey(ref r, through: ref c, for: local, by: expr)
+        return
+    }
+    let t = c.locals[local].type
+    return if kindOf(t) != .handle
+        || !(c.handleTypes[typeIndex(t)].kind is .scopedKey or .unregisterKey)
+    var found = List<LocalId>()
+    callbackKeyReservedAll(r, through: ref c, for: expr, to: ref found)
+    found.append(-1) if found.length == 0
+    r.keyReserved[local] = move found
 }
 
 /// Collects every `Reserved<K>` local a callback key expression `expr` may come from into `found`, appending `-1` when
@@ -1996,7 +2091,20 @@ void checkCallbackKeyStore(
                     minHolder = holder
                     break
                 }
-                let owner = callbackHandlerOwner(r, through: ref c, for: res, isUnregister: hk == .unregisterKey)
+                var owner = callbackHandlerOwner(r, through: ref c, for: res, isUnregister: hk == .unregisterKey)
+                if owner != -1 {
+                    let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
+                    if !ownerEncloses(c, for: r.fn, at: ownerDecl, by: span) {
+                        // `.arm()` does not dominate `span` (e.g. runs in a later block or later in this block):
+                        // fall back to `res` when `res` encloses `span`, else conservative depth 0.
+                        let resDecl = r.declaredAt.tryGet(at: res) ?? -1
+                        if owner != res && r.depthOf.contains(res) && ownerEncloses(c, for: r.fn, at: resDecl, by: span) {
+                            owner = res
+                        } else {
+                            owner = -1
+                        }
+                    }
+                }
                 if owner == -1 || !r.depthOf.contains(owner) {
                     minDepth = 0
                     minHolder = holder
@@ -2029,6 +2137,38 @@ void checkCallbackKeyStore(
         }
     }
     t41CheckOutlives(ref r, through: ref c, for: value, by: targetDepth, as: holder, at: span, note: note)
+}
+
+/// True when the lexical scope declaring a local at `declPos` encloses `span` AND `declPos` precedes `span.start`,
+/// proving the local is already live at `span` and its drop runs when that enclosing scope exits.
+bool ownerEncloses(Ctx c, for FuncId fn, at i64 declPos, by TextSpan span) {
+    let real = t40RealSpan(c, for: span)
+    return false if declPos < 0 || declPos >= real.start || c.functions[fn].body == -1
+    let nodes = descendants(in c, for: c.functions[fn].body)
+    var best = TextSpan.fromBounds(0, until: 0)
+    var found = false
+    for node in nodes {
+        let k = boundKind(node)
+        if k == .block {
+            let bl = blockSpan(c, for: node)
+            if bl.start <= declPos && declPos < bl.end && (!found || bl.length < best.length) {
+                best = bl
+                found = true
+            }
+        } else if k == .switchStmt {
+            for sec in c.bSwitches[boundIndex(node)].sections {
+                continue if sec.body.length == 0
+                let first = nodeSpan(c, for: sec.body[0])
+                let last = nodeSpan(c, for: sec.body[sec.body.length - 1])
+                let bl = TextSpan.fromBounds(first.start, until: last.end)
+                if bl.start <= declPos && declPos < bl.end && (!found || bl.length < best.length) {
+                    best = bl
+                    found = true
+                }
+            }
+        }
+    }
+    return found && best.start <= real.start && real.end <= best.end
 }
 
 /// When `reserved` (`Reserved<UnregisterKey<I>>` or `Reserved<ScopedKey<I>>`) has a provably local lifetime in `r.fn`,
@@ -5708,6 +5848,9 @@ bool spawnUsesAllocator(ref Ctx c, for FuncId fn, by BExpr recv, from List<BExpr
     let errShape = c.functions[fn].hasFails ? t68ErrorShape(ref c, for: fn) : 0
     if retShape > 0 || errShape > 0 {
         return true
+    }
+    if isCompute && retShape == 0 && errShape == 0 {
+        return false
     }
     if !isCompute && recv == -1 && c.functions[fn].owner == -1 && t68OwnArena(ref c, for: fn) {
         return false
