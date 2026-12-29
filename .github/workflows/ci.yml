@@ -14,6 +14,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Docs-only PR short-circuit (spec 039 R3, plan 024 step 4): classifies changed paths on pull_request and emits
+  # docs_only=true iff every changed path is under docs/ or is README.md or CHANGELOG.md. push and workflow_dispatch
+  # always emit docs_only=false.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - name: Classify changes
+        id: classify
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "docs_only=false"
+            exit 0
+          fi
+          git init -q .
+          for i in 1 2 3; do git fetch -q --filter=blob:none --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
+          git show "$HEAD_SHA:scripts/ci/changes.sh" > "$RUNNER_TEMP/changes.sh"
+          out="$(bash "$RUNNER_TEMP/changes.sh" --event "$EVENT" "$BASE_SHA" "$HEAD_SHA")"
+          case "$out" in (docs_only=true|docs_only=false) ;; (*) echo "changes: unexpected output '$out'" >&2; exit 1 ;; esac
+          echo "$out" >> "$GITHUB_OUTPUT"
+          echo "$out"
+
   # One job per OS and part (spec 019 T30, R17: no CI job passes 45 minutes): golden-<rid> runs golden shard i of `shards`
   # (scripts/test.sh --only golden --shard i/N), `other` (Linux, macOS) and other-win-x64 every other part and the checks
   # that need no shard, slow-<rid> the script tests' slow group. compiler-<rid> builds stage 1 once per OS (plan 024 step 1); the golden shards and `slow` of that
@@ -32,6 +62,8 @@ jobs:
   # baseline CPU: with no --cpu, the driver passes zig cc -mcpu=baseline (src/driver/cc.byn:201, Q1322); run 47534062117's
   # SIGILL was a stage 1 tuned for the build runner. No step here passes --cpu native. Stage 0 never leaves this job.
   compiler-linux-x64:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -95,6 +127,8 @@ jobs:
           retention-days: 1
 
   compiler-osx-arm64:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
@@ -155,6 +189,8 @@ jobs:
           retention-days: 1
 
   compiler-win-x64:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -431,7 +467,9 @@ jobs:
   # windows-known-failures needs the Windows jobs alone.
   other-linux-x64:
     name: linux-x64 other parts
-    needs: compiler-linux-x64
+    needs: [changes, compiler-linux-x64]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.docs_only == 'true' || needs.compiler-linux-x64.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
@@ -456,21 +494,33 @@ jobs:
       - name: Source and doc scans
         shell: bash
         run: bash scripts/ci/api-index-check.sh && bash scripts/ci/printer-boundary-check.sh && bash scripts/ci/libc-inventory-check.sh && bash scripts/ci/inventory-check.sh
+      # Docs-only PRs run the docs script tests alone (no zig or stage-1 compiler needed).
+      - name: Test (docs)
+        if: needs.changes.outputs.docs_only == 'true'
+        shell: bash
+        env:
+          TEST_ARGS: --only docs
+          SCRIPT_TESTS_GROUPS: docs
+        run: bash scripts/test.sh $TEST_ARGS
       # scripts/release/peak-rss.sh reads the peak from /usr/bin/time (GNU time) when present; a process faster than its first
       # 10 ms sample has no other peak (run 48421472770).
       - name: Install GNU time
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: command -v /usr/bin/time || { sudo apt-get -o Acquire::Retries=3 update -q && sudo apt-get -o Acquire::Retries=3 install -y -q time; }
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
       - name: Cache zig
+        if: needs.changes.outputs.docs_only != 'true'
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/zig
           key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Cache zig global
+        if: needs.changes.outputs.docs_only != 'true'
         uses: actions/cache@v5
         with:
           path: tmp/zig-global
@@ -479,9 +529,11 @@ jobs:
             zig-global-test-${{ runner.os }}-${{ runner.arch }}-
       # Stage 1 from compiler-linux-x64 (built once per OS), not built again here.
       - uses: actions/download-artifact@v8
+        if: needs.changes.outputs.docs_only != 'true'
         with:
           name: compiler-linux-x64
       - name: Unpack stage 1
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: |
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
@@ -489,6 +541,7 @@ jobs:
       # bootstrap/ is fresh and the previous commit's bootstrap still builds src/driver (spec 019 R26, R36). other-win-x64
       # skips it: Windows has no cc for pinned-bayan.sh (T41b).
       - name: Bootstrap check
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: bash scripts/ci/bootstrap-check.sh
       # The 12 dev tasks of evals/llm/smoke.txt and every task the push changed must score all four results on the commit under
@@ -498,6 +551,7 @@ jobs:
       # script re-checks the whole set. Before Test so a broken reference turns this step red instead of being skipped
       # behind a failed earlier step.
       - name: LLM eval re-check
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
@@ -516,6 +570,7 @@ jobs:
       # them in-process with none. out/dist (`bayan dist`, three targets, cold zig cache) passed it on ubuntu-latest and
       # macos-latest (ci run 44238254448, 2026-11-18).
       - name: Test
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         env:
           BAYAN_CC_TIMEOUT_S: 1800
@@ -534,12 +589,14 @@ jobs:
             test-report-*.txt
           if-no-files-found: ignore
       - name: Smoke test stage 1 binary
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: '"$BAYAN_EXE" --version'
 
   other-osx-arm64:
     name: osx-arm64 other parts
-    needs: compiler-osx-arm64
+    needs: [changes, compiler-osx-arm64]
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: macos-latest
     # osx-arm64: 50 min on the 0.5.4 PR (test step 42.6 min); the 0.5.5 PR hit 55 and was cancelled (run 49207379005).
     timeout-minutes: 75
@@ -832,7 +889,8 @@ jobs:
   # part of every build). Reuses compiler-linux-x64 instead of rebuilding stage 0+1 from scratch (spec 039 R2); with no zig,
   # `bayan run` in site/build.sh uses the image's cc (as release.yml's docs job does).
   site:
-    needs: compiler-linux-x64
+    needs: [changes, compiler-linux-x64]
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -860,12 +918,13 @@ jobs:
   # cancelled compiler-win-x64, other-win-x64, or golden-win-x64 fails this job, named: its shards left no reports to judge;
   # canceled upstreams emit a distinct non-regression notice (spec 039 R1).
   windows-known-failures:
-    needs: [compiler-win-x64, other-win-x64, golden-win-x64]
+    needs: [changes, compiler-win-x64, other-win-x64, golden-win-x64]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
+        if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: |
           git init -q .
@@ -874,6 +933,7 @@ jobs:
       # Into the checkout: each job's test-report-<part>.txt and tmp/test.*/, where known-failures.py looks for the logs a
       # report names. A missing artifact is reported by the next step.
       - uses: actions/download-artifact@v8
+        if: needs.changes.outputs.docs_only != 'true'
         continue-on-error: true
         with:
           pattern: test-logs-win-x64-*
@@ -881,18 +941,30 @@ jobs:
       - name: Check known failures (Windows)
         shell: bash
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
           COMPILER_RESULT: ${{ needs.compiler-win-x64.result }}
           OTHER_RESULT: ${{ needs.other-win-x64.result }}
           GOLDEN_RESULT: ${{ needs.golden-win-x64.result }}
-        # The parts are the Windows jobs': other-win-x64 and golden-win-x64's shards 1 to 12. With a job skipped or cancelled,
-        # or a report missing, the list is not compared (every listed test of an absent shard would read as "now passes"):
-        # "not checked", still failing; cancelled upstreams emit a clear non-regression notice.
+        # The parts are the Windows jobs': other-win-x64 and golden-win-x64's shards 1 to 12. On a docs-only PR, Windows jobs
+        # are intentionally skipped and this step exits 0 only when changes succeeded with docs_only=true and all Windows jobs
+        # were skipped. Otherwise, a skipped or cancelled job or a missing report is "not checked", still failing; cancelled
+        # upstreams emit a clear non-regression notice.
         run: |
+          if [ "$CHANGES_RESULT" = "success" ] && [ "$DOCS_ONLY" = "true" ] \
+             && [ "$COMPILER_RESULT" = "skipped" ] && [ "$OTHER_RESULT" = "skipped" ] && [ "$GOLDEN_RESULT" = "skipped" ]; then
+            echo "known-failures: skipped (docs-only PR; Windows jobs did not run)"
+            exit 0
+          fi
           missing=""; reports=""
           for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do
             if [ -f "test-report-$p.txt" ]; then reports="$reports test-report-$p.txt"; else missing="$missing $p"; fi
           done
           why=""; canceled=""
+          case "$CHANGES_RESULT" in
+            (cancelled) why="$why; changes cancelled"; canceled="$canceled changes" ;;
+            (skipped|failure) why="$why; changes $CHANGES_RESULT" ;;
+          esac
           case "$COMPILER_RESULT" in
             (cancelled) why="$why; compiler-win-x64 cancelled"; canceled="$canceled compiler-win-x64" ;;
             (skipped) why="$why; compiler-win-x64 skipped" ;;
