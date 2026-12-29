@@ -1,0 +1,15 @@
+public struct Vec {
+    public i64 x
+    public i64 y
+
+    public i64 length() => x * x + y * y
+}
+
+public i64 add(i64 a, by i64 b) => a + b
+
+public i64 scaleSum(Vec v, by i64 k) => add(v.x * k, by: v.y * k)
+
+public i64 recurse(i64 n) {
+    return 0 if n <= 0
+    return recurse(n - 1)
+}
