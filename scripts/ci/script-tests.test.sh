@@ -58,7 +58,26 @@ for r in linux-x64 osx-arm64 win-x64; do
     grep -q 'key: zig-global-test-' <<<"$(job $j)" || fail "ci.yml's $j job does not use zig-global-test- cache key"
   done
   grep -qx '      fail-fast: false' <<<"$(job golden-$r)" || fail "ci.yml's golden-$r matrix lacks fail-fast: false"
+  # Spec 039 R9–R10: compiler-<rid> plans frozen shard map with target shard count (6 Linux, 4 macOS, 6 Windows) and 12 fallback;
+  # golden-<rid> reads dynamic matrix from compiler-<rid> and exports BAYAN_TEST_SHARD_MAP; timings-<rid> saves timing cache.
+  target=6; [ "$r" != osx-arm64 ] || target=4
+  grep -qx '      shards: ${{ steps.plan.outputs.shards }}' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r does not output shards"
+  grep -qx '      parts: ${{ steps.plan.outputs.parts }}' <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r does not output parts"
+  grep -qF "golden-timings-$r-" <<<"$(job compiler-$r)" || fail "ci.yml's compiler-$r does not restore golden-timings-$r-"
+  grep -qF "tools/ci/plan-shards.byn -- tmp/golden-timings.txt tmp/golden-listing.txt $target tmp/bootstrap-build/shard-map.tsv" <<<"$(job compiler-$r)" \
+    || fail "ci.yml's compiler-$r does not plan $target shards with tools/ci/plan-shards.byn"
+  grep -qx "        part: \${{ fromJSON(needs.compiler-$r.outputs.parts) }}" <<<"$(job golden-$r)" \
+    || fail "ci.yml's golden-$r does not read its matrix parts from compiler-$r"
+  grep -qF 'BAYAN_TEST_SHARD_MAP=$PWD/tmp/bootstrap-build/shard-map.tsv' <<<"$(job golden-$r)" \
+    || fail "ci.yml's golden-$r does not export BAYAN_TEST_SHARD_MAP when shard-map.tsv is present"
+  tb="$(job timings-$r)"
+  [ -n "$tb" ] || fail "ci.yml has no timings-$r job"
+  grep -qx '    runs-on: ubuntu-latest' <<<"$tb" || fail "ci.yml's timings-$r does not run on ubuntu-latest"
+  grep -qF "key: golden-timings-$r-\${{ github.run_id }}-\${{ github.run_attempt }}" <<<"$tb" \
+    || fail "ci.yml's timings-$r does not save golden-timings-$r-<run_id>-<attempt>"
 done
+grep -qx '    needs: \[compiler-win-x64, golden-win-x64, windows-known-failures\]' <<<"$(job timings-win-x64)" \
+  || fail "ci.yml's timings-win-x64 is not gated on windows-known-failures"
 grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 is not skipped on docs_only"
 ! grep -q 'key: zig-global-\${{' "$ci" || fail "ci.yml still has an unsplit zig-global- cache key"
 # Spec 039 R2/R3: site reuses compiler-linux-x64 instead of installing zig and rebuilding from bootstrap, and skips on docs_only.
@@ -74,53 +93,60 @@ for r in linux-x64 osx-arm64; do
   grep -qx '          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime' <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run the scripts and repo parts alone"
 done
 # windows-known-failures runs on ubuntu-latest (spec 039 R2), needs changes and the Windows jobs, and reads a report from
-# other-win-x64 and every golden-win-x64 shard.
+# other-win-x64 and every active golden-win-x64 shard dynamically via compiler-win-x64.outputs.shards (spec 039 R10).
 wkf="$(job windows-known-failures)"
 grep -qx '    runs-on: ubuntu-latest' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not run on ubuntu-latest"
 grep -qx '    needs: \[changes, compiler-win-x64, other-win-x64, golden-win-x64\]' <<<"$wkf" || fail "ci.yml's windows-known-failures job does not need changes and the Windows jobs"
-parts="$(sed -n 's/^        part: \[\(.*\)\]$/\1/p' <<<"$(job golden-win-x64)" | tr -d ,)"
-[ -n "$parts" ] && grep -qxF "          for p in other $parts; do" <<<"$wkf" || fail "ci.yml's windows-known-failures does not read other and golden-win-x64's shards ($parts)"
+grep -qx '          SHARDS: ${{ needs.compiler-win-x64.outputs.shards }}' <<<"$wkf" || fail "ci.yml's windows-known-failures does not read SHARDS from compiler-win-x64"
 grep -qF 'python3 -I scripts/ci/known-failures.py' <<<"$wkf" || fail "ci.yml's windows-known-failures does not invoke python3 -I"
 for j in CHANGES COMPILER OTHER GOLDEN; do
   grep -qF "case \"\$${j}_RESULT\" in" <<<"$wkf" || fail "ci.yml's windows-known-failures does not check ${j}_RESULT"
 done
 # Its check step, run with a stub python3: on docs-only PR with all Windows jobs skipped, exits 0; otherwise a skipped or
-# cancelled job, or a missing report, is "not checked" and fails without comparing the list (cancelled upstreams emit a
-# distinct ::notice::); with every report and job present the list is compared.
+# cancelled job, missing/invalid SHARDS, or a missing report, is "not checked" and fails without comparing the list (cancelled
+# upstreams emit a distinct ::notice::); with every active shard report (both 6-shard planned and 12-shard fallback) and job
+# present the list is compared.
 k="$root/tmp/known-failures-step"; rm -rf "$k"; mkdir -p "$k/bin"
 printf '#!/bin/sh\necho COMPARED\nexit "${STUB_RC:-0}"\n' > "$k/bin/python3"; chmod +x "$k/bin/python3"
 awk '/- name: Check known failures \(Windows\)/{s=1} s && /^        run: \|$/{r=1; next} r && !/^          /{exit} r' <<<"$wkf" > "$k/step.sh"
-for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
-wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" CHANGES_RESULT="${CHANGES_RESULT:-success}" DOCS_ONLY="${DOCS_ONLY:-false}" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
-out="$(wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures does not compare the list when every report is there: $out"
+wkf_step() { (cd "$k" && PATH="$k/bin:$PATH" CHANGES_RESULT="${CHANGES_RESULT:-success}" DOCS_ONLY="${DOCS_ONLY:-false}" SHARDS="${SHARDS-6}" COMPILER_RESULT=$1 OTHER_RESULT=$2 GOLDEN_RESULT=$3 bash -e step.sh 2>&1); }
+# 6-shard planned mode
+for p in other 1 2 3 4 5 6; do : > "$k/test-report-$p.txt"; done
+out="$(SHARDS=6 wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures (6 shards) does not compare the list when every report is there: $out"
+# 12-shard fallback mode
+for p in 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
+out="$(SHARDS=12 wkf_step success success failure)" && [ "$out" = COMPARED ] || fail "windows-known-failures (12 shards) does not compare the list when every report is there: $out"
 for want in 1 2; do
-  rc=0; out="$(STUB_RC=$want wkf_step success success failure)" || rc=$?
+  rc=0; out="$(STUB_RC=$want SHARDS=6 wkf_step success success failure)" || rc=$?
   [ $rc = $want ] && [ "$out" = COMPARED ] || fail "windows-known-failures does not propagate the comparator's exit $want: exit $rc: $out"
 done
-# Docs-only PR skips Windows jobs and exits 0 (even with no reports present).
+# Fail closed when compiler-win-x64 succeeded but gave no/invalid SHARDS.
+rc=0; out="$(SHARDS="" wkf_step success success failure)" || rc=$?
+[ $rc = 1 ] && grep -qF "invalid shard count" <<<"$out" || fail "windows-known-failures passed with empty SHARDS: exit $rc: $out"
+# Docs-only PR skips Windows jobs and exits 0 (even with no reports present and empty SHARDS).
 rm -f "$k"/test-report-*.txt
-out="$(DOCS_ONLY=true CHANGES_RESULT=success wkf_step skipped skipped skipped)" || fail "windows-known-failures failed on docs-only skipped run: $out"
+out="$(DOCS_ONLY=true SHARDS="" CHANGES_RESULT=success wkf_step skipped skipped skipped)" || fail "windows-known-failures failed on docs-only skipped run: $out"
 grep -qF "docs-only PR" <<<"$out" || fail "windows-known-failures docs-only output missing explanation: $out"
 # Fail closed if changes failed or a Windows job was cancelled even when DOCS_ONLY=true.
-rc=0; out="$(DOCS_ONLY=true CHANGES_RESULT=failure wkf_step skipped skipped skipped)" || rc=$?
+rc=0; out="$(DOCS_ONLY=true SHARDS="" CHANGES_RESULT=failure wkf_step skipped skipped skipped)" || rc=$?
 [ $rc = 1 ] || fail "windows-known-failures passed when changes failed: exit $rc: $out"
-rc=0; out="$(DOCS_ONLY=true CHANGES_RESULT=success wkf_step cancelled skipped skipped)" || rc=$?
+rc=0; out="$(DOCS_ONLY=true SHARDS="" CHANGES_RESULT=success wkf_step cancelled skipped skipped)" || rc=$?
 [ $rc = 1 ] || fail "windows-known-failures passed when compiler-win-x64 was cancelled on docs_only: exit $rc: $out"
-for p in other 1 2 3 4 5 6 7 8 9 10 11 12; do : > "$k/test-report-$p.txt"; done
+for p in other 1 2 3 4 5 6; do : > "$k/test-report-$p.txt"; done
 i=0
 for job in compiler-win-x64 other-win-x64 golden-win-x64; do
   args=(success success success); args[i]=skipped
-  rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
+  rc=0; out="$(SHARDS=6 wkf_step "${args[@]}")" || rc=$?
   [ $rc = 1 ] && [ "$out" = "known-failures: not checked; $job skipped" ] || fail "windows-known-failures with $job skipped: exit $rc: $out"
   args=(success success success); args[i]=cancelled
-  rc=0; out="$(wkf_step "${args[@]}")" || rc=$?
+  rc=0; out="$(SHARDS=6 wkf_step "${args[@]}")" || rc=$?
   [ $rc = 1 ] && grep -qF "::notice::known-failures: not checked (upstream canceled: $job) — not a test regression" <<<"$out" \
     && grep -qF "known-failures: not checked (upstream canceled: $job); $job cancelled" <<<"$out" \
     || fail "windows-known-failures with $job cancelled: exit $rc: $out"
   i=$((i + 1))
 done
 rm "$k/test-report-3.txt"
-rc=0; out="$(wkf_step success success failure)" || rc=$?
+rc=0; out="$(SHARDS=6 wkf_step success success failure)" || rc=$?
 [ $rc = 1 ] && [ "$out" = "known-failures: not checked; no report from the win-x64 job(s): 3" ] || fail "windows-known-failures with a missing report: exit $rc: $out"
 rm -rf "$k"
 ! grep -nE '^\s+(bash scripts/.*\.test\.sh|for f in scripts/docs)' "$ci" || fail "ci.yml runs a script test outside script-tests.sh"
