@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 41
+#define BYN_RUNTIME_VERSION 42
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -153,6 +153,9 @@ byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
  * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
+/* `Test.assertPanics`: runs `fn(env)` catching any panic raised inside it; panics if `fn` returns without panicking, or
+ * if `has_expected` is true and the panic message does not contain `expected`. */
+void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_str expected, const char* file, int line);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
 
@@ -872,8 +875,8 @@ byn_time byn_time_now(void);
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
 /* `Fs.rename(path, to:, replacing:)`: with `replacing` false the rename itself refuses an existing `dest` of any kind, in one
  * step (macOS renameatx_np RENAME_EXCL, Linux renameat2 RENAME_NOREPLACE, Windows MoveFileExW without
- * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
- * is no check followed by a rename. */
+ * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A rename onto the same file succeeds everywhere (Q1423).
+ * A system or file system without that step is `unsupported`; there is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
  * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
@@ -972,6 +975,9 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
 /* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
  * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
 uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
+/* `Io.append(path)` (Q1390): read and write, opened for appending (created if missing, existing bytes kept; POSIX
+ * O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC, Windows OPEN_ALWAYS with atomic end-of-file writes). */
+uint32_t byn_file_append(byn_str path, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
