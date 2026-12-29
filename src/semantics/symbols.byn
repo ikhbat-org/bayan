@@ -226,6 +226,11 @@ public enum BuiltinFunction {
     fsExtendedAttributes
     fsRemoveExtendedAttribute
     fsClone
+    /// `Io.append(path)` (Q1390).
+    ioAppend
+    /// `Test.assertPanics(body)` and `Test.assertPanics(body, containing:)`.
+    testAssertPanics
+    testAssertPanicsContaining
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

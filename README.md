@@ -187,7 +187,7 @@ The standard library is compiled in, so no package manager is needed:
 | Piece | What it gives you |
 |---|---|
 | `Io` | Files (`Io.readText`), standard streams, processes, random numbers; each use appears in `uses` |
-| `File` | An open file from `Io.open(path)` or `Io.create(path)`: positional `read(at:, to:)`, `write`, `size`, `sync`, `identity`; closes when its owner ends |
+| `File` | An open file from `Io.open(path)`, `Io.create(path)` or `Io.append(path)`: positional `read(at:, to:)`, `write`, `size`, `sync`, `identity`; closes when its owner ends |
 | `Fs`, `DirEntry` | `Fs.entries(path)` lists a folder as `DirEntry` values (name, kind, size, modified, hidden); `Fs.fileExists`, `rename`, `copy`, `modified`, `realPath` |
 | `Path`, `Env` | File names and paths (`Path.fileName`, `Path.combine`); environment variables (`Env.get`) |
 | `List`, `Map` | Growable collections that allocate from an allocator; queries `where`, `first`, `any`, `count`, `sort(by:)` |
@@ -199,7 +199,8 @@ The standard library is compiled in, so no package manager is needed:
 | `Instant`, `Duration` | The wall clock (`Instant.now()`); time units such as `500ms` and `Duration`, no import needed |
 | `Signals`, `Process` | Terminal and job-control signals as a receiver (`Signals.open`, `Signals.stopNow()`, POSIX only); `Process.cleanup = f` restores process-wide state on every way out, panics and fatal signals included |
 | `Callbacks` | C callbacks that carry state (spec §18.1): `Callbacks.reserve`, `Callbacks.call` |
-| `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)` |
+| `Test` | Helpers inside `test` blocks: `Test.tempDir`, `Test.skip(reason)`, `Test.assertPanics` (also bare `assertPanics`) |
+| `std.collections` | `Set<T>`, an insertion-ordered set of unique keys: `import std.collections` |
 | `std.json` | A JSON reader and a `Json` value type: `import std.json` |
 | `std.regex` | Regular expressions that run in linear time, with Unicode `\w`, `\d`, `\b` and `(?i)`, `(?m)` flags: `import std.regex` |
 | `std.text` | Unicode text for every language: full upper, lower and title case, caseless comparison, normal forms, grapheme clusters: `import std.text` |

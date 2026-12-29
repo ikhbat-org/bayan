@@ -468,6 +468,22 @@ public string call(
         case .testSkip:
             cc.testSkip = true
             return $"byn_test_skip({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .testAssertPanics or .testAssertPanicsContaining:
+            let ft = c.locals[c.functions[fn].parameters[0]].type
+            let pt = cType(ref cc, from: ref c, for: ft)
+            let body = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            let site = loc(in c, by: in f, at: c.bCalls[n].span)
+            let name = helper(
+                ref cc,
+                for: "bynh_test_assert_panics",
+                from: $"static void bynh_test_assert_panics({pt} p, bool has_expected, byn_str expected, const char* file, int line)",
+                as: "{\n    byn_panic_catch(p.fn, p.env, has_expected, expected, file, line);\n}\n",
+            )
+            if c.functions[fn].builtin == .testAssertPanicsContaining {
+                let expected = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+                return $"{name}({body}, true, {expected}, {site})"
+            }
+            return $"{name}({body}, false, BYN_STR(\"\", 0), {site})"
         case .arenaNew:
             return "byn_arena_new()"
         // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
@@ -508,8 +524,16 @@ public string call(
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
-        // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
-        case .ioOpen or .ioCreate or .ioCreateFile or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+        // `Io.open`, `Io.create`, `Io.append` and the `File` members (cprint/file.byn).
+        case .ioOpen
+            or .ioCreate
+            or .ioCreateFile
+            or .ioAppend
+            or .fileSize
+            or .fileRead
+            or .fileWrite
+            or .fileSync
+            or .fileIdentity:
             return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:

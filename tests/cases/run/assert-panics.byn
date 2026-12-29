@@ -1,0 +1,30 @@
+// `assertPanics` and `Test.assertPanics` (with and without `with:` message check).
+
+void panickingWithDefer() uses console {
+    defer panicking {
+        print("deferred")
+    }
+    panic("kaboom: 42")
+}
+
+void main() uses console {
+    Test.assertPanics(() => panic("direct"))
+    Test.assertPanics(() => panic("direct message"), with: "message")
+    assertPanics(() => panic("via builtin"))
+    assertPanics(() => panic("out of range: 7"), with: "out of range")
+
+    let i64[2] xs = [10, 20]
+    let i64 idx = 5
+    assertPanics(() => {
+        let _ = xs[idx]
+    })
+
+    assertPanics(() => panickingWithDefer(), with: "kaboom")
+
+    assertPanics(() => assertPanics(() => {}), with: "expected a panic, but none occurred")
+    assertPanics(
+        () => assertPanics(() => panic("actual"), with: "other"),
+        with: "expected panic containing \"other\", got \"actual\"",
+    )
+    print("assert-panics ok")
+}

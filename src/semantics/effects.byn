@@ -636,7 +636,9 @@ T23NodeUse t23NodeUse(
         let calleeKind = c.functions[callee].kind
         if calleeKind == .builtin && c.functions[callee].builtin is .callbacksCall
                 or .callbacksCallShared
-                or .reservedArm {
+                or .reservedArm
+                or .testAssertPanics
+                or .testAssertPanicsContaining {
             // Spec §18.1: `Callbacks.call` runs its body here, and a registration's drop calls the unregister
             // function it was armed with: both charge the caller as any function passed to a call (R16).
             sources = t23PassedEffects(ref c, by: in e, for: i)
@@ -1185,7 +1187,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
-    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile
+    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile or .ioAppend
     // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
     return ["process", "alloc"] if f == .signalsOpen
     return ["process"] if f is .signalsStopNow or .signalReceiverClose

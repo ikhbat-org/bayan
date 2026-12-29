@@ -1,0 +1,160 @@
+// std.collections (spec §16): an insertion-ordered set of unique keys, backed by `Map<T, bool>`.
+// Any key type `Map` accepts (scalars, `string`, plain enums, `Symbol`, tuples and structs of those) works as `T`.
+
+/// An insertion-ordered set of unique values of type `T`.
+public struct Set<T> where T : struct {
+    private Map<T, bool> items
+
+    /// An empty set.
+    public static Set<T> empty() uses alloc => Set<T> { items: Map<T, bool>() }
+
+    /// A set holding each distinct element of `values`, in first-seen order.
+    public static Set<T> create(from ReadOnlySpan<T> values) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for v in values {
+            result.items[v] = true
+        }
+        return result
+    }
+
+    /// Number of elements in the set.
+    public i64 length => items.length
+
+    /// Whether the set has no elements.
+    public bool isEmpty => items.length == 0
+
+    /// Whether the set holds at least one element.
+    public bool hasItems => items.length > 0
+
+    /// Whether `value` is in the set.
+    public bool contains(T value) => items.contains(value)
+
+    /// Whether every element of `other` is in the set.
+    public bool containsAll(Set<T> other) {
+        for e in other.items {
+            return false if !items.contains(e.key)
+        }
+        return true
+    }
+
+    /// Whether this set shares at least one element with `other`.
+    public bool containsAny(Set<T> other) {
+        for e in other.items {
+            return true if items.contains(e.key)
+        }
+        return false
+    }
+
+    /// Whether this set and `other` hold the same elements, regardless of order.
+    public bool equals(Set<T> other) {
+        return false if items.length != other.items.length
+        for e in items {
+            return false if !other.items.contains(e.key)
+        }
+        return true
+    }
+
+    /// Inserts `value` if absent; returns `true` when it was newly added, `false` if already present.
+    public bool add(ref this, T value) uses alloc {
+        return false if items.contains(value)
+        items[value] = true
+        return true
+    }
+
+    /// Inserts every element of `values` that is not already present.
+    public void addAll(ref this, ReadOnlySpan<T> values) uses alloc {
+        for v in values {
+            items[v] = true
+        }
+    }
+
+    /// Removes `value` if present; returns `true` when it was removed.
+    public bool remove(ref this, T value) => items.remove(value)
+
+    /// Removes all elements from the set.
+    public void clear(ref this) {
+        items.clear()
+    }
+
+    /// Adds every element of `other` into this set (set union in place).
+    public void merge(ref this, with Set<T> other) uses alloc {
+        for e in other.items {
+            items[e.key] = true
+        }
+    }
+
+    /// Keeps only elements of this set that are also in `other` (set intersection in place).
+    public void filter(ref this, by Set<T> other) uses alloc {
+        var drop = List<T>()
+        for e in items {
+            if !other.items.contains(e.key) {
+                drop.append(e.key)
+            }
+        }
+        for k in drop {
+            let _ = items.remove(k)
+        }
+    }
+
+    /// Removes every element of `other` from this set (set difference in place).
+    public void subtract(ref this, Set<T> other) {
+        for e in other.items {
+            let _ = items.remove(e.key)
+        }
+    }
+
+    /// A new set holding the elements of this set and `other` (set union).
+    public Set<T> merged(with Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            result.items[e.key] = true
+        }
+        for e in other.items {
+            result.items[e.key] = true
+        }
+        return result
+    }
+
+    /// A new set holding the elements present in both this set and `other` (set intersection).
+    public Set<T> filtered(by Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            if other.items.contains(e.key) {
+                result.items[e.key] = true
+            }
+        }
+        return result
+    }
+
+    /// A new set holding the elements of this set that are not in `other` (set difference).
+    public Set<T> subtracted(by Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            if !other.items.contains(e.key) {
+                result.items[e.key] = true
+            }
+        }
+        return result
+    }
+
+    /// The elements of the set in insertion order as a new `List<T>`.
+    public List<T> elements() uses alloc {
+        var result = List<T>()
+        for e in items {
+            result.append(e.key)
+        }
+        return result
+    }
+
+    /// An independent copy of the set from `context.allocator`.
+    public Set<T> copy() uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            result.items[e.key] = true
+        }
+        return result
+    }
+
+    /// An independent copy of the set allocated in `arena`.
+    public Set<T> copy(to Arena arena) uses alloc => Set<T> { items: items.copy(to: arena) }
+}

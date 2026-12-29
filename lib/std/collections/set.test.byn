@@ -1,0 +1,83 @@
+// Tests for `std.collections` `Set<T>`.
+
+enum Permission {
+    read
+    write
+    exec
+}
+
+test "set: empty, add, remove, contains, clear" {
+    var s = Set<i64>.empty()
+    assert s.isEmpty
+    assert !s.hasItems
+    assert s.length == 0
+    assert s.add(10)
+    assert !s.add(10)
+    assert s.add(20)
+    assert s.add(30)
+    assert s.length == 3
+    assert s.hasItems
+    assert !s.isEmpty
+    assert s.contains(10)
+    assert s.contains(20)
+    assert !s.contains(99)
+    assert s.remove(20)
+    assert !s.remove(20)
+    assert s.length == 2
+    let elems = s.elements()
+    assert elems.length == 2
+    assert elems[0] == 10
+    assert elems[1] == 30
+    s.clear()
+    assert s.isEmpty
+    assert s.length == 0
+}
+
+test "set: create, addAll, relations, algebra, copy" {
+    let a = Set<string>.create(from: ["a", "b", "c", "a"].span)
+    let b = Set<string>.create(from: ["b", "c", "d"].span)
+    let empty = Set<string>.empty()
+    assert a.length == 3
+    assert a.containsAll(Set<string>.create(from: ["a", "c"].span))
+    assert !a.containsAll(b)
+    assert a.containsAll(empty)
+    assert a.containsAny(b)
+    assert !a.containsAny(Set<string>.create(from: ["x", "y"].span))
+    assert a.equals(Set<string>.create(from: ["c", "a", "b"].span))
+    assert !a.equals(b)
+
+    let u = a.merged(with: b)
+    assert u.length == 4
+    assert u.equals(Set<string>.create(from: ["a", "b", "c", "d"].span))
+
+    let inter = a.filtered(by: b)
+    assert inter.length == 2
+    assert inter.equals(Set<string>.create(from: ["b", "c"].span))
+
+    let diff = a.subtracted(by: b)
+    assert diff.length == 1
+    assert diff.contains("a")
+
+    var m = a.copy()
+    m.merge(with: b)
+    assert m.length == 4
+    m.filter(by: b)
+    assert m.equals(b)
+    m.subtract(Set<string>.create(from: ["d"].span))
+    assert m.equals(inter)
+    m.addAll(["z", "b"].span)
+    assert m.length == 3
+    assert m.contains("z")
+}
+
+test "set: enum keys and arena copy" {
+    var perms = Set<Permission>.create(from: [Permission.read, Permission.write].span)
+    assert perms.length == 2
+    assert perms.contains(.read)
+    assert !perms.contains(.exec)
+    using var arena = Arena()
+    let cloned = perms.copy(to: arena)
+    assert cloned.equals(perms)
+    assert perms.add(.exec)
+    assert !cloned.contains(.exec)
+}
