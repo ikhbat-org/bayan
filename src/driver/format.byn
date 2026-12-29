@@ -568,7 +568,7 @@ List<u8> restyle(
     // since it may then be that binding.
     let typeNames = t8Starts(parser.typeNames(in tree, from: ref p))
     let calleeNames = t8Starts(parser.calleeAndReceiverNames(in tree, from: ref p))
-    var others = t8OtherUsesFrom(in typeNames, by: in calleeNames, through: ref p)
+    var others = t8OtherUsesFrom(in typeNames, by: in calleeNames, with: ref p)
     for (name, _) in declared {
         others[name] = true
     }
@@ -653,7 +653,7 @@ Map<string, bool> t8OtherUsesFrom(
     bool> typeNames,
     by in Map<i64,
     bool> calleeNames,
-    through ref parser.Parser p
+    with ref parser.Parser p
 ) uses alloc {
     var Map<string, bool> found = []
     let n = p.lexed.tokens.length
@@ -676,7 +676,7 @@ Map<string, bool> otherUses(
 ) uses alloc {
     let typeNames = t8Starts(parser.typeNames(in tree, from: ref p))
     let calleeNames = t8Starts(parser.calleeAndReceiverNames(in tree, from: ref p))
-    return t8OtherUsesFrom(in typeNames, by: in calleeNames, through: ref p)
+    return t8OtherUsesFrom(in typeNames, by: in calleeNames, with: ref p)
 }
 
 /// A blank of `SpaceBefore`/`SpaceAfter` (Format.cs:428-429): space, tab, line feed or carriage return.
