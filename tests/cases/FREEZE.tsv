@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1622
+cases	diag	1624
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1002
+cases	run	1005
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14615,13 +14615,14 @@ file	970b6929e061774a82bdb021bfef6f7fda1d7af5	tests/cases/diag/cstr-not-formatta
 file	43652bc557081a176a4c66c1f129b13d16348ff9	tests/cases/diag/cstr-reserved-type-name.diag
 file	597bc4e40d58834edd153f3889b9a8221bdba189	tests/cases/diag/cstr-switch-pattern.diag
 file	541bfcc01174dc35bfadd39c4599263f16c82205	tests/cases/diag/cyclic-type-frees-storage.diag
-file	de37cd5916df736cab83c5128b2c94f8a702bab3	tests/cases/diag/dec-from-float-literal.diag
-file	7f1668c18a9cfd31bf3abef708463681c985c5ea	tests/cases/diag/dec-from-float-value.diag
+file	df8963db20791fc50b0f13b10598879f633c8de8	tests/cases/diag/dec-from-float-literal.diag
+file	05272132feb006e4e3869ff45a06aa051521683c	tests/cases/diag/dec-from-float-value.diag
 file	de91627886a5f36c9c34ab5d32472bf45b38f702	tests/cases/diag/dec-invalid-casts.diag
 file	757975917fca2b9617ed27ac4854c7113d0dc837	tests/cases/diag/dec-literal-out-of-range.diag
 file	be3ddd829124f09f2df446184f443fe5ab81f3a7	tests/cases/diag/dec-map-key.diag
-file	b967d4c9e897308181bf938b3a1020de06c64086	tests/cases/diag/dec-mixed-operands.diag
+file	0d26f4fa7a8bb7377cb4501a1ed4bc2b374e2e76	tests/cases/diag/dec-mixed-operands.diag
 file	f3077aac00e24d897c3ba585ee1ec174e1b003a1	tests/cases/diag/dec-tryfrom-float.diag
+file	a1f27683c8dcb655a0610af9fb8f0b1639fd2084	tests/cases/diag/dec-whole-number-invalid.diag
 file	7e53a544c9266c3d441ae021737aba3b8354d4a4	tests/cases/diag/dec-wrapping-operators.diag
 file	dabb037c2e18a3597313177476a4f19b2fd15a50	tests/cases/diag/decimal-type-name.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/default-method-keeps-argument-control.diag
@@ -15386,6 +15387,7 @@ file	ca9e053b7c543e938bfcaef419b482e01b8b6115	tests/cases/diag/panic-handler-res
 file	a071a15f690b3f6e239f7a4e851050913ee76f48	tests/cases/diag/panic-handler-strbuf-over.diag
 file	0037532ae8a75548db09e2912d609a2e79f058ad	tests/cases/diag/panic-handler-symbol-intern.diag
 file	316eafe3ef909b286951ea706ce1f6731f9df823	tests/cases/diag/panic-on-panic-renamed.diag
+file	5b1506a28f8234465a05f707af914afcaa6959e2	tests/cases/diag/param-trailing-comma-invalid.diag
 file	26c1ad3dc84c533b2eddfdb569bb93f560cf641d	tests/cases/diag/partial-catch-error-outlives-arena.diag
 file	47f095abb5a12d57a2c758cefb4b38483bb24c7e	tests/cases/diag/participle-changes-this.diag
 file	fd9b761cf57422faadcd5fc046f6791e4ea8ef0a	tests/cases/diag/particle-as-member-name.diag
@@ -15643,7 +15645,7 @@ file	e42c49c8dd1812144064088edc4b03abf6c01f55	tests/cases/diag/rt-internal-outsi
 file	464e471c36cbb3bc0226a35821ff9e6ae91982c4	tests/cases/diag/rule-target-not-field.diag
 file	84cbfc100e3ad386766d2180bdf504d628f30ee2	tests/cases/diag/run-batch-untrusted.diag
 file	0944ad1980b781680f7029f380d3c0d92fc45a4a	tests/cases/diag/run-untrusted.diag
-file	a66efd356d3024ac77abbf8d15251208a67eb365	tests/cases/diag/saturating-from-invalid.diag
+file	0f6325bc2b1e1358149b4d684d5e8b7f2d1e1d61	tests/cases/diag/saturating-from-invalid.diag
 file	0615688c28a2c9e92deed514adf002dc85099a8a	tests/cases/diag/scope-cancel-definite-assignment.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/scope-cancel-offset-other-file/main.diag
 file	c3d41cd7d30e5d3e7ead5029adfabfbbc9c0a459	tests/cases/diag/scope-limit-zero.diag
@@ -28109,7 +28111,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	2f5ef84b11a89ea02a6d7258c9e126327b8d53df	tests/cases/emit/run-c.sha256
+file	bfbc601b81e0433ae3428d6f9d1392fd7b14cf7a	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49827,6 +49829,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/dec-trap-to-int-ra
 file	1a948a0c1434929b6aa98799d5086f11cec0222e	tests/cases/run/dec-trap-to-int-range.stderr
 file	98280ef6a0577f4f428cc29b6157e371d81c5100	tests/cases/run/dec-trap-to-int-range.stdout
 file	3512d739c838c5c229d27997e6b8bf0118234173	tests/cases/run/dec-values.stdout
+file	37c1f70160c6d84efc9242e524da77c335951ed4	tests/cases/run/dec-whole-number-literals.stdout
 file	7e93f0de3ee4f919e222448643f7e452f6ef8086	tests/cases/run/defer-body-temps.stdout
 file	681fcdf0ab3123625ba4c8cc6ac4f01ee7a1bb4b	tests/cases/run/defer-call-named-failing.stdout
 file	f982cf711b50ad16ae6f4c043152f1bde028ed99	tests/cases/run/defer-modifier-errdefer.stdout
@@ -50511,6 +50514,7 @@ file	c54bcbaf00a00eae50f7f9f6c7fbd12b4b1519c7	tests/cases/run/panic-second-fiber
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/panic-two-workers.exitcode
 file	e080f6602ba337c27ae368cb2b143bff94bc391c	tests/cases/run/panic-two-workers.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/panic-two-workers.stdout
+file	0037eff9fdaaa41bdeffb5af5b35d936cb4ff5c8	tests/cases/run/param-trailing-comma.stdout
 file	cee237054a3aee46b844e935d5a27a81ddc38cce	tests/cases/run/partial-catch-arena-valid.stdout
 file	f189d29a025746cf582137099a686750ee20cdd1	tests/cases/run/path-combine-span.stdout
 file	17f6bfecc44aa3cb83164f320b31ee2426695bff	tests/cases/run/path-combine.stdout
@@ -50612,6 +50616,7 @@ file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdou
 file	78b84e13ff5e56b58a2877a264ae204e725ec713	tests/cases/run/rt-internal-run-group/main.stdout
 file	358891fc13d40f25a1740abb24ee257268a61963	tests/cases/run/runtime-handle-drop-borrowed.stdout
 file	805409e4340aeefd512d6b8bd57fda640c066035	tests/cases/run/runtime-handle-drop.stdout
+file	50285df8f5cfc3fc190bbfd020ea269eca203235	tests/cases/run/saturating-from-int.stdout
 file	841641d5c0d439735889be6402121466b1998214	tests/cases/run/saturating-from.stdout
 file	fffbc3c80044bbc41505d9342aded4fa81bcd1ff	tests/cases/run/scope-break-continue-try.stdout
 file	859ebab98cc7fd3f88add56e683fd7f4b192fbfe	tests/cases/run/scope-cancel-and-timeout.stdout
