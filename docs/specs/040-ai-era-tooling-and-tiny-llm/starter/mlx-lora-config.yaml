@@ -1,0 +1,26 @@
+# Spec 040 starter config for Apple Silicon M1 64 GB (`mlx_lm.lora`).
+# Requires explicit owner approval before running on `mb1` (AGENTS.md / Spec 040 OD5).
+# Baseline model IDs are late-2026 recommendations; verify active checkpoint IDs at execution time.
+
+model: "Qwen/Qwen3.5-0.8B"        # Gate 2 canary default; switch to "Qwen/Qwen3.5-2B" for Gate 3
+train: true
+data: "./data"                    # expects train.jsonl and valid.jsonl (strictly decontaminated)
+fine_tune_type: "lora"            # change to "full" only after bf16 LoRA canary clears Gate 2
+num_layers: -1                    # adapt all transformer layers for a new programming language
+batch_size: 4
+grad_accumulation_steps: 4        # effective batch = 16
+iters: 1000                       # use 100 for an initial smoke check
+val_batches: 25
+learning_rate: 1e-4               # try 2e-4 for 0.8B, 5e-5..1e-4 for 2B
+steps_per_report: 10
+steps_per_eval: 100
+save_every: 200
+max_seq_length: 4096
+mask_prompt: true                 # compute SFT loss only on assistant Bayan code; set false for CPT
+grad_checkpoint: false            # 64 GB unified memory allows disabling for higher tok/s
+adapter_path: "./adapters/bayan-canary-0.8b"
+lora_parameters:
+  rank: 64
+  alpha: 64
+  dropout: 0.0
+  scale: 1.0
