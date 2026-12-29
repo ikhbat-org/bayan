@@ -45,9 +45,18 @@ step() { job "$1" | awk -v n="      - name: $2" '$0 == n {s=1; next} s && /^    
 grep -qx '      sha: ${{ steps.sha.outputs.sha }}' <<<"$(job commit)" || fail "laws-nightly.yml's commit job does not output the resolved sha"
 checkouts=$(grep -c -- '- name: Checkout$' "$ln")
 [ "$(grep -cx '          SHA: ${{ needs.commit.outputs.sha }}' "$ln")" = "$checkouts" ] || fail "laws-nightly.yml has a checkout that does not take the commit job's sha"
-for j in laws golden-bound; do
+for j in laws-compiler golden-bound; do
   grep -qx '    needs: commit' <<<"$(job "$j")" || fail "laws-nightly.yml's $j job does not need the commit job"
 done
+for j in nightly-modes laws-shard; do
+  grep -qx '    needs: \[commit, laws-compiler\]' <<<"$(job "$j")" || fail "laws-nightly.yml's $j job does not need [commit, laws-compiler]"
+  grep -qx '      PINNED_BAYAN_REF: HEAD' <<<"$(job "$j")" || fail "laws-nightly.yml's $j job does not set PINNED_BAYAN_REF: HEAD (no local dev in its checkout)"
+done
+grep -qx '    needs: \[commit, nightly-modes, laws-shard\]' <<<"$(job laws-green)" || fail "laws-nightly.yml's laws-green join job does not need [commit, nightly-modes, laws-shard]"
+! grep -q 'if:.*always()' <<<"$(job laws-green)" || fail "laws-nightly.yml's laws-green join job must not run under always()"
+grep -q 'name: laws-green-\${{ env.TREE }}' <<<"$(job laws-green)" || fail "laws-nightly.yml's laws-green job does not upload laws-green-<tree>"
+grep -q 'shard: \[1, 2, 3, 4\]' <<<"$(job laws-shard)" || fail "laws-nightly.yml's laws-shard job does not shard 4 ways"
+grep -qF 'bash scripts/selfhost/pre-push-laws.sh --shard ${{ matrix.shard }}/4' <<<"$(job laws-shard)" || fail "laws-nightly.yml's laws-shard job does not pass --shard i/4"
 t="$root/tmp/release-workflow-test"; rm -rf "$t"; mkdir -p "$t/o"
 g() { git -C "$t/src" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
 git init -q "$t/src"; g checkout -q -b main
@@ -63,7 +72,7 @@ for e in workflow_dispatch pull_request push; do
   [ "$(resolve "$e")" = "$main" ] || fail "a laws-nightly run on $e does not keep its own commit"
 done
 g commit -q --allow-empty -m later; g push -q "$t/o/r.git" dev # dev moves between the commit job and the checkouts
-for j in laws golden-bound; do
+for j in laws-compiler nightly-modes laws-shard laws-green golden-bound; do
   step "$j" Checkout > "$t/checkout.sh"
   rm -rf "$t/w"; mkdir "$t/w"
   ! (cd "$t/w" && SHA= GITHUB_SHA=$main GITHUB_EVENT_NAME=schedule GITHUB_SERVER_URL="file://$t" GITHUB_REPOSITORY=o/r bash -eo pipefail "$t/checkout.sh" 2> /dev/null) \
@@ -78,12 +87,12 @@ for j in laws golden-bound; do
 done
 rm -rf "$t"
 grep -q "cron: '0 4 \* \* \*'" "$ln" || fail "laws-nightly.yml lost its schedule"
-grep -q 'timeout-minutes: 180' "$ln" || fail "laws-nightly.yml's job no longer allows 180 min"
+grep -q 'timeout-minutes: 90' <<<"$(job nightly-modes)" || fail "laws-nightly.yml's nightly-modes job does not allow 90 min"
+grep -q 'timeout-minutes: 90' <<<"$(job laws-shard)" || fail "laws-nightly.yml's laws-shard job does not allow 90 min"
 # bootstrap-check.sh builds from HEAD^1, which a depth-1 fetch does not have
 if grep -qE '^check:.*bootstrap-check\.sh' "$root"/docs/laws/*.md; then
   grep -qE 'git fetch .*--depth=([2-9]|[1-9][0-9]+) ' "$ln" || fail "laws-nightly.yml fetches no parent commit, but a law's check: runs bootstrap-check.sh (needs HEAD^1)"
 fi
-grep -qx '      PINNED_BAYAN_REF: HEAD' <<<"$(awk '/^  laws:/{j=1;next} j&&/^    steps:/{exit} j' "$ln")" || fail "laws-nightly.yml's laws job does not set PINNED_BAYAN_REF: HEAD (no local dev in its checkout)"
 grep -qF '$(bash scripts/release/package.sh release-flags "$v")' "$wf" || fail "release.yml's gh release create lost release-flags (0.x prerelease)"
 # 019 R37: each archive holds bayan-lsp, built by the shipped (stage 2) bayan after its smoke test and before Package;
 # the C# server (editors/language-server/*.csproj) is never built or shipped.

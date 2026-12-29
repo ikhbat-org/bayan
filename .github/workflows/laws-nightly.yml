@@ -1,6 +1,8 @@
 # Nightly and on-demand full tier of every enacted law (spec 011 D11): scripts/selfhost/pre-push-laws.sh runs each enacted
 # law's proof with BAYAN_LAW_TIER=full, the whole corpus where the merge gate runs a fixed seeded subset. It only measures: it never
-# commits or pushes. The job allows 180 min (the full tier measured 37 min on wp1); the merge gate's seeded subset keeps `timeout: 1200`.
+# commits or pushes. Spec 039 R6-R8 splits the single 93-minute job into parallel `nightly-modes` and 4 sharded `laws-shard`
+# jobs sharing one stage-1 compiler artifact (either `inputs.stage1_artifact` from `release.yml` or `laws-compiler` on standalone
+# runs), joined by `laws-green` which uploads `laws-green-<tree>` only when every job succeeds.
 name: laws-nightly
 
 on:
@@ -9,6 +11,12 @@ on:
   workflow_dispatch:
   # release.yml calls it: the full tier is a required job of a release.
   workflow_call:
+    inputs:
+      stage1_artifact:
+        description: 'Prebuilt stage-1 compiler artifact from caller workflow (empty to build here)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -40,11 +48,148 @@ jobs:
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  laws:
+  # Standalone runs (schedule / dispatch) build stage-1 once here with warm cache and share it with nightly-modes and all
+  # laws-shard runners. When called from release.yml with inputs.stage1_artifact, this job is skipped and downstream jobs
+  # download release.yml's exact-commit stage-1 artifact directly (spec 039 R7).
+  laws-compiler:
     needs: commit
+    if: inputs.stage1_artifact == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    # L049 runs tools through bayan-tool.sh on the pinned bayan; a depth-1 checkout has no local `dev` (as ci.yml).
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          # an empty refspec would fetch the default branch (main) and pass
+          [ -n "$SHA" ] || { echo "the commit job gave no sha" >&2; exit 1; }
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        if: steps.stage1.outputs.cache-hit != 'true'
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
+      - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Pack stage 1
+        shell: bash
+        run: |
+          s1=""
+          for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
+          [ -n "$s1" ] || { echo "no stage 1 binary in tmp/bootstrap-build" >&2; exit 1; }
+          tar -cf compiler.tar -C tmp/bootstrap-build "$s1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: laws-stage1-linux-x64
+          path: compiler.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # Spec 019 T30h item 2 and T30d: corpus-wide coverage, mutate, ownership and libc theories over tests/cases/run, running
+  # in parallel with the sharded full-tier laws (spec 039 R8).
+  nightly-modes:
+    needs: [commit, laws-compiler]
+    if: >-
+      !cancelled() && needs.commit.result == 'success' && (inputs.stage1_artifact != '' || needs.laws-compiler.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PINNED_BAYAN_REF: HEAD
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          # an empty refspec would fetch the default branch (main) and pass
+          [ -n "$SHA" ] || { echo "the commit job gave no sha" >&2; exit 1; }
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.stage1_artifact || 'laws-stage1-linux-x64' }}
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Run cases under coverage, mutate, ownership and libc
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          mkdir -p tmp
+          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: laws-nightly-modes-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tmp/ci-*.log
+            tmp/test.*/
+          if-no-files-found: ignore
+
+  # Full tier of every enacted law outside BAYAN_LAWS_LEFT, partitioned across 4 parallel shards (spec 039 R8).
+  # L049 runs tools through bayan-tool.sh on the pinned bayan; a depth-2 checkout has no local `dev` (as ci.yml).
+  laws-shard:
+    name: laws shard ${{ matrix.shard }}/4
+    needs: [commit, laws-compiler]
+    if: >-
+      !cancelled() && needs.commit.result == 'success' && (inputs.stage1_artifact != '' || needs.laws-compiler.result == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       PINNED_BAYAN_REF: HEAD
     steps:
@@ -61,25 +206,29 @@ jobs:
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD
       # The law checks build from the bootstrap and cross-compile with zig (`bayan doctor` expects it); no runner image has it.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
-      # As ci.yml: stage 0 from bootstrap/bayan.c, stage 1 from src/ (spec 019 R24); the later steps run stage 1 as $BAYAN_EXE.
-      # No .NET (spec 019 T44a): every enacted law's `check:` runs scripts/ci/bootstrap-check.sh or a script, not `dotnet`.
-      - name: Build from the bootstrap
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.stage1_artifact || 'laws-stage1-linux-x64' }}
+      - name: Unpack stage 1
         shell: bash
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
-      # Spec 019 T30h item 2 and T30d: the corpus-wide coverage, mutate and ownership theories and the emitted-C libc inventory
-      # (libc mode) over tests/cases/run, through the stage-1 driver of the build step (scripts/ci/nightly-modes.sh;
-      # scripts/test.sh does not run it). It runs before the laws step (owner 2026-12-12, ask 9 (a)): its failures show
-      # within minutes instead of after the laws step's two and a half hours.
-      - name: Run cases under coverage, mutate, ownership and libc
-        shell: bash
-        run: |
-          mkdir -p tmp
-          bash scripts/ci/nightly-modes.sh --jobs 4 2>&1 | tee tmp/ci-nightly-modes.log
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Laws (full tier)
         shell: bash
         env:
@@ -92,23 +241,38 @@ jobs:
           # and L017 checked lex/ and parse/), all inside the golden tree that ci.yml's golden shards run on every pull request into dev and every push to main (L028, which ran it here too, retired 2026-11-29). L001's lex/ alone took 104 min here (release dry
           # run 45274688368) of the job's 167, against its 180.
           BAYAN_LAWS_LEFT: L043 L004 L011 L014
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           mkdir -p tmp
-          bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log
-      # Traces: the two long steps' full output and the test runner's logs, kept whether the job passed, failed or was
+          bash scripts/selfhost/pre-push-laws.sh --shard ${{ matrix.shard }}/4 2>&1 | tee tmp/ci-laws-shard-${{ matrix.shard }}.log
+      # Traces: the shard's full output and the test runner's logs, kept whether the job passed, failed or was
       # cancelled, so a failure is readable without waiting for the whole calling run to end.
       - name: Upload the logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: laws-nightly-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: laws-shard-${{ matrix.shard }}-logs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             tmp/ci-*.log
             tmp/test.*/
-            tmp/bootstrap-build/stage*.log
           if-no-files-found: ignore
-      # Last, on success only: the tree this run proved. A release tag's laws-reuse job looks this artifact up by tree hash
-      # (scripts/ci/laws-green-for-tree.sh) instead of running the full tier again.
+
+  # Join job (no `if: always()`): runs only when nightly-modes and every laws-shard succeed, uploading laws-green-<tree>.
+  laws-green:
+    needs: [commit, nightly-modes, laws-shard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          # an empty refspec would fetch the default branch (main) and pass
+          [ -n "$SHA" ] || { echo "the commit job gave no sha" >&2; exit 1; }
+          git init -q .
+          git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
+          git checkout -q --detach FETCH_HEAD
       - name: Record the green tree
         shell: bash
         run: |
@@ -145,16 +309,45 @@ jobs:
           git init -q .
           git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$SHA"
           git checkout -q --detach FETCH_HEAD
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
       - name: Build from the bootstrap
+        if: steps.stage1.outputs.cache-hit != 'true'
         shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
-          s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-          echo "BAYAN_EXE=$s1" >> "$GITHUB_ENV"
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Set stage 1 driver
+        shell: bash
+        run: echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Golden runner bound over the full tree
         shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: |
           mkdir -p tmp
           bash scripts/ci/nightly-modes.sh --mode bound 2>&1 | tee tmp/ci-golden-bound.log

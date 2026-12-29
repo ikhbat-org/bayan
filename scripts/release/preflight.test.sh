@@ -31,7 +31,7 @@ grep -qx '        run: bash scripts/release/memory-gate.sh' "$root/.github/workf
 grep -q '^memory-gate: .*bash scripts/release/memory-gate.sh$' <<<"$out" || fail "memory-gate does not run memory-gate.sh: $out"
 ln="$root/.github/workflows/laws-nightly.yml"
 grep -qx '    uses: ./.github/workflows/laws-nightly.yml' "$root/.github/workflows/release.yml" || fail "release.yml no longer calls laws-nightly.yml"
-grep -qx '          bash scripts/selfhost/pre-push-laws.sh 2>&1 | tee tmp/ci-laws.log' "$ln" || fail "laws-nightly.yml's laws step changed"
+grep -qx '          bash scripts/selfhost/pre-push-laws.sh --shard ${{ matrix.shard }}/4 2>&1 | tee tmp/ci-laws-shard-${{ matrix.shard }}.log' "$ln" || fail "laws-nightly.yml's laws step changed"
 grep -qx '          BAYAN_TEST_TIME_SCALE: 3' "$ln" && grep -qx '          BAYAN_TEST_TIMEOUT_MS: 600000' "$ln" \
   && grep -qx '          BAYAN_LAWS_LEFT: L043 L004 L011 L014' "$ln" || fail "laws-nightly.yml's laws env changed"
 grep -qx '      PINNED_BAYAN_REF: HEAD' "$ln" || fail "laws-nightly.yml's job env no longer pins HEAD"
