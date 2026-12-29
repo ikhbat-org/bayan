@@ -974,7 +974,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let deferred = copyIds(in r.deferBlocks[r.deferBlocks.length - 1])
             r.deferBlocks.remove(at: r.deferBlocks.length - 1)
             for dBody in deferred {
-                seedKeyAssignments(ref r, through: ref c, for: dBody)
+                seedKeyAssignments(ref r, with: ref c, for: dBody)
             }
             if c.scopeOptions.contains(s) {
                 let _ = r.scopes.removeLast()
@@ -989,7 +989,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 storeBorrow(ref r, through: ref c, for: local, by: in value, at: nodeSpan(in c, for: init))
                 referBorrow(ref r, through: ref c, for: local, by: init)
                 argSpanBind(ref r, through: ref c, for: local, by: init)
-                trackCallbackKey(ref r, through: ref c, for: local, by: init)
+                trackCallbackKey(ref r, with: ref c, for: local, by: init)
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
@@ -1017,7 +1017,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let targetLocal = c.bLocals[boundIndex(target)].local
                 referBorrow(ref r, through: ref c, for: targetLocal, by: valueExpr)
                 argSpanBind(ref r, through: ref c, for: targetLocal, by: valueExpr)
-                trackCallbackKey(ref r, through: ref c, for: targetLocal, by: valueExpr)
+                trackCallbackKey(ref r, with: ref c, for: targetLocal, by: valueExpr)
             }
         case .returnStmt:
             let valueExpr = c.bReturns[i].value
@@ -1087,7 +1087,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 let deferred = copyIds(in r.deferBlocks[r.deferBlocks.length - 1])
                 r.deferBlocks.remove(at: r.deferBlocks.length - 1)
                 for dBody in deferred {
-                    seedKeyAssignments(ref r, through: ref c, for: dBody)
+                    seedKeyAssignments(ref r, with: ref c, for: dBody)
                 }
                 mergeKeyReserved(c, for: r.fn, to: ref joinedKeys, from: r.keyReserved)
                 r.depth -= 1
@@ -1101,7 +1101,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
             let outerSnap = r.keySnapshot
             r.keySnapshot = true
-            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
+            seedKeyAssignments(ref r, with: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: dBody)
             r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
@@ -1117,7 +1117,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
             let outerSnap = r.keySnapshot
             r.keySnapshot = true
-            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
+            seedKeyAssignments(ref r, with: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
             r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
@@ -1129,7 +1129,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let beforeKeys = copyKeyReserved(c, for: r.fn, from: r.keyReserved)
             let outerSnap = r.keySnapshot
             r.keySnapshot = true
-            seedKeyAssignments(ref r, through: ref c, for: c.functions[r.fn].body)
+            seedKeyAssignments(ref r, with: ref c, for: c.functions[r.fn].body)
             stmtRegions(ref r, through: ref c, for: body)
             r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
@@ -1137,7 +1137,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             let body = c.bContexts[i].body
             r.contexts.append(allocatedFrom(ref r, through: ref c, for: c.bContexts[i].allocator))
             var roots = List<LocalId>()
-            let _ = allocatorRoots(ref r, through: ref c, for: c.bContexts[i].allocator, to: ref roots)
+            let _ = allocatorRoots(ref r, with: ref c, for: c.bContexts[i].allocator, to: ref roots)
             r.contextRoots.append(move roots)
             let outer = r.unsafeContext
             r.unsafeContext = c.bContexts[i].isUnsafe
@@ -1289,7 +1289,7 @@ void iterateRegions(
     var changed = false
     var i64 runs = 0
     r.keyLoopDepth += 1
-    seedKeyAssignments(ref r, through: ref c, for: body)
+    seedKeyAssignments(ref r, with: ref c, for: body)
     while true {
         r.dirty = false
         if before != -1 {

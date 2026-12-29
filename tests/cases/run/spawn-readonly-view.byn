@@ -14,20 +14,18 @@ struct Holder : ISink {
 }
 
 interface IHandler {
-    void save(ref this, string s)
-    string get()
+    void save(ref this) uses alloc
+    i64 total()
 }
 
 struct CallbackSink : IHandler {
-    string saved
+    List<i64> saved
 
-    void save(ref this, string s) {
-        saved = s
+    void save(ref this) uses alloc {
+        saved = [1, 2, 3]
     }
 
-    string get() {
-        return saved
-    }
+    i64 total() => saved.length == 3 ? saved[0] + saved[1] + saved[2] : 0
 }
 
 void writeView(dyn ref readonly ISink r) uses alloc, suspend {
@@ -36,21 +34,26 @@ void writeView(dyn ref readonly ISink r) uses alloc, suspend {
 
 void writeCallback(PermanentKey<IHandler> key) uses alloc, suspend {
     let _ = Callbacks.call(key, else: i64(0), h => {
-        h.save($"cb-{1}")
+        h.save()
         return 0
     })
 }
 
 void main() uses alloc, suspend, console {
-    var dst = ["init"]
-    let h = Holder { items: [dst.mutableSpan()] }
-    let Reserved<PermanentKey<IHandler>> reserved = Callbacks.reserve(Owned(CallbackSink { saved: "init" }))
+    let Reserved<PermanentKey<IHandler>> reserved = Callbacks.reserve(Owned(CallbackSink { saved: [] }))
     let key = reserved.key
     reserved.permanent()
     scope {
-        spawn writeView(h)
         spawn writeCallback(key)
     }
-    let got = Callbacks.call(key, else: "", cb => cb.get())
-    print($"{dst[0]} {got}")
+    let got = Callbacks.call(key, else: i64(0), cb => cb.total())
+    using let arena = Arena()
+    provide allocator: arena {
+        var dst = ["init"]
+        let h = Holder { items: [dst.mutableSpan()] }
+        scope {
+            spawn writeView(h)
+        }
+        print($"{dst[0]} {got}")
+    }
 }
