@@ -1780,6 +1780,8 @@ List<Param> parseParamsWith(
             unless p.accept(.comma) {
                 break
             }
+            // Q1280: allow a trailing comma before `)` in parameter lists.
+            break if p.kind() == .closeParen
         }
     }
     let _ = p.expect(.closeParen)

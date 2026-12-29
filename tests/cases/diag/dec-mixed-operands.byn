@@ -1,4 +1,4 @@
-// Spec §6.2: an integer or a float converts to `dec` only explicitly, so it is no operand beside one.
+// Spec §6.2, Q1377: whole-number literals adopt `dec` (`a + 2`), while integer variables and floats stay BYN2404.
 let a = 1.5dec
 let i64 n = 2
 let b = a * n

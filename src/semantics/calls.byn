@@ -842,9 +842,8 @@ BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr cal
     )
 }
 
-/// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
-/// `nan` to `0`. Only a float operand converts; any other is BYN2304, as the spec lists `saturatingFrom` on `f32` and
-/// `f64` alone (Q1333).
+/// `I.saturatingFrom(x)` (revision 0028 item 6, Q1333): a float truncated toward zero (`nan` to `0`) or an integer,
+/// clamped to integer `I`'s bounds. Any non-numeric operand is BYN2304.
 BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
     if call.args.length != 1 || call.args[0].name is not null {
         report(
@@ -868,14 +867,14 @@ BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    if !isFloat(type) {
+    if !isNumeric(type) {
         report(
             ref b,
             through: ref c,
             for: .invalidCast,
             at: parser.exprSpan(in call.args[0].value),
             by: (typeDisplay(ref c, by: type), typeDisplay(ref c, by: prim(target)), "", "", ""),
-            help: $"`saturatingFrom` converts `f32` and `f64`; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
+            help: $"`saturatingFrom` converts integers and floats; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
         )
         return recordSyntaxNode(
             ref c,

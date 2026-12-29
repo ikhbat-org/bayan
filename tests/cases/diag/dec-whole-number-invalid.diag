@@ -1,0 +1,43 @@
+error BYN2300: expected `dec`, found `i64`
+
+  4 │ let dec a = n
+    │             ^
+    │
+  help: convert it explicitly
+    │ 4 │ let dec a = dec(n)
+    │   │             ++++++
+
+error BYN2300: expected `dec`, found `i64`
+
+  5 │ let dec b = 2l
+    │             ^^
+    │
+  help: convert it explicitly
+    │ 5 │ let dec b = dec(2l)
+    │   │             +++++++
+
+error BYN2300: expected `dec`, found `f64`
+
+  6 │ let dec c = 1.5
+    │             ^^^
+
+error BYN2313: 79228162514264337593543950336 does not fit in `dec`
+
+  7 │ let dec huge = 79_228_162_514_264_337_593_543_950_336
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a value from -79_228_162_514_264_337_593_543_950_335 to
+        79_228_162_514_264_337_593_543_950_335, the range of `dec`
+
+error BYN2313: -79228162514264337593543950336 does not fit in `dec`
+
+  8 │ let dec negHuge = -79_228_162_514_264_337_593_543_950_336
+    │                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: use a value from -79_228_162_514_264_337_593_543_950_335 to
+        79_228_162_514_264_337_593_543_950_335, the range of `dec`
+
+error BYN2404: `*` cannot be applied to `dec` and `i64`
+
+  9 │ let d = 1.5dec * n
+    │         ^^^^^^^^^^

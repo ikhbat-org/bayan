@@ -444,14 +444,16 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     var common = common(ref c, for: exprType(in c, for: left), as: exprType(in c, for: right))
     if common == -1 {
         if let lk = exprConstant(in c, for: left) {
-            if lk.kind == .integer && isInteger(exprType(in c, for: right)) {
+            if lk.kind == .integer && (isInteger(exprType(in c, for: right))
+                    || isDecimal(exprType(in c, for: right)) && hasSyntax(in c, for: left, by: syntaxUntypedLiteral)) {
                 common = exprType(in c, for: right)
             }
         }
     }
     if common == -1 {
         if let rk = exprConstant(in c, for: right) {
-            if rk.kind == .integer && isInteger(exprType(in c, for: left)) {
+            if rk.kind == .integer && (isInteger(exprType(in c, for: left))
+                    || isDecimal(exprType(in c, for: left)) && hasSyntax(in c, for: right, by: syntaxUntypedLiteral)) {
                 common = exprType(in c, for: left)
             }
         }
@@ -1175,9 +1177,16 @@ BExpr bindConditional(ref Binder b, through ref Ctx c, for in parser.Conditional
     }
     let at = exprType(in c, for: whenTrue)
     let bt = exprType(in c, for: whenFalse)
-    let type = expected != -1
+    var type = expected != -1
         && implicit(ref c, from: at, to: expected) is not null
         && implicit(ref c, from: bt, to: expected) is not null ? expected : common(ref c, for: at, as: bt)
+    if type == -1 && isDecimal(bt) && hasSyntax(in c, for: whenTrue, by: syntaxUntypedLiteral) {
+        if let k = exprConstant(in c, for: whenTrue) {
+            if k.kind == .integer {
+                type = bt
+            }
+        }
+    }
     if type == -1 {
         report(
             ref b,
@@ -1318,7 +1327,7 @@ BExpr t21BindConversion(
     }
     if isDecimal(target) && (ot == prim(.f32) || ot == prim(.f64)) {
         // Spec §3.1, §6.2 (revision 0024 Q1, Q1274): no `dec(x)` from a float. A float literal takes the `dec` suffix;
-        // a run-time float names its decimal places through `dec.fromF64`.
+        // a run-time float names its decimal places through `dec.fromF64` (help only, no fix-it, Q1376).
         let text = t15Text(in c, from: b.file, at: parser.exprSpan(in operandSyntax))
         let literal = t21IsFloatLiteral(operandSyntax)
         let fix = literal ? $"{text}dec" : $"dec.fromF64({text}, digits: n)"
@@ -1329,9 +1338,9 @@ BExpr t21BindConversion(
             at: span,
             by: (typeDisplay(ref c, by: ot), "dec", "", "", ""),
             help: literal ? $"write the `dec` literal `{fix}`" : $"write `{fix}` with the decimal places `n` to keep",
-            hasFix: true,
+            hasFix: literal,
             fixSpan: span,
-            fixReplacement: fix,
+            fixReplacement: literal ? fix : "",
         )
         return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), at: syntax)
     }
