@@ -1,8 +1,8 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1622
-cases	diag-json	3
+cases	diag	1623
+cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
 cases	lex	20101
@@ -14419,6 +14419,7 @@ file	6376e80b9c8b68dd85731ff94a1b497ddab989ed	tests/cases/cli/WorkersManifestTes
 file	67555362f303c05f3f76fcf5bcb576a7cc593722	tests/cases/diag-json/fix-and-help.jsonl
 file	d21f321cd1e83eb61586001a5f62d9b07b0bcc9c	tests/cases/diag-json/typed-hole.jsonl
 file	ecdd5a8ade1f4b3d365a86bb77575818c12ec1f0	tests/cases/diag-json/unicode-columns.jsonl
+file	918127ac954374350aa5a20cf71ee3f8019709ce	tests/cases/diag-json/wrong-particle-fixit.jsonl
 file	207872305b20588874336082e54f53e6fd5b811d	tests/cases/diag/ambiguous-variant.diag
 file	d5e9cf34c53f4c0c0ecea4e623f3f6827c7d2b4b	tests/cases/diag/arc-not-shareable.diag
 file	5c0584d11a78a186ca08dfe1a59826039aa4572f	tests/cases/diag/arena-copy.diag
@@ -15361,7 +15362,7 @@ file	5ac2a38cc780af746c76f0ad23922c93f9e87bf0	tests/cases/diag/optionals-bind-fi
 file	007d5567ec56acca317ed4fd4d39f7e95512ac98	tests/cases/diag/out-not-assigned.diag
 file	6874a52c7503d74f735fa22f87d3cd38a49c630a	tests/cases/diag/overload-overlap.diag
 file	58dad2848c8e58c7d87ea5d9b0e7f7869b271590	tests/cases/diag/overload-selected-not-visible/main.diag
-file	aa711c09c12fe51b9d26b533c03bea6e84a4c2d5	tests/cases/diag/own-name-label-missing.diag
+file	3326b411a5e4e16a9663bfcbc4098a1c41b65010	tests/cases/diag/own-name-label-missing.diag
 file	1816c8861254e9ba806ed71c57156c722fa1eea6	tests/cases/diag/owned-dyn-value-borrow.diag
 file	f540062dc1eeea59f7fdd8c0cda23a4c10eb3153	tests/cases/diag/owned-dyn.diag
 file	5be5fe6402598aabc745f5df58fd96402b52a044	tests/cases/diag/owned-escapes-arena.diag
@@ -16038,6 +16039,7 @@ file	2106a1afd28f119d488ea9d08b0fb1a819aea0d2	tests/cases/diag/while-let-not-opt
 file	445b29388386a271e20e469ba8dd10db8c58e6b6	tests/cases/diag/wildcard-on-local-union.diag
 file	7adf7e46ba3edfd45ca6806855d10437020e6345	tests/cases/diag/with-unique-copy.diag
 file	e405405ff188992eaba4c002ecfb75200ee64168	tests/cases/diag/witness-mutates-this.diag
+file	a56421a7e6a5dd6112f4ffe0583be60b7405f5bc	tests/cases/diag/wrong-particle-fixit.diag
 file	1b25eec9510a676f8a208931ac599d5386d67043	tests/cases/diag/wrong-state-member-test.diag
 file	b2349b2f8a4ecd733435a17d73a3633083914241	tests/cases/diag/wrong-state.diag
 file	6d8197845ec877c14539b608fb7ec578617a5639	tests/cases/diag/wrong-type-argument-count.diag

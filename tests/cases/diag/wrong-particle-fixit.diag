@@ -1,0 +1,31 @@
+error BYN2501: `insert` has no parameter `on`
+
+  15 │     insert(1, on: 0, with: 42)
+     │               ^^
+     │
+  help: did you mean `at`?
+     │ 15 │     insert(1, at: 0, with: 42)
+     │    │               ++
+
+error BYN2501: `insert` has no parameter `on`
+
+  16 │     insert(1, with: 42, on: 0)
+     │                         ^^
+     │
+  help: did you mean `at`?
+     │ 16 │     insert(1, with: 42, at: 0)
+     │    │                         ++
+
+error BYN5104: `index` is passed without its particle `at:`
+
+  17 │     insert(1, 0, with: 42)
+     │               ^ needs `at:`
+     │
+  help: add `at:` before the argument
+     │ 17 │     insert(1, at: 0, with: 42)
+     │    │               ++++
+
+error BYN2501: `shift` has no parameter `on`
+
+  18 │     shift(1, on: 2)
+     │              ^^
