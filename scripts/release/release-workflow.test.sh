@@ -12,8 +12,13 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
 grep -qx '    branches: \[main\]' <<<"$(awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf")" || fail "release.yml does not dry-run every pull request into main"
-grep -qF "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)" <<<"$(awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf")" \
-  || fail "release.yml's release job can run on a pull request or a dry run"
+rel_if="$(awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf")"
+grep -qF "needs.version-check.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success'" <<<"$rel_if" \
+  || fail "release.yml's release job does not require version-check, build and docs"
+grep -qF "(github.event_name == 'push' && needs.gates-reuse.result == 'success')" <<<"$rel_if" \
+  || fail "release.yml's release job does not require gates-reuse on tag push"
+grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success')" <<<"$rel_if" \
+  || fail "release.yml's release job can run on a pull request or dry run, or without all six verification gates"
 grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
 grep -qx '    uses: ./.github/workflows/laws-nightly.yml' <<<"$(awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's laws job does not call laws-nightly.yml"
@@ -100,10 +105,25 @@ grep -qF 'bash scripts/release/package.sh check-tag "$RELEASE_TAG"' <<<"$vc" || 
 grep -qF 'bash scripts/release/package.sh check-tag "v$(head -n 1 VERSION)"' <<<"$vc" || fail "version-check does not check PR VERSION"
 grep -qF 'bash scripts/release/package.sh check-dry-run-tag "$RELEASE_TAG"' <<<"$vc" || fail "version-check does not check dry-run tag"
 grep -qF 'bash scripts/docs/check.sh' <<<"$vc" || fail "version-check does not run scripts/docs/check.sh"
-for dep in build memory-gate leak-check filc editor-gate laws laws-reuse ddc; do
+for dep in build memory-gate leak-check filc editor-gate laws gates-reuse ddc; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '    needs: version-check' <<<"$blk" || fail "release.yml's $dep job does not need version-check"
 done
+# Tree-hash gate reuse on tag push: the six verification jobs run on non-push only; gates-reuse verifies a prior green dry run.
+for vjob in memory-gate leak-check filc editor-gate laws ddc; do
+  vblk=$(awk -v j="  $vjob:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  grep -qx "    if: github.event_name != 'push'" <<<"$vblk" || fail "release.yml's $vjob job is not skipped on tag push"
+done
+! grep -q '^  laws-reuse:' "$wf" || fail "release.yml still has laws-reuse instead of gates-reuse"
+gr=$(awk '/^  gates-reuse:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+[ -n "$gr" ] || fail "release.yml has no gates-reuse job"
+grep -qx "    if: github.event_name == 'push'" <<<"$gr" || fail "release.yml's gates-reuse job is not push-only"
+grep -qx '    runs-on: ubuntu-24.04' <<<"$gr" || fail "release.yml's gates-reuse job does not run on ubuntu-24.04"
+grep -qx '      actions: read' <<<"$gr" && grep -qx '      contents: read' <<<"$gr" || fail "release.yml's gates-reuse job lacks actions/contents read permissions"
+grep -qF 'bash scripts/ci/release-gates-green-for-tree.sh "$(git rev-parse '\''HEAD^{tree}'\'')"' <<<"$gr" \
+  || fail "release.yml's gates-reuse job does not run release-gates-green-for-tree.sh"
+grep -qw 'version-check' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need version-check"
+grep -qw 'gates-reuse' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need gates-reuse"
 # spec 019 R24/R25: no .NET in the build job, which builds from the bootstrap, nor in the memory gate (its bayan-lsp part
 # runs the Bayān server since T38b)
 build=$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
