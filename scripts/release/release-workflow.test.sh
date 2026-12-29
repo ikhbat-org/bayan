@@ -91,10 +91,24 @@ l_pkg=$(grep -nxF -- '        run: bash scripts/release/package.sh pack ${{ matr
 [ -n "$l_lsp" ] || fail "release.yml does not build bayan-lsp with the shipped bayan into publish/"
 [ -n "$l_sm" ] && [ -n "$l_pkg" ] && [ "$l_sm" -lt "$l_lsp" ] && [ "$l_lsp" -lt "$l_pkg" ] || fail "release.yml builds bayan-lsp outside the smoke test .. Package span"
 ! grep -qE 'LanguageServer|\.csproj' "$wf" || fail "release.yml builds the C# language server"
+# Spec 039 R1: fast pre-build version-check job gates build and downstream jobs; build does not duplicate tag/docs checks.
+vc=$(awk '/^  version-check:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
+[ -n "$vc" ] || fail "release.yml has no version-check job"
+grep -qx '    runs-on: ubuntu-24.04' <<<"$vc" || fail "release.yml's version-check job does not run on ubuntu-24.04"
+grep -qx '    timeout-minutes: 5' <<<"$vc" || fail "release.yml's version-check job does not have a 5 min timeout"
+grep -qF 'bash scripts/release/package.sh check-tag "$RELEASE_TAG"' <<<"$vc" || fail "version-check does not check push tag"
+grep -qF 'bash scripts/release/package.sh check-tag "v$(head -n 1 VERSION)"' <<<"$vc" || fail "version-check does not check PR VERSION"
+grep -qF 'bash scripts/release/package.sh check-dry-run-tag "$RELEASE_TAG"' <<<"$vc" || fail "version-check does not check dry-run tag"
+grep -qF 'bash scripts/docs/check.sh' <<<"$vc" || fail "version-check does not run scripts/docs/check.sh"
+for dep in build memory-gate leak-check filc editor-gate laws laws-reuse ddc; do
+  blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
+  grep -qx '    needs: version-check' <<<"$blk" || fail "release.yml's $dep job does not need version-check"
+done
 # spec 019 R24/R25: no .NET in the build job, which builds from the bootstrap, nor in the memory gate (its bayan-lsp part
 # runs the Bayān server since T38b)
 build=$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 grep -qi 'dotnet' <<<"$build" && fail "release.yml's build job still uses .NET"
+! grep -qE 'package\.sh check-(dry-run-)?tag|scripts/docs/check\.sh' <<<"$build" || fail "release.yml's build job still duplicates version/docs checks"
 grep -q 'bash scripts/bootstrap-build.sh' <<<"$build" || fail "release.yml's build job does not build from the bootstrap"
 grep -qF -- '--mode safe --package src -o publish/' <<<"$build" || fail "release.yml's build job does not build the shipped stage from src/"
 grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "release.yml's build job lost the bayan <VERSION> smoke test"
