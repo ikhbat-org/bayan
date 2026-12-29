@@ -35,8 +35,8 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
   - Remove `push: branches: [main]` from `.github/workflows/ci.yml`, keeping `pull_request` and `workflow_dispatch` (since `main` is PR-only and the `release/X.Y.Z` → `main` PR already validates the exact tree before merge).
   - Update `ci.yml` header comments, `changes` non-`pull_request` guard, and any trigger checks in `scripts/ci/script-tests.test.sh`.
 - **Full tree-hash gate reuse in `release.yml` (R24):**
-  - Replace `laws-reuse` (`scripts/ci/laws-green-for-tree.sh`) with `gates-reuse` (`scripts/ci/release-gates-for-tree.sh`, `if: github.event_name == 'push'`, `needs: version-check`, `permissions: { actions: read, contents: read }`).
-  - On dry runs (`pull_request` into `main` and `workflow_dispatch`), add a lightweight `gates-green` join job (`if: github.event_name != 'push'`, `needs: [version-check, memory-gate, leak-check, filc, editor-gate, ddc, laws]`, running on success only) that writes and uploads `release-gates-green-<tree>` for `HEAD^{tree}`, while `scripts/ci/release-gates-for-tree.sh` verifies both a matching green `release.yml` `pull_request`/`workflow_dispatch` run for `HEAD^{tree}` (matching `ship.sh tag`'s invariant) and/or its non-expired `release-gates-green-<tree>` record, failing closed on any mismatch.
+  - Replace `laws-reuse` (`scripts/ci/laws-green-for-tree.sh`) with `gates-reuse` (`scripts/ci/release-gates-green-for-tree.sh`, `if: github.event_name == 'push'`, `needs: version-check`, `permissions: { actions: read, contents: read }`).
+  - `scripts/ci/release-gates-green-for-tree.sh` verifies a completed green `release.yml` `pull_request` or `workflow_dispatch` run for `HEAD^{tree}` directly via `gh run list` (matching `ship.sh tag`'s invariant, with no separate `gates-green` join job needed), failing closed on any mismatch.
   - Guard all 6 verification jobs (`memory-gate`, `leak-check`, `filc`, `editor-gate`, `ddc`, `laws`) with `if: github.event_name != 'push'` so tag push (`push: tags: ['v*']`) runs only `version-check`, `gates-reuse`, `build` (6 targets), `docs`, and `release`.
   - Update `release` job `needs` and `if:` condition so tag pushes require `version-check`, `gates-reuse`, `build`, and `docs` to succeed (never starting on `pull_request` or `dry_run: true`), and update `scripts/release/release-workflow.test.sh` to enforce both dry-run and tag-push invariants.
 - **Single-gate `ship.sh cut` flow (R25):**
@@ -119,11 +119,11 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 | Area | Files | Phases |
 |---|---|---|
 | GitHub Actions workflows | `.github/workflows/ci.yml`, `release.yml`, `laws-nightly.yml`, `ddc.yml`, `editor-gate.yml`, `result-cache-nightly.yml`, `bench-nightly.yml` | 1, 1b, 2, 3 |
-| CI & release scripts | `scripts/ci/changes.sh` (new), `scripts/ci/release-gates-for-tree.sh` (new), `scripts/ci/install-dotnet.sh`, `scripts/ci/install-zig.sh`, `scripts/ci/nightly-alert.sh`, `scripts/release/preflight.sh`, `scripts/release/ship.sh`, `scripts/selfhost/pre-push-laws.sh`, `scripts/selfhost/result-cache.tsv` | 1, 1b, 2, 3 |
+| CI & release scripts | `scripts/ci/changes.sh` (new), `scripts/ci/release-gates-green-for-tree.sh` (new), `scripts/ci/install-dotnet.sh`, `scripts/ci/install-zig.sh`, `scripts/ci/nightly-alert.sh`, `scripts/release/preflight.sh`, `scripts/release/ship.sh`, `scripts/selfhost/pre-push-laws.sh`, `scripts/selfhost/result-cache.tsv` | 1, 1b, 2, 3 |
 | Shard planner tool | `tools/ci/plan-shards.byn` (new) | 3 |
 | Local build & host scripts | `scripts/stage1-cache.sh`, `scripts/dev.sh`, `scripts/bootstrap-build.sh`, `scripts/test.sh`, `scripts/pinned-bayan.sh`, `scripts/hosts/run.sh`, `scripts/hosts/in-clone.sh`, `scripts/ci/llm-eval-smoke.sh` | 4, 5 |
 | Compiler emitter & driver | `src/emitter/cprint/`, `src/driver/cache.byn`, `src/driver/build.byn`, `src/driver/golden.byn`, `src/driver/goldencache.byn`, `src/driver/bounds.byn`, `bootstrap/` (regenerated per `src/` change) | 3, 4, 6 |
-| Docs & tests | `docs/RELEASING.md`, `scripts/ci/script-tests.test.sh`, `scripts/ci/result-cache-nightly*.test.sh`, `scripts/ci/release-gates-for-tree.test.sh` (new), `scripts/release/preflight.test.sh`, `scripts/release/release-workflow.test.sh`, `scripts/release/ship.test.sh`, `scripts/bootstrap-build-cache.test.sh`, `scripts/test-need-driver.test.sh`, `scripts/hosts/hosts.test.sh`, `src/driver/cache-t29.test.byn`, `src/driver/golden.byn` tests | 1–6 |
+| Docs & tests | `docs/RELEASING.md`, `scripts/ci/script-tests.test.sh`, `scripts/ci/result-cache-nightly*.test.sh`, `scripts/ci/release-gates-green-for-tree.test.sh` (new), `scripts/release/preflight.test.sh`, `scripts/release/release-workflow.test.sh`, `scripts/release/ship.test.sh`, `scripts/bootstrap-build-cache.test.sh`, `scripts/test-need-driver.test.sh`, `scripts/hosts/hosts.test.sh`, `src/driver/cache-t29.test.byn`, `src/driver/golden.byn` tests | 1–6 |
 
 ## Risks & Mitigations
 - **Tag push skipping verification on a modified tree (Phase 1b):** Guarded by exact `HEAD^{tree}` verification in both `ship.sh tag` and `release.yml`'s `gates-reuse` job (checking a green `release.yml` `pull_request`/`workflow_dispatch` dry run for `HEAD^{tree}`, failing closed if `main` moved or a tag was pushed without a matching green dry run).
@@ -160,5 +160,5 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 | R21 | Phase 6: `goldencache.byn` v2 covering exported kinds locally with CI/R13 bypass preserved |
 | R22 | Phase 6: OD3 whole-compiler `emit-c` build option (`-O0` vs `--split-c`) |
 | R23 | Phase 1b: drop `push: branches: [main]` trigger from `.github/workflows/ci.yml` |
-| R24 | Phase 1b: `gates-reuse` (`scripts/ci/release-gates-for-tree.sh`) replacing `laws-reuse` and gating all 6 verification jobs behind `github.event_name != 'push'` in `release.yml` |
+| R24 | Phase 1b: `gates-reuse` (`scripts/ci/release-gates-green-for-tree.sh`) replacing `laws-reuse` and gating all 6 verification jobs behind `github.event_name != 'push'` in `release.yml` |
 | R25 | Phase 1b: single-gate `ship.sh cut <X.Y.Z>` with `--require-dev-gates` and `--preflight` opt-in flags while keeping local cut checks mandatory |
