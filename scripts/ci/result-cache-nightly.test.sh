@@ -82,7 +82,7 @@ done
 grep -qx '    needs: \[gate, verify-golden, verify-others\]' <<<"$(job record)" || fail "record does not need the verify jobs"
 grep -qE '^    if: always\(\) ' <<<"$(job record)" || fail "record does not run after a verify failure"
 steps=$(job record | sed -n 's/^      - name: //p' | paste -sd '|' -)
-[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
+[ "$steps" = "Checkout dev|Install strace|Install zig|Build from the bootstrap|Restore the store|Strip PATH|Prove the recorder|Copy the store|Record the suite|Shadow the copy|Print the store size|Save the store|Upload the bar rows|Upload the failure status|Upload the logs" ] || fail "the record job's steps are out of order: $steps"
 kept="        if: always() && (steps.record.outcome == 'success' || steps.record.outcome == 'failure')"
 grep -qx '        id: record' <<<"$(step record "Record the suite")" || fail "the record step has no id: record"
 o1="$(step record "Print the store size")"; o2="$(step record "Print the store size")"; grep -qxF "$kept" <<<"$o1" && grep -q 'du -sh "$BAYAN_RESULT_CACHE_DIR"' <<<"$o2" || fail "the store's size is not printed after a record step that ran"
@@ -118,5 +118,6 @@ others=$(awk '/^  [a-z-]+:$/{gsub(/[ :]/,""); print}' <<< "$(sed -n '/^jobs:/,$p
 [ "$others" = "bar done gate prune record verify-golden verify-others" ] || fail "the jobs are '$others': alert's needs list is stale"
 grep -qxF "    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')" <<< "$a" || fail "alert's condition is wrong"
 grep -qx '      issues: write' <<< "$a" && grep -qx '          GH_TOKEN: ${{ github.token }}' <<< "$a" || fail "alert lacks issues: write or GH_TOKEN"
-grep -q 'scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed"' <<< "$a" || fail "alert does not run nightly-alert.sh with the workflow name, run URL and failed jobs"
+grep -qF 'pattern: nightly-status-*' <<< "$a" || fail "alert does not download nightly-status-* artifacts"
+grep -q 'scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed" --suite "$suite_failures" --tracking "$tracking_failures"' <<< "$a" || fail "alert does not pass separate --suite and --tracking buckets to nightly-alert.sh"
 echo "result-cache-nightly workflow checks passed"

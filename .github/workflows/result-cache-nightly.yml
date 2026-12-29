@@ -136,11 +136,16 @@ jobs:
         env:
           BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
-          rc=0; mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
+          rc=0; mkdir -p tmp/nightly/traces tmp/nightly/bar tmp/nightly/status; df -h /
           "$BAYAN_EXE" run tools/selfhost/result-record.byn -- golden . --shard ${{ matrix.shard }}/4 --keep-trace tmp/nightly/traces 2>&1 | tee tmp/nightly/golden-${{ matrix.shard }}.log || rc=${PIPESTATUS[0]}
           df -h /
           grep -E $'^bar\t' tmp/nightly/golden-${{ matrix.shard }}.log > tmp/nightly/bar/golden-${{ matrix.shard }}.txt || true
-          ! grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/golden-${{ matrix.shard }}.log || rc=1
+          if grep -qE '^(SOUNDNESS|UNDECLARED):' tmp/nightly/golden-${{ matrix.shard }}.log; then
+            rc=1
+            printf 'tracking\tverify-golden-%s\tUNDECLARED/SOUNDNESS\n' "${{ matrix.shard }}" >> tmp/nightly/status/verify-golden-${{ matrix.shard }}.tsv
+          elif [ "$rc" -ne 0 ]; then
+            printf 'suite\tverify-golden-%s\texit %s\n' "${{ matrix.shard }}" "$rc" >> tmp/nightly/status/verify-golden-${{ matrix.shard }}.tsv
+          fi
           exit $rc
       - name: Upload the bar rows
         if: always()
@@ -148,6 +153,14 @@ jobs:
         with:
           name: bar-rows-golden-${{ matrix.shard }}
           path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the failure status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-status-verify-golden-${{ matrix.shard }}
+          path: tmp/nightly/status/
           retention-days: 14
           if-no-files-found: ignore
       - name: Upload the log
@@ -219,12 +232,17 @@ jobs:
         env:
           BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
-          mkdir -p tmp/nightly/traces tmp/nightly/bar; df -h /
+          mkdir -p tmp/nightly/traces tmp/nightly/bar tmp/nightly/status; df -h /
           for part in bayan parity scripts runtime; do
             rc=0; "$BAYAN_EXE" run tools/selfhost/result-record.byn -- "$part" . --keep-trace tmp/nightly/traces 2>&1 | tee "tmp/nightly/$part.log" || rc=${PIPESTATUS[0]}
             df -h /
             grep -E $'^bar\t' "tmp/nightly/$part.log" > "tmp/nightly/bar/$part.txt" || true
-            ! grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/$part.log" || rc=1
+            if grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/$part.log"; then
+              rc=1
+              printf 'tracking\tverify-others/%s\tUNDECLARED/SOUNDNESS\n' "$part" >> tmp/nightly/status/verify-others.tsv
+            elif [ "$rc" -ne 0 ]; then
+              printf 'suite\tverify-others/%s\texit %s\n' "$part" "$rc" >> tmp/nightly/status/verify-others.tsv
+            fi
             [ $rc -eq 0 ] || exit $rc
           done
       - name: Upload the bar rows
@@ -233,6 +251,14 @@ jobs:
         with:
           name: bar-rows-others
           path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the failure status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-status-verify-others
+          path: tmp/nightly/status/
           retention-days: 14
           if-no-files-found: ignore
       - name: Upload the logs
@@ -324,13 +350,20 @@ jobs:
           BAYAN_TEST_KEEP_UNITS: 1
           BAYAN_TEST_TIMEOUT_MS: 300000
         run: |
-          rc=0; mkdir -p tmp/nightly
+          rc=0; mkdir -p tmp/nightly tmp/nightly/status
           bash scripts/test.sh ${{ matrix.args }} 2>&1 | tee tmp/nightly/record-${{ matrix.slice }}.log || rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            printf 'suite\trecord-%s\tscripts/test.sh exit %s\n' "${{ matrix.slice }}" "$rc" >> tmp/nightly/status/record-${{ matrix.slice }}.tsv
+            [ -z "${GITHUB_OUTPUT:-}" ] || echo "suite_failed=1" >> "$GITHUB_OUTPUT"
+          else
+            [ -z "${GITHUB_OUTPUT:-}" ] || echo "suite_failed=0" >> "$GITHUB_OUTPUT"
+          fi
           exit $rc
       # scripts/test.sh keeps its log directory (and units.tsv) only when a part failed, or when BAYAN_TEST_KEEP_UNITS=1 (the
       # record step sets it), so shadow compares passing runs too; no units.tsv after record ran is a failure. A `skip` row (a part --only or --skip left out) did not run, so it
       # is left out of the comparison. Under a golden shard shadow sees BAYAN_TEST_SHARD as scripts/test.sh's lookups do (R4).
       - name: Shadow the copy
+        id: shadow
         if: always() && steps.copy.outcome == 'success'
         shell: bash
         env:
@@ -338,19 +371,35 @@ jobs:
           SLICE: ${{ matrix.slice }}
           RECORD: ${{ steps.record.outcome }}
         run: |
-          rc=0; mkdir -p tmp/nightly/bar
+          rc=0; mkdir -p tmp/nightly/bar tmp/nightly/status
           units=$(ls -t tmp/test.*/units.tsv 2>/dev/null | head -n 1) || true
           if [ -z "$units" ]; then
             case "$RECORD" in
-              (success|failure) echo "shadow: the record step ended $RECORD but left no tmp/test.*/units.tsv, so there is nothing to compare" >&2; exit 1 ;;
+              (success|failure)
+                echo "shadow: the record step ended $RECORD but left no tmp/test.*/units.tsv, so there is nothing to compare" >&2
+                printf 'tracking\tshadow-%s\tmissing units.tsv\n' "$SLICE" >> "tmp/nightly/status/shadow-$SLICE.tsv"
+                [ -z "${GITHUB_OUTPUT:-}" ] || echo "tracking_failed=1" >> "$GITHUB_OUTPUT"
+                exit 1 ;;
             esac
-            echo "shadow: the record step did not run to its end ($RECORD), nothing to compare"; exit 0
+            echo "shadow: the record step did not run to its end ($RECORD), nothing to compare"
+            [ -z "${GITHUB_OUTPUT:-}" ] || echo "tracking_failed=0" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           grep -v $'^[^\t]*\tskip\t' "$units" > tmp/nightly/units.tsv || true
           [ -z "$SHARD" ] || export BAYAN_TEST_SHARD="$SHARD"
           "$BAYAN_EXE" run tools/selfhost/result-cache.byn -- shadow "$RUNNER_TEMP/store-snapshot" tmp/nightly/units.tsv . 2>&1 | tee "tmp/nightly/shadow-$SLICE.log" || rc=${PIPESTATUS[0]}
           grep -E $'^bar\t' "tmp/nightly/shadow-$SLICE.log" > "tmp/nightly/bar/shadow-$SLICE.txt" || true
-          ! grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/shadow-$SLICE.log" || rc=1
+          if grep -qE '^(SOUNDNESS|UNDECLARED):' "tmp/nightly/shadow-$SLICE.log"; then
+            rc=1
+            printf 'tracking\tshadow-%s\tSOUNDNESS/UNDECLARED\n' "$SLICE" >> "tmp/nightly/status/shadow-$SLICE.tsv"
+          elif [ "$rc" -ne 0 ]; then
+            printf 'tracking\tshadow-%s\texit %s\n' "$SLICE" "$rc" >> "tmp/nightly/status/shadow-$SLICE.tsv"
+          fi
+          if [ "$rc" -ne 0 ]; then
+            [ -z "${GITHUB_OUTPUT:-}" ] || echo "tracking_failed=1" >> "$GITHUB_OUTPUT"
+          else
+            [ -z "${GITHUB_OUTPUT:-}" ] || echo "tracking_failed=0" >> "$GITHUB_OUTPUT"
+          fi
           exit $rc
       # A record step that was cancelled or timed out may have left a part half stored: that store is not kept.
       - name: Print the store size
@@ -369,6 +418,14 @@ jobs:
         with:
           name: bar-rows-record-${{ matrix.slice }}
           path: tmp/nightly/bar/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload the failure status
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-status-record-${{ matrix.slice }}
+          path: tmp/nightly/status/
           retention-days: 14
           if-no-files-found: ignore
       - name: Upload the logs
@@ -477,6 +534,13 @@ jobs:
     permissions:
       issues: write
     steps:
+      - name: Download failure status
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: nightly-status-*
+          path: tmp/nightly-status
+          merge-multiple: true
       - name: Open or update the issue
         shell: bash
         env:
@@ -485,9 +549,22 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          status_tsv=""
+          if [ -d tmp/nightly-status ]; then
+            status_tsv="$(find tmp/nightly-status -maxdepth 2 -type f -name '*.tsv' -exec cat {} + 2>/dev/null || true)"
+          fi
+          suite_failures="$(awk -F'\t' '$1 == "suite" { printf "%s (%s)\n", $2, $3 }' <<<"$status_tsv" | sort -u | paste -sd ', ' -)"
+          tracking_failures="$(awk -F'\t' '$1 == "tracking" { printf "%s (%s)\n", $2, $3 }' <<<"$status_tsv" | sort -u | paste -sd ', ' -)"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### Failure breakdown"
+              echo "- **Suite failures:** ${suite_failures:-none}"
+              echo "- **Tracking failures (UNDECLARED/SOUNDNESS):** ${tracking_failures:-none}"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
           mkdir src && cd src
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
           failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<< "$NEEDS" | paste -sd ' ' -)
-          bash scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed"
+          bash scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed" --suite "$suite_failures" --tracking "$tracking_failures"
