@@ -5,14 +5,15 @@ Release: unscheduled
 Sources: `./039-spec.md`; `docs/audits/2026-12-27-release-time-and-ci-failures.md`; `docs/plans/2026-12-03-024-ci-speedups.md`; `docs/plans/2026-12-03-026-build-cache-key.md`; `docs/plans/2026-12-05-029-self-hosted-runners.md`; `docs/design/2026-12-19-per-module-c-cache.md`; `docs/design/2026-12-19-test-time-budget.md`
 
 ## Approach
-Deliver the speedups in six independent, measured phases ordered by risk-to-payoff ratio:
+Deliver the speedups in independent, measured phases ordered by risk-to-payoff ratio:
 
 1. **Phase 1 — CI signal hygiene & zero-risk redundancy removal.** No compiler or runtime changes; pure workflow and shell-script fixes that eliminate false alarms, unblock Linux from macOS, stop rebuilding stage-1 in `site`, move `windows-known-failures` to Linux, add docs-only skipping, expand `preflight.sh`, and split `result-cache-nightly.yml` failure signals.
-2. **Phase 2 — Release & nightly toolchain/stage-1 caching + parallel `laws`.** Introduce `actions/cache@v5` for toolchains across every release/nightly workflow, share one exact-commit stage-1 binary per OS across `release.yml` (and one across `result-cache-nightly.yml`), and split `laws / laws` into parallel `nightly-modes` + 3–4 enacted-law shards behind a strict join job for `laws-green-<tree>`.
-3. **Phase 3 — CI sharding & macOS queue relief.** Complete Plan 024 steps 2–3: unify shard membership in `src/driver/golden.byn`, build `tools/ci/plan-shards.byn`, save `main` timings, plan one frozen map per OS in `compiler-<rid>`, and reduce shard counts (Linux 12 → 6, Windows 12 → 6, macOS 12 → 4) to fit GitHub Free's 5-macOS cap in one wave. Gate macOS PR subsetting (OD1) and Plan 029 self-hosted runners (OD2) on owner decisions.
-4. **Phase 4 — Local & worktree build speed.** Complete `--split-c` Phase 2 (parallel unit compiles in `t9CompileSplit`, content-named globals in `cprint/`, `bayan cache stats`/`clean` and `bounds.byn` coverage), unify `scripts/stage1-cache.sh` under `<git-common-dir>`, benchmark and tune stage-0 `-O0` for `zig cc`, share `BAYAN_CACHE` in `evals/llm`, remove checkout path from `projectKey`, and eliminate the double `t9TreeHash` in `t5ProjectHolds`.
-5. **Phase 5 — Remote host & pre-push speed.** Upgrade `scripts/hosts/run.sh` to incremental `git bundle` transfers against remote clone tips, switch `scripts/hosts/in-clone.sh` from cliff-edge `rm -rf` cache wipes to LRU trimming, share `pinned-bayan.sh` across host clones via `BAYAN_PINNED_CACHE`, and avoid redundant `origin` fetches during `prepush`.
-6. **Phase 6 — Golden front-end & cache architecture.** Isolate `BAYAN_VERIFY_OWNERSHIP=1` cost first; build a memory-bounded shared front-end pass for `emit-c` only if measurements justify it; extend local `src/driver/goldencache.byn` to exported kinds while preserving strict CI/R13 bypass; resolve OD3 on the 14 whole-compiler `emit-c` cases.
+2. **Phase 1b — Release-pipeline CI deduplication.** Collapse the 5-run release redundancy (~173 GitHub Actions jobs, 54 macOS jobs, plus ~63 min `bt01`) into 1 authoritative verification pass (`release/X.Y.Z` → `main` PR) + 1 lean tag-packaging pass (~18 macOS jobs, ~70% CI reduction): remove `push: branches: [main]` from `ci.yml` (R23), extend tree-hash gate reuse (`gates-reuse`) to all `release.yml` verification jobs on `v*` tag push (R24), and make `ship.sh cut` cut directly off `dev` with `--require-dev-gates` and `--preflight` as opt-in flags (R25).
+3. **Phase 2 — Release & nightly toolchain/stage-1 caching + parallel `laws`.** Introduce `actions/cache@v5` for toolchains across every release/nightly workflow, share one exact-commit stage-1 binary per OS across `release.yml` (and one across `result-cache-nightly.yml`), and split `laws / laws` into parallel `nightly-modes` + 3–4 enacted-law shards behind a strict join job for `laws-green-<tree>`.
+4. **Phase 3 — CI sharding & macOS queue relief.** Complete Plan 024 steps 2–3: unify shard membership in `src/driver/golden.byn`, build `tools/ci/plan-shards.byn`, save timings, plan one frozen map per OS in `compiler-<rid>`, and reduce shard counts (Linux 12 → 6, Windows 12 → 6, macOS 12 → 4) to fit GitHub Free's 5-macOS cap in one wave. Gate macOS PR subsetting (OD1) and Plan 029 self-hosted runners (OD2) on owner decisions.
+5. **Phase 4 — Local & worktree build speed.** Complete `--split-c` Phase 2 (parallel unit compiles in `t9CompileSplit`, content-named globals in `cprint/`, `bayan cache stats`/`clean` and `bounds.byn` coverage), unify `scripts/stage1-cache.sh` under `<git-common-dir>`, benchmark and tune stage-0 `-O0` for `zig cc`, share `BAYAN_CACHE` in `evals/llm`, remove checkout path from `projectKey`, and eliminate the double `t9TreeHash` in `t5ProjectHolds`.
+6. **Phase 5 — Remote host & pre-push speed.** Upgrade `scripts/hosts/run.sh` to incremental `git bundle` transfers against remote clone tips, switch `scripts/hosts/in-clone.sh` from cliff-edge `rm -rf` cache wipes to LRU trimming, share `pinned-bayan.sh` across host clones via `BAYAN_PINNED_CACHE`, and avoid redundant `origin` fetches during `prepush`.
+7. **Phase 6 — Golden front-end & cache architecture.** Isolate `BAYAN_VERIFY_OWNERSHIP=1` cost first; build a memory-bounded shared front-end pass for `emit-c` only if measurements justify it; extend local `src/driver/goldencache.byn` to exported kinds while preserving strict CI/R13 bypass; resolve OD3 on the 14 whole-compiler `emit-c` cases.
 
 Each phase lands on its own branch off `dev`, records before/after timings from a real run, and never mixes compiler changes with unrelated workflow edits.
 
@@ -29,6 +30,21 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 - **`scripts/release/preflight.sh`:** Add `lsan` (`scripts/hardening/sanitize.sh --lsan`), `filc` (`scripts/hardening/filc.sh`, using cached Fil-C from `scripts/hardening/install-filc.sh`), and `freeze-reexport` (`scripts/ci/freeze-check.sh HEAD` plus re-export metadata verification) as preflight steps on Linux hosts (`local`, `bt01`, `wsl`), plus `--only <step>` for targeted re-runs. Update `scripts/release/preflight.test.sh`.
 - **`result-cache-nightly.yml`:** Emit separate summary outputs and alert sections for `suite` failures (from `scripts/test.sh` non-zero exit in `record`) vs `tracking` failures (`UNDECLARED:` in `verify-*` or `SOUNDNESS:` in `shadow`), updating `scripts/ci/nightly-alert.sh` and `scripts/ci/result-cache-nightly*.test.sh`.
 
+### Phase 1b — Release-Pipeline CI Deduplication
+- **Drop redundant `ci.yml` push-to-`main` trigger (R23):**
+  - Remove `push: branches: [main]` from `.github/workflows/ci.yml`, keeping `pull_request` and `workflow_dispatch` (since `main` is PR-only and the `release/X.Y.Z` → `main` PR already validates the exact tree before merge).
+  - Update `ci.yml` header comments, `changes` non-`pull_request` guard, and any trigger checks in `scripts/ci/script-tests.test.sh`.
+- **Full tree-hash gate reuse in `release.yml` (R24):**
+  - Replace `laws-reuse` (`scripts/ci/laws-green-for-tree.sh`) with `gates-reuse` (`scripts/ci/release-gates-for-tree.sh`, `if: github.event_name == 'push'`, `needs: version-check`, `permissions: { actions: read, contents: read }`).
+  - On dry runs (`pull_request` into `main` and `workflow_dispatch`), add a lightweight `gates-green` join job (`if: github.event_name != 'push'`, `needs: [version-check, memory-gate, leak-check, filc, editor-gate, ddc, laws]`, running on success only) that writes and uploads `release-gates-green-<tree>` for `HEAD^{tree}`, while `scripts/ci/release-gates-for-tree.sh` verifies both a matching green `release.yml` `pull_request`/`workflow_dispatch` run for `HEAD^{tree}` (matching `ship.sh tag`'s invariant) and/or its non-expired `release-gates-green-<tree>` record, failing closed on any mismatch.
+  - Guard all 6 verification jobs (`memory-gate`, `leak-check`, `filc`, `editor-gate`, `ddc`, `laws`) with `if: github.event_name != 'push'` so tag push (`push: tags: ['v*']`) runs only `version-check`, `gates-reuse`, `build` (6 targets), `docs`, and `release`.
+  - Update `release` job `needs` and `if:` condition so tag pushes require `version-check`, `gates-reuse`, `build`, and `docs` to succeed (never starting on `pull_request` or `dry_run: true`), and update `scripts/release/release-workflow.test.sh` to enforce both dry-run and tag-push invariants.
+- **Single-gate `ship.sh cut` flow (R25):**
+  - Update `scripts/release/ship.sh` `cut <X.Y.Z> [--require-dev-gates] [--preflight]` to cut `release/<X.Y.Z>` directly off `dev` by default without checking `dev` `gates` runs or running `preflight.sh --host bt01`.
+  - Keep `require_clean`, `verify-dev`, `scripts/release/cut.sh --check`, `scripts/release/cut.sh`, `scripts/dev.sh regen-bootstrap`, `scripts/docs/check.sh`, `scripts/ci/bootstrap-check.sh`, and 3-commit `split_commits` mandatory on every cut.
+  - Gate the prior `dev` `release.yml` + `ci.yml` check (including `local-ci` shard acceptance) behind `--require-dev-gates`, and gate `scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"` behind `--preflight`. Keep `ship.sh gates` and `scripts/release/preflight.sh` (with R4's added steps) intact for on-demand runs.
+  - Update `scripts/release/ship.test.sh` (covering default cut, `--require-dev-gates`, `--preflight`, and mandatory local check failures) and `docs/RELEASING.md`.
+
 ### Phase 2 — Release & Nightly Toolchain/Stage-1 Caching + Parallel `laws`
 - **Toolchain caching (`actions/cache@v5`):**
   - Zig binary: `path: ${{ runner.temp }}/zig`, `key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}` in `release.yml`, `laws-nightly.yml`, `ddc.yml`, `result-cache-nightly.yml`, `bench-nightly.yml`. Skip download inside `install-zig.sh` when the pinned binary is already present in target dir (verify `install-zig.sh` is idempotent on cache hit).
@@ -44,7 +60,7 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 - **Parallel `laws-nightly.yml`:**
   - Extend `scripts/selfhost/pre-push-laws.sh` with `--shard <i/N>` (and `--weights <file>` or deterministic round-robin/LPT over measured law durations) and `--list-enacted`. Add a script test verifying shard union == full enacted set with no overlap.
   - Split `laws-nightly.yml` into `nightly-modes` (runs `scripts/ci/nightly-modes.sh --jobs 4`) and `laws-shard` (matrix `shard: [1, 2, 3, 4]`, `shards: [4]`, each running `pre-push-laws.sh --shard i/4`). Both download `release-stage1-linux-x64` when called from `release.yml`, or a single `laws-compiler` job on scheduled/dispatched runs.
-  - Add `laws-green` (`needs: [commit, nightly-modes, laws-shard]`, runs on success only) to write and upload `laws-green-<tree>`. `release.yml`'s `laws-reuse` stays unchanged.
+  - Add `laws-green` (`needs: [commit, nightly-modes, laws-shard]`, runs on success only) to write and upload `laws-green-<tree>`. `release.yml`'s `gates-reuse` (R24) remains compatible on tag push.
 
 ### Phase 3 — CI Sharding & macOS Queue Relief
 - **Golden shard unification (`src/driver/golden.byn`):**
@@ -57,7 +73,7 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 - **`ci.yml` timing loop & shard reduction:**
   - `compiler-<rid>` restores `golden-timings-<rid>-`, runs `plan-shards.byn` when timings exist, outputs `shards` (e.g., `6` Linux, `6` Windows, `4` macOS; fallback `12` when no timing cache exists) and bundles `shard-map.tsv` inside `compiler.tar`.
   - Each `golden-<rid>` matrix reads shard count (or `fromJSON` matrix from `compiler-<rid>` outputs), sets `BAYAN_TEST_TIMINGS` on `main` pushes, and uploads timing artifacts.
-  - `timings-<rid>` (`if: github.event_name == 'push' && github.ref == 'refs/heads/main'`, `needs: golden-<rid>`) merges shard timing files, prints `shard spread <rid>: slowest ...`, and saves `golden-timings-<rid>-<run_id>-<attempt>` via `actions/cache/save@v5`.
+  - `timings-<rid>` (`if: (github.event_name == 'pull_request' && github.base_ref == 'main') || github.event_name == 'workflow_dispatch'`, `needs: golden-<rid>`, adjusted for R23 removing `push` to `main`) merges shard timing files, prints `shard spread <rid>: slowest ...`, and saves `golden-timings-<rid>-<run_id>-<attempt>` via `actions/cache/save@v5`.
   - `windows-known-failures` reads `needs.compiler-win-x64.outputs.shards` to check reports `other` plus `1..N`.
 - **Owner-gated extensions (OD1, OD2):** Implement only after explicit owner approval; Plan 029's fork guard and `BAYAN_RUNNERS` switch follow `docs/plans/2026-12-05-029-self-hosted-runners.md` verbatim.
 
@@ -102,14 +118,15 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 ## Changes by Area
 | Area | Files | Phases |
 |---|---|---|
-| GitHub Actions workflows | `.github/workflows/ci.yml`, `release.yml`, `laws-nightly.yml`, `ddc.yml`, `editor-gate.yml`, `result-cache-nightly.yml`, `bench-nightly.yml` | 1, 2, 3 |
-| CI & release scripts | `scripts/ci/changes.sh` (new), `scripts/ci/install-dotnet.sh`, `scripts/ci/install-zig.sh`, `scripts/ci/nightly-alert.sh`, `scripts/release/preflight.sh`, `scripts/selfhost/pre-push-laws.sh`, `scripts/selfhost/result-cache.tsv` | 1, 2, 3 |
+| GitHub Actions workflows | `.github/workflows/ci.yml`, `release.yml`, `laws-nightly.yml`, `ddc.yml`, `editor-gate.yml`, `result-cache-nightly.yml`, `bench-nightly.yml` | 1, 1b, 2, 3 |
+| CI & release scripts | `scripts/ci/changes.sh` (new), `scripts/ci/release-gates-for-tree.sh` (new), `scripts/ci/install-dotnet.sh`, `scripts/ci/install-zig.sh`, `scripts/ci/nightly-alert.sh`, `scripts/release/preflight.sh`, `scripts/release/ship.sh`, `scripts/selfhost/pre-push-laws.sh`, `scripts/selfhost/result-cache.tsv` | 1, 1b, 2, 3 |
 | Shard planner tool | `tools/ci/plan-shards.byn` (new) | 3 |
 | Local build & host scripts | `scripts/stage1-cache.sh`, `scripts/dev.sh`, `scripts/bootstrap-build.sh`, `scripts/test.sh`, `scripts/pinned-bayan.sh`, `scripts/hosts/run.sh`, `scripts/hosts/in-clone.sh`, `scripts/ci/llm-eval-smoke.sh` | 4, 5 |
 | Compiler emitter & driver | `src/emitter/cprint/`, `src/driver/cache.byn`, `src/driver/build.byn`, `src/driver/golden.byn`, `src/driver/goldencache.byn`, `src/driver/bounds.byn`, `bootstrap/` (regenerated per `src/` change) | 3, 4, 6 |
-| Tests | `scripts/ci/script-tests.test.sh`, `scripts/ci/result-cache-nightly*.test.sh`, `scripts/release/preflight.test.sh`, `scripts/bootstrap-build-cache.test.sh`, `scripts/test-need-driver.test.sh`, `scripts/hosts/hosts.test.sh`, `src/driver/cache-t29.test.byn`, `src/driver/golden.byn` tests | 1–6 |
+| Docs & tests | `docs/RELEASING.md`, `scripts/ci/script-tests.test.sh`, `scripts/ci/result-cache-nightly*.test.sh`, `scripts/ci/release-gates-for-tree.test.sh` (new), `scripts/release/preflight.test.sh`, `scripts/release/release-workflow.test.sh`, `scripts/release/ship.test.sh`, `scripts/bootstrap-build-cache.test.sh`, `scripts/test-need-driver.test.sh`, `scripts/hosts/hosts.test.sh`, `src/driver/cache-t29.test.byn`, `src/driver/golden.byn` tests | 1–6 |
 
 ## Risks & Mitigations
+- **Tag push skipping verification on a modified tree (Phase 1b):** Guarded by exact `HEAD^{tree}` verification in both `ship.sh tag` and `release.yml`'s `gates-reuse` job (checking a green `release.yml` `pull_request`/`workflow_dispatch` dry run for `HEAD^{tree}`, failing closed if `main` moved or a tag was pushed without a matching green dry run).
 - **Shard map drops or duplicates cases (Phase 3 / Phase 2 laws):** Guarded by single membership function (`goldenShardOf`), union-equals-listing unit tests for both `plan-shards.byn` and `pre-push-laws.sh --shard`, fail-closed missing map handling, and 12-shard fallback if no timing cache exists.
 - **GitHub Actions 10 GB repository cache cap (Phase 2):** Adding zig, `.NET`, NuGet, npm, and stage-1 caches increases cache footprint. Mitigation: keep `result-cache-nightly.yml`'s `prune` job pruning old timestamps, avoid timestamp suffixes in static toolchain keys so caches are written once per version bump, and monitor total cache size via `gh cache list` after Phase 2 lands.
 - **Stage-1 artifact CPU portability (Phase 2):** `compiler-*` and `release-stage1-*` binaries run on other runners of the same OS/arch. Mitigation: keep `-mcpu=baseline` on `zig cc` (never `--cpu native`), matching `ci.yml`'s proven Q1322 rule.
@@ -142,3 +159,6 @@ Each phase lands on its own branch off `dev`, records before/after timings from 
 | R20 | Phase 6: memory-bounded shared front-end pass per unique `emit-c` input |
 | R21 | Phase 6: `goldencache.byn` v2 covering exported kinds locally with CI/R13 bypass preserved |
 | R22 | Phase 6: OD3 whole-compiler `emit-c` build option (`-O0` vs `--split-c`) |
+| R23 | Phase 1b: drop `push: branches: [main]` trigger from `.github/workflows/ci.yml` |
+| R24 | Phase 1b: `gates-reuse` (`scripts/ci/release-gates-for-tree.sh`) replacing `laws-reuse` and gating all 6 verification jobs behind `github.event_name != 'push'` in `release.yml` |
+| R25 | Phase 1b: single-gate `ship.sh cut <X.Y.Z>` with `--require-dev-gates` and `--preflight` opt-in flags while keeping local cut checks mandatory |

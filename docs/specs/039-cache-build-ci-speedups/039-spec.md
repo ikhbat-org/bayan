@@ -8,6 +8,12 @@ Sources: `docs/audits/2026-12-27-release-time-and-ci-failures.md`; live `0.5.9-r
 Release validation, pull-request CI, remote host offloads, and local compiler rebuilds spend most of their wall-clock and runner time on avoidable redundancy, uncached toolchains, uneven sharding, and serial execution:
 
 - **CI waste and queue starvation (December 2026 audit).** Across 103 `ci.yml` and 72 `release.yml` runs, jobs consumed 1,715 runner-hours, with 64% (1,096 hours) spent on non-green runs. GitHub Free caps concurrency at 20 hosted jobs and 5 macOS jobs. One `ci.yml` run schedules 14–15 macOS jobs (1 compiler, 12 golden shards, 1 `other`, and 1 `slow` on push/dispatch), forcing three macOS waves, a 29-minute median macOS queue wait (85 min max), and 135 macOS no-runner cancellations in one month.
+- **Release-pipeline 5-run redundancy.** Across a single release (`ship.sh gates` → `cut` → `dry-run` → `merge-release` → `tag`), the current pipeline executes **5 overlapping verification passes (~173 GitHub Actions jobs, 54 macOS jobs, plus ~63 min on `bt01`)** on the same release tree:
+  1. `ship.sh gates` on `dev`: dispatches `ci.yml` (47 jobs / 15 macOS) + `release.yml` (16 jobs / 3 macOS).
+  2. `ship.sh cut`: runs mandatory `scripts/release/preflight.sh --host bt01` (~63 min across `memory-gate`, `nightly-modes`, and `laws`).
+  3. `ship.sh dry-run` PR (`release/X.Y.Z` → `main`): triggers `ci.yml` + `release.yml` again (63 jobs / 18 macOS).
+  4. `ship.sh merge-release` merge to `main`: triggers `ci.yml` on `push: branches: [main]` (47 jobs / 15 macOS) on the exact tree the PR already passed.
+  5. `ship.sh tag` (`vX.Y.Z`): triggers `release.yml` on `push: tags: ['v*']`; only `laws` reuses the dry run by tree hash (`laws-reuse`), while `memory-gate` (×2), `leak-check`, `filc`, `editor-gate`, `ddc`, `docs`, and all 6 `build` targets re-run.
 - **Release critical path and redundant compiler builds (`0.5.9-rc`, 2026-12-29).** In `release.yml` (`52436903372` / `52450684861`):
   - `laws / laws` ran **5,608 s (~93 min)** because `scripts/ci/nightly-modes.sh` and the `for f` loop in `scripts/selfhost/pre-push-laws.sh` run sequentially on one runner with zero zig or stage-1 caching.
   - `memory-gate (macos-15)` took **1,913 s (32 min)**; `memory-gate (ubuntu-24.04)` took **1,501–1,548 s (25–26 min)**; `ddc / reexport` **1,235 s (20.5 min)**; `filc` **904–1,147 s (15–19 min)**; `build` across 6 targets **307–829 s (5–14 min)**; `leak-check` **615 s (10 min)**; `ddc / ddc` **275–394 s (4.5–6.5 min)**; `editor-gate` **176–219 s (3–3.5 min)**.
@@ -21,6 +27,7 @@ This spec consolidates open speedup work from Plan 024 (steps 2–4), Plan 026 (
 
 ## Goals
 - Eliminate false-alarm CI failures and zero-risk redundant work before changing scheduling or compiler caching.
+- Collapse the 5-pass release pipeline (~173 GitHub Actions jobs, 54 macOS jobs, plus ~63 min on `bt01`) into 1 authoritative verification pass (`release/X.Y.Z` → `main` PR) + 1 lean tag-packaging pass (~18 macOS jobs, ~70% CI reduction) with zero weakened gates.
 - Cut `release.yml` wall-clock time from ~93 min to <= 35 min and remove redundant compiler/toolchain rebuilds across `release.yml` and all nightly workflows without weakening any gate.
 - Cut `ci.yml` wall-clock time from ~75–86 min (often 110+ min with retries) to <= 35–45 min by balancing shards by measured time, reducing macOS golden shards to fit the 5-slot cap in one wave, and skipping code suites on docs-only PRs.
 - Cut local incremental compiler builds and cross-worktree stage-1 lookups to seconds through `--split-c` Phase 2 (parallel unit compile + content-hashed globals), unified `<git-common-dir>` stage-1 caching, and faster stage-0 compilation.
@@ -28,8 +35,8 @@ This spec consolidates open speedup work from Plan 024 (steps 2–4), Plan 026 (
 - Measure and reduce golden front-end execution time while preserving soundness and local-only cache boundaries.
 
 ## Non-goals & Invariants
-- **Spec 020 R13 (hard invariant).** Never reuse test results on release gates, enacted law proofs, nightly full tiers, `pre-push`, or `main` merges. Toolchain caching (`zig`, `zig-global`, `.NET` SDK, NuGet, npm), stage-1 compiler binary artifacts built from the exact commit under test, and sharding/parallelism are allowed; test-result reuse on R13 gates is forbidden.
-- **No weakened release gates.** Every check required by `release.yml` (`build`, `memory-gate`, `leak-check`, `filc`, `editor-gate`, `laws`, `ddc`, `docs`) runs the same checks over the same corpus (unless an explicit Owner Decision below modifies a gate).
+- **Spec 020 R13 (hard invariant).** Never reuse test results on release gates, enacted law proofs, nightly full tiers, `pre-push`, or `main` merges. Toolchain caching (`zig`, `zig-global`, `.NET` SDK, NuGet, npm), stage-1 compiler binary artifacts built from the exact commit under test, and sharding/parallelism are allowed; per-case test-result reuse (`BAYAN_RESULT_CACHE`) on R13 gates is forbidden. Exact-tree tag reuse in R24 (`gates-reuse`) verifies an uncached (`BAYAN_RESULT_CACHE=off`) green `release.yml` dry run for the exact `HEAD^{tree}`, extending the existing `laws-reuse` and `ship.sh tag` invariant without enabling per-case test-result caching.
+- **No weakened release gates.** Every check required by `release.yml` (`build`, `memory-gate`, `leak-check`, `filc`, `editor-gate`, `laws`, `ddc`, `docs`) runs the same checks over the same corpus on the exact tree being released (unless an explicit Owner Decision below modifies a gate).
 - **Stage-2 release purity.** Shipped Linux binaries (`bayan` and `bayan-lsp`) continue to be built at stage 2 with the glibc 2.28 C compiler (`scripts/release/glibc-cc.sh`) and checked with `scripts/release/glibc-check.sh`. Stage-1 artifacts shared inside `release.yml` are build/test drivers only, built from the exact commit under test.
 - **`mb1` memory safety.** No phase adds heavy suites, golden runs, or unbounded probes on `mb1` (macOS working machine). Heavy measurements and verifications run on `wp1`, `wlt1`, or `bayan-test01` under `systemd-run --user --scope -p MemoryMax=...`.
 - **Public-repo runner security.** Any self-hosted runner work (Plan 029, contingent on Owner Decision OD2) never runs pull requests from forks, enforces ephemeral isolated accounts, and keeps a hosted fallback switch (`BAYAN_RUNNERS`).
@@ -49,11 +56,26 @@ This spec consolidates open speedup work from Plan 024 (steps 2–4), Plan 026 (
   - Split `zig-global` cache keys into `zig-global-compiler-<os>-<arch>-<zig-hash>` (for `compiler-*` host builds) and `zig-global-test-<os>-<arch>-<zig-hash>` (for test jobs that cross-compile CRT/libc), eliminating cross-job cache thrashing.
 - **R3 Docs-only PR short-circuit (Plan 024 step 4).**
   - Add a lightweight `changes` job (`scripts/ci/changes.sh`, shell exception because it runs before any compiler exists) on `pull_request` that emits `docs_only=true` only when every changed path is under `docs/` or is `README.md` or `CHANGELOG.md`.
-  - When `docs_only == 'true'`, skip `compiler-*`, `golden-*`, `slow-*`, `filc-linux-x64`, and `site` while still running docs/freeze/source checks and `range-checks`; `windows-known-failures` treats `skipped` as passing only when `docs_only == 'true'`. `push` to `main` and `workflow_dispatch` never skip.
+  - When `docs_only == 'true'`, skip `compiler-*`, `golden-*`, `slow-*`, `filc-linux-x64`, and `site` while still running docs/freeze/source checks and `range-checks`; `windows-known-failures` treats `skipped` as passing only when `docs_only == 'true'`. Non-`pull_request` events (`workflow_dispatch`, and any scheduled run) never skip.
 - **R4 Pre-cut release parity in `scripts/release/preflight.sh`.**
   - Add LeakSanitizer ratchet (`scripts/hardening/sanitize.sh --lsan`), Fil-C memory-safety gate (`scripts/hardening/filc.sh`), and a local frozen-file re-export check (`scripts/ci/freeze-check.sh` plus the re-export prerequisites checked by `ddc.yml`) to `scripts/release/preflight.sh` (selectable via `--step` or run in the default preflight list on Linux hosts) so failures surface before tagging.
 - **R5 Separate suite failures from tracking failures in `result-cache-nightly.yml`.**
   - Report normal suite test failures (`scripts/test.sh` exit status in `record`) in a distinct status/alert bucket from `strace` file-tracking (`UNDECLARED:`) and shadow (`SOUNDNESS:`) failures, so nightly `dev` regressions are visible even when a tracking rule needs a `bar` row.
+
+### Phase 1b — Release-Pipeline CI Deduplication
+Collapses the current 5-run release redundancy (~173 GitHub Actions jobs, 54 macOS jobs, plus ~63 min on `bt01`) into 1 authoritative verification pass (`release/X.Y.Z` → `main` PR) + 1 lean tag-packaging pass (~18 macOS jobs, ~70% CI reduction):
+- **R23 Drop redundant `ci.yml` push-to-`main` trigger.**
+  - Remove `push: branches: [main]` from `.github/workflows/ci.yml`: `main` is PR-only, and the `release/X.Y.Z` → `main` PR already passes `ci.yml` on the exact merged tree before merge.
+  - Keep `pull_request` and `workflow_dispatch` triggers (plus any scheduled run added under OD1), eliminating the duplicate 47-job / 15-macOS run triggered on every `ship.sh merge-release`.
+- **R24 Extend tree-hash gate reuse to all `release.yml` verification jobs on tag push.**
+  - On `push: tags: ['v*']`, replace `laws`-only reuse (`laws-reuse`) with full dry-run gate reuse (`gates-reuse`), verifying that a green `release.yml` `pull_request` or `workflow_dispatch` dry run succeeded for the exact `HEAD^{tree}` (matching `ship.sh tag`'s tree-hash invariant, with every verification job having executed under `BAYAN_RESULT_CACHE=off`).
+  - Gate `memory-gate`, `leak-check`, `filc`, `editor-gate`, `ddc`, and `laws` with `if: github.event_name != 'push'` so none of them re-run on tag push; a `v*` tag push runs only `version-check`, `gates-reuse`, `build` (6 targets), `docs`, and `release`.
+  - Fail closed in `gates-reuse` if `HEAD^{tree}` has no matching green `release.yml` dry run (for example, if `main` moved or a tag was pushed without a green dry run).
+- **R25 Single-gate release cut flow (`scripts/release/ship.sh`).**
+  - `ship.sh cut <X.Y.Z>` cuts `release/<X.Y.Z>` directly off `dev` without re-requiring a separate `dev` `gates` dispatch or running mandatory `scripts/release/preflight.sh --host bt01`.
+  - Keep both checks as explicit opt-in flags on `ship.sh cut`: `--require-dev-gates` (requires green `release.yml` dry run + `ci.yml` on `dev`, including `local-ci` shard acceptance) and `--preflight` (runs `scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"`). Retain `ship.sh gates` and `scripts/release/preflight.sh` (with R4's expanded checks) for on-demand use.
+  - Keep local cut checks mandatory inside `ship.sh cut`: `scripts/release/cut.sh --check`, `scripts/dev.sh regen-bootstrap`, `scripts/docs/check.sh`, and `scripts/ci/bootstrap-check.sh`.
+  - Make the `release/X.Y.Z` → `main` PR (`ship.sh dry-run <X.Y.Z>`) the single authoritative `ci.yml` + `release.yml` gate before `ship.sh merge-release` and `ship.sh tag`.
 
 ### Phase 2 — Release & Nightly Toolchain/Stage-1 Caching + Parallel `laws`
 - **R6 Toolchain caching across release and nightly workflows.**
@@ -76,14 +98,14 @@ This spec consolidates open speedup work from Plan 024 (steps 2–4), Plan 026 (
   - Implement `tools/ci/plan-shards.byn` (longest-processing-time bin packing over recorded `BAYAN_TEST_TIMINGS`, untimed groups hashed and weighed at median, groups > 500 cases split by case, union-equals-listing property tested).
   - Support `BAYAN_TEST_SHARD_MAP=<file>` in `src/driver/golden.byn` with strict validation (header shard count match, bounds `1..n`, no duplicate groups, CR LF stripping, fail-closed on unreadable set path, hash fallback for new unnamed groups).
   - Add `scripts/selfhost/result-cache.tsv` rows: `BAYAN_TEST_SHARD_MAP` as a content-hashed file input and `BAYAN_TEST_TIMINGS` as delivered-not-hashed.
-  - Add per-OS `timings-<rid>` join jobs on `main` pushes in `ci.yml` saving `golden-timings-<rid>-<run_id>-<attempt>`, and run `plan-shards.byn` inside `compiler-<rid>` so every shard of one run consumes one frozen map.
+  - Add per-OS `timings-<rid>` join jobs on `pull_request` into `main` / `workflow_dispatch` runs in `ci.yml` (adjusted for R23 removing `push` to `main`) saving `golden-timings-<rid>-<run_id>-<attempt>`, and run `plan-shards.byn` inside `compiler-<rid>` so every shard of one run consumes one frozen map.
 - **R10 Shard count reduction and macOS 1-wave fit (Plan 024 step 3).**
   - Once balanced timings are live, reduce CI golden shard counts while honoring Spec 019 R17 (<= 45 min hard cap per job) and falling back to 12 shards if no timing map cache is present:
     - `golden-linux-x64`: 12 → 6 shards.
     - `golden-win-x64`: 12 → 6 shards (enabled by the 2026-12-21 Windows process pool, verified against R17; keep 8 if any shard exceeds 35 min). Update `windows-known-failures` to read the active shard count dynamically from `compiler-win-x64` output.
     - `golden-osx-arm64`: 12 → 4 shards so 4 golden shards + `other-osx-arm64` = 5 concurrent macOS jobs, fitting GitHub Free's 5-macOS-slot cap in one wave.
 - **R11 Optional macOS PR subset and self-hosted runner tracks (gated on Owner Decisions OD1 and OD2).**
-  - Subject to **OD1**, narrow PR `golden-osx-arm64` to OS-sensitive kinds (`run/`, `cli/`, `emit/`) while retaining full macOS goldens on `main` pushes, `workflow_dispatch`, and a scheduled weekly run.
+  - Subject to **OD1**, narrow PR `golden-osx-arm64` to OS-sensitive kinds (`run/`, `cli/`, `emit/`) while retaining full macOS goldens on `pull_request` into `main`, `workflow_dispatch`, and a scheduled weekly run.
   - Subject to **OD2**, execute Plan 029 (`wp1` Linux WSL and `wlt1` Windows self-hosted ephemeral runners) behind `BAYAN_RUNNERS` (`hosted` | `self`), enforcing the fork-PR guard (`github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`) and a script test verifying every `self-hosted` job carries it.
 
 ### Phase 4 — Local & Worktree Build Speed
@@ -138,6 +160,8 @@ Implementations blocked on an owner call must pause at that gate and present mea
 
 | Metric / Workflow | Current Baseline (Dec 2026 / `0.5.9-rc`) | Target After Spec 039 | Primary Phases |
 |---|---|---|---|
+| Full release pipeline CI volume | ~173 GH Actions jobs (54 macOS) + ~63 min `bt01` (5 passes) | 1 PR verification pass + lean tag pass (~18 macOS jobs, ~70% CI reduction) | Phase 1b |
+| `release.yml` tag push (`vX.Y.Z`) jobs | 16 jobs (all verification except `laws` re-run) | `version-check`, `gates-reuse`, 6 `build` targets, `docs`, `release` (0 verification re-runs) | Phase 1b, Phase 2 |
 | `release.yml` wall clock (dry run) | ~93 min (`laws / laws` 5,608 s) | <= 35 min | Phase 1, Phase 2 |
 | `release.yml` stage-0+1 builds per run | 6–8 redundant builds (Linux + macOS) | 1 per shared OS (2 total for x64 Linux + arm64 macOS) | Phase 2 |
 | `laws / laws` wall clock | 5,608 s (~93 min) | <= 28–32 min (parallel `nightly-modes` + 3–4 shards) | Phase 2 |
@@ -154,6 +178,7 @@ Implementations blocked on an owner call must pause at that gate and present mea
 
 ## Acceptance Criteria
 - **Phase 1:** A docs-only PR skips compiler and golden jobs and finishes green in <= 10 min; a 1-line `src/` edit runs the full matrix; `site` downloads `compiler-linux-x64`; `other-linux-x64` starts without waiting for `compiler-osx-arm64`; `windows-known-failures` runs on `ubuntu-latest`; `preflight.sh --dry-run` lists LSan, Fil-C, and frozen-reexport steps; `result-cache-nightly` distinguishes suite failures from `UNDECLARED:`/`SOUNDNESS:` failures.
+- **Phase 1b:** `.github/workflows/ci.yml` has no `push: branches: [main]` trigger and merging a release PR starts zero duplicate `ci.yml` runs; a `v*` tag push runs only `version-check`, `gates-reuse`, `build` (6 targets), `docs`, and `release` and fails closed when `HEAD^{tree}` has no matching green dry run; `ship.sh cut <X.Y.Z>` runs `cut.sh --check`, `regen-bootstrap`, `docs/check.sh`, and `bootstrap-check.sh` without requiring `dev` `gates` or `bt01` preflight unless `--require-dev-gates` or `--preflight` is passed; `scripts/release/release-workflow.test.sh` and `scripts/release/ship.test.sh` pass.
 - **Phase 2:** A `release.yml` dry run completes in <= 35 min with `laws-green-<tree>` uploaded only after `nightly-modes` and all law shards pass; every enacted law runs exactly once (proven by shard-union test); `BAYAN_RESULT_CACHE=off` remains enforced across all release and law jobs (Spec 020 R13 tests pass); `result-cache-nightly` runs 1 compiler build instead of 10.
 - **Phase 3:** `tools/ci/plan-shards.byn` tests prove union-equals-listing and LPT balance; `goldenShardCases` and `goldenListed` agree on every case; a live `ci.yml` run uses `BAYAN_TEST_SHARD_MAP` with shard spread <= 1.25× and <= 5 concurrent macOS jobs; missing timing cache falls back cleanly to 12 shards.
 - **Phase 4:** Editing one body in `src/lexer` recompiles 1 unit under `--split-c` with every other `m-*.c` byte-identical; parallel `t9CompileSplit` beats serial cold compile by >= 2× on multi-core hosts; `bayan cache stats`/`clean` and `bounds.byn` cover `objects/`; `dev.sh`, `bootstrap-build.sh`, and `test.sh` share stage-1 hits across worktrees; `projectKey` hits across two worktrees at different paths; `t5ProjectHolds` performs one disk read per source file.
@@ -162,7 +187,7 @@ Implementations blocked on an owner call must pause at that gate and present mea
 
 ## Verification & Rollback
 Every phase lands independently and is measured before the next phase starts:
-- **Phase 1–2 (Workflows & scripts):** Validate every workflow change with `scripts/ci/script-tests.sh` (`script-tests.test.sh`, `result-cache-nightly*.test.sh`, `preflight.test.sh`) and a dispatched run on a work branch before merging. Rollback is a single revert commit per workflow/script with zero persistent state impact.
+- **Phase 1–2 (Workflows & scripts):** Validate every workflow and release-script change with `scripts/ci/script-tests.sh` (`script-tests.test.sh`, `result-cache-nightly*.test.sh`, `preflight.test.sh`, `release-workflow.test.sh`, `ship.test.sh`) and a dispatched run on a work branch before merging. Rollback is a single revert commit per workflow/script with zero persistent state impact (restoring `push: branches: [main]`, per-job tag runs, or `ship.sh cut` defaults if needed).
 - **Phase 3 (Sharding):** Run `plan-shards.byn` and `golden.byn` tests locally (`wp1`/`wlt1`), verify shard union equals the unsharded golden run on `wp1`, then dispatch `ci.yml`. Rollback: unset `BAYAN_TEST_SHARD_MAP` or revert shard counts to 12 in `ci.yml`.
 - **Phase 4 (Compiler/driver caches):** Run targeted driver tests (`src/driver/cache*.test.byn`, `src/driver/bounds.byn`), `scripts/bootstrap-build-cache.test.sh`, `scripts/test-need-driver.test.sh`, and full suite on `wp1`/`wlt1`; regenerate `bootstrap/` in the same branch when `src/` changes. Rollback: bump cache schema version / disable `--split-c` default / revert `-O0` flag in `bootstrap-build.sh`.
 - **Phase 5 (Host tools):** Extend `scripts/hosts/hosts.test.sh` (offline stub-SSH tests for incremental bundle, fallback, LRU trim, shared pin) and verify on `wp1` and `bayan-test01`. Rollback: revert `run.sh` / `in-clone.sh` / `pinned-bayan.sh` (warm clones remain valid).
@@ -171,4 +196,5 @@ Every phase lands independently and is measured before the next phase starts:
 ## Law Candidates
 - **Shard partition completeness:** For every `N >= 1` and every valid timing map, the union of `goldenShardOf` over `1..N` equals the full case listing with zero duplicates and zero drops; the same holds for `pre-push-laws.sh --shard i/N` over all enacted laws outside `BAYAN_LAWS_LEFT`.
 - **R13 gate immunity:** No workflow change in `release.yml`, `laws-nightly.yml`, `ddc.yml`, `editor-gate.yml`, or `preflight.sh` enables `BAYAN_RESULT_CACHE=on` or `BAYAN_GOLDEN_CACHE=on`.
+- **Exact-tree tag gate integrity:** A `v*` tag push in `release.yml` skips verification jobs only when `gates-reuse` confirms a green `release.yml` dry run (`pull_request` or `workflow_dispatch`, executed with `BAYAN_RESULT_CACHE=off`) matching `HEAD^{tree}` exactly; any tree mismatch fails closed before `release`.
 - **Split-C determinism:** Changing one function body in one module under `--split-c` leaves every other module's emitted `.c` unit byte-identical and produces an executable whose output matches a whole-TU build.
