@@ -12,27 +12,18 @@
 # libc reports a user abort() as a Fil-C panic (the trailer on stderr, exit 133) and every Bayān panic and trap ends in abort():
 # 103 cases expecting a panic differed from their .stderr/.exitcode on that alone. Fil-C's safety errors do not go through
 # abort() and keep their text and exit 133. The differential pass also runs `// mode: debug` cases (differential.sh
-# $DIFF_RUN_DEBUG) and looks for the fiber stub on a .test.byn case's stdout (its runner prints a test's panic there), so a debug or
-# test case that reaches the stub is unchecked too; an unchecked case's golden result is the stub's panic and is dropped from the
-# golden counts by exact name, like a marked case (162 + 9 debug + 12 .test.byn = 183 in that run).
+# $DIFF_RUN_DEBUG) and looks for the fiber stub on a .test.byn case's stdout (its runner prints a test's panic there).
 # Output: audit count, golden counts, finding names (also in log/findings.txt), cases that did not build under Fil-C (also in
 # log/unbuilt.txt), cases that stopped at the runtime's "fibers are not supported" stub (also in log/unchecked.txt); logs in the
-# cell dir. Exits 0 when every case built and none is a finding (unchecked fiber-stub cases are visibly listed and excluded until
-# Fil-C has a fiber backend; pass --strict-fibers to fail exit 3 on unchecked > 0), 3 when a case is a finding or did not build,
-# 1 on harness failure, 2 on usage.
+# cell dir. Exits 0 when every case built, none is a finding, and none hit the fiber stub (Plan 030 landed the BYN_FIBER_THREAD
+# backend under Fil-C, retiring the .filc-no-fibers fallback skip list; --strict-fibers is accepted as a no-op for caller
+# compatibility), 3 when a case is a finding, did not build, failed golden, or hit the fiber stub, 1 on harness failure, 2 on usage.
 # Excluded (spec 023, docs/RELEASING.md): the run/extern-c-* cases. Their C binds each extern function or constant to the
 # raw C symbol with an asm label (`__asm__("abs")`), and Fil-C gives the code it checks symbol names of its own, so the
 # label links past Fil-C's checks or not at all. They are named on an `excluded` line and left out of every count.
 # Marker `<case>.filc-slow` (a one-line reason, may be empty, beside the .byn): same handling for a case too slow under Fil-C's
 # runtime (the 2,000-iteration leak shapes time out at the golden runner's 120 s); it is named on an `  excluded <case> (too slow
 # under Fil-C: <reason>)` row and counted in no total. The ASan/LSan leak-shape gate (sanitize.sh --leak-shapes) covers those.
-# Marker (decision 031): a run/ case with a `<case>.filc-no-fibers` sidecar (an empty file beside its .exitcode) is not built or
-# run here and is counted in no total; a `filc: excluded N (no Fil-C fiber backend: ...)` line with `  excluded <case>` rows names
-# them (each `  excluded <case> (<reason>)` row says why). The runtime has no fiber backend under Fil-C yet (the pthread fiber backend is a 0.5.7 item). A sidecar, not a `// filc:`
-# comment, because a header line would shift every #line and diagnostic in the expected output. An unmarked case that reaches the
-# fiber stub is still `fibers unchecked` and exits 3. The golden runner's --only is a substring filter and cannot skip a case, so a
-# marked case is still built and run there (stage 0 has no exact skip; the default run/ filter selects them all); its result is dropped
-# from the golden counts, the failure list and the findings by exact name, never by prefix or regex, and any filter is accepted.
 # --compiler (owner 2026-12-08, option A, nightly on wp1): checks the compiler itself instead. scripts/bootstrap-build.sh with
 # CC=<Fil-C clang> builds bootstrap/bayan.c under Fil-C (stage 0), and stage 0 builds src/driver (stage 1, the compiler compiling
 # itself under Fil-C); then stage 0 runs the golden suite (--only filter, default every case) with the system C compiler for the
@@ -70,20 +61,19 @@ filc_any_checked() {
     done
     return 1
 }
-# <extern-c list> <no-fiber list> [<slow list>: `<case>\t<reason>` rows]: one `  excluded <case> (<reason>)` row per case.
+# <extern-c list> [<slow list>: `<case>\t<reason>` rows]: one `  excluded <case> (<reason>)` row per case.
 filc_excluded_lines() {
     sed 's/$/ (extern C asm labels)/; s/^/  excluded /' "$1"
-    sed 's/$/ (no Fil-C fiber backend)/; s/^/  excluded /' "$2"
-    [ -z "$3" ] || awk -F'\t' '{ r = $2; if (r == "") r = "covered by the ASan/LSan leak-shape gate"; print "  excluded " $1 " (too slow under Fil-C: " r ")" }' "$3"
+    [ -z "$2" ] || awk -F'\t' '{ r = $2; if (r == "") r = "covered by the ASan/LSan leak-shape gate"; print "  excluded " $1 " (too slow under Fil-C: " r ")" }' "$2"
 }
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 usage() { echo "usage: BAYAN_EXE=<driver> $0 [--only <case filter>] [--strict-fibers] (default filter run/) | $0 --compiler [--only <case filter>]" >&2; exit 2; }
-only="run/"; compiler=0; strict_fibers=0
+only="run/"; compiler=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --only) [ $# -ge 2 ] || usage; only=$2; shift ;;
         --compiler) compiler=1 ;;
-        --strict-fibers) strict_fibers=1 ;;
+        --strict-fibers) ;; # always strict now that BYN_FIBER_THREAD runs under Fil-C
         *) usage ;;
     esac
     shift
@@ -140,14 +130,13 @@ for f in "$root/runtime/bayan-rt.c" "$root/bootstrap/bayan-rt.c"; do [ -f "$f" ]
 audit=$(wc -l <"$dir/log/audit.txt" 2>/dev/null | tr -d ' ')
 echo "filc: audit ${audit:-0} lines (see $dir/log/audit.txt)"
 
-# Cases with a `<case>.filc-no-fibers` sidecar (no Fil-C fiber backend yet): left out of every count like extern-c.
-: >"$dir/log/nofibers.txt"; : >"$dir/log/slow.txt"
+# Cases with a `<case>.filc-slow` sidecar (covered by ASan/LSan leak-shape gate): left out of every count like extern-c.
+: >"$dir/log/slow.txt"
 list_cases | LC_ALL=C sort | while read -r n f; do
-    [ -f "${f%.byn}.filc-no-fibers" ] && case "run/$n" in *"$only"*) echo "run/$n" >>"$dir/log/nofibers.txt" ;; esac
     [ -f "${f%.byn}.filc-slow" ] && case "run/$n" in *"$only"*) printf 'run/%s\t%s\n' "$n" "$(head -n 1 "${f%.byn}.filc-slow" | tr -d '\r')" >>"$dir/log/slow.txt" ;; esac
 done
-# Both kinds of marked case are dropped from the golden tally and skipped by the differential part.
-cut -f1 "$dir/log/slow.txt" | cat "$dir/log/nofibers.txt" - >"$dir/log/marked.txt"
+# Marked cases are dropped from the golden tally and skipped by the differential part.
+cut -f1 "$dir/log/slow.txt" >"$dir/log/marked.txt"
 # The golden runner has no skip list and --only is a substring filter of `kind/name` (src/driver/test.byn t11Matches: `run/fiber`
 # also selects `run/fiber-sleep`), so no --only form can leave a marked case out. It gets $only once and the marked and extern-c
 # cases it ran are dropped from its log by exact name (filc_golden_tally). It is skipped when $only names only run/ cases and all
@@ -173,7 +162,7 @@ list_cases | LC_ALL=C sort | while read -r n f; do
     case "run/$n" in
         "$excluded"*) case "run/$n" in *"$only"*) echo "run/$n" >>"$dir/log/excluded.txt" ;; esac ;;
         *"$only"*)
-            [ -f "${f%.byn}.filc-no-fibers" ] || [ -f "${f%.byn}.filc-slow" ] && continue
+            [ -f "${f%.byn}.filc-slow" ] && continue
             head -n 2 "$f" | tr -d '\r' | grep -qx '// os: windows' || echo "$n $f" ;;
     esac
 done >"$selected"
@@ -187,8 +176,8 @@ while IFS=$'\t' read -r c rc _; do
     f=$(awk -v n="$n" '$1 == n { print $2 }' "$selected")
     want=0; [ -f "${f%.byn}.exitcode" ] && want=$(tr -d ' \r\n' <"${f%.byn}.exitcode")
     e="$dir/out/run_${n//\//_}.stderr" o="$dir/out/run_${n//\//_}.stdout"
-    # The runtime has no fiber backend under Fil-C yet: a case that reached the stub ran no fiber code, whatever its exit (a
-    # case expecting 134 would otherwise pass through the abort exemption below unchecked). A .test.byn case's test runner
+    # Under BYN_FIBER_THREAD no case should reach the fiber stub; if one does, report it as unchecked and fail exit 3
+    # (a case expecting 134 would otherwise pass through the abort exemption below). A .test.byn case's test runner
     # reports a test's panic on its stdout.
     if grep -qF 'fibers are not supported on this target' "$e" "$o" 2>/dev/null; then echo "$c" >>"$dir/log/unchecked.txt"; continue; fi
     [ "$rc" != "$want" ] || continue
@@ -200,8 +189,8 @@ while IFS=$'\t' read -r c rc _; do
     grep -qiE 'filc (panic|safety)' "$e" && echo "$c" >>"$dir/log/findings.txt"
 done <"$dir/records.tsv"
 findings=$(wc -l <"$dir/log/findings.txt" | tr -d ' ')
-# Golden results of the marked and the unchecked (fiber-stub) cases are dropped by exact name: an unchecked case's golden result
-# is the stub's panic, not its expected output, and it is listed (and fails --strict-fibers) as unchecked instead.
+# Golden results of the marked (.filc-slow) and any unchecked (fiber-stub) cases are dropped by exact name: an unchecked
+# case is reported on `  unchecked <case>` and fails the gate with exit 3.
 LC_ALL=C sort -u "$dir/log/marked.txt" "$dir/log/unchecked.txt" >"$dir/log/golden-dropped.txt"
 read -r gp gf < <(filc_golden_tally "$dir/log/golden.txt" "$dir/log/golden-dropped.txt" "$excluded" count)
 awk -F'\t' '$2 == "build" { print $1 }' "$dir/records.tsv" >"$dir/log/unbuilt.txt"
@@ -209,14 +198,12 @@ unbuilt=$(wc -l <"$dir/log/unbuilt.txt" | tr -d ' ')
 unchecked=$(wc -l <"$dir/log/unchecked.txt" | tr -d ' ')
 echo "filc: golden $gp passed, $gf failed; findings $findings; did not build $unbuilt; fibers unchecked $unchecked"
 echo "filc: excluded $(wc -l <"$dir/log/excluded.txt" | tr -d ' ') (extern C asm labels, see the header)"
-echo "filc: excluded $(wc -l <"$dir/log/nofibers.txt" | tr -d ' ') (no Fil-C fiber backend: the pthread fiber backend is a 0.5.7 item, see the header)"
 filc_golden_tally "$dir/log/golden.txt" "$dir/log/golden-dropped.txt" "$excluded" failures | sed 's/^/  golden /'
 echo "filc: excluded $(wc -l <"$dir/log/slow.txt" | tr -d ' ') (too slow under Fil-C: .filc-slow sidecars, see the header)"
-filc_excluded_lines "$dir/log/excluded.txt" "$dir/log/nofibers.txt" "$dir/log/slow.txt"
+filc_excluded_lines "$dir/log/excluded.txt" "$dir/log/slow.txt"
 sed 's/^/  finding /' "$dir/log/findings.txt"
 sed 's/^/  unbuilt /' "$dir/log/unbuilt.txt"
 sed 's/^/  unchecked /' "$dir/log/unchecked.txt"
-# A golden failure, a case Fil-C cannot build (never checked) or any Fil-C finding fails the gate. Fiber-stub cases are visibly reported as
-# unchecked (no Fil-C fiber backend yet) and only fail exit 3 under --strict-fibers.
-[ "$gf" = 0 ] && [ "$findings" = 0 ] && [ "$unbuilt" = 0 ] && { [ $strict_fibers = 0 ] || [ "$unchecked" = 0 ]; } || exit 3
+# A golden failure, a case Fil-C cannot build (never checked), any Fil-C finding, or any case hitting the fiber stub fails the gate.
+[ "$gf" = 0 ] && [ "$findings" = 0 ] && [ "$unbuilt" = 0 ] && [ "$unchecked" = 0 ] || exit 3
 exit 0
