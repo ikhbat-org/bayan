@@ -1,4 +1,4 @@
-error BYN9200: `?.` is not supported in v0.1
+error BYN9200: list patterns is not supported in v0.1
 
-  6 │ let v = b?.value
-    │         ^^^
+  2 │ let ok = xs is [1, 2]
+    │                ^^^^^^

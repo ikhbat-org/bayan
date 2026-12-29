@@ -1262,9 +1262,17 @@ i64 nullTest(in parser.Pattern p) {
     return -1
 }
 
-/// `e` under `is null`, `is not null` or `??` (spec §7.2): a read a narrowing made `T` is tested as its declared `T?`,
+/// `e` under `is null`, `is not null`, `??` or `?.` (spec §7.2): a read a narrowing made `T` is tested as its declared `T?`,
 /// with warning BYN2921 saying `outcome` and a note at the check or assignment that narrowed it. Any other `e` is itself.
-BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome) {
+BExpr testedRead(
+    ref Binder b,
+    through ref Ctx c,
+    for BExpr e,
+    by string outcome,
+    bool hasFix = false,
+    TextSpan? fixSpan = null,
+    string fixReplacement = ""
+) {
     // A narrowed `take` is typed as its payload (see `bindCall`): tested, it is its receiver's `T?` again.
     if boundKind(e) == .builtinCall && c.bBuiltinCalls[boundIndex(e)].member == .optionalTake {
         let held = exprType(in c, for: c.bBuiltinCalls[boundIndex(e)].receiver)
@@ -1277,6 +1285,9 @@ BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome
                 for: .alwaysHoldsValue,
                 at: span,
                 by: (t15Text(in c, from: b.file, at: span), outcome, "", "", ""),
+                hasFix: hasFix,
+                fixSpan: fixSpan,
+                fixReplacement: fixReplacement,
             )
         }
         return e
@@ -1297,6 +1308,9 @@ BExpr testedRead(ref Binder b, through ref Ctx c, for BExpr e, by string outcome
         for: .alwaysHoldsValue,
         at: span,
         by: (t15Text(in c, from: b.file, at: span), outcome, "", "", ""),
+        hasFix: hasFix,
+        fixSpan: fixSpan,
+        fixReplacement: fixReplacement,
     )
     if at != -1 {
         relateLast(

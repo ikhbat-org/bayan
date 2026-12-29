@@ -1,0 +1,15 @@
+struct Order {
+    string code
+}
+
+void check(Order? maybe) uses console {
+    let order = Order { code: "A" }
+    let a = order?.code ?? ""
+    return if maybe is null
+    let b = maybe?.code ?? ""
+    print($"{a} {b}")
+}
+
+void main() uses console {
+    check(Order { code: "B" })
+}

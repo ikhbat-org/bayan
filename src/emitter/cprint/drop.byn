@@ -33,7 +33,7 @@ void ldReleaseStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through lt
         return
     }
     if n.early {
-        line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){{0}};")
+        line(ref sb, by: in f, for: $"{place} = ({cType(ref cc, from: ref c, for: n.type)}){zeroInit(in c, for: n.type)};")
         return
     }
     let shared = n.local == -1 && t246InShared(in c, through: in t, for: n.value)
@@ -300,7 +300,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
                 body.append("    (void)p;\n")
             } else {
                 body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner};\n")
-                body.append($"    *p = ({ct}){{0}};\n")
+                body.append($"    *p = ({ct}){zeroInit(in c, for: type)};\n")
             }
         case .tuple:
             // Its items that own storage, last first (as a struct's fields, spec §3.11).
@@ -313,7 +313,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
                 }
                 k -= 1
             }
-            body.append($"    *p = ({ct}){{0}};\n")
+            body.append($"    *p = ({ct}){zeroInit(in c, for: type)};\n")
         case .unionType:
             ldPayloadReleases(ref cc, from: ref c, for: i, by: ring, to: ref body)
             body.append($"    *p = ({ct}){{0}};\n")

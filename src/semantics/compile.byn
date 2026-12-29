@@ -11,6 +11,8 @@ import parser
 /// The C# `CompilationOptions` record.
 public struct CompilationOptions {
     public bool             includeTests       = false
+    /// With `includeTests`: still report BYN0203 when a non-library project has no `main` (`bayan check`).
+    public bool             requireMain        = false
     /// With `includeTests`: the fenced code of `///` comments runs as tests (spec §20, doctest.byn); only `bayan test` sets it.
     public bool             doctests           = false
     public bool             library            = false
@@ -249,6 +251,7 @@ CompilationOptions t2CopyOptions(in CompilationOptions o) uses alloc {
     }
     return CompilationOptions {
         includeTests: o.includeTests,
+        requireMain: o.requireMain,
         doctests: o.doctests,
         library: o.library,
         skipOwnershipCheck: o.skipOwnershipCheck,
@@ -288,6 +291,7 @@ Ctx t2Create(
         displayRoot: displayRoot ?? packageRoot,
         entryDir: entryDir,
         includeTests: options.includeTests,
+        requireMain: options.requireMain,
         skipOwnershipCheck: options.skipOwnershipCheck,
         doctests: options.includeTests && options.doctests,
     }

@@ -282,7 +282,7 @@ public string mapMethod(
                 from: $"static {vt}* {name}({mt}* m, {kt} k, {vt} d)",
                 as: $"{{\n    if (!m->h.alloc) m->h.alloc = byn_context;\n    bool added;\n    int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof({kt}), (void**)&m->vals, (int64_t)sizeof({vt}), &k, {hash}(k), {eq}, &added);\n    if (added) {{\n        m->keys[i] = k;\n        m->vals[i] = d;\n    }}\n    return &m->vals[i];\n}}\n",
             )
-            let d = member == .mapSlot ? args[1] : $"(({vt}){{0}})"
+            let d = member == .mapSlot ? args[1] : $"(({vt}){zeroInit(in c, for: c.mapTypes[i].value)})"
             return $"(*{name}(&{map}, {args[0]}, {d}))"
         case .mapIndex:
             let name = $"bynh_index_{key(ref c, for: t)}"

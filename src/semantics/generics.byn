@@ -299,7 +299,7 @@ void bindAll(ref Ctx c) {
         panic($"internal error: instantiating a generic reported {d.code} at {path}: {d.message}")
     }
     if c.modules[c.entryModule].main == -1
-            && !c.includeTests
+            && (!c.includeTests || c.requireMain)
             && !c.library
             && c.modules[c.entryModule].files.length > 0
             && !t13HasErrors(in c) {

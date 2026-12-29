@@ -978,7 +978,7 @@ void t24CheckConsumed(ref Ownership a, through ref Ctx c, for BExpr receiver, by
         let writable = t24IsMovable(in c, for: root)
             || (c.locals[l].isParameter && c.locals[l].modifier is .refKeyword or .outKeyword)
         return if empties && writable
-        owner = $"`{c.locals[l].name}`"
+        owner = c.locals[l].isOptionalChain ? "the optional" : $"`{c.locals[l].name}`"
     } else if empties && !t24IsPlace(ref c, for: root) {
         return
     }

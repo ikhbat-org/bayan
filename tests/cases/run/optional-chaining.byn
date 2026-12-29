@@ -1,0 +1,103 @@
+union error RateError {
+    unavailable
+}
+
+struct Coupon {
+    string code
+}
+
+struct Order {
+    Coupon?   coupon
+    List<i64> items
+    string    tag
+
+    i64 discounted(i64 rate) => items.length * rate
+
+    i64 loadTotal() fails RateError {
+        fail .unavailable if items.length == 0
+        return items[0]
+    }
+
+    Coupon? loadCard() fails RateError {
+        fail .unavailable if tag == "fail"
+        return coupon
+    }
+
+    void show(string label) uses console {
+        print($"{label}:{tag}")
+    }
+}
+
+i64 loadRate(ref i64 calls, bool ok) fails RateError {
+    calls += 1
+    fail .unavailable if !ok
+    return 10
+}
+
+Order? makeOrder(ref i64 hits, bool present, bool withCoupon) uses alloc {
+    hits += 1
+    return null if !present
+    let Coupon? c = withCoupon ? Coupon { code: "SAVE10" } : null
+    return Order { coupon: c, items: [3, 4], tag: "vip" }
+}
+
+i64 peek<T>(T x, from Coupon? c) => c?.code.length ?? -1
+
+void runAll() uses alloc, console fails RateError {
+    let Order? noneOrder = null
+    let Order? noCoupon = Order { coupon: null, items: [5, 6], tag: "plain" }
+    let Order? full = Order { coupon: Coupon { code: "SAVE20" }, items: [7, 8], tag: "vip" }
+
+    // Chaining and flattening (V? stays V?, not V??)
+    let a = noneOrder?.coupon?.code ?? "none"
+    let b = noCoupon?.coupon?.code ?? "none"
+    let c = full?.coupon?.code ?? "none"
+    print($"{a} {b} {c}")
+
+    // Receiver evaluated once
+    var i64 hits = 0
+    let once1 = makeOrder(ref hits, present: false, withCoupon: true)?.coupon?.code ?? "miss"
+    let once2 = makeOrder(ref hits, present: true, withCoupon: true)?.coupon?.code ?? "miss"
+    print($"{hits} {once1} {once2}")
+
+    // Short-circuiting arguments (including try in arguments)
+    var i64 rateCalls = 0
+    let r1 = noneOrder?.discounted(try loadRate(ref rateCalls, ok: false)) ?? -1
+    let r2 = full?.discounted(try loadRate(ref rateCalls, ok: true)) ?? -1
+    print($"{rateCalls} {r1} {r2}")
+
+    // try covers the whole postfix chain including ?.
+    let t1 = try noneOrder?.loadTotal() ?? -1
+    let t2 = try full?.loadTotal() ?? -1
+    let t3 = try noneOrder?.loadCard()?.code ?? "none"
+    let t4 = try full?.loadCard()?.code ?? "none"
+    print($"{t1} {t2} {t3} {t4}")
+
+    // Postfix continuation (.field, [i], .method) without consuming owner
+    let i1 = noneOrder?.items[0] ?? -1
+    let i2 = full?.items[1] ?? -1
+    let l1 = full?.items.length ?? -1
+    let s1 = full?.tag.startsWith("vi") ?? false
+    print($"{i1} {i2} {l1} {s1}")
+
+    // void member without ref this as statement
+    noneOrder?.show("skip")
+    full?.show("ok")
+
+    // Builtin optional-returning member flattens (Map.tryGet)
+    var Map<string, i64>? maybeMap = ["k": 99]
+    let m1 = maybeMap?.tryGet(at: "k") ?? -1
+    let m2 = maybeMap?.tryGet(at: "z") ?? -1
+    maybeMap = null
+    let m3 = maybeMap?.tryGet(at: "k") ?? -1
+    print($"{m1} {m2} {m3}")
+
+    // Generic function with ?.
+    let g1 = peek(1, from: null)
+    let g2 = peek("x", from: Coupon { code: "ABC" })
+    print($"{g1} {g2}")
+}
+
+void main() uses alloc, console {
+    runAll() catch panic("unexpected")
+}
