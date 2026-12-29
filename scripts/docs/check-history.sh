@@ -3,7 +3,8 @@
 # and every numbered SPEC section (`## N.`) has a `### §N.` row there. One line per problem; exit 1 on any.
 # Usage: check-history.sh [history] [spec] [revisions-dir]
 set -euo pipefail
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="${BAYAN_DOCS_ROOT:-$here}"
 history="${1:-$root/docs/bayan-feature-history.md}"
 spec="${2:-$root/docs/bayan-spec.md}"
 revisions="${3:-$root/docs/revisions}"
