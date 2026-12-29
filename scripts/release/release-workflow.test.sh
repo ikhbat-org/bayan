@@ -105,7 +105,7 @@ grep -qF 'bash scripts/release/package.sh check-tag "$RELEASE_TAG"' <<<"$vc" || 
 grep -qF 'bash scripts/release/package.sh check-tag "v$(head -n 1 VERSION)"' <<<"$vc" || fail "version-check does not check PR VERSION"
 grep -qF 'bash scripts/release/package.sh check-dry-run-tag "$RELEASE_TAG"' <<<"$vc" || fail "version-check does not check dry-run tag"
 grep -qF 'bash scripts/docs/check.sh' <<<"$vc" || fail "version-check does not run scripts/docs/check.sh"
-for dep in build memory-gate leak-check filc editor-gate laws gates-reuse ddc; do
+for dep in memory-gate leak-check filc editor-gate laws gates-reuse ddc; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '    needs: version-check' <<<"$blk" || fail "release.yml's $dep job does not need version-check"
 done
@@ -127,6 +127,9 @@ grep -qw 'gates-reuse' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "
 # spec 019 R24/R25: no .NET in the build job, which builds from the bootstrap, nor in the memory gate (its bayan-lsp part
 # runs the Bayān server since T38b)
 build=$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
+grep -qx '    needs: \[version-check, gates-reuse\]' <<<"$build" || fail "release.yml's build job does not need [version-check, gates-reuse]"
+grep -qF "!cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build" \
+  || fail "release.yml's build job does not wait on gates-reuse on push while staying unblocked on dry-run"
 grep -qi 'dotnet' <<<"$build" && fail "release.yml's build job still uses .NET"
 ! grep -qE 'package\.sh check-(dry-run-)?tag|scripts/docs/check\.sh' <<<"$build" || fail "release.yml's build job still duplicates version/docs checks"
 grep -q 'bash scripts/bootstrap-build.sh' <<<"$build" || fail "release.yml's build job does not build from the bootstrap"

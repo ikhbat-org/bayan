@@ -36,8 +36,14 @@ jobs:
             exit 0
           fi
           git init -q .
-          for i in 1 2 3; do git fetch -q --filter=blob:none --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$HEAD_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
-          git show "$HEAD_SHA:scripts/ci/changes.sh" > "$RUNNER_TEMP/changes.sh"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          for i in 1 2 3; do git fetch -q --filter=blob:none --no-tags origin "$BASE_SHA" "$HEAD_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
+          if ! git show "$HEAD_SHA:scripts/ci/changes.sh" > "$RUNNER_TEMP/changes.sh" 2>/dev/null; then
+            echo "changes: scripts/ci/changes.sh unavailable at $HEAD_SHA; failing closed to docs_only=false" >&2
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "docs_only=false"
+            exit 0
+          fi
           out="$(bash "$RUNNER_TEMP/changes.sh" --event "$EVENT" "$BASE_SHA" "$HEAD_SHA")"
           case "$out" in (docs_only=true|docs_only=false) ;; (*) echo "changes: unexpected output '$out'" >&2; exit 1 ;; esac
           echo "$out" >> "$GITHUB_OUTPUT"
@@ -738,8 +744,8 @@ jobs:
   # One plain job per OS, so each waits for its own OS's compiler alone (a matrix entry would wait for both).
   slow-linux-x64:
     name: linux-x64 slow script tests
-    # Owner 2026-12-11: the slow script tests run on push and dispatch, not on pull requests.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Owner 2026-12-11: the slow script tests skip regular PRs into dev and run on release PRs into main and dispatch.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     needs: compiler-linux-x64
     runs-on: ubuntu-latest
     timeout-minutes: 55
@@ -802,8 +808,8 @@ jobs:
 
   slow-osx-arm64:
     name: osx-arm64 slow script tests
-    # Owner 2026-12-11: the slow script tests run on push and dispatch, not on pull requests.
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Owner 2026-12-11: the slow script tests skip regular PRs into dev and run on release PRs into main and dispatch.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     needs: compiler-osx-arm64
     runs-on: macos-latest
     timeout-minutes: 55

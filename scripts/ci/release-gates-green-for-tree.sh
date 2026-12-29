@@ -8,7 +8,7 @@ set -euo pipefail
 [ $# = 1 ] && [ -n "$1" ] || { echo "usage: release-gates-green-for-tree.sh <tree-sha>" >&2; exit 2; }
 tree=$1
 
-runs_json="$(gh run list --workflow release.yml --json databaseId,headSha,conclusion,event,url --limit 30)"
+runs_json="$(gh run list --workflow release.yml --json databaseId,headSha,conclusion,event,url --limit 50)"
 
 remote="origin"
 if ! git remote get-url origin >/dev/null 2>&1 && [ -n "${GITHUB_SERVER_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then

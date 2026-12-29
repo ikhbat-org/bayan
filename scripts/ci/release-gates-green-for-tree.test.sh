@@ -72,7 +72,7 @@ run_in "$t/src" FAKE_JSON='[]' bash "$s" ""
 run_in "$t/src" FAKE_JSON='[]' bash "$s" "$target_tree"
 [ "$rc" = 1 ] || fail "empty runs exited $rc"
 grep -q "no green release.yml run (pull_request or workflow_dispatch) matches tree $target_tree" "$t/out" || fail "missing diagnostic: $(cat "$t/out")"
-grep -qx 'run list --workflow release.yml --json databaseId,headSha,conclusion,event,url --limit 30' "$t/log" || fail "wrong gh query: $(cat "$t/log")"
+grep -qx 'run list --workflow release.yml --json databaseId,headSha,conclusion,event,url --limit 50' "$t/log" || fail "wrong gh query: $(cat "$t/log")"
 
 # Refuses push event, non-success conclusions (failure, cancelled, empty, null), and wrong tree
 bad_runs="[

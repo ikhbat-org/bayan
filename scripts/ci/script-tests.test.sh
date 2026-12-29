@@ -29,10 +29,12 @@ grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/script
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
 grep -qx '          SCRIPT_TESTS_GROUPS: fast docs' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run the fast docs script tests"
 grep -qx '          SCRIPT_TESTS_GROUPS: fast' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the fast script tests"
-# Spec 039 R3: docs-only PR short-circuit via changes job.
+# Spec 039 R3: docs-only PR short-circuit via changes job (named promisor remote for --filter=blob:none + fail-closed git show).
 chg="$(job changes)"
 [ -n "$chg" ] || fail "ci.yml has no changes job"
 grep -qx '      docs_only: ${{ steps.classify.outputs.docs_only }}' <<<"$chg" || fail "ci.yml's changes job does not output docs_only"
+grep -qF 'git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"' <<<"$chg" || fail "ci.yml's changes job does not add named origin remote for partial clone"
+grep -qF 'git fetch -q --filter=blob:none --no-tags origin "$BASE_SHA" "$HEAD_SHA"' <<<"$chg" || fail "ci.yml's changes job does not fetch partial clone from origin"
 grep -qF 'scripts/ci/changes.sh' <<<"$chg" || fail "ci.yml's changes job does not run scripts/ci/changes.sh"
 grep -qx '          TEST_ARGS: --only docs' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run docs-only tests"
 # Plan 024 step 1 + Spec 039 R2/R3: stage 1 is built once per OS (skipped on docs-only PRs), and each OS's golden shards,
@@ -65,9 +67,9 @@ grep -qx '    needs: \[changes, compiler-linux-x64\]' <<<"$site_blk" || fail "ci
 grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$site_blk" || fail "ci.yml's site job is not skipped on docs_only"
 grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$site_blk" | grep -qx '          name: compiler-linux-x64' || fail "ci.yml's site job does not download compiler-linux-x64"
 ! grep -qE 'install-zig\.sh|bootstrap-build\.sh' <<<"$site_blk" || fail "ci.yml's site job still installs zig or builds from bootstrap"
-# The slow script tests (owner 2026-12-11): push and dispatch only, the scripts and repo parts alone.
+# The slow script tests (owner 2026-12-11): release PRs into main and dispatch only, the scripts and repo parts alone.
 for r in linux-x64 osx-arm64; do
-  grep -qx "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'" <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job runs on pull requests"
+  grep -qx "    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')" <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run on workflow_dispatch and pull_request to main"
   grep -qx '          SCRIPT_TESTS_GROUPS: slow' <<<"$(job slow-$r)" || fail "ci.yml does not split the script tests into fast (other parts) and slow"
   grep -qx '          TEST_ARGS: --skip golden --skip bayan --skip parity --skip runtime' <<<"$(job slow-$r)" || fail "ci.yml's slow-$r job does not run the scripts and repo parts alone"
 done

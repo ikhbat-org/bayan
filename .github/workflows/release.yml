@@ -61,7 +61,9 @@ jobs:
         run: bash scripts/docs/check.sh
 
   build:
-    needs: version-check
+    needs: [version-check, gates-reuse]
+    if: >-
+      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
     strategy:
       fail-fast: false
       matrix:
