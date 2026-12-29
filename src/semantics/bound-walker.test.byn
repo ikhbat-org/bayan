@@ -1,0 +1,394 @@
+// Plan 062 Stage 0.3: completeness test for BoundKind walkers.
+// Every member of `enum BoundKind` must be handled explicitly by `nodeSpan`, `children`, `exprType`/`patternInput`,
+// and the statement walkers (`t24Statement`, `stmtRegions`, `t23Statement`), or appear in the exact leaf/transient
+// allowlist below. Adding a new or dummy `BoundKind` without wiring it into the walkers fails this test.
+
+/// Strips any trailing `//` comment and surrounding ASCII whitespace.
+string bwStripComment(string line) uses alloc {
+    var head = line
+    var first = true
+    for part in line.parts(by: "//") {
+        if first {
+            head = part
+            first = false
+        }
+    }
+    return head.trimmed()
+}
+
+/// Counts `{` minus `}` in `line` (outside string literals).
+i64 bwBraceDelta(string line) {
+    var i64 delta = 0
+    var inStr = false
+    var escaped = false
+    for b in line.bytes {
+        if inStr {
+            if escaped {
+                escaped = false
+            } else if b == 92 {
+                escaped = true
+            } else if b == 34 {
+                inStr = false
+            }
+            continue
+        }
+        if b == 34 {
+            inStr = true
+        } else if b == 123 {
+            delta += 1
+        } else if b == 125 {
+            delta -= 1
+        }
+    }
+    return delta
+}
+
+/// Member names declared inside `public enum BoundKind { ... }` of `source`, in declaration order.
+List<string> bwEnumMembers(string source) uses alloc {
+    var members = List<string>()
+    var open = false
+    for raw in source.parts(by: "\n") {
+        let line = bwStripComment(raw)
+        if !open {
+            if line == "public enum BoundKind {" {
+                open = true
+            }
+            continue
+        }
+        if line == "}" {
+            break
+        }
+        if line != "" {
+            members.append(line.copy())
+        }
+    }
+    return members
+}
+
+/// Extracts every `.name` token from a `case ...:` header (handles `case .a:`, `case .a or .b:`, and wrapped `or .c:`).
+void bwCollectCaseNames(string line, to ref Map<string, bool> seen) uses alloc {
+    var text = line
+    if text.startsWith("case ") {
+        text = text[5..text.length]
+    }
+    if text.endsWith(":") {
+        text = text[0..text.length - 1]
+    }
+    for part in text.parts(by: " ") {
+        let tok = part.trimmed()
+        if tok.startsWith(".") && tok.length > 1 {
+            let name = tok.endsWith(":") ? tok[1..tok.length - 1] : tok[1..tok.length]
+            if name != "" {
+                seen[name.copy()] = true
+            }
+        }
+    }
+}
+
+/// Returns the set of `BoundKind` member names explicitly matched in the first `switch boundKind(...)` of the
+/// top-level function whose header contains `fnNeedle`, plus whether that switch has a `default:` arm.
+(Map<string, bool> cases, bool hasDefault, string body) bwSwitchCases(string source, for string fnNeedle) uses alloc {
+    var Map<string, bool> cases = []
+    var hasDefault = false
+    var fnBody = StrBuf()
+    var inFn = false
+    var i64 fnDepth = 0
+    var inSwitch = false
+    var i64 swDepth = 0
+    var inCaseHeader = false
+    for raw in source.parts(by: "\n") {
+        if !inFn {
+            if !raw.startsWith(" ") && !raw.startsWith("//") && raw.contains(fnNeedle) {
+                inFn = true
+                fnDepth = bwBraceDelta(raw)
+                fnBody.append(raw)
+                fnBody.append("\n")
+                if fnDepth <= 0 {
+                    inFn = false
+                }
+            }
+            continue
+        }
+        fnBody.append(raw)
+        fnBody.append("\n")
+        let line = bwStripComment(raw)
+        let delta = bwBraceDelta(line)
+        if !inSwitch {
+            if line.startsWith("switch boundKind(") && line.endsWith("{") {
+                inSwitch = true
+                swDepth = 1
+            }
+        } else {
+            if swDepth == 1 {
+                if line.startsWith("case ") {
+                    bwCollectCaseNames(line, to: ref cases)
+                    inCaseHeader = !line.endsWith(":")
+                } else if inCaseHeader {
+                    bwCollectCaseNames(line, to: ref cases)
+                    if line.endsWith(":") {
+                        inCaseHeader = false
+                    }
+                } else if line == "default:" || line.startsWith("default: ") {
+                    hasDefault = true
+                }
+            }
+            swDepth += delta
+            if swDepth <= 0 {
+                inSwitch = false
+            }
+        }
+        fnDepth += delta
+        if fnDepth <= 0 {
+            break
+        }
+    }
+    return (move cases, hasDefault, fnBody.finish())
+}
+
+bool bwContains(List<string> xs, for string target) {
+    for x in xs {
+        return true if x == target
+    }
+    return false
+}
+
+/// Checks that every kind in `expected` is either handled in `cases` or in `allowedOmitted`, with no stale entries or
+/// overlap between `cases` and `allowedOmitted`.
+void bwCheckWalker(
+    string label,
+    List<string> expected,
+    Map<string, bool> cases,
+    List<string> allowedOmitted,
+    to ref List<string> errors
+) uses alloc {
+    for kind in expected {
+        let handled = cases.contains(kind)
+        let omitted = bwContains(allowedOmitted, for: kind)
+        if !handled && !omitted {
+            errors.append($"{label}: missing BoundKind.{kind}")
+        } else if handled && omitted {
+            errors.append($"{label}: BoundKind.{kind} is handled but still listed in allowedOmitted")
+        }
+    }
+    for kind in allowedOmitted {
+        if !bwContains(expected, for: kind) {
+            errors.append($"{label}: stale allowedOmitted entry BoundKind.{kind}")
+        }
+    }
+}
+
+/// Runs the full `BoundKind` completeness check against the four walker source files. Returns empty when complete.
+List<string> bwCheckAll(
+    List<string> allKinds,
+    List<string> stmtKinds,
+    List<string> exprKinds,
+    List<string> patternKinds,
+    string boundSrc,
+    string ownershipSrc,
+    string regionSrc,
+    string flowSrc
+) uses alloc {
+    var errors = List<string>()
+
+    let nodeSpanSw = bwSwitchCases(boundSrc, for: "nodeSpan(")
+    bwCheckWalker("bound.byn:nodeSpan", expected: allKinds, cases: nodeSpanSw.cases, allowedOmitted: [], to: ref errors)
+
+    // The 22 kinds intentionally omitted by `children()`: 14 leaf expressions, 3 transient binder groups, 4 leaf
+    // statements, and 1 leaf pattern (Plan 062). Any newly added BoundKind must be wired into `children()` or added
+    // here deliberately if it is truly childless.
+    let List<string> childrenLeaves = [
+        "literal",
+        "symbolLiteral",
+        "hostTarget",
+        "defaultValue",
+        "local",
+        "thisRef",
+        "enumMember",
+        "enumValues",
+        "staticArray",
+        "stackalloc",
+        "errorExpr",
+        "typeRef",
+        "moduleRef",
+        "functionRef",
+        "methodGroup",
+        "variantGroup",
+        "builtinGroup",
+        "breakStmt",
+        "continueStmt",
+        "setOnPanic",
+        "errorStmt",
+        "bindPattern",
+    ]
+    let childrenSw = bwSwitchCases(boundSrc, for: "children(")
+    bwCheckWalker(
+        "bound.byn:children",
+        expected: allKinds,
+        cases: childrenSw.cases,
+        allowedOmitted: childrenLeaves,
+        to: ref errors,
+    )
+
+    let exprTypeSw = bwSwitchCases(boundSrc, for: "exprType(")
+    bwCheckWalker("bound.byn:exprType", expected: exprKinds, cases: exprTypeSw.cases, allowedOmitted: [], to: ref errors)
+
+    let patternInputSw = bwSwitchCases(boundSrc, for: "patternInput(")
+    bwCheckWalker(
+        "bound.byn:patternInput",
+        expected: patternKinds,
+        cases: patternInputSw.cases,
+        allowedOmitted: [],
+        to: ref errors,
+    )
+
+    let ownStmtSw = bwSwitchCases(ownershipSrc, for: "t24Statement(")
+    bwCheckWalker(
+        "ownership.byn:t24Statement",
+        expected: stmtKinds,
+        cases: ownStmtSw.cases,
+        allowedOmitted: ["setOnPanic", "errorStmt"],
+        to: ref errors,
+    )
+
+    let regStmtSw = bwSwitchCases(regionSrc, for: "stmtRegions(")
+    bwCheckWalker(
+        "region.byn:stmtRegions",
+        expected: stmtKinds,
+        cases: regStmtSw.cases,
+        allowedOmitted: ["breakStmt", "continueStmt", "setOnPanic", "errorStmt"],
+        to: ref errors,
+    )
+
+    let flowStmtSw = bwSwitchCases(flowSrc, for: "t23Statement(")
+    bwCheckWalker(
+        "flow.byn:t23Statement",
+        expected: stmtKinds,
+        cases: flowStmtSw.cases,
+        allowedOmitted: ["setOnPanic"],
+        to: ref errors,
+    )
+
+    // Expression walkers use `default:` to visit all children via `children()`; verify those delegations stay intact.
+    let ownExprSw = bwSwitchCases(ownershipSrc, for: "t24Expr(")
+    if !ownExprSw.hasDefault || !ownExprSw.body.contains("t24Default(") || !ownershipSrc.contains("children(in c, for: e)") {
+        errors.append("ownership.byn:t24Expr default arm no longer walks children()")
+    }
+    let regExprSw = bwSwitchCases(regionSrc, for: "computeBorrow(")
+    if !regExprSw.hasDefault || !regExprSw.body.contains("children(in c, for: e)") {
+        errors.append("region.byn:computeBorrow default arm no longer walks children()")
+    }
+    let flowExprSw = bwSwitchCases(flowSrc, for: "t23Expr(")
+    if !flowExprSw.hasDefault || !flowExprSw.body.contains("t23Default(") || !flowSrc.contains("children(in c, for: e)") {
+        errors.append("flow.byn:t23Expr default arm no longer walks children()")
+    }
+
+    return errors
+}
+
+test "bound walker: every BoundKind is classified as stmt, pattern, or expr" {
+    let boundSrc = Io.readText("src/semantics/bound.byn") catch ""
+    assert boundSrc != ""
+    let names = bwEnumMembers(boundSrc)
+    assert names.length == BoundKind.values.length
+    assert isStmtKind(.yieldStmt)
+    assert !isExprKind(.yieldStmt)
+    for k in BoundKind.values {
+        var i64 buckets = 0
+        if isStmtKind(k) {
+            buckets += 1
+        }
+        if isPatternKind(k) {
+            buckets += 1
+        }
+        if isExprKind(k) {
+            buckets += 1
+        }
+        assert buckets == 1
+    }
+}
+
+test "bound walker: every BoundKind is handled by children and the statement walkers" {
+    let boundSrc = Io.readText("src/semantics/bound.byn") catch ""
+    let ownershipSrc = Io.readText("src/semantics/ownership.byn") catch ""
+    let regionSrc = Io.readText("src/semantics/region.byn") catch ""
+    let flowSrc = Io.readText("src/semantics/flow.byn") catch ""
+    assert boundSrc != "" && ownershipSrc != "" && regionSrc != "" && flowSrc != ""
+
+    let allKinds = bwEnumMembers(boundSrc)
+    assert allKinds.length == BoundKind.values.length
+    var stmtKinds = List<string>()
+    var exprKinds = List<string>()
+    var patternKinds = List<string>()
+    for i in 0..allKinds.length {
+        let k = BoundKind.fromOrdinal(i) ?? .errorExpr
+        if isStmtKind(k) {
+            stmtKinds.append(allKinds[i].copy())
+        } else if isPatternKind(k) {
+            patternKinds.append(allKinds[i].copy())
+        } else {
+            exprKinds.append(allKinds[i].copy())
+        }
+    }
+
+    let errors = bwCheckAll(
+        allKinds,
+        stmtKinds: stmtKinds,
+        exprKinds: exprKinds,
+        patternKinds: patternKinds,
+        boundSrc: boundSrc,
+        ownershipSrc: ownershipSrc,
+        regionSrc: regionSrc,
+        flowSrc: flowSrc,
+    )
+    if errors.length > 0 {
+        for e in errors {
+            print($"BOUND_WALKER_GAP: {e}")
+        }
+    }
+    assert errors.length == 0
+}
+
+test "bound walker: adding a dummy BoundKind fails completeness" {
+    let boundSrc = Io.readText("src/semantics/bound.byn") catch ""
+    let ownershipSrc = Io.readText("src/semantics/ownership.byn") catch ""
+    let regionSrc = Io.readText("src/semantics/region.byn") catch ""
+    let flowSrc = Io.readText("src/semantics/flow.byn") catch ""
+
+    var allKinds = bwEnumMembers(boundSrc)
+    var stmtKinds = List<string>()
+    var exprKinds = List<string>()
+    var patternKinds = List<string>()
+    for i in 0..allKinds.length {
+        let k = BoundKind.fromOrdinal(i) ?? .errorExpr
+        if isStmtKind(k) {
+            stmtKinds.append(allKinds[i].copy())
+        } else if isPatternKind(k) {
+            patternKinds.append(allKinds[i].copy())
+        } else {
+            exprKinds.append(allKinds[i].copy())
+        }
+    }
+    allKinds.append("dummyStmt")
+    stmtKinds.append("dummyStmt")
+    allKinds.append("dummyExpr")
+    exprKinds.append("dummyExpr")
+
+    let errors = bwCheckAll(
+        allKinds,
+        stmtKinds: stmtKinds,
+        exprKinds: exprKinds,
+        patternKinds: patternKinds,
+        boundSrc: boundSrc,
+        ownershipSrc: ownershipSrc,
+        regionSrc: regionSrc,
+        flowSrc: flowSrc,
+    )
+    assert bwContains(errors, for: "bound.byn:nodeSpan: missing BoundKind.dummyStmt")
+    assert bwContains(errors, for: "bound.byn:nodeSpan: missing BoundKind.dummyExpr")
+    assert bwContains(errors, for: "bound.byn:children: missing BoundKind.dummyStmt")
+    assert bwContains(errors, for: "bound.byn:children: missing BoundKind.dummyExpr")
+    assert bwContains(errors, for: "bound.byn:exprType: missing BoundKind.dummyExpr")
+    assert bwContains(errors, for: "ownership.byn:t24Statement: missing BoundKind.dummyStmt")
+    assert bwContains(errors, for: "region.byn:stmtRegions: missing BoundKind.dummyStmt")
+    assert bwContains(errors, for: "flow.byn:t23Statement: missing BoundKind.dummyStmt")
+}
