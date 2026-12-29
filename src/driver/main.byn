@@ -376,6 +376,31 @@ Options:
                        the current directory)
   --allow-write        add the `format` and `fix` tools, which rewrite files
 """
+        case "query":
+            body = """
+Usage: bayan query <op> <path> [options]
+
+Experimental: compiler-backed code-graph queries printing compact deterministic
+JSON to stdout (shared with `bayan-mcp`).
+
+Operations:
+  symbols              list or search declarations with file and line ranges
+  definition           resolve a symbol's exact definition location(s)
+  references           find inbound references and callers of a symbol
+  callees              trace outbound callees and transitive impact of a symbol
+
+Options:
+  --symbol <name>      target symbol name (bare, `Type.member`, or `mod.name`)
+  --query <pattern>    case-insensitive substring filter for `symbols`
+  --kind <kind>        filter by kind (function, method, constructor, struct,
+                       union, error_union, enum, interface, field, property,
+                       const, test)
+  --file <relpath>     restrict results to files matching this relative path
+  --depth <n>          max traversal depth for `references`/`callees` (1..8,
+                       default 1)
+  --limit <n>          max items returned (1..200, default 50)
+  --max-bytes <n>      approximate JSON byte cap (256..65536, default 16384)
+"""
         case "dist":
             body = """
 Usage: bayan dist [<dir>] [options]
@@ -584,6 +609,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return lspCommand(in kept)
         case "mcp":
             return mcpCommand(kept)
+        case "query":
+            return queryCommand(kept)
         case "deps":
             return depsCommand(in kept, by: in d)
         case "cache":

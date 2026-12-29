@@ -1,19 +1,43 @@
 // The command `mcp` (plan 021 T4, experimental): runs the MCP server `bayan-mcp` (tools/mcp/) with the arguments after `mcp`, and
 // relays standard input to it and its standard output and error back, line by line as they come, until it exits; its exit code is
 // the command's. The server is `$BAYAN_MCP` when that is set and not empty (the variable tests/tooling/mcp/replay.sh and bound.sh
-// read), else `bayan-mcp` on PATH: the server's own rule for the `bayan` it runs (`$BAYAN_EXE`, else `bayan` on PATH). Not found
-// is a usage error (exit 2). The driver has no exec, so the server runs as a child (`Io.start`, spec §13.7).
+// read), else `bayan-mcp` beside the running `bayan` binary (Q1328), else `bayan-mcp` on PATH. Not found is a usage error (exit 2).
+// The driver has no exec, so the server runs as a child (`Io.start`, spec §13.7).
 
 /// The longest line relayed from the server's stdout: a `tools/call` reply holds at most two 64 KiB captures, escaped.
 const i64 mcpOutLine = 16 * 1024 * 1024
 /// The longest line relayed from the server's stderr (its logs).
 const i64 mcpErrLine = 1024 * 1024
 
+/// `bayan-mcp` (`.exe` on Windows) beside `exePath` (or beside its resolved symlink target), or null when none exists (Q1328).
+string? mcpBeside(string exePath) uses alloc, fs {
+    return null if exePath.length == 0
+    let name = Target.os is .windows ? "bayan-mcp.exe" : "bayan-mcp"
+    if let dir = Path.directoryName(exePath) {
+        let beside = Path.combine(dir, name)
+        return beside if t1FileExists(beside)
+    }
+    let real = Fs.realPath(exePath) catch return null
+    if real != exePath {
+        if let dir = Path.directoryName(real) {
+            let beside = Path.combine(dir, name)
+            return beside if t1FileExists(beside)
+        }
+    }
+    return null
+}
+
+/// Resolves the MCP server executable: `$BAYAN_MCP` when set and non-empty, else `bayan-mcp` beside `selfPath`, else `"bayan-mcp"`
+/// on `PATH` (Q1328).
+string mcpServerPath(string envValue, for string selfPath) uses alloc, fs {
+    return envValue if envValue.length > 0
+    return mcpBeside(selfPath) ?? "bayan-mcp"
+}
+
 /// `bayan mcp [args]`: the server's exit code; 2 when it is not found, 1 when it cannot be started or is ended by a signal.
-i32 mcpCommand(List<string> kept) uses alloc, console, env, process, suspend {
+i32 mcpCommand(List<string> kept) uses alloc, console, env, fs, process, suspend {
     let args = t2Rest(kept)
-    let set = Env.get("BAYAN_MCP") ?? ""
-    let server = set.length > 0 ? set : "bayan-mcp"
+    let server = mcpServerPath(Env.get("BAYAN_MCP") ?? "", for: Rt.Internal.executablePath() ?? "")
     let child = Io.start(server, args: args.span) catch switch {
         .notFound => {
             Io.stderr.write(
