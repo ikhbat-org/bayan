@@ -3,6 +3,7 @@
  * its creator mid-body, including one created by another fiber; on x86-64 each fiber keeps its own MXCSR and x87
  * rounding mode; on POSIX a write to either end of the guard page faults in a child process, the first byte above it
  * does not, and unbounded recursion on a fiber stack faults; 40 fibers created and destroyed leave 16 cached stacks.
+ * Under BYN_FIBER_THREAD a fiber is a thread: no cache (every count 0), no guard address, the overflow still faults.
  * Prints the trace, the cache counts and the guard line, then "ok", else one line per failed check. */
 #if !defined(_WIN32) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 700 /* fork, sigaltstack under -std=c11 */
@@ -161,9 +162,11 @@ static int in_child(void (*f)(void*), void* arg) {
     return WEXITSTATUS(st);
 }
 
+#ifndef BYN_FIBER_THREAD
 static void poke(void* p) {
     *(volatile char*)p = 1;
 }
+#endif
 
 /* Called through a volatile pointer, so the recursion cannot become a loop. */
 static int deep(int n);
@@ -178,6 +181,9 @@ static int deep(int n) {
 
 static void deep_fiber(void* p) {
     (void)p;
+#ifdef BYN_FIBER_THREAD
+    catch_faults(); /* the alternate signal stack is per thread, and this fiber is a thread */
+#endif
     deep(0);
 }
 
@@ -236,6 +242,12 @@ int main(void) {
 
 #ifdef _WIN32
     printf("guard skipped: no fork on Windows; CreateFiberEx places the stack's guard page\n");
+#elif defined(BYN_FIBER_THREAD)
+    byn_fiber* g = byn_fiber_create(nothing, NULL);
+    if (byn_fiber_guard(g)) fail("guard: the thread backend has no guard of its own");
+    int deep_rc = in_child(overflow, NULL);
+    printf("guard: a thread's own, overflow %s\n", deep_rc == 70 ? "faults" : "no fault");
+    byn_fiber_destroy(g);
 #else
     byn_fiber* g = byn_fiber_create(nothing, NULL);
     char* guard = byn_fiber_guard(g);

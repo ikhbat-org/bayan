@@ -20,6 +20,14 @@ case "$(uname -s)" in
     *) windows=0; lib=-lm ;;
 esac
 
+# The thread fiber backend (BYN_FIBER_THREAD, bayan-rt.h: Fil-C or -DBYN_FIBER_FORCE_THREAD in $CC) keeps no stack cache
+# and has no guard address of its own: the fiber tests then expect cache counts of 0, cache-none->0, and the thread guard line.
+thread=0
+printf '#include "bayan-rt.h"\n#ifdef BYN_FIBER_THREAD\nbyn_fiber_thread_backend\n#endif\n' |
+    "${cc[@]}" -E -I "$rt" -x c - 2>/dev/null | grep -qx byn_fiber_thread_backend && thread=1
+cached=16; cache_state=kept
+if [ $thread = 1 ]; then cached=0; cache_state=none; fi
+
 # Linux ASan with high address-randomization entropy (vm.mmap_rnd_bits 32, kernel 6.5+; wp1 WSL 6.18) can loop forever on
 # "AddressSanitizer:DEADLYSIGNAL": 11 of 40 runs of assert-diff-asan hung on wp1 (2026-12-11), 0 of 40 under `setarch -R`.
 # The sanitized runs go through `asanrun`, which turns randomization off where setarch can.
@@ -456,10 +464,12 @@ check uptime-clock "ok
 "
 
 # fiber-switch.c (spec 027 T25): built at -O2, so the values it holds across switches sit in callee-saved registers.
-want='trace a0 b0 a1 b1 a2 b2 a3 b3 a4 b4 c0 main-c-live d0 c-d-live d1 c-d-done c1 main-c-done
-cache 0, after 40 destroyed 16, after 16 created 0, after 16 destroyed 16
-'
+want="trace a0 b0 a1 b1 a2 b2 a3 b3 a4 b4 c0 main-c-live d0 c-d-live d1 c-d-done c1 main-c-done
+cache 0, after 40 destroyed $cached, after 16 created 0, after 16 destroyed $cached
+"
 if [ $windows = 1 ]; then want="${want}guard skipped: no fork on Windows; CreateFiberEx places the stack's guard page
+"
+elif [ $thread = 1 ]; then want="${want}guard: a thread's own, overflow faults
 "
 else want="${want}guard: first byte faults, last byte faults, byte above writable, overflow faults
 "; fi
@@ -475,7 +485,7 @@ else bad fiber-switch.c "build failed: $(cat "$work/fiber-switch.build")"; fi
 # fiber-sched.c (spec 027 T26): yield order, fake-clock wake order, a real 10 ms sleep, per-fiber items, the cache.
 check fiber-sched "yield a0 b0 a1 b1 a2 b2 a3 b3
 sleep s10@10 e1@15 e2@15 e3@15 e4@15 e5@15 e6@15 s20@20 s30@30
-cache after 20 finished 16
+cache after 20 finished $cached
 ok
 "
 
@@ -559,7 +569,7 @@ inner-then-outer C-target-outer P-exit-inner-canceled exit-outer-0
 outer-then-inner C-target-outer P-exit-inner-canceled exit-outer-0
 inner-only C-target-inner P-exit-inner-0 exit-outer-0
 cancel status clashes 0, nonzero 1
-${parked}cache after 21 fibers 16
+${parked}cache after 21 fibers $cached
 ${compute}ok
 "
 
@@ -987,8 +997,8 @@ fi
 # worker 0 is joined while the outer set's worker 1 still runs, before the outer; the abort path does not join (fork).
 if [ $windows = 1 ]; then skip worker-stop.c "POSIX only (worker threads beyond worker 0 are not on Windows yet, spec 027 P2W1-4)"
 else
-    check worker-stop "all threads:3->0 io2-started:0 set-io1:cache-kept->0 set-c0:cache-kept->0 set-c1:cache-kept->0
-nested threads:0 inner-io1:cache-kept->0 inner-c0:cache-kept->0 outer-io1-running outer-io1:cache-kept->0
+    check worker-stop "all threads:3->0 io2-started:0 set-io1:cache-${cache_state}->0 set-c0:cache-${cache_state}->0 set-c1:cache-${cache_state}->0
+nested threads:0 inner-io1:cache-${cache_state}->0 inner-c0:cache-${cache_state}->0 outer-io1-running outer-io1:cache-${cache_state}->0
 abort signaled:1 under-2s:1
 ok
 "
