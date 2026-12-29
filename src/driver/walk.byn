@@ -197,18 +197,38 @@ Map<string, bool> packageNames(string dir) uses alloc, console, fs {
     let root = realPath(dir) catch return names
     for file in bynFiles(dir, through: ref ignored, by: root, for: true) {
         continue if Path.fileName(file) == "package.byn"
-        let bytes = Io.readFile(file) catch continue
-        var copy = List<u8>()
-        for b in bytes {
-            copy.append(b)
+        // Per-file arena: lexing and parsing every file of a package stays bounded instead of leaking ASTs into General.
+        var added = StrBuf()
+        {
+            using let scratch = Arena()
+            provide allocator: scratch {
+                let bytes = Io.readFile(file) catch List<u8>()
+                unless bytes.length == 0 {
+                    var copy = List<u8>()
+                    for b in bytes {
+                        copy.append(b)
+                    }
+                    var p = parser.Parser.create(
+                        lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build()),
+                    )
+                    let tree = parser.parseCompilationUnit(ref p)
+                    let others = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
+                    for (name, _) in others {
+                        unless names.contains(name) {
+                            added.append(name)
+                            added.append("\n")
+                        }
+                    }
+                }
+            }
         }
-        var p = parser.Parser.create(
-            lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build()),
-        )
-        let tree = parser.parseCompilationUnit(ref p)
-        let others = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
-        for (name, _) in others {
-            names[name] = true
+        let packed = added.finish()
+        unless packed.isEmpty {
+            for name in packed.parts(by: "\n") {
+                unless name.isEmpty {
+                    names[name] = true
+                }
+            }
         }
     }
     return names
