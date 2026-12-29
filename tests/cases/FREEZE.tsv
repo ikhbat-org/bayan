@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1621
+cases	diag	1622
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -14614,6 +14614,7 @@ file	22b15b139a049003fda6cf0f3a9327599baba466	tests/cases/diag/cstr-not-equatabl
 file	970b6929e061774a82bdb021bfef6f7fda1d7af5	tests/cases/diag/cstr-not-formattable.diag
 file	43652bc557081a176a4c66c1f129b13d16348ff9	tests/cases/diag/cstr-reserved-type-name.diag
 file	597bc4e40d58834edd153f3889b9a8221bdba189	tests/cases/diag/cstr-switch-pattern.diag
+file	541bfcc01174dc35bfadd39c4599263f16c82205	tests/cases/diag/cyclic-type-frees-storage.diag
 file	de37cd5916df736cab83c5128b2c94f8a702bab3	tests/cases/diag/dec-from-float-literal.diag
 file	7f1668c18a9cfd31bf3abef708463681c985c5ea	tests/cases/diag/dec-from-float-value.diag
 file	de91627886a5f36c9c34ab5d32472bf45b38f702	tests/cases/diag/dec-invalid-casts.diag
