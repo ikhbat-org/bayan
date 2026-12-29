@@ -8082,3 +8082,39 @@ sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-941	b5289766a7	semantics	
 sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-946	b5289766a7	semantics	what an error a function may fail with can borrow is in its summary (target `-4` is the error), so a function whose error holds text has one; no diagnostic differs from the frozen C#'s
 sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-987	b5289766a7	semantics	what an error a function may fail with can borrow is in its summary (target `-4` is the error), so a function whose error holds text has one; no diagnostic differs from the frozen C#'s
 diag/lambda-keeps-parameter	Q1444	driver	treating a `dyn F` closure invoke as a function-value call (57b1703, Q1444) adds the secondary span on the lambda line (`this lambda stores what it is passed`) to BYN3305; the C# export does not emit that secondary span
+emit-c/SelfhostEmitterT6Tests/Constants_EveryKindAndTypeMatchCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Data_EnumsConstantsAndArraysMatchCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Emit_OfAnEmptyProgramMatchesCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b) and expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Emit_OfAnEmptyProgramMatchesCSharp-2	708fa5c29d	emitter	expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Emit_OfLoweredFunctionsMatchesCSharp	708fa5c29d	emitter	expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Emit_OfLoweredFunctionsMatchesCSharp-2	708fa5c29d	emitter	expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Main_MatchesCSharp-3	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Main_MatchesCSharp-6	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Main_MatchesCSharp-9	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Names_FunctionsFilesAndPathsMatchCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Names_OfFunctionsTheCorpusLacksMatchCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Names_OfFunctionsTheCorpusLacksMatchCSharp-2	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Names_OfFunctionsTheCorpusLacksMatchCSharp-3	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Names_PathOutsideTheRootUsesTheFileNameLikeCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b); the frozen C# export predates type-first binding syntax
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b) and expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp-3	708fa5c29d	emitter	expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp-4	708fa5c29d	emitter	expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp-5	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b) and expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp-6	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b) and expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+emit-c/SelfhostEmitterT6Tests/Run_SectionsAndSubstitutionMatchCSharp-7	d7c4c01b1b	emitter	input rewritten to type-first bindings (d7c4c01b1b) and expected sections updated for 027 error-table growth (8e0765ef2f) and IoError.alreadyExists (708fa5c29d)
+diag/style-severity-warning	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler rejects type-first binding syntax
+run/copy-default-allocator	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler rejects type-first binding syntax
+run/move-narrowed	Q1320	semantics	input rewritten for exclusive writable views (351519a97f, Q1320); the frozen C# compiler rejects the updated input
+run/string-of-bytes	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler rejects type-first binding syntax
+run/path-full-path-empty	5bdc0fd39b	emitter	emitted C updated for drop-leftovers (5d70faaa7f) and land/055b emitter changes (5bdc0fd39b, cause affc516195)
+run/path-outlives-source	923a2ef8b5	emitter	emitted C updated for land/055b (5bdc0fd39b) and owned iteration/interpolation changes (923a2ef8b5)
+run/path-relative	5bdc0fd39b	emitter	emitted C updated for drop-leftovers (5d70faaa7f) and land/055b emitter changes (5bdc0fd39b, cause affc516195)
+run/shadowing-type-change	ff39b43c6d	emitter	emitted C updated for interpolation temporaries (ee6bf8c793), owned iteration (923a2ef8b5), and emitted C text/call rules (ff39b43c6d)
+run/dyn-ref-this-region	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+run/error-equality-other-set	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+run/generics-var-literal-rollback	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+run/io-run	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+run/lambda-fails	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+run/overflow-fast	774c533a61	parser	input rewritten to type-first bindings (774c533a61); the frozen C# compiler does not build type-first binding syntax
+sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-57	Q1444	semantics	region2 walks both branches of `.conditional` (06b485685b, Q1444), so `diags.loop-alloc`'s `both` now summarizes as `returns both 1 2`; the frozen C# export records `returns both`
+sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92	Q1444	semantics	region2 walks both branches of `.conditional` (06b485685b, Q1444), so `diags.loop-alloc`'s `both` now summarizes as `returns both 1 2`; the frozen C# export records `returns both`
