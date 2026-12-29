@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1617
+cases	diag	1618
 cases	diag-json	3
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	995
+cases	run	997
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14483,6 +14483,7 @@ file	f5b25aae26c83f9167dfd48117f9b7161bf60415	tests/cases/diag/c-void-not-pointe
 file	cb872b6b48273ad1a2bc0290fb3eadd7d0d98ac5	tests/cases/diag/call-result-borrows-ref-argument.diag
 file	736ff249c952a5b15a9abfc97ac0c9913b45c113	tests/cases/diag/callbacks-branch-unregister-in-arena.diag
 file	f487cd990fc0f1b59b090ac9f99499f003d22a33	tests/cases/diag/callbacks-call-in-arena.diag
+file	eb37ce19c40f652459e2d08608eb79f54c054302	tests/cases/diag/callbacks-prearm-store-in-arena.diag
 file	397b42548a4e9f323d57532226de9cc4eda2949f	tests/cases/diag/callee-allocates-in-arena.diag
 file	7d5f88e82f4fcca9475ade1cff01df755f52805a	tests/cases/diag/cancel-source-copied.diag
 file	1796b4a14e9bdfcd2c5e4169c42e8eb0f16c6f25	tests/cases/diag/cannot-infer-type.diag
@@ -49679,6 +49680,7 @@ file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/call-result-ref-pl
 file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-helper-scoped-unregister-in-arena.stdout
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-named-noop-in-arena.stdout
 file	7f8f011eb73d6043d2e6db9d2c101195ae2801f2	tests/cases/run/callbacks-noop-in-arena.stdout
+file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-overwrite-key-in-arena.stdout
 file	45a4fb75db864000d01701c0f7a51864bd4daabf	tests/cases/run/callbacks-scoped-unregister-in-arena.stdout
 file	d295ad6d41a661b5b759a90fd87755406d5e10d9	tests/cases/run/cancel-catch-passes.stdout
 file	d87f9a45d58f28cef52b25ea90c920aa78da9463	tests/cases/run/cancel-defer-forms.stdout
@@ -50675,6 +50677,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/slice-inclusive-ma
 file	056a762feb83927b3b77665d5317d26b80586b6c	tests/cases/run/span-of-fresh-list.stdout
 file	34eb8f767dfa416f3ea04d2d78390a99c2e20ea5	tests/cases/run/span-views-mutability.stdout
 file	c1c96eca37c42e2cf6482c4029e87a526800d826	tests/cases/run/spawn-channel-send-parent-memory.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-compute-plain-return.stdout
 file	5eea8cf16cb54221495796b1aed8c1d28d57786f	tests/cases/run/spawn-dyn-ref-parent-memory.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/run/spawn-private-arena-plain-return.stdout
 file	29863ce3e0a64166bfccb34c0b500265157ac756	tests/cases/run/spawn-readers-then-span.stdout
