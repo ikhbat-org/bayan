@@ -10,7 +10,7 @@ File rules:
 - ✗ repeat `AGENTS.md`, `docs/bayan-contributing.md` or a code comment.
 - Each release: re-check every entry, drop what a fix/check made untrue, update the next line.
 
-Last checked: 0.5.9, dev 2788e6ee3c.
+Last checked: 0.5.9, dev fa3a268a64.
 
 ## 1. Compiler and generated files (cap 10)
 
