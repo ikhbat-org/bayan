@@ -1,3 +1,0 @@
-- A build no longer copies the whole generated C for `--link-object` when there is none (spec 034 B5, `t9AppendSource`), nor again for the cache key (`sha256Joined`). `ldRing` (Q1413) walks a type's insides once, not again for every type inside.
-- Self-build, `--mode fast`, on wp1: `alloc_bytes` 81.8 to 29.7 MB, resident when the C compiler starts 99.0 to 48.2 MB, peak 3.12 to 2.23 GB. The bound "build frees the frontend before the C compiler starts" went from 100 to 70 MB.
-- What is left of the growth follows the size of the generated C: 16.9 MB on 12-09, 25.6 MB on 12-27.

@@ -1,1 +1,0 @@
-- Plan 062 item 0.2: `tools/fuzz/shape-matrix.byn`, 220 fixed programs (value kind x way to move or borrow it) under ASan + LSan. Today: 91 clean, 107 refused (each with an accepted live control), 22 leaking, 16 live controls leaking, no ASan error; not wired into a gate. Findings and repros: `docs/audits/2026-12-27-shape-matrix.md`.
