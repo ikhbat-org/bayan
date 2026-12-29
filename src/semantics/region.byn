@@ -1319,40 +1319,52 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
 /// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<T>` or `Arc<T>` (its box; Q1329 (6b), Q1436), or a struct (or a typestate of one),
 /// optional, tuple, fixed array or union with such a part.
 bool t25FreesStorage(Ctx c, for Type type) {
+    var seen = List<Type>()
+    return t25FreesStorageSeen(c, for: type, by: ref seen)
+}
+
+bool t25FreesStorageSeen(Ctx c, for Type type, by ref List<Type> seen) {
     let i = typeIndex(type)
     switch kindOf(type) {
         case .list or .map: return true
         case .owned: return true
         case .handle: return c.handleTypes[i].kind == .arc
         case .structType:
+            return false if t37HasId(seen, for: type)
+            seen.append(type)
             for f in c.structs[i].fields {
-                return true if t25FreesStorage(c, for: c.fields[f].type)
+                return true if t25FreesStorageSeen(c, for: c.fields[f].type, by: ref seen)
             }
             if let states = c.states.tryGet(at: i) {
-                return t25FreesStorage(c, for: unionTypeOf(states))
+                return t25FreesStorageSeen(c, for: unionTypeOf(states), by: ref seen)
             }
             return false
-        case .state: return t25FreesStorage(c, for: makeType(.structType, at: c.stateTypes[i].s))
-        case .optional: return t25FreesStorage(c, for: c.optionalTypes[i])
-        case .array: return t25FreesStorage(c, for: c.arrayTypes[i].element)
+        case .state: return t25FreesStorageSeen(c, for: makeType(.structType, at: c.stateTypes[i].s), by: ref seen)
+        case .optional: return t25FreesStorageSeen(c, for: c.optionalTypes[i], by: ref seen)
+        case .array: return t25FreesStorageSeen(c, for: c.arrayTypes[i].element, by: ref seen)
         case .tuple:
             for f in c.tupleTypes[i] {
-                return true if t25FreesStorage(c, for: f.type)
+                return true if t25FreesStorageSeen(c, for: f.type, by: ref seen)
             }
             return false
         case .result:
-            return t25FreesStorage(c, for: c.resultTypes[i].value) || t25FreesStorage(c, for: c.resultTypes[i].error)
+            return t25FreesStorageSeen(c, for: c.resultTypes[i].value, by: ref seen)
+                || t25FreesStorageSeen(c, for: c.resultTypes[i].error, by: ref seen)
         case .errorSet or .errorUnion:
+            return false if t37HasId(seen, for: type)
+            seen.append(type)
             var types = List<Type>()
             addErrorPayloads(c, for: type, to: ref types)
             for t in types {
-                return true if t25FreesStorage(c, for: t)
+                return true if t25FreesStorageSeen(c, for: t, by: ref seen)
             }
             return false
         case .unionType:
+            return false if t37HasId(seen, for: type)
+            seen.append(type)
             for v in c.unions[i].variants {
                 for f in c.unionVariants[v].fields {
-                    return true if t25FreesStorage(c, for: c.locals[f].type)
+                    return true if t25FreesStorageSeen(c, for: c.locals[f].type, by: ref seen)
                 }
             }
             return false
