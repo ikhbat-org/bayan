@@ -3,28 +3,277 @@
 /// The C# `StdLibrary.Shipped` files (StdLibrary.cs:36): every `lib/std/**/*.byn`, its path under `std/`.
 List<StdSource> stdShippedSources() {
     var sources = List<StdSource>()
-    sources.append(StdSource { path: "encoding/base64.byn", text: stdSource0 })
-    sources.append(StdSource { path: "encoding/base64.test.byn", text: stdSource1 })
-    sources.append(StdSource { path: "fs/fs.test.byn", text: stdSource2 })
-    sources.append(StdSource { path: "fs/glob.byn", text: stdSource3 })
-    sources.append(StdSource { path: "fs/glob.test.byn", text: stdSource4 })
-    sources.append(StdSource { path: "json/json.test.byn", text: stdSource5 })
-    sources.append(StdSource { path: "json/reader.byn", text: stdSource6 })
-    sources.append(StdSource { path: "json/value.byn", text: stdSource7 })
-    sources.append(StdSource { path: "path/glob.byn", text: stdSource8 })
-    sources.append(StdSource { path: "path/glob.test.byn", text: stdSource9 })
-    sources.append(StdSource { path: "regex/regex.byn", text: stdSource10 })
-    sources.append(StdSource { path: "regex/regex.test.byn", text: stdSource11 })
-    sources.append(StdSource { path: "regex/unicode.byn", text: stdSource12 })
-    sources.append(StdSource { path: "text/tables.byn", text: stdSource13 })
-    sources.append(StdSource { path: "text/text.byn", text: stdSource14 })
-    sources.append(StdSource { path: "text/text.test.byn", text: stdSource15 })
-    sources.append(StdSource { path: "time/uptime.byn", text: stdSource16 })
-    sources.append(StdSource { path: "time/uptime.test.byn", text: stdSource17 })
+    sources.append(StdSource { path: "collections/set.byn", text: stdSource0 })
+    sources.append(StdSource { path: "collections/set.test.byn", text: stdSource1 })
+    sources.append(StdSource { path: "encoding/base64.byn", text: stdSource2 })
+    sources.append(StdSource { path: "encoding/base64.test.byn", text: stdSource3 })
+    sources.append(StdSource { path: "fs/fs.test.byn", text: stdSource4 })
+    sources.append(StdSource { path: "fs/glob.byn", text: stdSource5 })
+    sources.append(StdSource { path: "fs/glob.test.byn", text: stdSource6 })
+    sources.append(StdSource { path: "json/json.test.byn", text: stdSource7 })
+    sources.append(StdSource { path: "json/reader.byn", text: stdSource8 })
+    sources.append(StdSource { path: "json/value.byn", text: stdSource9 })
+    sources.append(StdSource { path: "path/glob.byn", text: stdSource10 })
+    sources.append(StdSource { path: "path/glob.test.byn", text: stdSource11 })
+    sources.append(StdSource { path: "regex/regex.byn", text: stdSource12 })
+    sources.append(StdSource { path: "regex/regex.test.byn", text: stdSource13 })
+    sources.append(StdSource { path: "regex/unicode.byn", text: stdSource14 })
+    sources.append(StdSource { path: "text/tables.byn", text: stdSource15 })
+    sources.append(StdSource { path: "text/text.byn", text: stdSource16 })
+    sources.append(StdSource { path: "text/text.test.byn", text: stdSource17 })
+    sources.append(StdSource { path: "time/uptime.byn", text: stdSource18 })
+    sources.append(StdSource { path: "time/uptime.test.byn", text: stdSource19 })
     return sources
 }
 
-const string stdSource0 = """// std.encoding base64 codec (spec 015 S12, T16): RFC 4648 §4 standard alphabet with `=` padding.
+const string stdSource0 = """// std.collections (spec §16): an insertion-ordered set of unique keys, backed by `Map<T, bool>`.
+// Any key type `Map` accepts (scalars, `string`, plain enums, `Symbol`, tuples and structs of those) works as `T`.
+
+/// An insertion-ordered set of unique values of type `T`.
+public struct Set<T> where T : struct {
+    private Map<T, bool> items
+
+    /// An empty set.
+    public static Set<T> empty() uses alloc => Set<T> { items: Map<T, bool>() }
+
+    /// A set holding each distinct element of `values`, in first-seen order.
+    public static Set<T> create(from ReadOnlySpan<T> values) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for v in values {
+            result.items[v] = true
+        }
+        return result
+    }
+
+    /// Number of elements in the set.
+    public i64 length => items.length
+
+    /// Whether the set has no elements.
+    public bool isEmpty => items.length == 0
+
+    /// Whether the set holds at least one element.
+    public bool hasItems => items.length > 0
+
+    /// Whether `value` is in the set.
+    public bool contains(T value) => items.contains(value)
+
+    /// Whether every element of `other` is in the set.
+    public bool containsAll(Set<T> other) {
+        for e in other.items {
+            return false if !items.contains(e.key)
+        }
+        return true
+    }
+
+    /// Whether this set shares at least one element with `other`.
+    public bool containsAny(Set<T> other) {
+        for e in other.items {
+            return true if items.contains(e.key)
+        }
+        return false
+    }
+
+    /// Whether this set and `other` hold the same elements, regardless of order.
+    public bool equals(Set<T> other) {
+        return false if items.length != other.items.length
+        for e in items {
+            return false if !other.items.contains(e.key)
+        }
+        return true
+    }
+
+    /// Inserts `value` if absent; returns `true` when it was newly added, `false` if already present.
+    public bool add(ref this, T value) uses alloc {
+        return false if items.contains(value)
+        items[value] = true
+        return true
+    }
+
+    /// Inserts every element of `values` that is not already present.
+    public void addAll(ref this, ReadOnlySpan<T> values) uses alloc {
+        for v in values {
+            items[v] = true
+        }
+    }
+
+    /// Removes `value` if present; returns `true` when it was removed.
+    public bool remove(ref this, T value) => items.remove(value)
+
+    /// Removes all elements from the set.
+    public void clear(ref this) {
+        items.clear()
+    }
+
+    /// Adds every element of `other` into this set (set union in place).
+    public void merge(ref this, with Set<T> other) uses alloc {
+        for e in other.items {
+            items[e.key] = true
+        }
+    }
+
+    /// Keeps only elements of this set that are also in `other` (set intersection in place).
+    public void filter(ref this, by Set<T> other) uses alloc {
+        var drop = List<T>()
+        for e in items {
+            if !other.items.contains(e.key) {
+                drop.append(e.key)
+            }
+        }
+        for k in drop {
+            let _ = items.remove(k)
+        }
+    }
+
+    /// Removes every element of `other` from this set (set difference in place).
+    public void subtract(ref this, Set<T> other) {
+        for e in other.items {
+            let _ = items.remove(e.key)
+        }
+    }
+
+    /// A new set holding the elements of this set and `other` (set union).
+    public Set<T> merged(with Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            result.items[e.key] = true
+        }
+        for e in other.items {
+            result.items[e.key] = true
+        }
+        return result
+    }
+
+    /// A new set holding the elements present in both this set and `other` (set intersection).
+    public Set<T> filtered(by Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            if other.items.contains(e.key) {
+                result.items[e.key] = true
+            }
+        }
+        return result
+    }
+
+    /// A new set holding the elements of this set that are not in `other` (set difference).
+    public Set<T> subtracted(by Set<T> other) uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            if !other.items.contains(e.key) {
+                result.items[e.key] = true
+            }
+        }
+        return result
+    }
+
+    /// The elements of the set in insertion order as a new `List<T>`.
+    public List<T> elements() uses alloc {
+        var result = List<T>()
+        for e in items {
+            result.append(e.key)
+        }
+        return result
+    }
+
+    /// An independent copy of the set from `context.allocator`.
+    public Set<T> copy() uses alloc {
+        var result = Set<T> { items: Map<T, bool>() }
+        for e in items {
+            result.items[e.key] = true
+        }
+        return result
+    }
+
+    /// An independent copy of the set allocated in `arena`.
+    public Set<T> copy(to Arena arena) uses alloc => Set<T> { items: items.copy(to: arena) }
+}
+"""
+
+const string stdSource1 = """// Tests for `std.collections` `Set<T>`.
+
+enum Permission {
+    read
+    write
+    exec
+}
+
+test "set: empty, add, remove, contains, clear" {
+    var s = Set<i64>.empty()
+    assert s.isEmpty
+    assert !s.hasItems
+    assert s.length == 0
+    assert s.add(10)
+    assert !s.add(10)
+    assert s.add(20)
+    assert s.add(30)
+    assert s.length == 3
+    assert s.hasItems
+    assert !s.isEmpty
+    assert s.contains(10)
+    assert s.contains(20)
+    assert !s.contains(99)
+    assert s.remove(20)
+    assert !s.remove(20)
+    assert s.length == 2
+    let elems = s.elements()
+    assert elems.length == 2
+    assert elems[0] == 10
+    assert elems[1] == 30
+    s.clear()
+    assert s.isEmpty
+    assert s.length == 0
+}
+
+test "set: create, addAll, relations, algebra, copy" {
+    let a = Set<string>.create(from: ["a", "b", "c", "a"].span)
+    let b = Set<string>.create(from: ["b", "c", "d"].span)
+    let empty = Set<string>.empty()
+    assert a.length == 3
+    assert a.containsAll(Set<string>.create(from: ["a", "c"].span))
+    assert !a.containsAll(b)
+    assert a.containsAll(empty)
+    assert a.containsAny(b)
+    assert !a.containsAny(Set<string>.create(from: ["x", "y"].span))
+    assert a.equals(Set<string>.create(from: ["c", "a", "b"].span))
+    assert !a.equals(b)
+
+    let u = a.merged(with: b)
+    assert u.length == 4
+    assert u.equals(Set<string>.create(from: ["a", "b", "c", "d"].span))
+
+    let inter = a.filtered(by: b)
+    assert inter.length == 2
+    assert inter.equals(Set<string>.create(from: ["b", "c"].span))
+
+    let diff = a.subtracted(by: b)
+    assert diff.length == 1
+    assert diff.contains("a")
+
+    var m = a.copy()
+    m.merge(with: b)
+    assert m.length == 4
+    m.filter(by: b)
+    assert m.equals(b)
+    m.subtract(Set<string>.create(from: ["d"].span))
+    assert m.equals(inter)
+    m.addAll(["z", "b"].span)
+    assert m.length == 3
+    assert m.contains("z")
+}
+
+test "set: enum keys and arena copy" {
+    var perms = Set<Permission>.create(from: [Permission.read, Permission.write].span)
+    assert perms.length == 2
+    assert perms.contains(.read)
+    assert !perms.contains(.exec)
+    using var arena = Arena()
+    let cloned = perms.copy(to: arena)
+    assert cloned.equals(perms)
+    assert perms.add(.exec)
+    assert !cloned.contains(.exec)
+}
+"""
+
+const string stdSource2 = """// std.encoding base64 codec (spec 015 S12, T16): RFC 4648 §4 standard alphabet with `=` padding.
 
 const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
@@ -110,7 +359,7 @@ i64 sextet(string text, at i64 at) fails ParseError {
 }
 """
 
-const string stdSource1 = """// Tests of std.encoding. Expected encodings for non-RFC vectors are recorded from a run of
+const string stdSource3 = """// Tests of std.encoding. Expected encodings for non-RFC vectors are recorded from a run of
 // `python3 -c 'import base64,sys; print(base64.b64encode(...).decode())'`, not written by hand.
 
 /// `ok`, or the error `Base64.decode(text)` fails with.
@@ -193,7 +442,7 @@ test "decode refuses broken text with the bad byte offset" (string input, string
 }
 """
 
-const string stdSource2 = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
+const string stdSource4 = """// Tests of Fs.copy, Fs.modified, Fs.fileSize, Fs.setModified and Fs.realPath, over files the tests build under their own `Test.tempDir()`.
 // Ported from StdFsTests; the expected values are the literals of that class.
 
 /// Makes `dir` an empty directory: removes what an earlier run left (with `rm`; none on Windows, where the leftovers stay).
@@ -352,7 +601,7 @@ test "real-path-matches-dotnet" {
 }
 """
 
-const string stdSource3 = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
+const string stdSource5 = """// std.fs glob (spec 015 S5, T13): the files under the working directory a pattern names.
 
 import std.path
 
@@ -504,7 +753,7 @@ void walk(
 }
 """
 
-const string stdSource4 = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
+const string stdSource6 = """// Tests of std.fs glob, over trees the tests build under their own `Test.tempDir()`.
 
 import std.path
 
@@ -688,7 +937,7 @@ test "the found paths are sorted in O(n log n), not O(n²), when they come out o
 }
 """
 
-const string stdSource5 = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
+const string stdSource7 = """// Tests of std.json. The "parse then encode" table's expected encodings are python3 `json.dumps` output (indent 0 is
 // `json.dumps(v)`, N is `json.dumps(v, indent=N)`) for `json.loads` of the input, recorded from a run, not written by hand.
 // Number text is kept as read (`1e400`, `1E2`; spec 016), so the cases with such numbers are not python's output.
 
@@ -983,7 +1232,7 @@ test "a reader error is the parse error" {
 }
 """
 
-const string stdSource6 = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
+const string stdSource8 = """// std.json pull reader (spec 016 T4, 015 S7): RFC 8259 text as a stream of tokens, one per `next()`.
 
 /// One step of a JSON text: a container bound, an object key, or a scalar.
 public union JsonToken {
@@ -1351,7 +1600,7 @@ public struct JsonReader {
 bool isDigit(u8 b) => b >= '0' && b <= '9'
 """
 
-const string stdSource7 = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
+const string stdSource9 = """// std.json tree (spec 016 T4, 015 S7): `JsonValue` built on `JsonReader`, and `Json.encode`.
 
 /// A JSON value. A number keeps its text, so `Json.encode` writes it back as read (a built one whose text is not a
 /// JSON number is written from its value, and refused when that is not finite); an object keeps its members in text order, duplicate keys included.
@@ -1534,7 +1783,7 @@ void unitInto(ref StrBuf sb, from u32 unit) {
 }
 """
 
-const string stdSource8 = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
+const string stdSource10 = """// std.path glob matching (spec 015 S5, T13): shell-style patterns over `/`-separated paths, compared character by
 // character (UTF-8).
 
 /// Matching `/`-separated paths against shell-style glob patterns.
@@ -1903,7 +2152,7 @@ i64 charLength(i64 ch) {
 }
 """
 
-const string stdSource9 = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
+const string stdSource11 = """// Tests of std.path Glob. The expected results are not recorded from another implementation: S5 settles the
 // semantics (`*` and `?` stop at `/`, `**` crosses it), so the table is written from the rules in `Glob.matches`.
 
 @cases(
@@ -2045,7 +2294,7 @@ test "nested `{…}` groups keep one copy of the pattern, not one per level (aud
 }
 """
 
-const string stdSource10 = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
+const string stdSource12 = """// std.regex (spec 015 S3, T14): RE2-style patterns run by a Pike VM over the runes of UTF-8 text, so matching takes
 // time linear in the text times the program, never backtracking; no backreferences, no lookaround.
 
 /// A `{m,n}` count above this is refused, as in RE2.
@@ -2981,7 +3230,7 @@ bool isMeta(u8 b) {
 }
 """
 
-const string stdSource11 = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
+const string stdSource13 = """// Tests of std.regex. The expected `findAll`, `matches`, `replaced` and `escaped` values are recorded from a run of
 // Go's `regexp` (RE2 syntax and semantics: `FindAllStringSubmatchIndex`, `MatchString` of `^(?:p)$`,
 // `ReplaceAllLiteralString`, `QuoteMeta`), not written by hand. The error kinds and offsets are this module's own; Go
 // rejects each of those patterns too, except `(?P<n>a)`, `a(?i)b`, `(?s)a` and `[[:alpha:]]`, which S3 leaves out.
@@ -3309,7 +3558,7 @@ test "find from a byte inside a rune starts at the next rune" {
 }
 """
 
-const string stdSource12 = """// The Unicode tables of `\w` and `\d` (Unicode 16.0.0), inclusive `lo, hi` pairs sorted for binary search. Derived
+const string stdSource14 = """// The Unicode tables of `\w` and `\d` (Unicode 16.0.0), inclusive `lo, hi` pairs sorted for binary search. Derived
 // from the lexer's generated `src/lexer/unicode-tables.byn` (std source cannot import the compiler): `wordRanges` is
 // `identStartRanges` ∪ `identContinueRanges` (`_`, L, Nl, Mn, Mc, Nd, Pc, U+200C U+200D) plus Me and the Other_Alphabetic
 // symbols (circled and squared Latin letters), so UTS #18 `\w`: Alphabetic, Mark, Decimal_Number, Connector_Punctuation,
@@ -3499,7 +3748,7 @@ const u32[142] digitRanges = [
 ]
 """
 
-const string stdSource13 = """// Generated by tools/unicode/gen-text-tables.byn from the Unicode Character Database; do not edit.
+const string stdSource15 = """// Generated by tools/unicode/gen-text-tables.byn from the Unicode Character Database; do not edit.
 // Unicode version: 16.0.0
 // The data is (c) Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt; NOTICE.md).
 // A property of a code point is found in three stages, see `staged` in text.byn.
@@ -6880,7 +7129,7 @@ const u8[22016] wordLeaves = [
 ]
 """
 
-const string stdSource14 = """// std.text (spec §16.4): case mapping, case folding, normalization and grapheme clusters of the Unicode version named in
+const string stdSource16 = """// std.text (spec §16.4): case mapping, case folding, normalization and grapheme clusters of the Unicode version named in
 // tables.byn, the same for every locale and machine. Every function takes time linear in the text.
 
 /// A normal form of UAX #15 for canonically equivalent text.
@@ -7531,7 +7780,7 @@ bool isWordJoined(i64 last, to i64 class, i64 before, string after) {
 }
 """
 
-const string stdSource15 = """// Tests of std.text. The rows are from the official files of the Unicode version in tables.byn (SpecialCasing.txt,
+const string stdSource17 = """// Tests of std.text. The rows are from the official files of the Unicode version in tables.byn (SpecialCasing.txt,
 // CaseFolding.txt, NormalizationTest.txt, GraphemeBreakTest.txt, WordBreakTest.txt); tools/unicode/check-text.byn runs
 // all of them.
 
@@ -7713,7 +7962,7 @@ test "words, for title case" (string text, string expected) {
 }
 """
 
-const string stdSource16 = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
+const string stdSource18 = """// std.time (spec 028 R14, R15): the module a program imports to use `Uptime`. `Uptime` is a compiler built-in type
 // (028 D-U1) that the compiler declares in this module, so this file declares nothing and a plain `import std.time`
 // brings it in bare (plan 027).
 
@@ -7725,7 +7974,7 @@ const string stdSource16 = """// std.time (spec 028 R14, R15): the module a prog
 /// output only), is not a `const`, not a `Map` key, and does not convert to or from an integer.
 """
 
-const string stdSource17 = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
+const string stdSource19 = """// Tests of std.time. T23 (spec 028) adds the module with no declarations; T32b adds the `Uptime` tests.
 
 import std.time
 

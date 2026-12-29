@@ -1,0 +1,42 @@
+// `std.collections` `Set<T>`: insertion-ordered set over keys, algebra, copy, and arena copy.
+import std.collections
+
+enum Role {
+    reader
+    writer
+    admin
+}
+
+void main() uses console, alloc {
+    var nums = Set<i64>.empty()
+    print($"empty: {nums.isEmpty} {nums.hasItems} {nums.length}")
+    print($"add 3: {nums.add(3)}, again: {nums.add(3)}, add 1: {nums.add(1)}, add 2: {nums.add(2)}")
+    print($"contains 1: {nums.contains(1)}, 9: {nums.contains(9)}")
+    print($"remove 1: {nums.remove(1)}, again: {nums.remove(1)}")
+    let list = nums.elements()
+    print($"elements: {list[0]} {list[1]} len={list.length}")
+
+    let a = Set<string>.create(from: ["a", "b", "c", "a"].span)
+    let b = Set<string>.create(from: ["b", "c", "d"].span)
+    print($"a len={a.length} eq={a.equals(Set<string>.create(from: ["c", "b", "a"].span))}")
+    print($"containsAll: {a.containsAll(Set<string>.create(from: ["a", "c"].span))} {a.containsAll(b)}")
+    print($"containsAny: {a.containsAny(b)} {a.containsAny(Set<string>.create(from: ["x"].span))}")
+    print($"merged: {a.merged(with: b).length}")
+    print($"filtered: {a.filtered(by: b).length}")
+    print($"subtracted: {a.subtracted(by: b).length} hasA={a.subtracted(by: b).contains("a")}")
+
+    var mut = a.copy()
+    mut.merge(with: b)
+    mut.filter(by: b)
+    mut.subtract(Set<string>.create(from: ["d"].span))
+    mut.addAll(["z", "b"].span)
+    print($"mut: len={mut.length} hasZ={mut.contains("z")} hasD={mut.contains("d")}")
+    mut.clear()
+    print($"cleared: {mut.isEmpty}")
+
+    var roles = Set<Role>.create(from: [Role.reader, Role.writer].span)
+    using var arena = Arena()
+    let frozen = roles.copy(to: arena)
+    let _ = roles.add(.admin)
+    print($"roles: {roles.length} frozen={frozen.length} eq={roles.equals(frozen)}")
+}
