@@ -1,0 +1,3 @@
+// Q1280: a trailing comma after a parameter is valid, but a leading or double comma stays an error.
+void a(,) {}
+void b(i64 x,,) {}

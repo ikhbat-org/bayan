@@ -817,6 +817,18 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
         return (T)v; }
@@ -834,6 +846,18 @@ BYN_INT_TYPES(BYN_DEF_ARITH)
         if (v != v) return 0; \
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
