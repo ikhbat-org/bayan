@@ -1,5 +1,5 @@
 == diags.call-shapes
-BYN9200 7:13 `?.` is not supported in v0.1
+BYN2021 7:16 `trim` is not a member of `string`
 BYN8003 8:13 `trustUnchecked()` bypasses a safety rule and needs `because "…"`
   label bypasses a safety rule
   help explain the bypass in a `because` clause
