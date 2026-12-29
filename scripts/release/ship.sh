@@ -7,7 +7,10 @@
 #   gates <X.Y.Z> [--rc N]                  Dispatch the release-only CI gates (release.yml dry run <X.Y.Z>-rc.N, ci.yml) on dev; needs dev == origin/dev
 #   local-ci <run-id>                       On a macOS arm64 machine: run the macOS golden shards of that completed ci.yml run which GitHub canceled
 #                                           before any runner took them, one at a time, and record each pass for cut and merge-release
-#   cut <X.Y.Z>                             Needs green gates (release.yml dry run + ci.yml, see "Local shards") on dev's exact commit. Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap)
+#   cut <X.Y.Z> [--preflight] [--require-dev-gates]
+#                                           Verify prereqs, cut release/<X.Y.Z> from dev, regen bootstrap, run checks, commit as 3 (release, expected output, bootstrap).
+#                                           Skips dev gate check and remote preflight by default (release/<X.Y.Z> -> main PR is the single gate);
+#                                           pass --require-dev-gates to enforce green dev runs (see "Local shards") or --preflight to run preflight.sh
 #   preview <X.Y.Z>                         Run the local fast CI gates on release/<X.Y.Z> (checked out), push it (no PR), dispatch ci.yml and a release.yml dry run, print the run URLs
 #   dry-run <X.Y.Z> [--dispatch] [--rc N]   Push release/<X.Y.Z> and open/reuse PR into main (optional workflow dispatch)
 #   merge-release <X.Y.Z> [--pr N]          Verify PR checks are green, merge the PR into main (head release/<X.Y.Z>, else chore/release-<X.Y.Z>, or --pr N), fast-forward local main if it is not checked out elsewhere
@@ -17,7 +20,7 @@
 #   next-dev <X.Y.Z>                        Verify previous release is tagged, merge origin/main to dev, bump to <X.Y.Z>-dev, push as 3 commits (start, expected output, bootstrap)
 #   status                                  Show branch, VERSION, release branch/PR/checks, tag status, and recent runs
 #
-# Local shards: where a green ci.yml run is required, cut and merge-release also accept the newest ci.yml run of that commit when its
+# Local shards: where a green ci.yml run is required (cut --require-dev-gates and merge-release), they also accept the newest ci.yml run of that commit when its
 # only non-green jobs are macOS golden shards that GitHub canceled without ever giving them a runner, and `local-ci` recorded a pass
 # of each one for that run and that exact tree. A job that started, any other job, and release.yml always need GitHub's own result.
 # Records and logs: <git common dir>/bayan-local-ci/<run-id>/. They guard against mistakes, not against forgery.
@@ -292,32 +295,48 @@ case "$cmd" in
 
   cut)
     step="args"
-    v="${1:?usage: ship.sh cut <X.Y.Z>}"
+    v="${1:?usage: ship.sh cut <X.Y.Z> [--preflight] [--require-dev-gates]}"
+    shift
     require_semver "$v"
+    run_preflight=0
+    require_dev_gates=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --preflight) run_preflight=1 ;;
+        --require-dev-gates) require_dev_gates=1 ;;
+        *) die "unknown option '$1'" ;;
+      esac
+      shift
+    done
     step="require_clean"
     require_clean
     step="verify-dev"
     git rev-parse --verify -q "dev^{commit}" >/dev/null || die "branch 'dev' not found"
     start_b="$(git rev-parse --abbrev-ref HEAD)"
     dev_sha="$(git rev-parse "dev^{commit}")"
-    step="release-gates"
-    short="$(git rev-parse --short "$dev_sha")"
     local_shards=""
-    for spec in "release.yml:--event workflow_dispatch:release.yml dry run" "ci.yml::ci.yml run"; do
-      wf="${spec%%:*}"; rest="${spec#*:}"; ev="${rest%%:*}"; label="${rest#*:}"
-      # shellcheck disable=SC2086
-      runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json databaseId,headSha,conclusion,url 2>/dev/null || true)"
-      green="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s and .conclusion == "success")] | length' 2>/dev/null || echo 0)"
-      [ "${green:-0}" -eq 0 ] || continue
-      run_id=""
-      # only the newest run counts: an older one must not hide a later failure
-      [ "$wf" != ci.yml ] || run_id="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s)][0].databaseId // ""' 2>/dev/null || true)"
-      [ -n "$run_id" ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
-      echo "ship: no green $label of dev $short; checking run $run_id for local shards"
-      local_shards="$(local_ci_accept "$run_id")" || { failed_reported=1; exit 1; }
-      local_shards="$(tr '\n' ' ' <<<"$local_shards" | sed 's/ *$//')"
-      echo "ship: ci.yml run $run_id accepted; macOS golden shards passed locally: $local_shards"
-    done
+    run_id=""
+    if [ "$require_dev_gates" -eq 1 ]; then
+      step="release-gates"
+      short="$(git rev-parse --short "$dev_sha")"
+      for spec in "release.yml:--event workflow_dispatch:release.yml dry run" "ci.yml::ci.yml run"; do
+        wf="${spec%%:*}"; rest="${spec#*:}"; ev="${rest%%:*}"; label="${rest#*:}"
+        # shellcheck disable=SC2086
+        runs="$(gh run list --workflow "$wf" --branch dev $ev --limit 30 --json databaseId,headSha,conclusion,url 2>/dev/null || true)"
+        green="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s and .conclusion == "success")] | length' 2>/dev/null || echo 0)"
+        [ "${green:-0}" -eq 0 ] || continue
+        run_id=""
+        # only the newest run counts: an older one must not hide a later failure
+        [ "$wf" != ci.yml ] || run_id="$(printf '%s' "$runs" | jq -r --arg s "$dev_sha" '[.[]? | select(.headSha == $s)][0].databaseId // ""' 2>/dev/null || true)"
+        [ -n "$run_id" ] || die "no green $label of dev $short: run 'bash scripts/release/ship.sh gates $v' and wait for it"
+        echo "ship: no green $label of dev $short; checking run $run_id for local shards"
+        local_shards="$(local_ci_accept "$run_id")" || { failed_reported=1; exit 1; }
+        local_shards="$(tr '\n' ' ' <<<"$local_shards" | sed 's/ *$//')"
+        echo "ship: ci.yml run $run_id accepted; macOS golden shards passed locally: $local_shards"
+      done
+    else
+      echo "ship: skipping dev gate check (release/$v -> main PR is the single verification gate; pass --require-dev-gates to enforce)"
+    fi
     step="cut-check"
     git checkout -q "$dev_sha"
     cut_start_branch="$start_b"
@@ -340,8 +359,12 @@ case "$cmd" in
     bash scripts/docs/check.sh
     step="bootstrap-check"
     bash scripts/ci/bootstrap-check.sh
-    step="preflight"
-    bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"
+    if [ "$run_preflight" -eq 1 ]; then
+      step="preflight"
+      bash scripts/release/preflight.sh --host "${PREFLIGHT_HOSTS:-bt01}"
+    else
+      echo "ship: skipping remote preflight (release/$v -> main PR is the single verification gate; pass --preflight to run preflight.sh)"
+    fi
     step="commit"
     msg="chore(release): $v"
     [ -z "$local_shards" ] || msg="$msg
@@ -700,7 +723,7 @@ $bad_checks"
     ;;
 
   help|-h|--help)
-    sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     ;;
 
   *)

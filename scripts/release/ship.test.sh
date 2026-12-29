@@ -257,24 +257,40 @@ green_rel="[{\"headSha\":\"$dsha\",\"conclusion\":\"success\",\"url\":\"u1\"}]"
 other="[{\"headSha\":\"deadbeef\",\"conclusion\":\"success\",\"url\":\"u2\"}]"
 g checkout -q dev
 
-# A0. cut requires green release.yml + ci.yml runs on dev's exact sha, and fails before any branching
+# A0. default cut skips dev gate check and remote preflight (single-gate PR flow), and rejects unknown options
 no_branch() { [ "$(g rev-parse --abbrev-ref HEAD)" = dev ] && ! g rev-parse --verify -q release/0.5.6 >/dev/null; }
+rm -f "$t"/gh-state/runs-wf.* "$r/preflight.args"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --bogus 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q "unknown option '--bogus'" <<<"$out" || fail "cut accepted unknown option: $out"
+no_branch || fail "cut branched on unknown option"
+
+out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "default cut failed without dev gate runs: $out"
+grep -q 'skipping dev gate check' <<<"$out" || fail "default cut did not note skipped dev gate check: $out"
+grep -q -- '--require-dev-gates' <<<"$out" || fail "default cut did not name --require-dev-gates: $out"
+grep -q 'skipping remote preflight' <<<"$out" || fail "default cut did not note skipped preflight: $out"
+grep -q -- '--preflight' <<<"$out" || fail "default cut did not name --preflight: $out"
+[ ! -e "$r/preflight.args" ] || fail "default cut invoked preflight.sh: $(cat "$r/preflight.args")"
+[ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "default cut did not leave HEAD on release/0.5.6"
+grep -qx 'chore(release): 0.5.6' <<<"$(g log dev..release/0.5.6 --format=%s)" || fail "default cut missing release commit"
+g checkout -q dev; g branch -q -D release/0.5.6
+
+# A0a. cut --require-dev-gates requires green release.yml + ci.yml runs on dev's exact sha, and fails before any branching
 rm -f "$t"/gh-state/runs-wf.*
-rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
-[ "$rc" -ne 0 ] || fail "cut succeeded with no gate runs"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] || fail "cut --require-dev-gates succeeded with no gate runs"
 grep -q 'ship: FAILED cut at release-gates' <<<"$out" || fail "missing release-gates failure: $out"
 grep -q 'ship.sh gates 0.5.6' <<<"$out" || fail "no hint to run gates: $out"
-no_branch || fail "cut branched despite missing gates"
+no_branch || fail "cut --require-dev-gates branched despite missing gates"
 gh_runs release.yml "$green_rel"; gh_runs ci.yml "[]"
-rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
-[ "$rc" -ne 0 ] && grep -q 'no green ci.yml run' <<<"$out" || fail "cut passed with only release.yml green: $out"
-no_branch || fail "cut branched with only release.yml green"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'no green ci.yml run' <<<"$out" || fail "cut --require-dev-gates passed with only release.yml green: $out"
+no_branch || fail "cut --require-dev-gates branched with only release.yml green"
 gh_runs ci.yml "$other"
-rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
-[ "$rc" -ne 0 ] && grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut accepted a green run of another commit: $out"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut --require-dev-gates accepted a green run of another commit: $out"
 gh_runs ci.yml "$green_rel"; gh_runs release.yml "$other"
-rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
-[ "$rc" -ne 0 ] && grep -q 'no green release.yml dry run' <<<"$out" || fail "cut accepted release.yml of another commit: $out"
+rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || rc=$?
+[ "$rc" -ne 0 ] && grep -q 'no green release.yml dry run' <<<"$out" || fail "cut --require-dev-gates accepted release.yml of another commit: $out"
 gh_runs release.yml "$green_rel"
 
 # A0b. local shards: cut accepts the newest ci.yml run only when all it lacks is macOS golden shards that never got a runner and that
@@ -295,11 +311,11 @@ ok_job="$(job 'linux-x64 golden 1/2' success 5 '[{}]')"
 c1="$(job 'osx-arm64 golden 1/12' cancelled)"; c10="$(job 'osx-arm64 golden 10/12' cancelled)"
 red_ci() { gh_runs ci.yml "[{\"databaseId\":$1,\"headSha\":\"$dsha\",\"conclusion\":\"failure\",\"url\":\"u3\"}]"; }
 refuse_cut() { # <what> <expected message>
-  rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || rc=$?
-  [ "$rc" -ne 0 ] || fail "cut accepted $1"
-  grep -q "$2" <<<"$out" || fail "cut with $1: expected '$2' in: $out"
-  grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut with $1 failed elsewhere: $out"
-  no_branch || fail "cut branched with $1"
+  rc=0; out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || rc=$?
+  [ "$rc" -ne 0 ] || fail "cut --require-dev-gates accepted $1"
+  grep -q "$2" <<<"$out" || fail "cut --require-dev-gates with $1: expected '$2' in: $out"
+  grep -q 'FAILED cut at release-gates' <<<"$out" || fail "cut --require-dev-gates with $1 failed elsewhere: $out"
+  no_branch || fail "cut --require-dev-gates branched with $1"
 }
 local_ci() { rc=0; out="$(cd "$r" && STUB_UNAME="${uname_as:-mac}" LOCAL_CI_POLL_S=0.2 bash "$ship" local-ci "$1" 2>&1)" || rc=$?; }
 rec="$r/.git/bayan-local-ci/70"
@@ -354,11 +370,13 @@ case "$(uname -s)" in
     [ "$rc" -ne 0 ] && grep -q 'exit 137' <<<"$out" && [ $((SECONDS - t0)) -lt 25 ] || fail "local-ci ignored the memory cap: $out"
     rm -rf "$r"/tmp/local-ci.*; echo pass > "$t/shard-mode"; local_ci 70 ;;
 esac
-# and the good case cuts, naming the local shards in the commit
-out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "cut refused valid local shards: $out"
+# and the good case cuts with --require-dev-gates, naming the local shards in the commit (and skipping preflight)
+rm -f "$r/preflight.args"
+out="$(cd "$r" && bash "$ship" cut 0.5.6 --require-dev-gates 2>&1)" || fail "cut --require-dev-gates refused valid local shards: $out"
 grep -q 'run 70 accepted; macOS golden shards passed locally: 1/12 10/12' <<<"$out" || fail "cut did not name the local shards: $out"
 grep -q 'golden shards 1/12 10/12; they passed in a local run' <<<"$(g log dev..release/0.5.6 --format=%b)" || fail "the release commit does not name the local shards"
 grep -qx 'chore(release): 0.5.6' <<<"$(g log dev..release/0.5.6 --format=%s)" || fail "the release commit subject changed"
+[ ! -e "$r/preflight.args" ] || fail "cut --require-dev-gates ran preflight without --preflight"
 g checkout -q dev; g branch -q -D release/0.5.6
 gh_runs ci.yml "$green_rel"
 
@@ -410,10 +428,11 @@ grep -q 'release/0.5.6 already exists' <<<"$out" || fail "missing existing-branc
 [ "$(g rev-parse release/0.5.6)" = "$kept" ] || fail "cut moved or deleted an existing release/0.5.6"
 g branch -D release/0.5.6 >/dev/null
 
-# Valid cut succeeds, runs preflight --host wp1, and commits chore(release): 0.5.6
-out="$(cd "$r" && bash "$ship" cut 0.5.6 2>&1)" || fail "valid cut failed: $out"
-grep -qx -- '--host bt01' "$r/preflight.args" || fail "cut did not invoke preflight --host bt01: $(cat "$r/preflight.args")"
-[ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "not on release/0.5.6 after cut"
+# Valid cut --preflight succeeds without dev gate runs, invokes preflight --host bt01, and commits chore(release): 0.5.6
+rm -f "$t"/gh-state/runs-wf.* "$r/preflight.args"
+out="$(cd "$r" && bash "$ship" cut 0.5.6 --preflight 2>&1)" || fail "valid cut --preflight failed: $out"
+grep -qx -- '--host bt01' "$r/preflight.args" || fail "cut --preflight did not invoke preflight --host bt01: $(cat "$r/preflight.args")"
+[ "$(g rev-parse --abbrev-ref HEAD)" = "release/0.5.6" ] || fail "not on release/0.5.6 after cut --preflight"
 
 rm -f "$t"/gh-state/runs-wf.*
 # B1. preview: runs the local gates, pushes release/0.5.6 without a PR, dispatches ci.yml and release.yml, prints both URLs
