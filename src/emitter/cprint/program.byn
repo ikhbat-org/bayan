@@ -1066,10 +1066,10 @@ string t6DataDecl(string def) uses alloc {
 }
 
 /// Neon's finding 2: `cc.statics` holds declarations (typedefs, `extern … __asm__`) for the header and data definitions
-/// (`static const`) for `prog-data.c`, declared `extern` in the header.
+/// (`static const` tables and `static` module-level atomics) for `prog-data.c`, declared `extern` in the header.
 void t6SplitStatic(string text, to ref StrBuf header, by ref StrBuf data) uses alloc {
     return if text.length == 0
-    if text.startsWith("static const ") {
+    if text.startsWith("static ") && !text.startsWith("static inline") {
         header.append(t6DataDecl(text))
         data.append(t6External(text))
     } else {

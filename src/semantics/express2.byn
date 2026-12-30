@@ -57,7 +57,7 @@ BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for Cons
         ref c,
         for: addStaticArray(ref c, from: BStaticArray { span: span, constId: k, type: c.consts[k].type }),
         at: syntax,
-    ) if c.consts[k].isStaticArray
+    ) if c.consts[k].isStaticArray || c.consts[k].isAtomicVar
     let value = c.consts[k].value ?? return recordSyntaxNode(
         ref c,
         for: addErrorExpr(ref c, from: BErrorExpr { span: span }),

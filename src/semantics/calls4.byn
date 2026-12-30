@@ -1161,13 +1161,15 @@ bool checkWritable(ref Binder b, through ref Ctx c, for BExpr target, at TextSpa
             report(ref b, through: ref c, for: .mutateTemporary, at: span, by: ("", "", "", "", ""), label: why)
             return false
         case .staticArray:
+            let cid = c.bStaticArrays[i].constId
+            let note = c.consts[cid].isAtomicVar ? "a module-level `Atomic` cannot be reassigned; use `.store(…)`" : "a `const` never changes"
             report(
                 ref b,
                 through: ref c,
                 for: .mutateTemporary,
                 at: span,
                 by: ("", "", "", "", ""),
-                label: why == "" ? "a `const` never changes" : $"{why}; a `const` never changes",
+                label: why == "" ? note : $"{why}; {note}",
             )
             return false
         default:

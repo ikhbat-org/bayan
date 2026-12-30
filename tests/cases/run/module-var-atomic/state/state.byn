@@ -1,0 +1,14 @@
+public var Atomic<i64> sharedHits = Atomic(10)
+public var ready = Atomic(false)
+var Atomic<u32> internalSeq = Atomic<u32>(5)
+private var small = Atomic(u8(250))
+
+public void bumpInternal() {
+    let _ = internalSeq.add(2)
+    let _ = small.add(10)
+    let _ = sharedHits.add(1)
+}
+
+public u32 readInternal() => internalSeq.load()
+
+public u8 readSmall() => small.load()

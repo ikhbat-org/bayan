@@ -963,16 +963,17 @@ List<QSymbol> qCollectSymbols(ref semantics.Ctx c, from List<QFileInfo> files) u
             let pre = vis == "module" ? "" : $"{vis} "
             let ctype = c.consts[cId].type >= 0 ? semantics.typeDisplay(ref c, by: c.consts[cId].type) : ""
             let cname = c.consts[cId].name
+            let kw = c.consts[cId].isAtomicVar ? "var" : "const"
             result.append(QSymbol {
                 name: cname,
                 qualified: qQualify(modName, by: container, for: cname),
-                kind: "const",
+                kind: kw,
                 container: container,
                 visibility: vis,
                 file: files[cFile].relPath,
                 line: kr.start,
                 endLine: kr.end,
-                signature: $"{pre}const {ctype} {cname}",
+                signature: $"{pre}{kw} {ctype} {cname}",
                 constId: cId,
             })
         }

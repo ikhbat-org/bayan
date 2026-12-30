@@ -1641,7 +1641,11 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
         case .globalStatement(let g):
             switch g.value.statement {
                 case .localDecl(let decl):
-                    t15BindConstant(ref b, through: ref c, for: k, by: in decl.value)
+                    if c.consts[k].isAtomicVar {
+                        t15BindModuleAtomic(ref b, through: ref c, for: k, by: in decl.value)
+                    } else {
+                        t15BindConstant(ref b, through: ref c, for: k, by: in decl.value)
+                    }
                 default:
                     break
             }
@@ -1651,6 +1655,66 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
         default:
             break
     }
+}
+
+/// Spec §4.2 (027 T263): binds module-level `var Atomic<T> name = Atomic(<const>)` or inferred `var name = Atomic(<const>)`.
+void t15BindModuleAtomic(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl) {
+    var Type declared = -1
+    if decl.type is not .none {
+        declared = resolveType(ref b, through: ref c, for: in decl.type)
+    }
+    if decl.init is .none {
+        report(
+            ref b,
+            through: ref c,
+            for: .missingInitializer,
+            at: decl.name,
+            by: ("var", t15Text(in c, from: b.file, at: decl.name), "", "", ""),
+        )
+        c.consts[k].type = declared != -1 ? declared : errorType()
+        return
+    }
+    var value = declared == -1 ? built(
+        ref b,
+        through: ref c,
+        for: bindExpr(ref b, through: ref c, for: in decl.init),
+        from: in decl.init,
+    ) : bindConverted(ref b, through: ref c, for: in decl.init, to: declared)
+    let type = declared == -1 ? exprType(in c, for: value) : declared
+    c.consts[k].type = type
+    c.consts[k].bound = value
+    return if isError(type) || isError(exprType(in c, for: value))
+    if kindOf(type) != .handle || c.handleTypes[typeIndex(type)].kind != .atomic {
+        report(
+            ref b,
+            through: ref c,
+            for: .statementOutsideEntry,
+            at: decl.span,
+            by: ("", "", "", "", ""),
+        )
+        return
+    }
+    var Constant? initConst = null
+    if boundKind(value) == .call {
+        let callIdx = boundIndex(value)
+        if c.functions[c.bCalls[callIdx].function].builtin == .atomicNew
+                && c.bCalls[callIdx].arguments.length == 1 {
+            let arg = c.bCalls[callIdx].arguments[0]
+            return if isError(exprType(in c, for: arg))
+            initConst = exprConstant(in c, for: arg)
+        }
+    }
+    if initConst is null {
+        report(
+            ref b,
+            through: ref c,
+            for: .notConstant,
+            at: parser.exprSpan(in decl.init),
+            by: ("a module-level `var Atomic` initializer", "", "", "", ""),
+        )
+        return
+    }
+    c.consts[k].value = initConst
 }
 
 /// The body of `BindModuleConstant` once `c.Decl` is found.

@@ -400,7 +400,7 @@ FileId ioEntryFile(Ctx c) uses alloc {
                     continue if c.files[f].isTestFile
                     switch g.value.statement {
                         case .localDecl(let k):
-                            return f if k.value.kind != .constKeyword
+                            return f if k.value.kind != .constKeyword && !t11IsModuleAtomic(in c, from: f, for: in k.value)
                         default:
                             return f
                     }
@@ -3352,11 +3352,11 @@ void declareFile(ref Ctx c, for FileId file) {
                 }
                 addFunction(ref c, from: file, at: f.value.name, for: sym)
             case .globalStatement(let g):
-                var isConst = false
+                var isModuleDecl = false
                 switch g.value.statement {
                     case .localDecl(let k):
                         if k.value.kind == .constKeyword {
-                            isConst = true
+                            isModuleDecl = true
                             let name = t11Text(in c, from: file, at: k.value.name)
                             let sym = newConst(
                                 ref c,
@@ -3381,12 +3381,33 @@ void declareFile(ref Ctx c, for FileId file) {
                                 c.modules[module].allConstants.append(sym)
                             }
                             checkValue(ref c, from: file, at: k.value.name)
+                        } else if enumOwner < 0 && t11IsModuleAtomic(in c, from: file, for: in k.value) {
+                            isModuleDecl = true
+                            let name = t11Text(in c, from: file, at: k.value.name)
+                            let sym = newConst(
+                                ref c,
+                                by: ConstSymbol {
+                                    name: name,
+                                    nameSpan: k.value.name,
+                                    span: k.value.name,
+                                    module: module,
+                                    file: file,
+                                    declIndex: d,
+                                    isAtomicVar: true,
+                                    access: accessOf(g.value.modifiers),
+                                },
+                            )
+                            if checkUnique(ref c, from: file, at: k.value.name) {
+                                c.modules[module].constants[name] = sym
+                                c.modules[module].allConstants.append(sym)
+                            }
+                            checkValue(ref c, from: file, at: k.value.name)
                         }
                     default:
-                        isConst = false
+                        isModuleDecl = false
                 }
-                if !isConst {
-                    if module != c.entryModule || c.files[file].isTestFile {
+                if !isModuleDecl {
+                    if module != c.entryModule || c.files[file].isTestFile || g.value.modifiers != 0 {
                         report(
                             ref c,
                             for: .statementOutsideEntry,
@@ -3516,6 +3537,33 @@ void declareFile(ref Ctx c, for FileId file) {
             )
         }
     }
+}
+
+/// Spec §4.2 (027 T263): whether a top-level `var` names module-level `Atomic<T>` storage by explicit type
+/// (`var Atomic<T> x = …`) or inferred initializer (`var x = Atomic(…)` / `Atomic<T>(…)`).
+bool t11IsModuleAtomic(in Ctx c, from FileId file, for in parser.LocalDecl k) {
+    return false if k.kind != .varKeyword
+    switch k.type {
+        case .namedType(let nt):
+            if nt.value.path.length > 0
+                    && t11Text(in c, from: file, at: nt.value.path[nt.value.path.length - 1]) == "Atomic" {
+                return true
+            }
+        default:
+            break
+    }
+    switch k.init {
+        case .callExpr(let call):
+            switch call.value.callee {
+                case .nameExpr(let ne):
+                    return true if t11Text(in c, from: file, at: ne.value.name) == "Atomic"
+                default:
+                    break
+            }
+        default:
+            break
+    }
+    return false
 }
 
 /// A copy of a type map.
