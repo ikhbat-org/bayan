@@ -1656,6 +1656,9 @@ void t11CheckAttributeList(
                             file,
                             at: declIndex,
                         )] = TestCases { attribute: ai, args: move args, list: list, listFile: listFile }
+                        if list >= 0 {
+                            c.testCaseLists[declKey(listFile, at: list)] = true
+                        }
                     default:
                         panic("`isTest` holds only for a `TestDecl`")
                 }

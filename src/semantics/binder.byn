@@ -1777,10 +1777,7 @@ void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parse
 
 /// Whether top-level declaration `declIndex` in `file` is referenced by any `@cases(constList)` test (Q1329).
 bool t15IsCasesList(in Ctx c, from FileId file, at i64 declIndex) {
-    for (key, _) in c.testCases {
-        return true if c.testCases[key].list == declIndex && c.testCases[key].listFile == file
-    }
-    return false
+    return c.testCaseLists.contains(declKey(file, at: declIndex))
 }
 
 /// A module-level `const T[N]` whose elements are literal numbers, `bool`s, `char`s or `string`s becomes static data (BYN2317 otherwise).

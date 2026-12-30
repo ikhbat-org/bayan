@@ -782,6 +782,8 @@ public struct Ctx {
     public List<AliasId>            aliasOrder      = []
     /// C# `_testCases`: the accepted cases of each test with `@cases`, by `declKey(file, declIndex)`.
     public Map<i64, TestCases>      testCases       = []
+    /// Q1329: `declKey(file, declIndex)` of every `const` list referenced by `@cases(name)`.
+    public Map<i64, bool>           testCaseLists   = []
     /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
     public Map<i64, string>         externCNames    = []
     /// `@exportC("sym")` of each function outside `extern c`, by `declKey(file, declIndex)` (spec §18): the C symbol that calls it.
