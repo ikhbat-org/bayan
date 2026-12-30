@@ -3922,7 +3922,7 @@ bool addType(ref Ctx c, from FileId file, at TextSpan name, as Type type) {
     if module != coreMod
             && !c.modules[module].directory.startsWith("<std>/")
             && !isExternModifier(t11TypeModifiers(in c, for: type))
-            && t11IsCoreTypeName(ref c, for: text) {
+            && t11IsCoreTypeName(text) {
         report(
             ref c,
             for: .shadowsCoreType,
@@ -3949,7 +3949,8 @@ i64 t11TypeModifiers(in Ctx c, for Type type) {
 }
 
 /// Whether `text` is the name of a built-in `core` type, unit, or namespace (Q1313, BYN2912).
-bool t11IsCoreTypeName(ref Ctx c, for string text) {
+/// Pure lookup (does not eagerly call `t9Module(ref c)`) so `declareFile` keeps deterministic ID ordering.
+bool t11IsCoreTypeName(string text) {
     return true if text is "Span"
         or "ReadOnlySpan"
         or "List"
@@ -3982,10 +3983,42 @@ bool t11IsCoreTypeName(ref Ctx c, for string text) {
         or "Rule"
         or "Seq"
         or "Process"
+        or "Stream"
+        or "Radix"
+        or "Edge"
+        or "Align"
+        or "Comparison"
+        or "LogLevel"
+        or "IHost"
+        or "IEnumerator"
+        or "IEnumerable"
+        or "Utf8Error"
+        or "ParseError"
+        or "Utf8Invalid"
+        or "IoError"
+        or "DeadlineError"
+        or "ChannelError"
+        or "ChildStream"
+        or "WorkerCount"
+        or "Os"
+        or "Arch"
+        or "EntryKind"
+        or "CaseRule"
+        or "FileKind"
+        or "FileInfo"
+        or "Signal"
+        or "DirEntry"
+        or "Nanoseconds"
+        or "Microseconds"
+        or "Milliseconds"
+        or "Seconds"
+        or "Minutes"
+        or "Hours"
+        or "Days"
+        or "Duration"
+        or "Uptime"
     return true if isBuiltinNamespace(text)
-    return true if t241SyncKind(text) is not null || t023CallbackKind(text) is not null
-    let coreMod = t9Module(ref c)
-    return c.modules[coreMod].types.contains(text)
+    return t241SyncKind(text) is not null || t023CallbackKind(text) is not null
 }
 
 // ── Compilation.cs:645 AddFunction ───────────────────────────────────────────
