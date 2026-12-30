@@ -70,22 +70,70 @@ rk="~/code/.hosts/kit-$clone"
 # COPYFILE_DISABLE, --no-xattrs: macOS tar adds its metadata, which GNU tar on the host warns about
 COPYFILE_DISABLE=1 tar --no-xattrs -cf "$kit" -C "$root" scripts/hosts scripts/cleanup/remote-test-clones.sh scripts/ci/install-zig.sh .zig-version || exit 2
 host_put "$host" "$kit" "$rk.tar" || { echo "run.sh: sending the kit to $host failed" >&2; exit 2; }
-host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar" || exit 2
+# Unpack the kit and probe the remote clone's existing refs in one SSH round trip (Spec 039 R16).
+probe=$(host_sh "$host" "rm -rf $rk && mkdir -p $rk && tar -xf $rk.tar -C $rk && rm -f $rk.tar && { git -C ~/code/$clone rev-parse -q --verify HEAD 2>/dev/null | sed s/^/REMOTE_HEAD=/; git -C ~/code/$clone rev-parse -q --verify refs/heads/dev 2>/dev/null | sed s/^/REMOTE_DEV=/; git -C ~/code/$clone rev-parse -q --verify refs/remotes/origin/dev 2>/dev/null | sed s/^/REMOTE_ODEV=/; git -C ~/code/$clone rev-parse -q --verify refs/remotes/origin/main 2>/dev/null | sed s/^/REMOTE_OMAIN=/; true; }") || exit 2
+rhead=$(printf '%s\n' "$probe" | sed -n 's/^REMOTE_HEAD=//p' | head -n 1)
+rdev=$(printf '%s\n' "$probe" | sed -n 's/^REMOTE_DEV=//p' | head -n 1)
+rodev=$(printf '%s\n' "$probe" | sed -n 's/^REMOTE_ODEV=//p' | head -n 1)
+romain=$(printf '%s\n' "$probe" | sed -n 's/^REMOTE_OMAIN=//p' | head -n 1)
 
 args=(--clone "$clone" --mem "$mem" --jobs "$jobs" --disk-gb "$disk" $keep $noshare $upd)
 rb=""
 case "$step" in (check|setup|prune) ;; (*)
+  have_origin=0
   if [ -z "$bundle" ]; then
     # a ref and a bundle file per run: worktrees of one repo share refs, and runs start at once
     runref="refs/hosts/run-$$"
     git update-ref "$runref" "$sha" || exit 2
+    targets=("$runref")
+    ldev=$(git rev-parse -q --verify dev^{commit} 2>/dev/null || true)
+    [ -n "$ldev" ] && targets+=(dev)
+    lodev=""; lomain=""
+    if [ "$step" = prepush ]; then
+      lodev=$(git rev-parse -q --verify refs/remotes/origin/dev^{commit} 2>/dev/null || true)
+      lomain=$(git rev-parse -q --verify refs/remotes/origin/main^{commit} 2>/dev/null || true)
+      if [ -n "$lodev" ] && [ -n "$lomain" ]; then
+        targets+=(refs/remotes/origin/dev refs/remotes/origin/main)
+        have_origin=1
+      fi
+    fi
+    # Build incremental exclusions from remote refs that exist locally (Spec 039 R16).
+    excludes=()
+    for b in "$rhead" "$rdev" "$rodev" "$romain"; do
+      case "$b" in
+        ([0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
+          git cat-file -e "$b^{commit}" 2>/dev/null && excludes+=("^$b") ;;
+      esac
+    done
     bundle="$root/tmp/hosts/$s10-$$.bundle"; mybundle=$bundle
-    git bundle create -q "$bundle" "$runref" dev 2>/dev/null || { echo "run.sh: git bundle failed" >&2; exit 2; }
+    skip_bundle=0
+    if [ ${#excludes[@]} -gt 0 ]; then
+      new_objs=$(git rev-list --count "${targets[@]}" "${excludes[@]}" 2>/dev/null || echo -1)
+      if [ "$new_objs" = 0 ] && [ "$rhead" = "$sha" ] && [ "$rdev" = "$ldev" ] \
+         && { [ $have_origin = 0 ] || { [ "$rodev" = "$lodev" ] && [ "$romain" = "$lomain" ]; }; }; then
+        skip_bundle=1
+      elif [ "$new_objs" != 0 ] && git bundle create -q "$bundle" "${targets[@]}" "${excludes[@]}" 2>/dev/null; then
+        :
+      else
+        git bundle create -q "$bundle" "${targets[@]}" 2>/dev/null || { echo "run.sh: git bundle failed" >&2; exit 2; }
+      fi
+    else
+      git bundle create -q "$bundle" "${targets[@]}" 2>/dev/null || { echo "run.sh: git bundle failed" >&2; exit 2; }
+    fi
     git update-ref -d "$runref"; runref=""
-  fi
-  rb="~/code/.hosts/$(basename "$bundle")"
-  host_put "$host" "$bundle" "$rb" || { echo "run.sh: sending the bundle to $host failed" >&2; exit 2; }
-  args+=(--bundle "$rb" --sha "$sha") ;;
+    if [ $skip_bundle = 1 ]; then
+      args+=(--bundle none --sha "$sha")
+    else
+      rb="~/code/.hosts/$(basename "$bundle")"
+      host_put "$host" "$bundle" "$rb" || { echo "run.sh: sending the bundle to $host failed" >&2; exit 2; }
+      args+=(--bundle "$rb" --sha "$sha")
+    fi
+    [ $have_origin = 1 ] && args+=(--have-origin-refs)
+  else
+    rb="~/code/.hosts/$(basename "$bundle")"
+    host_put "$host" "$bundle" "$rb" || { echo "run.sh: sending the bundle to $host failed" >&2; exit 2; }
+    args+=(--bundle "$rb" --sha "$sha")
+  fi ;;
 esac
 echo "run.sh: $host $step $s10 clone $clone mem $mem jobs $jobs log $log"
 host_sh "$host" "bash $rk/scripts/hosts/in-clone.sh ${args[*]} $step $*" > "$log" 2>&1

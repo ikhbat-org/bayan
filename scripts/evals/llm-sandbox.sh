@@ -28,7 +28,7 @@ unset CDPATH
 cap=1048576
 usage() { echo "usage: llm-sandbox.sh --write <dir> [--deny-read <dir>]... [--stdin <file>] [--no-fork] [--prime] [--sweep <dir>]... [--tools <dir>] --stdout <file> --status <file> -- <program> [args...]" >&2; exit 2; }
 
-write="" stdin="/dev/null" stdout="" status="" nofork=false prime=false tools=""
+write="" stdin="/dev/null" stdout="" status="" nofork=false prime=false write_cache=false tools=""
 deny=() sweeps=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -39,6 +39,7 @@ while [ $# -gt 0 ]; do
     (--status) [ $# -ge 2 ] || usage; status=$2; shift 2 ;;
     (--no-fork) nofork=true; shift ;;
     (--prime) prime=true; shift ;;
+    (--write-cache) write_cache=true; shift ;;
     (--sweep) [ $# -ge 2 ] || usage; sweeps+=("$2"); shift 2 ;;
     (--tools) [ $# -ge 2 ] || usage; tools=$2; shift 2 ;;
     (--) shift; break ;;
@@ -62,7 +63,7 @@ esac
 
 # The environment: only these names, copied when set.
 envargs=("HOME=${TMPDIR:-$write}")
-for name in PATH TMPDIR BAYAN_CACHE BAYAN_TEST_TIMEOUT_MS NO_COLOR DOTNET_ROOT ZIG_LIB_DIR; do
+for name in PATH TMPDIR BAYAN_CACHE BAYAN_CACHE_MAX_MB BAYAN_TEST_TIMEOUT_MS NO_COLOR DOTNET_ROOT ZIG_LIB_DIR; do
   if [ -n "${!name+x}" ]; then envargs+=("$name=${!name}"); fi
 done
 
@@ -120,8 +121,9 @@ if [ "$(uname -s)" = Darwin ] && [ -x /usr/bin/sandbox-exec ]; then
   helper=""  # the prime helper, built with --prime here, or once in --tools when given
   if $prime; then helper=$(abs "${tools:-$work}")/llm-prime; fi
   extra=()  # TMPDIR and BAYAN_CACHE, each when set
+  cacheabs=""
   if [ -n "${TMPDIR:-}" ]; then extra+=("$(abs "$TMPDIR")"); fi
-  if [ -n "${BAYAN_CACHE:-}" ]; then extra+=("$(abs "$BAYAN_CACHE")"); fi
+  if [ -n "${BAYAN_CACHE:-}" ]; then cacheabs="$(abs "$BAYAN_CACHE")"; extra+=("$cacheabs"); fi
   denyabs=()
   for d in ${deny[@]+"${deny[@]}"}; do denyabs+=("$(abs "$d")"); done
   sweepabs=()  # the --sweep and --tools directories
@@ -153,6 +155,7 @@ if [ "$(uname -s)" = Darwin ] && [ -x /usr/bin/sandbox-exec ]; then
     echo '(deny file-write*)'
     echo '(allow file-write* (literal "/dev/null") (literal "/dev/dtracehelper"))'
     echo "(allow file-write* (subpath \"$wdir\"))"
+    if $write_cache && [ -n "$cacheabs" ]; then echo "(allow file-write* (subpath \"$cacheabs\"))"; fi
     if [ -n "$toolsabs" ]; then echo "(deny file-write* (subpath \"$toolsabs\"))"; fi
     echo '(deny signal)'
     echo '(allow signal (target same-sandbox))'

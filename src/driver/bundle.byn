@@ -40,7 +40,7 @@ struct BundlePlan {
 }
 
 /// `kept` is the command and its arguments.
-i32 bundleCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 bundleCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var string? path = null
     var string? idArg = null
     var dev = false
@@ -154,7 +154,7 @@ string? bundleHostFault(string os) uses alloc =>
 /// Builds the app under a hidden name of its own and puts it in place. Nothing that stood there changes unless the new app is
 /// complete, and a failure removes only what this run made. A run that is killed leaves the hidden directory in `out/`.
 i32 bundleMake(in BundlePlan plan, with ref DCtx d)
-        uses alloc, clock, console, env, fs, process, random
+        uses alloc, clock, console, env, fs, process, random, suspend
         fails IoError {
     try Io.createDirectory(plan.dir)
     // Before the build, so a refusal costs nothing; again after it.
@@ -205,7 +205,7 @@ BundlePlace bundlePlaceAt(string dir, for string name) uses alloc, fs fails IoEr
 
 /// Builds, fills and signs the bundle `stage`; an exit code other than 0 after saying what went wrong.
 i32 bundleFill(string stage, by in BundlePlan plan, with ref DCtx d)
-        uses alloc, clock, console, env, fs, process, random
+        uses alloc, clock, console, env, fs, process, random, suspend
         fails IoError {
     let contents = Path.combine(stage, "Contents")
     let programs = Path.combine(contents, "MacOS")

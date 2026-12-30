@@ -85,15 +85,11 @@ bool variantsHandOverStorage(Ctx c, for i64 u) uses alloc {
 }
 
 /// Helper-name suffix for `t`: `key(t)`, plus error variant codes for `Result` and error types whose C structs are shared.
-string t7OwnKey(ref Ctx c, for Type t) uses alloc {
+string t7OwnKey(CCtx cc, from ref Ctx c, for Type t) uses alloc {
     let kind = semantics.kindOf(t)
     if kind is .result or .errorSet or .errorUnion {
         let errType = kind == .result ? c.resultTypes[i64(t & 0xFFFFFFFF)].error : t
-        var codes = StrBuf()
-        for v in ltree.errorOwningVariants(c, for: errType) {
-            codes.append($"_{c.errorVariants[v].code}")
-        }
-        return $"{key(ref c, for: t)}_e{codes.finish()}"
+        return $"{key(ref c, for: t)}_e{errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: errType))}"
     }
     return key(ref c, for: t)
 }
@@ -117,7 +113,8 @@ void t7EmitOwnLeaf(
 /// Appends the ownership-checker statement `line` for each storage part of `t` at `at`. A part inside an optional, array,
 /// union, `Result` or error is only released (`handsOverStorage`), behind the test that it is there.
 void t7AppendOwnStatements(
-    ref Ctx c,
+    CCtx cc,
+    from ref Ctx c,
     for Type t,
     at string at,
     as T7OwnLine line,
@@ -172,7 +169,8 @@ void t7AppendOwnStatements(
             )
         case .untrusted:
             t7AppendOwnStatements(
-                ref c,
+                cc,
+                from: ref c,
                 for: c.untrustedTypes[i],
                 at: at,
                 as: line,
@@ -185,7 +183,8 @@ void t7AppendOwnStatements(
             if handsOverStorage(c, for: inner) {
                 sb.append($"{indent}if ({at}.has) {{\n")
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: inner,
                     at: $"{at}.value",
                     as: line,
@@ -202,7 +201,8 @@ void t7AppendOwnStatements(
                 let idx = $"k{depth}"
                 sb.append($"{indent}for (int64_t {idx} = 0; {idx} < {len}; {idx}++) {{\n")
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: elem,
                     at: $"{at}.v[{idx}]",
                     as: line,
@@ -219,7 +219,8 @@ void t7AppendOwnStatements(
             }
             for k in 0..types.length {
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: types[k],
                     at: $"{at}.item{k + 1}",
                     as: line,
@@ -235,7 +236,8 @@ void t7AppendOwnStatements(
             }
             for f in fields {
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: c.fields[f].type,
                     at: $"{at}.{fieldName(c.fields[f].name)}",
                     as: line,
@@ -249,7 +251,8 @@ void t7AppendOwnStatements(
                 if let states = c.states.tryGet(at: i) {
                     if variantsHandOverStorage(c, for: states) {
                         t7AppendVariantStatements(
-                            ref c,
+                            cc,
+                            from: ref c,
                             for: states,
                             at: at,
                             as: line,
@@ -262,7 +265,8 @@ void t7AppendOwnStatements(
             }
         case .state:
             t7AppendOwnStatements(
-                ref c,
+                cc,
+                from: ref c,
                 for: semantics.makeType(.structType, at: c.stateTypes[i].s),
                 at: at,
                 as: line,
@@ -272,14 +276,15 @@ void t7AppendOwnStatements(
             )
         case .unionType:
             return if !handsOverStorage(c, for: t)
-            t7AppendVariantStatements(ref c, for: i, at: at, as: line, by: indent, into: depth, to: ref sb)
+            t7AppendVariantStatements(cc, from: ref c, for: i, at: at, as: line, by: indent, into: depth, to: ref sb)
         case .result:
             let valType = c.resultTypes[i].value
             let errType = c.resultTypes[i].error
             if handsOverStorage(c, for: valType) {
                 sb.append($"{indent}if (!{at}.err.code) {{\n")
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: valType,
                     at: $"{at}.value",
                     as: line,
@@ -292,7 +297,8 @@ void t7AppendOwnStatements(
             if handsOverStorage(c, for: errType) {
                 sb.append($"{indent}if ({at}.err.code) {{\n")
                 t7AppendOwnStatements(
-                    ref c,
+                    cc,
+                    from: ref c,
                     for: errType,
                     at: $"{at}.err",
                     as: line,
@@ -312,14 +318,16 @@ void t7AppendOwnStatements(
                     fields.append(f) if handsOverStorage(c, for: c.locals[f].type)
                 }
                 continue if fields.length == 0
-                let code = c.errorVariants[v].code
-                sb.append($"{indent}case UINT32_C({code}):\n")
+                let code = errorCodeExpr(cc, from: c, for: v)
+                let ef = errorFieldName(cc, from: c, for: v)
+                sb.append($"{indent}case {code}:\n")
                 for f in fields {
                     let ft = c.locals[f].type
                     t7AppendOwnStatements(
-                        ref c,
+                        cc,
+                        from: ref c,
                         for: ft,
-                        at: $"{at}.p.e{code}.{fieldName(c.locals[f].name)}",
+                        at: $"{at}.p.{ef}.{fieldName(c.locals[f].name)}",
                         as: line,
                         by: $"{indent}    ",
                         into: depth + 1,
@@ -335,7 +343,8 @@ void t7AppendOwnStatements(
 
 /// `t7AppendOwnStatements` of the payload selected by the tag at `at` among the variants of union `u`.
 void t7AppendVariantStatements(
-    ref Ctx c,
+    CCtx cc,
+    from ref Ctx c,
     for i64 u,
     at string at,
     as T7OwnLine line,
@@ -360,7 +369,8 @@ void t7AppendVariantStatements(
         for f in fields {
             let ft = c.locals[f].type
             t7AppendOwnStatements(
-                ref c,
+                cc,
+                from: ref c,
                 for: ft,
                 at: $"{at}.u.{vname}.{fieldName(c.locals[f].name)}",
                 as: line,
@@ -375,33 +385,33 @@ void t7AppendVariantStatements(
 }
 
 /// CEmitter.cs:724 `OwnStatements`: `line` of each of the storage parts of `t` at `at`, one statement each.
-string t7OwnStatements(ref Ctx c, for Type t, at string at, as T7OwnLine line) uses alloc {
+string t7OwnStatements(CCtx cc, from ref Ctx c, for Type t, at string at, as T7OwnLine line) uses alloc {
     var sb = StrBuf()
-    t7AppendOwnStatements(ref c, for: t, at: at, as: line, by: "    ", into: 0, to: ref sb)
+    t7AppendOwnStatements(cc, from: ref c, for: t, at: at, as: line, by: "    ", into: 0, to: ref sb)
     return sb.finish()
 }
 
 /// CEmitter.cs:732 `OwnClaim`: the name of the helper by which `*p` of type `t` claims its storage, registering it.
 public string ownClaim(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
     let ct = cType(ref cc, from: ref c, for: t)
-    let name = $"bynh_chk_claim_{t7OwnKey(ref c, for: t)}"
+    let name = $"bynh_chk_claim_{t7OwnKey(cc, from: ref c, for: t)}"
     let proto = $"static void {name}({ct}* p, const char* file, int line)"
     return helper(
         ref cc,
         for: name,
         from: proto,
-        as: $"{{\n{t7OwnStatements(ref c, for: t, at: "(*p)", as: .claim)}}}\n",
+        as: $"{{\n{t7OwnStatements(cc, from: ref c, for: t, at: "(*p)", as: .claim)}}}\n",
     )
 }
 
 /// CEmitter.cs:742 `OwnSet`: the name of the helper that stores into `*p` of type `t` through the ownership checker, registering it.
 public string ownSet(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
     let ct = cType(ref cc, from: ref c, for: t)
-    let name = $"bynh_chk_set_{t7OwnKey(ref c, for: t)}"
+    let name = $"bynh_chk_set_{t7OwnKey(cc, from: ref c, for: t)}"
     let proto = $"static {ct} {name}({ct}* p, {ct} v, byn_own_slot* s, bool claim, const char* file, int line)"
     // The body registers `OwnClaim`'s helper, so the pair of `Helper`'s halves brackets it (Q763).
     if helperReserve(ref cc, for: name, from: proto) {
-        let drops = t7OwnStatements(ref c, for: t, at: "(*p)", as: .drop)
+        let drops = t7OwnStatements(cc, from: ref c, for: t, at: "(*p)", as: .drop)
         let claim = ownClaim(ref cc, from: ref c, for: t)
         let _ = helperFill(
             ref cc,
@@ -416,10 +426,10 @@ public string ownSet(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
 /// CEmitter.cs:752 `OwnMove`: the name of the helper that moves a local of type `t`, recording where, registering it.
 public string ownMove(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
     let ct = cType(ref cc, from: ref c, for: t)
-    let name = $"bynh_chk_move_{t7OwnKey(ref c, for: t)}"
+    let name = $"bynh_chk_move_{t7OwnKey(cc, from: ref c, for: t)}"
     let proto = $"static {ct}* {name}({ct}* p, byn_own_slot* s, const char* file, int line)"
     let read = $"    if (s) byn_own_read(s, {cString(semantics.typeDisplay(ref c, by: t))}, file, line);\n"
-    let releases = t7OwnStatements(ref c, for: t, at: "(*p)", as: .release)
+    let releases = t7OwnStatements(cc, from: ref c, for: t, at: "(*p)", as: .release)
     return helper(
         ref cc,
         for: name,
@@ -431,13 +441,13 @@ public string ownMove(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
 /// CEmitter.cs:763 `OwnReturn`: the name of the helper that releases a returned value of type `t`, registering it.
 public string ownReturn(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
     let ct = cType(ref cc, from: ref c, for: t)
-    let name = $"bynh_chk_ret_{t7OwnKey(ref c, for: t)}"
+    let name = $"bynh_chk_ret_{t7OwnKey(cc, from: ref c, for: t)}"
     let proto = $"static {ct} {name}({ct} v)"
     return helper(
         ref cc,
         for: name,
         from: proto,
-        as: $"{{\n{t7OwnStatements(ref c, for: t, at: "v", as: .release)}    return v;\n}}\n",
+        as: $"{{\n{t7OwnStatements(cc, from: ref c, for: t, at: "v", as: .release)}    return v;\n}}\n",
     )
 }
 

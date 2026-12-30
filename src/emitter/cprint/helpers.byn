@@ -64,21 +64,21 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
                 sb.append("{\n    if (a.code != b.code) return false;\n    switch (a.code) {\n")
                 for v in cases {
                     var fields = List<string>()
+                    let ef = errorFieldName(cc, from: c, for: v)
                     for fPos in 0..c.errorVariants[v].fields.length {
                         let f = c.errorVariants[v].fields[fPos]
                         let n = fieldName(c.locals[f].name)
-                        let code = c.errorVariants[v].code
                         fields.append(
                             equalHelper(
                                 ref cc,
                                 from: ref c,
                                 for: c.locals[f].type,
-                                at: $"a.p.e{code}.{n}",
-                                to: $"b.p.e{code}.{n}",
+                                at: $"a.p.{ef}.{n}",
+                                to: $"b.p.{ef}.{n}",
                             ),
                         )
                     }
-                    sb.append($"    case {c.errorVariants[v].code}: return {t8Join(in fields, by: "\n        && ")};\n")
+                    sb.append($"    case {errorCaseExpr(cc, from: c, for: v)}: return {t8Join(in fields, by: "\n        && ")};\n")
                 }
                 sb.append("    }\n    return true;\n}\n")
                 let _ = helperFill(ref cc, for: eq, from: proto, as: $"{sb.finish()}")

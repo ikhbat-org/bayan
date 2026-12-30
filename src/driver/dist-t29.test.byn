@@ -97,7 +97,7 @@ test "driver t29: distResolveTargets keeps a target named twice once" {
 }
 
 /// `distBuild` of an empty C program for the host into `root`, as version `release`; its exit code.
-i32 t29DistBuild(string root, as string release) uses alloc, clock, console, env, fs, process, random {
+i32 t29DistBuild(string root, as string release) uses alloc, clock, console, env, fs, process, random, suspend {
     goldenWrite(root, for: "package.byn", as: "p\n")
     let plan = DistPlan { name: "local/t29", program: "t29", root: root, version: release, mode: "safe", json: false }
     let List<string> targets = [t5HostTarget()]

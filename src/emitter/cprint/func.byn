@@ -570,12 +570,13 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                             }
                         }
                         if held {
-                            let code = c.errorVariants[v].code
+                            let code = errorCodeExpr(cc, from: c, for: v)
+                            let ef = errorFieldName(cc, from: c, for: v)
                             let field = c.errorVariants[v].fields[0]
                             line(
                                 ref sb,
                                 by: in f,
-                                for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = ({cType(ref cc, from: ref c, for: c.locals[field].type)})detail;",
+                                for: $"if ({error}.code == {code}) {error}.p.{ef}.{fieldName(c.locals[field].name)} = ({cType(ref cc, from: ref c, for: c.locals[field].type)})detail;",
                             )
                             if run && c.errorVariants[v].fields.length == 3 {
                                 let outField = fieldName(c.locals[c.errorVariants[v].fields[1]].name)
@@ -583,7 +584,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                                 line(
                                     ref sb,
                                     by: in f,
-                                    for: $"if ({error}.code == UINT32_C({code})) {{ {error}.p.e{code}.{outField} = proc.out; {error}.p.e{code}.{errField} = proc.err; }}",
+                                    for: $"if ({error}.code == {code}) {{ {error}.p.{ef}.{outField} = proc.out; {error}.p.{ef}.{errField} = proc.err; }}",
                                 )
                             }
                         }
@@ -593,12 +594,13 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     if builtin is .ioStdinReadLine or .childReaderReadLine {
                         for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
                             if c.errorVariants[v].name == "lineTooLong" {
-                                let code = c.errorVariants[v].code
+                                let code = errorCodeExpr(cc, from: c, for: v)
+                                let ef = errorFieldName(cc, from: c, for: v)
                                 let field = c.errorVariants[v].fields[0]
                                 line(
                                     ref sb,
                                     by: in f,
-                                    for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = detail;",
+                                    for: $"if ({error}.code == {code}) {error}.p.{ef}.{fieldName(c.locals[field].name)} = detail;",
                                 )
                             }
                         }

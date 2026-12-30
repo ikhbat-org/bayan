@@ -25,7 +25,7 @@ ScaffoldGitResult distGit(string git, at string dir, by in List<string> args) us
 }
 
 /// Dist.cs:18 `Run`. `kept` is the command and its arguments.
-i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var string? path = null
     var string? targetArg = null
     var string? modeArg = null
@@ -208,7 +208,7 @@ i32 distBuild(
     from DistSource? source,
     through ref DCtx d,
     at in semantics.T26Symbols symbols
-) uses alloc, clock, console, env, fs, process, random fails IoError {
+) uses alloc, clock, console, env, fs, process, random, suspend fails IoError {
     let distDir = Path.combine(plan.root, "dist")
     let versionDir = Path.combine(distDir, plan.version)
     let staging = Path.combine(distDir, $".{plan.version}.tmp")
