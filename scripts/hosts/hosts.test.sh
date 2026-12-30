@@ -83,7 +83,7 @@ host_conf wp1; host_conf nowhere || echo "conf rc=\$?"
 EOF
 out="$(bash "$tmp/lib-probe.sh")"
 grep -qF "[wp1][wsl -d Debian -- bash -lc 'echo hi']" <<<"$out" || fail "wp1 transport: $out"
-grep -qF "[wlt1][wsl -- bash -lc 'echo hi']" <<<"$out" || fail "wlt1 transport: $out"
+grep -qF "[wlt1][wsl -u sy -- bash -lc 'echo hi']" <<<"$out" || fail "wlt1 transport: $out"
 grep -qF "[ghosthive][incus exec bayan-test01 -- su - bt -c 'echo hi']" <<<"$out" || fail "bayan-test01 transport: $out"
 grep -q 'a command with a single quote cannot be sent' <<<"$out" && grep -q '^rc=2$' <<<"$out" || fail "a quote was not refused: $out"
 grep -q "unknown host 'nowhere'" <<<"$out" || fail "an unknown host was not refused: $out"
