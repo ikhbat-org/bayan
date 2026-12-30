@@ -1,7 +1,7 @@
 # Fil-C thread-per-fiber backend: evidence for tasks T2-T6 (macOS, 2026-12-09)
 
-Status: historical evidence (rebased onto multi-worker 0.5.9 on `feat/filc-fiber-thread-0510`, awaiting `wp1` Fil-C run)
-Release: unscheduled (target 0.5.10; Plan 030, Wave 0.2)
+Status: verified on wp1 (landed on `dev` at `6fb7798fa4`; `filc.sh` and forced-thread runtime suite passed on `3f8b963066`, 2026-12-30)
+Release: 0.5.10 (Plan 030, Wave 0.2)
 Sources: `docs/plans/2026-12-09-030-filc-fiber-backend.md`; `tmp/filc-c/impl-criteria.md` (main checkout)
 
 Machine: macOS arm64, Apple clang. Logs were under the original worktree's `tmp/final/` and are not committed.
@@ -84,3 +84,16 @@ blocks `git checkout` for workers. `git diff --quiet` was clean after each rever
 ## T6
 - `scripts/selfhost/gen-driver-files.sh --check` passes, after the SIGPIPE change too.
 - `bootstrap/` is regenerated separately, on the Linux host, in its own commit.
+
+## T7: wp1 Fil-C gate and Linux runtime verification (2026-12-30)
+Verified on `wp1` (Debian WSL, x86_64, Fil-C `0.687`) against `dev` `3f8b963066` (which includes the multi-worker `byn_fiber_carrier` landing `6fb7798fa4` and `byn_stdout_flush_locked` `errno` fix):
+
+- **Fil-C gate (`scripts/release/preflight.sh --host local --only filc` via `scripts/hosts/run.sh --host wp1 --clone preflight --mem 12G`):**
+  - `filc: audit 34 lines`
+  - `filc: golden 984 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0`
+  - `filc: excluded 19 (extern C asm labels)` and `6 (too slow under Fil-C: .filc-slow sidecars)`
+  - Exit 0 (`preflight: filc PASS 616s`).
+- **Linux runtime C tests (forced thread backend):**
+  - `CC="cc -DBYN_FIBER_FORCE_THREAD -pthread" bash runtime/tests/run.sh`: `85 ok, 0 failed, 17 skipped` (all fiber, worker, channel, stdin, child-abort, and io-hosted tests pass).
+- **Harness unit tests:**
+  - `bash scripts/hardening/filc.test.sh`: `56 passed, 0 failed` (fixed stale `--only run/leak-shape-map` selector to `--only run/leak-shape-m`).

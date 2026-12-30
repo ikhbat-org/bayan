@@ -1,7 +1,7 @@
 # Plan 030: a Fil-C fiber backend, one OS thread per fiber (option c)
 
-Status: draft
-Release: unscheduled (owner 2026-12-09: option (c) moves to 0.5.1); fallback skip list expires at 0.6.0
+Status: done
+Release: 0.5.10 (landed on `dev` `6fb7798fa4`; `wp1` Fil-C gate verified 2026-12-30 with 0 findings; fallback skip list retired)
 Branch: off `feat/027-effects` (fibers live there, not on `dev`)
 Sources: owner decision, option (c) with fallback (d)(iii) (`tmp/filc-c/criteria.md` item 1); decision 020
 (`docs/decisions/2026-12-05-020-filc-release-gate.md`); `runtime/bayan-rt.c` "Fibers" section (`:4949`);
