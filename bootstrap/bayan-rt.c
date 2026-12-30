@@ -5585,6 +5585,7 @@ static void byn_bytes_reserve(byn_bytes* b, int64_t more) {
     if (b->len + more <= b->cap) return;
     int64_t grown = b->cap < 4096 ? 4096 : b->cap * 2;
     while (grown < b->len + more) grown *= 2;
+    byn_mem_note(grown);
     uint8_t* p = (uint8_t*)realloc(b->ptr, (size_t)grown);
     if (!p) byn_panic("out of memory", NULL, 0);
     b->ptr = p;
@@ -7846,15 +7847,20 @@ typedef struct byn_capture {
     int64_t tail_start, tail_len, total, keep;
 } byn_capture;
 
-/* BoundedCapture.cs `Append`. */
+/* BoundedCapture.cs `Append`. Untimed `Io.run` (`keep < 0`) accounts captured bytes through `byn_mem_note` so
+ * `BAYAN_MAX_MEMORY` still caps child output growth between power-of-2 reallocs as pages are touched. */
 static void byn_capture_add(byn_capture* c, const uint8_t* p, int64_t n) {
     c->total += n;
     int64_t take = c->keep < 0 || n <= c->keep - c->head.len ? n : c->keep - c->head.len;
-    if (take > 0) byn_bytes_add(&c->head, p, take);
+    if (take > 0) {
+        byn_mem_note(take);
+        byn_bytes_add(&c->head, p, take);
+    }
     p += take;
     n -= take;
     if (n == 0) return;
     if (!c->tail) {
+        byn_mem_note(c->keep);
         c->tail = (uint8_t*)malloc((size_t)c->keep);
         if (!c->tail) byn_panic("out of memory", NULL, 0);
     }
