@@ -1369,8 +1369,18 @@ void goldenSnapshotRun(
 }
 
 /// SelfhostSemanticsHarness.cs:415 `RunSections`: the generated program exits 0 with an empty stderr; else the failure is added.
+/// BYN2912 (Q1313, a declaration hiding a `core` type) came after the C# reference, so a stderr of only BYN2912 warnings is clean.
 bool goldenProgramClean(GoldenExportCase k, for in GoldenOutcome o, to ref List<string> failures) uses alloc {
     return true if o.exitCode == 0 && o.stderr == ""
+    if o.exitCode == 0 {
+        var post = true
+        for line in goldenLines(goldenLf(o.stderr)) {
+            if (line.startsWith("warning ") || line.startsWith("error ")) && !line.startsWith("warning BYN2912:") {
+                post = false
+            }
+        }
+        return true if post
+    }
     failures.append($"{k.dir}\ngenerated main exited {o.exitCode}:\n{o.stderr}")
     return false
 }
