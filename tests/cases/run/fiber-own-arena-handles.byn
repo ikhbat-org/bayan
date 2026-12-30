@@ -1,5 +1,7 @@
 // Spec 036 R5: fibers receiving relocatable concurrency handles (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`),
 // immutable value builtins (`Uptime`), and data unions run in their own child arena and relocate results cleanly.
+import std.time
+
 union Event {
     tick(i64 n)
     note(string text)
@@ -41,7 +43,15 @@ void main() uses alloc, clock, console, suspend {
         let r2 = t2.join()
         print($"{r1} {r2}")
     }
-    let gm = m.lock()
-    let gam = am.lock()
-    print($"{gm.value} {gam.value} {count.load()}")
+    var mVal = ""
+    {
+        let gm = m.lock()
+        mVal = gm.value
+    }
+    var amVal = ""
+    {
+        let gam = am.lock()
+        amVal = gam.value
+    }
+    print($"{mVal} {amVal} {count.load()}")
 }

@@ -58,11 +58,11 @@ test "region t29: plan 015 t42SummaryInArena keeps changedFields alive under a b
             List<i64> xs
             i64 count
 
-            ref this void push(i64 v) {
+            void push(ref this, i64 v) {
                 xs.append(v)
             }
 
-            ref this void bump() {
+            void bump(ref this) {
                 push(1)
             }
         }

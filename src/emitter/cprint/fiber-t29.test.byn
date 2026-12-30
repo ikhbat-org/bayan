@@ -76,6 +76,8 @@ test "fiber t29: a child with a relocatable channel or sender parameter gets an 
 
 test "fiber t29: spec 036 R5 t68Writable covers every concurrency handle, builtin value, and data union" {
     let text = """
+        import std.time
+
         union Event {
             tick(i64 n)
             note(string text)
