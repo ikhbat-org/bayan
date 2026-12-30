@@ -199,20 +199,21 @@ bayan_tests() {
   # L025 (bayan-emit --many in three modes over the seed corpora) runs 100-200 s on a loaded host: past the 60 s default
   # per-test timeout, well inside its own 120 s-per-run bound. Five minutes per test block; a caller's value wins.
   export BAYAN_TEST_TIMEOUT_MS=${BAYAN_TEST_TIMEOUT_MS:-300000}
+  # Plan 062 item 1.1: every src/, lib/std/, and fuzz test block runs the lowering's ownership verifier.
   if [ $coverage = 1 ]; then
-    bash scripts/quality/coverage.sh || rc=1
+    BAYAN_VERIFY_OWNERSHIP=1 bash scripts/quality/coverage.sh || rc=1
   else
     for d in src/*/; do
       d=${d%/}
       grep -lq '^test "' "$d"/*.byn 2>/dev/null || continue
-      echo "== $d"; "$driver" test --package src "$d" || rc=1
+      echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test --package src "$d" || rc=1
     done
   fi
   for d in lib/std/*/; do
     d=${d%/}
-    echo "== $d"; "$driver" test "$d" || rc=1
+    echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test "$d" || rc=1
   done
-  echo "== tools/fuzz/region-gen.byn"; "$driver" test tools/fuzz/region-gen.byn || rc=1
+  echo "== tools/fuzz/region-gen.byn"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tools/fuzz/region-gen.byn || rc=1
   return $rc
 }
 
