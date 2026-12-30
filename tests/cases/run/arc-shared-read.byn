@@ -1,0 +1,32 @@
+// os: unix
+// Spec 027 T282: one Arc<List<i64>> is shared with 4 compute workers that only
+// read it and return weighted sums via join(); output is deterministic.
+i64 weightedSum(move Arc<List<i64>> data, as i64 weight) {
+    var total = 0
+    var i = 0
+    while i < data.value.length {
+        total += data.value[i] * weight
+        i += 1
+    }
+    return total
+}
+
+void main() uses suspend {
+    let Arc<List<i64>> nums = Arc([10, 20, 30, 40])
+    var r1 = 0
+    var r2 = 0
+    var r3 = 0
+    var r4 = 0
+    scope(workers: .compute) {
+        let t1 = spawn weightedSum(nums.share(), as: 1)
+        let t2 = spawn weightedSum(nums.share(), as: 2)
+        let t3 = spawn weightedSum(nums.share(), as: 3)
+        let t4 = spawn weightedSum(nums.share(), as: 4)
+        r1 = t1.join()
+        r2 = t2.join()
+        r3 = t3.join()
+        r4 = t4.join()
+    }
+    let grand = r1 + r2 + r3 + r4
+    print($"{r1} {r2} {r3} {r4} total={grand}")
+}

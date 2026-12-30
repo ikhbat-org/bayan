@@ -1,0 +1,22 @@
+// os: unix
+// Spec 027 T282: 8 compute workers each add 1 to one shared Atomic<i64> 1000
+// times; the total after the scope is exact.
+void bump(Atomic<i64> c) {
+    var i = 0
+    while i < 1000 {
+        let _ = c.add(1)
+        i += 1
+    }
+}
+
+void main() uses suspend {
+    let Atomic<i64> counter = Atomic(0)
+    scope(workers: .compute) {
+        var i = 0
+        while i < 8 {
+            spawn bump(counter)
+            i += 1
+        }
+    }
+    print($"{counter.load()}")
+}
