@@ -1,7 +1,7 @@
 # 032 — What Bayān takes from Safe C
 
-Status: draft (owner 2026-12-13: write it now, build it later; open questions answered 2026-12-14)
-Release: unscheduled (slot: after 0.5.6; order R2, R1, R10, R3; R7 after R3, R5, R6)
+Status: in progress (R1, R2, R10, R12 landed in 0.5.10 Wave 2.4; R3–R8 deferred to 0.6.0; open questions answered 2026-12-14)
+Release: 0.5.10 (R1 as BYN8901 per spec 038, R2, R10, R12); 0.6.0+ (R3–R8)
 Sources: `docs/design/2026-12-13-safe-c-study.md` (audit worker read of `safe-c-project/safe-c` at df7690606, with the
 Neon corrections at its end); Neon's independent read (neon-think1, 2026-12-13, `tmp/research/safe-c-neon/answer.md`,
 not tracked); Safe C docs `safe-c-docs/{rules,overview,trust-model,results,types,exemptions}.md`,

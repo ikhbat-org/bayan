@@ -66,10 +66,20 @@ BExpr t21ConstantRef(ref Binder b, through ref Ctx c, at TextSpan span, for Cons
     return t21ConstantLiteral(ref c, at: span, as: c.consts[k].type, by: in value, from: syntax)
 }
 
+/// Spec 032 R1: marks the innermost open `unsafe because` block as used so BYN8901 does not fire on it.
+void markUnsafeUsed(ref Binder b) {
+    if b.unsafeUsed.length > 0 {
+        b.unsafeUsed[b.unsafeUsed.length - 1] = true
+    }
+}
+
 /// Spec §18: an extern call, a pointer read, a `bitcast` and an extern constant are allowed inside `unsafe because`
 /// only (BYN8005).
 void unsafeOperation(ref Binder b, through ref Ctx c, at TextSpan span, by string what) {
-    return if b.unsafeDepth > 0
+    if b.unsafeDepth > 0 {
+        markUnsafeUsed(ref b)
+        return
+    }
     report(
         ref b,
         through: ref c,

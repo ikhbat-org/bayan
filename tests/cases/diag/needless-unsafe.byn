@@ -1,0 +1,39 @@
+// Spec 032 R1: an `unsafe because` block with no unsafe operation reports BYN8901 with a fix removing the block.
+extern c {
+    c_int abs(c_int x)
+}
+
+void main() uses console {
+    // Empty block: reports BYN8901.
+    unsafe because "nothing here" {
+    }
+
+    // Only safe calls: reports BYN8901.
+    unsafe because "safe print only" {
+        print("hello")
+    }
+
+    // Nested unsafe: only inner uses `extern`, so outer reports BYN8901.
+    unsafe because "outer wrapper" {
+        unsafe because "calls libc abs" {
+            let _ = abs(c_int(-1))
+        }
+    }
+
+    // Unsafe operation inside a nested lambda counts as using the enclosing `unsafe`: no warning.
+    unsafe because "lambda calls libc abs" {
+        let (c_int -> c_int) f = x => abs(x)
+        let _ = f(c_int(-2))
+    }
+
+    // Direct unsafe operation: no warning.
+    unsafe because "calls libc abs directly" {
+        let _ = abs(c_int(-3))
+    }
+
+    // Pointer type annotation inside `unsafe` needs `unsafe` (BYN1113 outside): no warning.
+    unsafe because "null pointer local" {
+        let u8*? p = null
+        let _ = p is null
+    }
+}

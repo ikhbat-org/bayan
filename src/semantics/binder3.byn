@@ -1407,6 +1407,10 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
         allocator = addErrorExpr(ref c, from: BErrorExpr { span: s.span })
     }
     let body = contextBody(ref b, through: ref c, for: in s, by: ioExprs)
+    let isUnsafeContext = b.unsafeDepth > 0 && isCompilerPackage(c.packageName)
+    if isUnsafeContext {
+        markUnsafeUsed(ref b)
+    }
     return recordNodeSyntax(
         ref c,
         for: addContext(
@@ -1415,7 +1419,7 @@ BStmt bindContext(ref Binder b, through ref Ctx c, for in parser.ContextStmt s) 
                 span: s.span,
                 allocator: allocator,
                 body: body,
-                isUnsafe: b.unsafeDepth > 0 && isCompilerPackage(c.packageName),
+                isUnsafe: isUnsafeContext,
             },
         ),
         as: .contextStmt,
