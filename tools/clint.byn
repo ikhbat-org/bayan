@@ -179,7 +179,7 @@ void lintFile(string path, ref List<Finding> findings) uses alloc, fs {
             }
             continue
         }
-        let code = stripCode(line, ref inBlock)
+        let code = stripCode(line, inBlockComment: ref inBlock)
         if hasCallToken(code, for: "bynh_main_fiber(") {
             hasUserFunc = true
         }
@@ -242,7 +242,7 @@ void collectCFiles(string root, ref List<string> collected) uses alloc, fs {
                 collected.append(full)
             }
         } else {
-            collectCFiles(full, ref collected)
+            collectCFiles(full, collected: ref collected)
         }
     }
 }
@@ -261,12 +261,12 @@ i32 main(ReadOnlySpan<string> args) uses alloc, console, fs {
     }
     var files = List<string>()
     for t in targets {
-        collectCFiles(t, ref files)
+        collectCFiles(t, collected: ref files)
     }
     files.sort()
     var findings = List<Finding>()
     for f in files {
-        lintFile(f, ref findings)
+        lintFile(f, findings: ref findings)
     }
     for fd in findings {
         print($"{fd.file}:{fd.line}: [{fd.rule}] {fd.detail}")
