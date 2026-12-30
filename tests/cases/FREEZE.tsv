@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1632
+cases	diag	1636
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1016
+cases	run	1017
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15081,6 +15081,7 @@ file	02871ed8fae648e5994c29e4aa86b715aa0facda	tests/cases/diag/io-directive-inva
 file	3801f3fe69221c544601ae7229ac5f51e641edf3	tests/cases/diag/io-directive-unknown.diag
 file	2886b778e415eed2c0c771109c40d634dee1835e	tests/cases/diag/io-evented-workers-zero.diag
 file	d88eee2ce79a7335c4793bf9f6558ace0af780ae	tests/cases/diag/io-evented-workers.diag
+file	010cd5d81191ee8f3ebb90fdc7183f2521be98b5	tests/cases/diag/io-open-untrusted-sink.diag
 file	3ccb364aa6311eab8f072f53cb7631f5ef5d6c05	tests/cases/diag/io-read-escapes-context.diag
 file	c9c7bfda49b447c17fe0015879fa191131f94c48	tests/cases/diag/io-remove-directory-needs-fs.diag
 file	066f0dd062bcf632541667f491506819f1bc00d8	tests/cases/diag/io-remove-needs-fs.diag
@@ -15899,6 +15900,9 @@ file	e22b11790aa32a48a42377e6cae2b9e278718ee7	tests/cases/diag/type-parameter-ar
 file	8b70d42a0b600e95f7c38e0741c299a6c8a0110c	tests/cases/diag/type-parameter-comparison.diag
 file	95924e76da3814725b0fcab3fdd8440f993a8e12	tests/cases/diag/type-parameter-member.diag
 file	f5fea9190313fe5d370a85631bd6ee2e433e8739	tests/cases/diag/typed-hole.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/typestate-allow.diag
+file	e152f1b7b95736db9fe83f593d552a913954460a	tests/cases/diag/typestate-dead-sink.diag
+file	6ae5b0e243c53eaa95de41242a69f69f0a1fb17e	tests/cases/diag/typestate-unreachable.diag
 file	77ef3d22c41d02c755310e5e2c01fd47ce88ae69	tests/cases/diag/unclosed-brace.diag
 file	c6ac30d0b72bdff2465bf98be1322d038ab8ab1c	tests/cases/diag/unclosed-struct.diag
 file	838781d351654ce995b8ea1c7bae016967ba8873	tests/cases/diag/undeclared-error.diag
@@ -28120,7 +28124,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	603db3510cd1cf9f80822015651ac07813cd506e	tests/cases/emit/run-c.sha256
+file	c37acbfd8fcda58d1a6cf21252bed2d0cb02647a	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50191,6 +50195,7 @@ file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.st
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout
 file	8e494c1c6f6395d20b9ba3b91e77008d55626225	tests/cases/run/io-list-dir.stdout
 file	7b69a4c17c8d2e189d839aa5c9db8c9dd3ed93ae	tests/cases/run/io-missing-file.stdout
+file	13b94c5e5403e9de6f269567138455f2746442de	tests/cases/run/io-open-untrusted.stdout
 file	e7c8a15d395728087e55ee6dcd9ea07b4ff6b48a	tests/cases/run/io-random-u64.stdout
 file	7302ccb6f4c2d826f1460f50cb044c106ccbedcb	tests/cases/run/io-remove-directory.stdout
 file	4260c8fee5b6c40bdc088cdb3a9d569a38fb8a31	tests/cases/run/io-remove.stdout

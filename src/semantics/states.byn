@@ -956,3 +956,370 @@ void learnBecomes(ref Binder b, through ref Ctx c, for BExpr e) {
         }
     }
 }
+
+// ── Typestate reachability and dead-sink analysis (Spec 040 R3 / R4) ─────────
+
+/// One directed transition edge in a typestate struct's graph.
+public struct StateEdge {
+    public string fromState
+    public string toState
+    public string method
+    public string kind
+}
+
+/// Directed typestate graph of a `struct` with `states { … }`, shared by sema (R3) and `bayan query state-graph` (R4).
+public struct StateGraph {
+    public string          structName  = ""
+    public List<string>    states      = []
+    public List<string>    entryStates = []
+    public List<StateEdge> edges       = []
+    public List<string>    observers   = []
+    public List<string>    unreachable = []
+    public List<string>    deadSinks   = []
+}
+
+StructId t22CanonStruct(in Ctx c, for StructId s) {
+    return -1 if s < 0 || s >= c.structs.length
+    var cur = s
+    var i64 guard = 0
+    while c.structs[cur].template >= 0 && guard < 16 {
+        cur = c.structs[cur].template
+        guard += 1
+    }
+    return cur
+}
+
+/// Extracts state variants of `s` from `t`, unwrapping `T?` and `Result<T, E>` (value side).
+List<VariantId> t22StateVariantsOf(in Ctx c, for Type t, by StructId s) uses alloc {
+    var cur = t
+    var i64 guard = 0
+    while cur >= 0 && guard < 8 {
+        guard += 1
+        let k = kindOf(cur)
+        let i = typeIndex(cur)
+        if k == .optional {
+            cur = c.optionalTypes[i]
+        } else if k == .result {
+            cur = c.resultTypes[i].value
+        } else if k == .owned {
+            cur = c.ownedTypes[i]
+        } else if k == .untrusted {
+            cur = c.untrustedTypes[i]
+        } else {
+            break
+        }
+    }
+    var result = List<VariantId>()
+    return result if cur < 0 || kindOf(cur) != .state
+    let stIdx = typeIndex(cur)
+    return result if t22CanonStruct(in c, for: c.stateTypes[stIdx].s) != s
+    for v in c.stateTypes[stIdx].states {
+        result.append(v)
+    }
+    return result
+}
+
+/// Whether `t` mentions struct `s` (either as plain `S` or narrowed `S.state`, unwrapping `T?`/`Owned`/`Result`).
+bool t22TypeIsStruct(in Ctx c, for Type t, by StructId s) {
+    var cur = t
+    var i64 guard = 0
+    while cur >= 0 && guard < 8 {
+        guard += 1
+        let k = kindOf(cur)
+        let i = typeIndex(cur)
+        if k == .optional {
+            cur = c.optionalTypes[i]
+        } else if k == .result {
+            cur = c.resultTypes[i].value
+        } else if k == .owned {
+            cur = c.ownedTypes[i]
+        } else if k == .untrusted {
+            cur = c.untrustedTypes[i]
+        } else {
+            break
+        }
+    }
+    return false if cur < 0
+    let k = kindOf(cur)
+    let i = typeIndex(cur)
+    return t22CanonStruct(in c, for: i) == s if k == .structType
+    return t22CanonStruct(in c, for: c.stateTypes[i].s) == s if k == .state
+    return false
+}
+
+void t22AddUniqueStr(string s, to ref List<string> xs) uses alloc {
+    return if listContainsString(in xs, by: s)
+    xs.append(s)
+}
+
+void t22AddEdge(
+    string fromState,
+    to string toState,
+    by string method,
+    as string kind,
+    into ref List<StateEdge> edges
+) uses alloc {
+    for e in edges {
+        return if e.fromState == fromState && e.toState == toState && e.method == method && e.kind == kind
+    }
+    edges.append(StateEdge { fromState: fromState, toState: toState, method: method, kind: kind })
+}
+
+/// Builds the intra-module typestate graph for struct `s` (Spec 040 R3 & R4).
+public StateGraph typestateGraph(ref Ctx c, for StructId s) uses alloc {
+    var g = StateGraph {}
+    return g if s < 0 || s >= c.structs.length
+    let statesId = statesOf(ref c, for: s)
+    return g if statesId < 0
+    g.structName = c.structs[s].name
+    let variants = copyIds(in c.unions[statesId].variants)
+    for v in variants {
+        g.states.append(c.unionVariants[v].name)
+    }
+    return g if g.states.length == 0
+
+    var Map<string, bool> observed = []
+    var entryStates = List<string>()
+    var edges = List<StateEdge>()
+    var observers = List<string>()
+
+    // 1. Properties on `s` are read-only observers on every state.
+    for pId in copyIds(in c.structs[s].properties) {
+        t22AddUniqueStr(c.properties[pId].name, to: ref observers)
+        for st in g.states {
+            observed[st] = true
+        }
+    }
+
+    // 2. Instance and static methods on `s`.
+    for fn in copyIds(in c.structs[s].methods) {
+        continue if c.functions[fn].template >= 0 || c.functions[fn].kind == .getter
+        let fnName = c.functions[fn].name
+        if c.functions[fn].isStatic {
+            // Static factory returning narrowed `T.s` adds entry state(s).
+            for v in t22StateVariantsOf(in c, for: c.functions[fn].returnType, by: s) {
+                t22AddUniqueStr(c.unionVariants[v].name, to: ref entryStates)
+            }
+            continue
+        }
+        let decl = t22DeclFacts(ref c, for: fn)
+        var fromList = List<string>()
+        if decl.found && decl.receiverStates.length > 0 {
+            for rs in decl.receiverStates {
+                let rname = t15Text(in c, from: c.functions[fn].file, at: rs)
+                if listContainsString(in g.states, by: rname) {
+                    t22AddUniqueStr(rname, to: ref fromList)
+                }
+            }
+        } else {
+            for st in g.states {
+                fromList.append(st)
+            }
+        }
+        var isTransition = false
+        if let toName = c.functions[fn].becomes {
+            isTransition = true
+            for fromSt in fromList {
+                t22AddEdge(fromSt, to: toName, by: fnName, as: "becomes", into: ref edges)
+            }
+        } else if let bSpan = decl.becomes {
+            let toName = t15Text(in c, from: c.functions[fn].file, at: bSpan)
+            isTransition = true
+            for fromSt in fromList {
+                t22AddEdge(fromSt, to: toName, by: fnName, as: "becomes", into: ref edges)
+            }
+        }
+        if decl.found && decl.moveThis is not null {
+            let retStates = t22StateVariantsOf(in c, for: c.functions[fn].returnType, by: s)
+            if retStates.length > 0 {
+                isTransition = true
+                for fromSt in fromList {
+                    for v in retStates {
+                        t22AddEdge(fromSt, to: c.unionVariants[v].name, by: fnName, as: "move", into: ref edges)
+                    }
+                }
+            }
+        }
+        if !isTransition && !c.functions[fn].isMutating && !(decl.found && decl.moveThis is not null) {
+            t22AddUniqueStr(fnName, to: ref observers)
+            for fromSt in fromList {
+                observed[fromSt] = true
+            }
+        }
+    }
+
+    // 3. Scan functions in `s`'s declaring module for entry literals, factories, and consuming `move T.a -> T.b` transitions.
+    let modId = c.structs[s].module
+    if modId >= 0 && modId < c.modules.length {
+        for fn in copyIds(in c.modules[modId].allFunctions) {
+            continue if c.functions[fn].template >= 0 || c.functions[fn].kind == .builtin
+            let isInstanceOnS = c.functions[fn].owner == s && !c.functions[fn].isStatic
+                && c.functions[fn].kind != .constructor
+            var takesS = isInstanceOnS
+            var paramFromStates = List<string>()
+            var hasMoveParam = false
+            for pId in copyIds(in c.functions[fn].parameters) {
+                let pType = c.locals[pId].type
+                if t22TypeIsStruct(in c, for: pType, by: s) {
+                    takesS = true
+                    if c.locals[pId].modifier == .moveKeyword {
+                        hasMoveParam = true
+                    }
+                    let pStates = t22StateVariantsOf(in c, for: pType, by: s)
+                    if pStates.length > 0 {
+                        for v in pStates {
+                            t22AddUniqueStr(c.unionVariants[v].name, to: ref paramFromStates)
+                        }
+                    } else {
+                        for st in g.states {
+                            t22AddUniqueStr(st, to: ref paramFromStates)
+                        }
+                    }
+                }
+            }
+            let retStates = t22StateVariantsOf(in c, for: c.functions[fn].returnType, by: s)
+            if !takesS {
+                for v in retStates {
+                    t22AddUniqueStr(c.unionVariants[v].name, to: ref entryStates)
+                }
+            } else if !isInstanceOnS && hasMoveParam && retStates.length > 0 {
+                let fnName = c.functions[fn].name
+                for fromSt in paramFromStates {
+                    for v in retStates {
+                        t22AddEdge(fromSt, to: c.unionVariants[v].name, by: fnName, as: "move", into: ref edges)
+                    }
+                }
+            }
+            // Entry struct literals in non-consumer functions (including constructors, statics, `main`, tests).
+            let body = c.functions[fn].body
+            if !takesS && body != -1 && boundKind(body) == .block {
+                for node in descendants(in c, for: body) {
+                    continue if boundKind(node) != .structLiteral
+                    let idx = boundIndex(node)
+                    continue if t22CanonStruct(in c, for: c.bStructLiterals[idx].structId) != s
+                    let stVar = c.bStructLiterals[idx].state
+                    if stVar >= 0 && stVar < c.unionVariants.length {
+                        t22AddUniqueStr(c.unionVariants[stVar].name, to: ref entryStates)
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Reachability fixed-point from `entryStates`.
+    var Map<string, bool> reachable = []
+    for st in entryStates {
+        reachable[st] = true
+    }
+    var changed = true
+    while changed {
+        changed = false
+        for e in edges {
+            if reachable.contains(e.fromState) && !reachable.contains(e.toState) {
+                reachable[e.toState] = true
+                changed = true
+            }
+        }
+    }
+
+    var unreachable = List<string>()
+    var deadSinks = List<string>()
+    for st in g.states {
+        if !reachable.contains(st) {
+            unreachable.append(st)
+            continue
+        }
+        var hasOut = false
+        for e in edges {
+            if e.fromState == st {
+                hasOut = true
+                break
+            }
+        }
+        if !hasOut && !observed.contains(st) {
+            deadSinks.append(st)
+        }
+    }
+    g.entryStates = move entryStates
+    g.edges = move edges
+    g.observers = move observers
+    g.unreachable = move unreachable
+    g.deadSinks = move deadSinks
+    return g
+}
+
+/// Whether struct `s` carries `@allow(<code>) because "…"`.
+bool t22StructAllows(in Ctx c, for StructId s, by string code) {
+    let f = c.structs[s].file
+    let d = c.structs[s].declIndex
+    return false if f < 0 || f >= c.files.length || d < 0 || d >= c.files[f].unit.members.length
+    switch c.files[f].unit.members[d] {
+        case .structDecl(let n):
+            for ai in 0..n.value.attributes.length {
+                continue if t15Text(in c, from: f, at: n.value.attributes[ai].name) != "allow"
+                    || n.value.attributes[ai].args.length != 1
+                let argSpan = parser.exprSpan(in n.value.attributes[ai].args[0].value)
+                let argText = t15Text(in c, from: f, at: argSpan)
+                return true if argText == code
+            }
+        default: {}
+    }
+    return false
+}
+
+/// Declaration span of state `stateName` inside struct `s`, falling back to `s`'s name span.
+TextSpan t22StateDeclSpan(in Ctx c, for StructId s, by string stateName) {
+    let f = c.structs[s].file
+    let d = c.structs[s].declIndex
+    if f >= 0 && f < c.files.length && d >= 0 && d < c.files[f].unit.members.length {
+        switch c.files[f].unit.members[d] {
+            case .structDecl(let n):
+                for si in 0..n.value.states.length {
+                    return n.value.states[si].name if t15Text(in c, from: f, at: n.value.states[si].name) == stateName
+                }
+            default: {}
+        }
+    }
+    return c.structs[s].nameSpan
+}
+
+/// Spec 040 R3: emits suppressible `BYN7902` (unreachable state) and `BYN7903` (dead-sink state) warnings on
+/// `private` or `@sealed` structs declaring `states { … }`. Non-blocking; emitted C is unchanged.
+void checkTypestateGraphs(ref Ctx c) uses alloc {
+    for s in 0..c.structs.length {
+        continue if c.structs[s].template >= 0
+        let f = c.structs[s].file
+        continue if f < 0 || f >= c.files.length || c.files[f].path == "<builtin>" || c.files[f].doctestOf >= 0
+        continue if statesOf(ref c, for: s) < 0
+        let controlled = c.structs[s].access == .privateKeyword || listContainsString(in c.structs[s].attributes, by: "sealed")
+        continue if !controlled
+        let g = typestateGraph(ref c, for: s)
+        let sName = c.structs[s].name
+        let allowUnreachable = t22StructAllows(in c, for: s, by: "BYN7902")
+        let allowDeadSink = t22StructAllows(in c, for: s, by: "BYN7903")
+        if !allowUnreachable {
+            for st in g.unreachable {
+                report(
+                    ref c,
+                    for: .stateUnreachable,
+                    from: f,
+                    at: t22StateDeclSpan(in c, for: s, by: st),
+                    by: (st, sName, "", "", ""),
+                    help: $"add a transition or factory reaching `.{st}`, or silence with `@allow(BYN7902) because \"…\"`",
+                )
+            }
+        }
+        if !allowDeadSink {
+            for st in g.deadSinks {
+                report(
+                    ref c,
+                    for: .stateDeadSink,
+                    from: f,
+                    at: t22StateDeclSpan(in c, for: s, by: st),
+                    by: (st, sName, "", "", ""),
+                    help: $"add an outgoing transition or a read-only observer for `.{st}`, or silence with `@allow(BYN7903) because \"…\"`",
+                )
+            }
+        }
+    }
+}

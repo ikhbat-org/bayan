@@ -1,0 +1,593 @@
+#!/usr/bin/env bayan
+// Spec 040 R7: `bayan-extract` deterministic AST/source harvester (zero LLM API cost).
+//
+// Walks verified `.byn` packages under `--root` and emits deduplicated JSONL pairs across modes:
+//   --mode holes    replaces a target expression with `???`, captures `bayan check --allow-holes --diagnostics json`
+//   --mode repairs  injects one controlled perturbation, verifies the expected `BYN####` fires via `bayan check`
+//   --mode mutants  masks one `test` block, runs `bayan test --mutate --json`, pairs surviving mutants with the test
+//   --mode prose    post-1.0 (exits 2 cleanly until `bayan format --prose` / `--from-prose` lands)
+//
+// Decontamination and balance controls (Spec 040 R7 / Spec 025 R20, R23, R24):
+//   - Hard-excludes `evals/llm/`, `heldout`, `--heldout-dir`, `--exclude-glob`, and `--heldout-marker`.
+//   - Enforces `--max-compiler-share` (default 0.20) so compiler-internal files (`src/`) never dominate user code.
+// Prints counts and exceptions only to stdout; JSONL goes to `--out`.
+
+import std.json
+
+const string usage = "usage: bayan-extract --mode holes|repairs|mutants|prose --root <dir> --out <jsonl>\n       [--bayan <exe>] [--exclude-glob <pat>] [--heldout-dir <dir>] [--heldout-marker <str>]\n       [--max-compiler-share <0.20>] [--limit <n>]"
+const i64 maxWalkDirs  = 4096
+const i64 maxWalkFiles = 20000
+const i64 maxFileBytes = 1024 * 1024
+
+struct ExtractConfig {
+    string       mode             = ""
+    string       root             = ""
+    string       outPath          = ""
+    string       bayan            = "bayan"
+    string       heldoutDir       = ""
+    string       heldoutMarker    = ""
+    List<string> excludeGlobs     = []
+    f64          maxCompilerShare = 0.20
+    i64          limit            = 200
+}
+
+struct ExtractRecord {
+    string dedupKey
+    bool   isCompiler
+    string jsonLine
+}
+
+struct RepairSite {
+    string expectedCode
+    string broken
+    string target
+}
+
+struct MaskedTest {
+    string maskedSource
+    string targetTest
+}
+
+/// Simple `*` wildcard glob match (iterative, zero recursion).
+bool globMatch(string text, by string pattern) {
+    var i64 ti = 0
+    var i64 pi = 0
+    var i64 starPi = -1
+    var i64 starTi = 0
+    let tb = text.bytes
+    let pb = pattern.bytes
+    while ti < tb.length {
+        if pi < pb.length && (pb[pi] == tb[ti] || pb[pi] == 63) {
+            ti += 1
+            pi += 1
+        } else if pi < pb.length && pb[pi] == 42 {
+            starPi = pi
+            starTi = ti
+            pi += 1
+        } else if starPi >= 0 {
+            pi = starPi + 1
+            starTi += 1
+            ti = starTi
+        } else {
+            return false
+        }
+    }
+    while pi < pb.length && pb[pi] == 42 {
+        pi += 1
+    }
+    return pi == pb.length
+}
+
+/// Whether `relPath` / `fullPath` / `content` is excluded by decontamination rules (Spec 040 R7).
+bool isExcluded(string relPath, by string fullPath, from string content, with ExtractConfig cfg) uses alloc {
+    let normRel = relPath.replaced("\\", by: "/")
+    let normFull = fullPath.replaced("\\", by: "/")
+    return true if normRel.startsWith("evals/llm/") || normRel.contains("/evals/llm/")
+        || normFull.contains("/evals/llm/")
+    return true if normRel.lowercased().contains("heldout") || normFull.lowercased().contains("heldout")
+    if !cfg.heldoutDir.isEmpty {
+        let hd = cfg.heldoutDir.replaced("\\", by: "/")
+        let prefix = hd.endsWith("/") ? hd : $"{hd}/"
+        return true if normFull == hd || normFull.startsWith(prefix)
+    }
+    if !cfg.heldoutMarker.isEmpty && content.contains(cfg.heldoutMarker) {
+        return true
+    }
+    for pat in cfg.excludeGlobs {
+        return true if globMatch(normRel, by: pat) || globMatch(normFull, by: pat)
+    }
+    return false
+}
+
+/// Whether `relPath` belongs to compiler-internal sources (`src/`).
+bool isCompilerPath(string relPath) uses alloc {
+    let norm = relPath.replaced("\\", by: "/")
+    return norm.startsWith("src/") || norm.contains("/src/")
+}
+
+/// Enforces `compiler / total <= maxShare` by keeping all non-compiler records and capping compiler records.
+List<ExtractRecord> applyCompilerShareCap(
+    List<ExtractRecord> records,
+    at f64 maxShare,
+    to ref i64 droppedCompiler
+) uses alloc {
+    var nonComp = List<ExtractRecord>()
+    var comp = List<ExtractRecord>()
+    for r in records {
+        if r.isCompiler {
+            comp.append(r)
+        } else {
+            nonComp.append(r)
+        }
+    }
+    var i64 maxAllowed = 0
+    if maxShare >= 1.0 {
+        maxAllowed = comp.length
+    } else if maxShare > 0.0 && nonComp.length > 0 {
+        let ratio = maxShare / (1.0 - maxShare)
+        let allowed = i64.tryFrom(f64(nonComp.length) * ratio) ?? 0
+        maxAllowed = allowed < comp.length ? allowed : comp.length
+    }
+    var kept = List<ExtractRecord>()
+    for r in nonComp {
+        kept.append(r)
+    }
+    for i in 0..maxAllowed {
+        kept.append(comp[i])
+    }
+    droppedCompiler = comp.length - maxAllowed
+    return kept
+}
+
+/// Replaces one expression on a `return <expr>` or `let <name> = <expr>` line with `???` (mode `holes`).
+string? makeHoleVariant(string source, to ref string target) uses alloc {
+    var lines = List<string>()
+    for raw in source.parts(by: "\n") {
+        lines.append($"{raw}")
+    }
+    for idx in 0..lines.length {
+        let trimmed = lines[idx].trimmed()
+        continue if trimmed.startsWith("//") || trimmed.contains("???")
+        if trimmed.startsWith("return ") && trimmed.length > 7 {
+            let expr = trimmed[7..].trimmed()
+            continue if expr.isEmpty || expr.contains(" if ") || expr.endsWith("{") || expr.endsWith("(")
+            let k = lines[idx].position("return ") ?? -1
+            continue if k < 0
+            target = expr
+            let prefix = lines[idx][..k + 7]
+            lines[idx] = $"{prefix}???"
+            var sb = StrBuf()
+            for j in 0..lines.length {
+                sb.append("\n") if j > 0
+                sb.append(lines[j])
+            }
+            return sb.finish()
+        }
+    }
+    return null
+}
+
+/// Generates single-site controlled perturbations paired with their expected `BYN####` code (mode `repairs`).
+List<RepairSite> makeRepairSites(string source) uses alloc {
+    var sites = List<RepairSite>()
+    // 1. `.select(` -> `.map(` (BYN2801)
+    if let pos = source.position(".select(") {
+        let broken = $"{source[..pos]}.map({source[pos + 8..]}"
+        sites.append(RepairSite { expectedCode: "BYN2801", broken: broken, target: source })
+    }
+    // 2. ` is null` -> ` == null` (BYN2804)
+    if let pos = source.position(" is null") {
+        let broken = $"{source[..pos]} == null{source[pos + 8..]}"
+        sites.append(RepairSite { expectedCode: "BYN2804", broken: broken, target: source })
+    }
+    // 3. `return <expr>` -> `return <expr>;` (BYN1801)
+    var lines = List<string>()
+    for raw in source.parts(by: "\n") {
+        lines.append($"{raw}")
+    }
+    for idx in 0..lines.length {
+        let t = lines[idx].trimmed()
+        if t.startsWith("return ") && !t.endsWith("{") && !t.endsWith("(") && !t.endsWith(";") && !t.contains("//") {
+            var copy = List<string>()
+            for j in 0..lines.length {
+                copy.append(j == idx ? $"{lines[j]};" : lines[j])
+            }
+            var sb = StrBuf()
+            for j in 0..copy.length {
+                sb.append("\n") if j > 0
+                sb.append(copy[j])
+            }
+            sites.append(RepairSite { expectedCode: "BYN1801", broken: sb.finish(), target: source })
+            break
+        }
+    }
+    return sites
+}
+
+/// Masks the first top-level `test "..." { ... }` block (mode `mutants`).
+MaskedTest? maskFirstTest(string source) uses alloc {
+    var lines = List<string>()
+    for raw in source.parts(by: "\n") {
+        lines.append($"{raw}")
+    }
+    var i64 start = -1
+    var i64 end = -1
+    var i64 depth = 0
+    for idx in 0..lines.length {
+        let t = lines[idx].trimmed()
+        if start < 0 && t.startsWith("test \"") && t.contains("{") {
+            start = idx
+            depth = 0
+        }
+        if start >= 0 {
+            for b in lines[idx].bytes {
+                if b == 123 {
+                    depth += 1
+                } else if b == 125 {
+                    depth -= 1
+                }
+            }
+            if depth == 0 {
+                end = idx
+                break
+            }
+        }
+    }
+    return null if start < 0 || end < start
+    var masked = StrBuf()
+    var target = StrBuf()
+    for idx in 0..lines.length {
+        if idx >= start && idx <= end {
+            target.append("\n") if idx > start
+            target.append(lines[idx])
+        } else {
+            masked.append("\n") if masked.length > 0
+            masked.append(lines[idx])
+        }
+    }
+    return MaskedTest { maskedSource: masked.finish(), targetTest: target.finish() }
+}
+
+/// Iterative bounded walk collecting `.byn` files under `root` (docs/memory-leaks.md Rule 1).
+List<string> walkBynFiles(string root) uses alloc, fs {
+    var files = List<string>()
+    if Fs.fileExists(root) {
+        files.append(root) if root.endsWith(".byn")
+        return files
+    }
+    var queue = List<string>()
+    queue.append(root)
+    var i64 head = 0
+    var i64 dirs = 0
+    while head < queue.length && dirs < maxWalkDirs && files.length < maxWalkFiles {
+        let cur = queue[head]
+        head += 1
+        dirs += 1
+        let entries = Fs.entries(cur) catch continue
+        for e in entries {
+            continue if e.kind is .symlink
+            if e.kind is .directory {
+                continue if e.hidden || e.name.startsWith(".")
+                continue if e.name is "tmp" or "out" or "dist" or "build" or "node_modules"
+                queue.append(Path.combine(cur, e.name))
+            } else if e.kind is .file && e.name.endsWith(".byn") {
+                continue if e.name == "package.byn" || e.name == "package.local.byn"
+                files.append(Path.combine(cur, e.name))
+                break if files.length >= maxWalkFiles
+            }
+        }
+    }
+    for i in 1..files.length {
+        var j = i
+        while j > 0 && files[j] < files[j - 1] {
+            let tmp = files[j - 1]
+            files[j - 1] = files[j]
+            files[j] = tmp
+            j -= 1
+        }
+    }
+    return files
+}
+
+/// Extracts diagnostic JSON lines matching `wantCode` from `bayan check --diagnostics json` output.
+string matchingDiagLines(string output, for string wantCode) uses alloc {
+    var sb = StrBuf()
+    let needle = $"\"code\":\"{wantCode}\""
+    for raw in output.parts(by: "\n") {
+        if raw.contains(needle) {
+            sb.append("\n") if sb.length > 0
+            sb.append(raw)
+        }
+    }
+    return sb.finish()
+}
+
+/// Runs `bayan` in a bounded scratch directory with `BAYAN_MAX_MEMORY=512M`.
+(i32 exitCode, string stdout, string stderr) runBayan(
+    string bayan,
+    for List<string> args,
+    at string dir
+) uses alloc, env, process {
+    var Map<string, string?> env = []
+    env["BAYAN_MAX_MEMORY"] = "512M"
+    env["NO_COLOR"] = "1"
+    let r = Io.run(bayan, args.span, directory: dir, env: env, timeout: Milliseconds(30000)) catch {
+        return (exitCode: -1, stdout: "", stderr: "")
+    }
+    return (exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr)
+}
+
+/// Removes `dir` quietly.
+void cleanupDir(string dir) uses alloc, process {
+    var args = List<string>()
+    args.append("-rf")
+    args.append(dir)
+    let _ = Io.run("rm", args.span) catch return
+}
+
+i32 runExtract(ExtractConfig cfg) uses alloc, clock, console, env, fs, process, random {
+    if cfg.mode == "prose" {
+        print(
+            "bayan-extract: --mode prose activates post-1.0 once `bayan format --prose` / `--from-prose` lands (Spec 040 R7)",
+            to: .stderr,
+        )
+        return 2
+    }
+    let fullRoot = Path.fullPath(cfg.root)
+    let files = walkBynFiles(fullRoot)
+    var records = List<ExtractRecord>()
+    var Map<string, bool> seenKeys = []
+    var i64 excluded = 0
+    var i64 silentMismatches = 0
+    let workBase = Path.combine(Path.combine(".", "tmp"), $"bayan-extract-{Instant.now().nanos}-{Io.randomU64()}")
+    Io.createDirectory(workBase) catch {
+        print($"bayan-extract: cannot create scratch dir {workBase}", to: .stderr)
+        return 1
+    }
+
+    var i64 seq = 0
+    for f in files {
+        break if records.length >= cfg.limit * 2
+        let sz = Fs.fileSize(f) catch -1
+        continue if sz <= 0 || sz > maxFileBytes
+        let rel = f.startsWith($"{fullRoot}/") ? f[fullRoot.length + 1..] : Path.fileName(f)
+        let content = Io.readText(f) catch continue
+        if isExcluded(rel, by: f, from: content, with: cfg) {
+            excluded += 1
+            continue
+        }
+        let comp = isCompilerPath(rel)
+        if cfg.mode == "holes" {
+            var target = ""
+            let holeSrc = makeHoleVariant(content, to: ref target) ?? continue
+            seq += 1
+            let caseDir = Path.combine(workBase, $"h{seq}")
+            Io.createDirectory(caseDir) catch continue
+            let probeFile = Path.combine(caseDir, "probe.byn")
+            Io.writeFile(probeFile, holeSrc.bytes) catch {
+                cleanupDir(caseDir)
+                continue
+            }
+            let r = runBayan(cfg.bayan, for: ["check", "--allow-holes", "--diagnostics", "json", "probe.byn"], at: caseDir)
+            cleanupDir(caseDir)
+            let holeDiag = matchingDiagLines($"{r.stdout}\n{r.stderr}", for: "BYN2365")
+            continue if holeDiag.isEmpty
+            let key = $"holes|{rel}|{target}"
+            continue if seenKeys.contains(key)
+            seenKeys[key] = true
+            var m = List<JsonMember>()
+            m.append(JsonMember { key: "mode", value: .text(value: "holes") })
+            m.append(JsonMember { key: "file", value: .text(value: rel) })
+            m.append(JsonMember { key: "input", value: .text(value: holeSrc) })
+            m.append(JsonMember { key: "hole", value: .text(value: holeDiag) })
+            m.append(JsonMember { key: "target", value: .text(value: target) })
+            let line = Json.encode(.object(members: move m)) catch continue
+            records.append(ExtractRecord { dedupKey: key, isCompiler: comp, jsonLine: line })
+        } else if cfg.mode == "repairs" {
+            let sites = makeRepairSites(content)
+            for site in sites {
+                seq += 1
+                let caseDir = Path.combine(workBase, $"r{seq}")
+                Io.createDirectory(caseDir) catch continue
+                let probeFile = Path.combine(caseDir, "probe.byn")
+                Io.writeFile(probeFile, site.broken.bytes) catch {
+                    cleanupDir(caseDir)
+                    continue
+                }
+                let r = runBayan(cfg.bayan, for: ["check", "--diagnostics", "json", "probe.byn"], at: caseDir)
+                cleanupDir(caseDir)
+                let diagLines = matchingDiagLines($"{r.stdout}\n{r.stderr}", for: site.expectedCode)
+                if diagLines.isEmpty {
+                    silentMismatches += 1
+                    continue
+                }
+                let key = $"repairs|{rel}|{site.expectedCode}"
+                continue if seenKeys.contains(key)
+                seenKeys[key] = true
+                var m = List<JsonMember>()
+                m.append(JsonMember { key: "mode", value: .text(value: "repairs") })
+                m.append(JsonMember { key: "file", value: .text(value: rel) })
+                m.append(JsonMember { key: "expectedCode", value: .text(value: site.expectedCode) })
+                m.append(JsonMember { key: "brokenFile", value: .text(value: site.broken) })
+                m.append(JsonMember { key: "diagnostics", value: .text(value: diagLines) })
+                m.append(JsonMember { key: "target", value: .text(value: site.target) })
+                let line = Json.encode(.object(members: move m)) catch continue
+                records.append(ExtractRecord { dedupKey: key, isCompiler: comp, jsonLine: line })
+            }
+        } else if cfg.mode == "mutants" {
+            let masked = maskFirstTest(content) ?? continue
+            seq += 1
+            let caseDir = Path.combine(workBase, $"m{seq}")
+            Io.createDirectory(caseDir) catch continue
+            let probeFile = Path.combine(caseDir, "probe.byn")
+            Io.writeFile(probeFile, masked.maskedSource.bytes) catch {
+                cleanupDir(caseDir)
+                continue
+            }
+            let r = runBayan(cfg.bayan, for: ["test", "--mutate", "--json", "probe.byn"], at: caseDir)
+            cleanupDir(caseDir)
+            continue if !r.stdout.contains("\"surviving\"")
+            let key = $"mutants|{rel}|{masked.targetTest}"
+            continue if seenKeys.contains(key)
+            seenKeys[key] = true
+            var m = List<JsonMember>()
+            m.append(JsonMember { key: "mode", value: .text(value: "mutants") })
+            m.append(JsonMember { key: "file", value: .text(value: rel) })
+            m.append(JsonMember { key: "maskedSource", value: .text(value: masked.maskedSource) })
+            m.append(JsonMember { key: "mutationReport", value: .text(value: r.stdout.trimmed()) })
+            m.append(JsonMember { key: "targetTest", value: .text(value: masked.targetTest) })
+            let line = Json.encode(.object(members: move m)) catch continue
+            records.append(ExtractRecord { dedupKey: key, isCompiler: comp, jsonLine: line })
+        }
+    }
+    cleanupDir(workBase)
+
+    var i64 droppedCompiler = 0
+    let capped = applyCompilerShareCap(records, at: cfg.maxCompilerShare, to: ref droppedCompiler)
+    let emittedCount = capped.length < cfg.limit ? capped.length : cfg.limit
+    var i64 compilerKept = 0
+    var outBuf = StrBuf()
+    for i in 0..emittedCount {
+        compilerKept += 1 if capped[i].isCompiler
+        outBuf.append(capped[i].jsonLine)
+        outBuf.append("\n")
+    }
+    if let parent = Path.directoryName(cfg.outPath) {
+        if !parent.isEmpty {
+            Io.createDirectory(parent) catch {}
+        }
+    }
+    Io.writeFile(cfg.outPath, outBuf.finish().bytes) catch {
+        print($"bayan-extract: cannot write {cfg.outPath}", to: .stderr)
+        return 1
+    }
+    print(
+        $"mode={cfg.mode} extracted={emittedCount} compiler={compilerKept} capped_compiler={droppedCompiler} excluded={excluded} silent_mismatches={silentMismatches}",
+    )
+    return 0
+}
+
+i32 main(ReadOnlySpan<string> argv) uses alloc, clock, console, env, fs, process, random {
+    var cfg = ExtractConfig {}
+    var i64 i = 0
+    while i < argv.length {
+        let a = argv[i]
+        if a == "--mode" && i + 1 < argv.length {
+            cfg.mode = argv[i + 1]
+            i += 2
+        } else if a == "--root" && i + 1 < argv.length {
+            cfg.root = argv[i + 1]
+            i += 2
+        } else if a == "--out" && i + 1 < argv.length {
+            cfg.outPath = argv[i + 1]
+            i += 2
+        } else if a == "--bayan" && i + 1 < argv.length {
+            cfg.bayan = argv[i + 1]
+            i += 2
+        } else if a == "--heldout-dir" && i + 1 < argv.length {
+            cfg.heldoutDir = Path.fullPath(argv[i + 1])
+            i += 2
+        } else if a == "--heldout-marker" && i + 1 < argv.length {
+            cfg.heldoutMarker = argv[i + 1]
+            i += 2
+        } else if a == "--exclude-glob" && i + 1 < argv.length {
+            cfg.excludeGlobs.append(argv[i + 1])
+            i += 2
+        } else if a == "--max-compiler-share" && i + 1 < argv.length {
+            let v = f64.tryParse(argv[i + 1]) ?? -1.0
+            if v < 0.0 || v > 1.0 {
+                print("bayan-extract: --max-compiler-share must be between 0.0 and 1.0", to: .stderr)
+                return 2
+            }
+            cfg.maxCompilerShare = v
+            i += 2
+        } else if a == "--limit" && i + 1 < argv.length {
+            let n = i64.tryParse(argv[i + 1]) ?? -1
+            if n < 1 {
+                print("bayan-extract: --limit must be >= 1", to: .stderr)
+                return 2
+            }
+            cfg.limit = n
+            i += 2
+        } else {
+            print($"bayan-extract: unexpected argument `{a}`", to: .stderr)
+            print(usage, to: .stderr)
+            return 2
+        }
+    }
+    if cfg.mode == "prose" {
+        return runExtract(cfg)
+    }
+    unless cfg.mode is "holes" or "repairs" or "mutants" {
+        print(usage, to: .stderr)
+        return 2
+    }
+    if cfg.root.isEmpty || cfg.outPath.isEmpty {
+        print(usage, to: .stderr)
+        return 2
+    }
+    return runExtract(cfg)
+}
+
+test "decontamination fences exclude evals/llm, heldout, globs, and markers" {
+    let cfg = ExtractConfig {
+        heldoutDir: "/repo/private/tasks",
+        heldoutMarker: "BAYAN-HELDOUT-MARKER-99",
+        excludeGlobs: ["*secret*.byn", "generated/*"],
+    }
+    assert isExcluded("evals/llm/tasks/a/solution.byn", by: "/repo/evals/llm/tasks/a/solution.byn", from: "", with: cfg)
+    assert isExcluded("foo/heldout/x.byn", by: "/repo/foo/heldout/x.byn", from: "", with: cfg)
+    assert isExcluded("x.byn", by: "/repo/private/tasks/x.byn", from: "", with: cfg)
+    assert isExcluded("ok.byn", by: "/repo/ok.byn", from: "// BAYAN-HELDOUT-MARKER-99\n", with: cfg)
+    assert isExcluded("my-secret-file.byn", by: "/repo/my-secret-file.byn", from: "", with: cfg)
+    assert isExcluded("generated/a.byn", by: "/repo/generated/a.byn", from: "", with: cfg)
+    assert !isExcluded("lib/std/json/reader.byn", by: "/repo/lib/std/json/reader.byn", from: "void main() {}\n", with: cfg)
+}
+
+test "compiler share cap enforces <= 20% compiler-internal records" {
+    var recs = List<ExtractRecord>()
+    for i in 0..8 {
+        recs.append(ExtractRecord { dedupKey: $"u{i}", isCompiler: false, jsonLine: "{}" })
+    }
+    for i in 0..10 {
+        recs.append(ExtractRecord { dedupKey: $"c{i}", isCompiler: true, jsonLine: "{}" })
+    }
+    var i64 dropped = 0
+    let kept = applyCompilerShareCap(recs, at: 0.20, to: ref dropped)
+    // 8 non-compiler -> max 2 compiler (2 / 10 == 0.20), 8 compiler dropped.
+    assert kept.length == 10
+    assert dropped == 8
+    var i64 compCount = 0
+    for r in kept {
+        compCount += 1 if r.isCompiler
+    }
+    assert compCount == 2
+}
+
+test "makeHoleVariant, makeRepairSites, and maskFirstTest transform Bayan sources" {
+    let sample = """
+i64 add(i64 a, i64 b) {
+    return a + b
+}
+
+test "add works" {
+    assert add(1, 2) == 3
+}
+"""
+    var target = ""
+    let hole = makeHoleVariant(sample, to: ref target) ?? ""
+    assert target == "a + b"
+    assert hole.contains("return ???")
+
+    let repairs = makeRepairSites(sample)
+    assert repairs.length >= 1
+    assert repairs[0].expectedCode == "BYN1801"
+    assert repairs[0].broken.contains("return a + b;")
+
+    let masked = maskFirstTest(sample)
+    assert masked is not null
+    if let m = masked {
+        assert !m.maskedSource.contains("test \"add works\"")
+        assert m.targetTest.contains("assert add(1, 2) == 3")
+    }
+}

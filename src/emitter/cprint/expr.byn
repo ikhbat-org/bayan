@@ -531,11 +531,14 @@ public string call(
             or .ioCreate
             or .ioCreateFile
             or .ioAppend
+            or .ioOpenUntrusted
             or .fileSize
             or .fileRead
             or .fileWrite
             or .fileSync
-            or .fileIdentity:
+            or .fileIdentity
+            or .fileReadAll
+            or .fileReadAllBytes:
             return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:

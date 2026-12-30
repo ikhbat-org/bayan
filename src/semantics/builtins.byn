@@ -1526,6 +1526,41 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                     }
                 default: return null
             }
+        case .untrusted:
+            if c.untrustedTypes[i] == builtinType(.file) {
+                switch name {
+                    case "size": return T9Member {
+                        kind: .fileSize,
+                        returns: internUntrusted(ref c, by: prim(.i64)),
+                        failing: true,
+                    }
+                    case "read": return T9Member {
+                        kind: .fileRead,
+                        returns: internUntrusted(ref c, by: prim(.i64)),
+                        parameterName: "at",
+                        parameter: prim(.i64),
+                        parameterName2: "to",
+                        parameter2: t121Buffer(ref c),
+                        failing: true,
+                    }
+                    case "readAll": return T9Member {
+                        kind: .fileReadAll,
+                        returns: internUntrusted(ref c, by: prim(.string)),
+                        failing: true,
+                    }
+                    case "readAllBytes": return T9Member {
+                        kind: .fileReadAllBytes,
+                        returns: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
+                        failing: true,
+                    }
+                    case "identity": return T9Member {
+                        kind: .fileIdentity,
+                        returns: internUntrusted(ref c, by: fileIdentityType(ref c)),
+                        failing: true,
+                    }
+                }
+            }
+            return null
         default: return null
     }
     return null
@@ -2140,6 +2175,20 @@ FuncId intParse(ref Ctx c, for PrimitiveKind t) {
 
 /// A static member of `Io`, or -1.
 FuncId findIo(ref Ctx c, for string name) {
+    if name == "openUntrusted" {
+        let f = t9Function(ref c, for: "Io.openUntrusted")
+        return f if f >= 0
+        let m = t9Module(ref c)
+        return t9MakeIo(
+            ref c,
+            by: m,
+            for: "openUntrusted",
+            as: .ioOpenUntrusted,
+            to: internUntrusted(ref c, by: builtinType(.file)),
+            from: t9One("path", as: internUntrusted(ref c, by: prim(.string))),
+            at: typeIndex(t9Type(ref c, for: "IoError")),
+        )
+    }
     if name == "append" {
         let f = t9Function(ref c, for: "Io.append")
         return f if f >= 0

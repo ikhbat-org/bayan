@@ -327,6 +327,7 @@ Ctx t2Create(
     t227CheckSendable(ref c)
     t035CheckDiscardable(ref c)
     bindAll(ref c)
+    checkTypestateGraphs(ref c)
     checkGenerators(ref c)
     checkUptimeTarget(ref c)
     confirmTypedLints(ref c)
@@ -1923,6 +1924,17 @@ void t11CheckAttributeList(
             }
         } else if name == "discardable" {
             t035MarkDiscardable(ref c, from: file, for: in decl, at: span, bare: bare)
+        } else if name == "allow" {
+            if attributes[ai].args.length != 1 || attributes[ai].becauseKeyword is null {
+                report(
+                    ref c,
+                    for: .modifierNotAllowed,
+                    from: file,
+                    at: span,
+                    by: ("@allow", "", "", "", ""),
+                    help: "write `@allow(BYN####) because \"…\"`",
+                )
+            }
         } else {
             report(
                 ref c,

@@ -1,0 +1,21 @@
+// Spec 040 R3: `@sealed` struct with an unreachable state emits warning BYN7902.
+@sealed
+struct Order {
+    i64 id
+    states {
+        draft
+        paid
+        orphan
+    }
+    static Order.draft create(i64 id) => Order.draft { id: id }
+    void pay(ref this is .draft) becomes .paid {
+        become .paid
+    }
+    i64 orderNumber() => id
+}
+
+void main() {
+    var o = Order.create(1)
+    o.pay()
+    print($"{o.orderNumber()}")
+}
