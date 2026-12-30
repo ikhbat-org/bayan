@@ -1,0 +1,34 @@
+// os: windows
+// Harf B4 (Q1406): Windows `Signals.open` accepts resize/interrupt/terminate, rejects overlapping
+// claims with `IoError.alreadyExists`, unwinds a parked `receive()` cleanly on timeout cancel,
+// and `Signals.stopNow()` is a no-op.
+import std.time
+
+void wait(SignalReceiver r) fails DeadlineError {
+    scope(timeout: 50ms) {
+        defer canceling { print("receive canceled") }
+        let s = r.receive()
+        print($"not reached: {s}")
+    }
+}
+
+void second() fails IoError {
+    let _ = try Signals.open([.interrupt])
+    print("dup: unexpected")
+}
+
+void main() fails IoError {
+    let r = try Signals.open([.resize, .interrupt, .terminate])
+    Signals.stopNow()
+    second() catch switch {
+        .alreadyExists => print("dup: alreadyExists"),
+        IoError e => print("dup: other"),
+    }
+    wait(r) catch switch {
+        .exceeded => print("deadline exceeded"),
+    }
+    r.close()
+    let r2 = try Signals.open([.interrupt])
+    r2.close()
+    print("reopened ok")
+}

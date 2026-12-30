@@ -1,0 +1,92 @@
+// os: windows
+// Harf B4 (Q1403) + B6: Windows `Io.Hosted` helper thread wakes the host via Win32 Event for
+// timers, child process stdout I/O, and `.compute` worker pool completions; idle turns return cleanly.
+import std.time
+
+extern c {
+    @cName("CreateEventW") u64 createEvent(u64 sa, c_int manualReset, c_int initialState, u64 name)
+    @cName("SetEvent") c_int setEvent(u64 h)
+    @cName("WaitForSingleObject") u32 waitForSingleObject(u64 h, u32 ms)
+    @cName("CloseHandle") c_int closeHandle(u64 h)
+}
+
+struct EventHost : IHost {
+    u64 ev
+
+    void wake() {
+        unsafe because "the host's own Win32 auto-reset event" {
+            let _ = setEvent(this.ev)
+        }
+    }
+}
+
+i64 heavySum(i64 n) {
+    var i64 acc = 0
+    for i in 0..n {
+        acc += i
+    }
+    return acc
+}
+
+void timerTask(Atomic<i64> done) uses suspend {
+    Fiber.sleep(for: 30ms)
+    let _ = done.add(1)
+}
+
+void childTask(Atomic<i64> done) uses process, console, suspend, alloc {
+    let child = Io.start("cmd.exe", args: ["/c", "echo hi"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 64) catch {
+        print("read failed")
+        return
+    }
+    let got = line ?? return
+    let string s = got.trustUnchecked() because "the test's own child"
+    print($"child: {s}")
+    let _ = child.wait() catch {
+        return
+    }
+    let _ = done.add(1)
+}
+
+void computeTask(Atomic<i64> done, to Atomic<i64> result) uses suspend, alloc {
+    scope(workers: .compute) {
+        let t = spawn heavySum(1000)
+        result.store(t.join())
+        let _ = done.add(1)
+    }
+}
+
+void main() {
+    var u64 ev = 0
+    unsafe because "Win32 auto-reset event for host loop" {
+        ev = createEvent(0, c_int(0), c_int(0), 0)
+    }
+    let Atomic<i64> done = Atomic(0)
+    let Atomic<i64> result = Atomic(0)
+    provide io: Io.Hosted(by: Owned(EventHost { ev: ev })) {
+        scope {
+            spawn timerTask(done)
+            spawn childTask(done)
+            spawn computeTask(done, to: result)
+            Io.turn()
+            Io.turn()
+            var i64 wakes = 0
+            while done.load() < 3 && wakes < 200 {
+                unsafe because "wait on the host's own Win32 event" {
+                    let _ = waitForSingleObject(ev, u32(5000))
+                }
+                wakes += 1
+                Io.turn()
+            }
+            print($"done {done.load()} result {result.load()} woken {wakes > 0}")
+        }
+    }
+    unsafe because "close the host's own Win32 event" {
+        let _ = closeHandle(ev)
+    }
+    print("block ended")
+}
