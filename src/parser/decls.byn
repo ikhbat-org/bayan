@@ -185,6 +185,8 @@ void rejectModifiers(ref Parser p, for Modifiers modifiers, by Modifiers allowed
 
 /// `.none` is the C# `null`; `structName` is the enclosing struct's name, or null (Q448).
 Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
+    return .none if !p.enterDepth()
+    defer p.leaveDepth()
     let first = p.current()
     var doc = docOf(ref p, for: first)
     let startIndex = p.pos

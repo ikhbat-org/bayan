@@ -67,6 +67,9 @@ bound: 10,000 spawns under limit: 8 stay under 10 MB
 bound: a child streaming 100 MB through read(to:) stays under 10 MB
 bound: a child streaming 100 MB through readLine stays under 10 MB
 bound: stdin streamed through main stays under 10 MB
+bound: 10,000 .compute spawns under limit: 8 stay under 32 MB
+bound: 100 MB through a channel from a compute child stays under 32 MB
+bound: Mutex, AsyncMutex and Arc churn stays under 16 MB
 TITLES
 while IFS= read -r t; do
   grep -qxF "test \"$t\" {" "$root/src/driver/bounds.byn" || fail "src/driver/bounds.byn has no test block titled: $t"

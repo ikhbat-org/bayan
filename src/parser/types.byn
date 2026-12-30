@@ -44,6 +44,11 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
 /// scans `=>` as a function type's arrow, and `function` says whether the type scanned is a function type. With
 /// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1103).
 (i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
+    return (end: -1, function: false) if p.scanDepth >= maxScanDepth
+    p.scanDepth += 1
+    defer {
+        p.scanDepth -= 1
+    }
     var at = index
     var i64 i = 0
     // Closures task 2: `dyn (A -> B)`; the parentheses hold one function type and bind to `dyn`.
@@ -221,6 +226,8 @@ TypeSyntax parseType(ref Parser p, bool fatArrow = false, bool lists = false) =>
 /// `parseType` with a function type left unwrapped. `readOnlyStart` is the start of the `readonly` this type follows,
 /// or -1 (the C# `ReadOnlyPointee`).
 ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = false, i64 readOnlyStart = -1) {
+    return ParsedType.done(.none) if !p.enterDepth()
+    defer p.leaveDepth()
     let dynStart = p.current().start
     var start = dynStart
     var TypeSyntax type = .none

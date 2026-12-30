@@ -519,19 +519,33 @@ string realPath(string full, i64 left = 256) uses alloc, fs {
 }
 
 /// All documents of the workspace: open buffers plus `.byn` files on disk. Disk files are bounded: hidden directories, `tmp` and build
-/// output are never walked, and indexing stops at `maxFiles` files or `maxChars` characters of text. Open buffers are always held.
+/// output are never walked, and both disk indexing and open buffers respect `maxFiles` and `maxChars` (open buffers evict closed disk
+/// files first before hitting the budget).
 public struct Workspace {
     public i64            maxFiles     = 20000
     public i64            maxChars     = 268435456
     public i64            maxFileBytes = 4194304
     public i64            maxDirs      = 200000
+    public i64            maxTooLarge  = 4096
     /// Windows and macOS file systems are case-insensitive by default; Linux is not.
     bool                  caseless
-    /// Documents by slot; `slotKeys` holds the folded key of a used slot, "" for a free one. A slot's document and key live in its
-    /// arena in `arenas`, which is freed whenever the slot's document is replaced or removed.
+    // Struct fields are released last-declared first (spec §3.11): declare every Arena before the containers whose entries live
+    // inside it so teardown always drops containers while their arenas are still alive.
+    /// Slot arenas: slot `at`'s document and key live in `arenas[at]`, reset whenever the slot is replaced or removed.
+    List<Arena>           arenas
+    /// Backing arena for `keyCache` strings.
+    Arena                 cacheArena
+    /// Backing arena for `dirs` keys.
+    Arena                 dirsArena
+    /// Backing arena for `roots` strings.
+    Arena                 rootsArena
+    /// Everything the symbol index holds; freed when the index is dropped.
+    Arena                 indexArena
+    /// Backing arena for `tooLargeKeys` and `tooLargeOrder`.
+    Arena                 tooLargeArena
+    /// Documents by slot; `slotKeys` holds the folded key of a used slot, "" for a free one.
     public List<Document> docs
     List<string>          slotKeys
-    List<Arena>           arenas
     List<i64>             free
     Map<string, i64>      index
     List<string>          roots
@@ -542,17 +556,10 @@ public struct Workspace {
     bool                  dirsLogged   = false
     /// Uri as sent → key; its strings live in `cacheArena`.
     Map<string, string>   keyCache
-    Arena                 cacheArena
-    /// The keys of `dirs`.
-    Arena                 dirsArena
-    /// The strings of `roots`.
-    Arena                 rootsArena
-    /// Everything the symbol index holds; freed when the index is dropped.
-    Arena                 indexArena
     /// Open buffers dropped for size, by key: no load from disk, the folder walk's included, replaces them while the editor holds
-    /// them. Its keys live in `tooLargeArena`.
+    /// them. Its keys live in `tooLargeArena`, capped at `maxTooLarge` with FIFO eviction via `tooLargeOrder`.
     Map<string, bool>     tooLargeKeys
-    Arena                 tooLargeArena
+    List<string>          tooLargeOrder
     // The symbol index: built lazily from all documents and dropped on any change, so requests between edits (hover, completion,
     // definition) are lookups instead of full scans.
     bool                  indexValid   = false
@@ -568,20 +575,21 @@ public struct Workspace {
 
     public static Workspace create() uses alloc => Workspace {
         caseless: Target.os is not .linux,
+        arenas: List<Arena>(),
+        cacheArena: Arena(),
+        dirsArena: Arena(),
+        rootsArena: Arena(),
+        indexArena: Arena(),
+        tooLargeArena: Arena(),
         docs: List<Document>(),
         slotKeys: List<string>(),
-        arenas: List<Arena>(),
         free: List<i64>(),
         index: Map<string, i64>(),
         roots: List<string>(),
         dirs: Map<string, bool>(),
         keyCache: Map<string, string>(),
-        cacheArena: Arena(),
-        dirsArena: Arena(),
-        rootsArena: Arena(),
-        indexArena: Arena(),
         tooLargeKeys: Map<string, bool>(),
-        tooLargeArena: Arena(),
+        tooLargeOrder: List<string>(),
     }
 
     /// The characters of text held, open buffers included.
@@ -711,6 +719,9 @@ public struct Workspace {
         if slotKeys[at].length > 0 {
             let _ = index.remove(slotKeys[at])
         }
+        // Release the old document and key before resetting the arena they live in.
+        docs[at] = Document.empty()
+        slotKeys[at] = ""
         arenas[at].reset()
         provide allocator: arenas[at] {
             docs[at] = d.copy()
@@ -724,11 +735,25 @@ public struct Workspace {
         chars -= docs[at].text.length
         let _ = index.remove(slotKeys[at])
         slotKeys[at] = ""
+        docs[at] = Document.empty()
         arenas[at].reset()
-        provide allocator: arenas[at] {
-            docs[at] = Document.empty()
-        }
         free.append(at)
+    }
+
+    /// Evicts closed (non-open) disk documents until `addChars` and `newFile` fit the workspace budget, or none remain.
+    void evictClosedFor(ref this, i64 addChars, as bool newFile, i64 skip = -1) uses alloc {
+        while (newFile && index.length >= maxFiles) || chars + addChars > maxChars {
+            var i64 victim = -1
+            for at in 0..docs.length {
+                continue if at == skip
+                continue if (index.tryGet(at: slotKeys[at]) ?? -1) != at
+                continue if docs[at].isOpen
+                victim = at
+                break
+            }
+            break if victim < 0
+            removeSlot(victim)
+        }
     }
 
     /// True when a buffer is larger than the per-file limit and must not be analysed.
@@ -742,13 +767,40 @@ public struct Workspace {
         return tooLargeKeys.contains(k)
     }
 
+    /// Number of dropped too-large URIs currently tracked.
+    public i64 tooLargeCount => tooLargeKeys.length
+
     /// Drops the buffer at `uri` for size and keeps disk loads off it; false if it was already dropped.
+    /// Evicts the oldest half of tracked entries and resets `tooLargeArena` once `maxTooLarge` is reached.
     public bool dropTooLarge(ref this, string uri) uses alloc, fs {
         drop(uri)
+        return false if maxTooLarge <= 0
         let spelled = key(uri)
         let k = folded(spelled)
         return false if tooLargeKeys.contains(k)
-        tooLargeKeys[k.copy(to: tooLargeArena)] = true
+        if tooLargeKeys.length >= maxTooLarge {
+            let keepCount = maxTooLarge / 2
+            let start = tooLargeOrder.length > keepCount ? tooLargeOrder.length - keepCount : 0
+            var keep = List<string>()
+            for i in start..tooLargeOrder.length {
+                keep.append(tooLargeOrder[i].copy())
+            }
+            tooLargeKeys = Map<string, bool>()
+            tooLargeOrder = List<string>()
+            tooLargeArena.reset()
+            provide allocator: tooLargeArena {
+                for old in keep {
+                    let stored = old.copy()
+                    tooLargeKeys[stored] = true
+                    tooLargeOrder.append(stored)
+                }
+            }
+        }
+        provide allocator: tooLargeArena {
+            let stored = k.copy()
+            tooLargeKeys[stored] = true
+            tooLargeOrder.append(stored)
+        }
         return true
     }
 
@@ -758,16 +810,19 @@ public struct Workspace {
         let dropped = folded(spelled)
         return false if !tooLargeKeys.contains(dropped)
         var keep = List<string>()
-        for e in tooLargeKeys {
-            if e.key != dropped {
-                keep.append(e.key.copy())
+        for k in tooLargeOrder {
+            if k != dropped {
+                keep.append(k.copy())
             }
         }
+        tooLargeKeys = Map<string, bool>()
+        tooLargeOrder = List<string>()
         tooLargeArena.reset()
         provide allocator: tooLargeArena {
-            tooLargeKeys = Map<string, bool>()
             for k in keep {
-                tooLargeKeys[k.copy()] = true
+                let stored = k.copy()
+                tooLargeKeys[stored] = true
+                tooLargeOrder.append(stored)
             }
         }
         return true
@@ -781,10 +836,20 @@ public struct Workspace {
         }
     }
 
-    /// Opens a buffer; returns its slot.
-    public i64 open(ref this, string uri, from move List<u16> text, at i32 version) uses alloc, fs {
+    /// Opens a buffer; returns its slot, or -1 if it does not fit the workspace budget even after evicting closed disk files.
+    public i64 open(ref this, string uri, from move List<u16> text, at i32 version) uses alloc, console, fs {
         let k = key(uri)
         var at = slotOf(k)
+        let existing = at >= 0
+        let delta = text.length - (existing ? docs[at].text.length : 0)
+        if !existing || delta > 0 {
+            if (!existing && index.length >= maxFiles) || chars + delta > maxChars {
+                evictClosedFor(delta, as: !existing, skip: at)
+            }
+            if overBudget(delta, as: !existing) {
+                return -1
+            }
+        }
         using let scratch = Arena()
         provide allocator: scratch {
             if at >= 0 && docs[at].uri == uri {
@@ -943,9 +1008,9 @@ public struct Workspace {
                 keep.append(e.key.copy())
             }
         }
+        dirs = Map<string, bool>()
         dirsArena.reset()
         provide allocator: dirsArena {
-            dirs = Map<string, bool>()
             for d in keep {
                 dirs[d.copy()] = true
             }
@@ -1051,15 +1116,14 @@ public struct Workspace {
 
     /// Frees the index and leaves it empty.
     void clearIndex(ref this) uses alloc {
+        // Release containers before resetting the arena their buffers live in.
+        globalSyms = List<SymbolRef>()
+        casesStates = List<SymbolRef>()
+        byName = Map<string, i64>()
+        byContainer = Map<string, i64>()
+        buckets = List<List<SymbolRef>>()
+        types = Map<string, SymbolRef>()
         indexArena.reset()
-        provide allocator: indexArena {
-            globalSyms = List<SymbolRef>()
-            casesStates = List<SymbolRef>()
-            byName = Map<string, i64>()
-            byContainer = Map<string, i64>()
-            buckets = List<List<SymbolRef>>()
-            types = Map<string, SymbolRef>()
-        }
     }
 
     void ensureIndex(ref this) uses alloc {

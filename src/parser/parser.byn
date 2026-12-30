@@ -17,6 +17,11 @@ public type LexResult  = lexer.LexResult
 public type SourceText = lexer.SourceText
 public type Keywords   = lexer.Keywords
 
+/// Maximum parser recursion depth (docs/memory-leaks.md rule 5); past it the parser reports BYN1305 and stops at EOF.
+const i64 maxParseDepth = 512
+/// Maximum speculative type-scanner recursion depth.
+const i64 maxScanDepth  = 256
+
 /// The parser's state over one lexed source. The lexer's diagnostics come first in `lexed.diagnostics`
 /// and the parser appends to them, as C# copies them into its bag.
 public struct Parser {
@@ -89,6 +94,12 @@ public struct Parser {
     public List<ComptimeNote> comptimeNotes            = []
     public bool               hasComptime              = false
     public TextSpan           comptimeSpan             = TextSpan { start: 0, length: 0 }
+    /// Current recursion depth across expression/statement/type/pattern/declaration parsing (`maxParseDepth`).
+    public i64                parseDepth               = 0
+    /// Current recursion depth in speculative type scanning (`maxScanDepth`).
+    public i64                scanDepth                = 0
+    /// True once `maxParseDepth` was exceeded; suppresses cascading errors while unwinding to EOF.
+    public bool               depthExceeded            = false
 
     public static Parser create(move LexResult lexed) uses alloc {
         let count = lexed.tokens.length
@@ -196,6 +207,24 @@ public struct Parser {
         return saved
     }
 
+    /// Enters one recursive parsing level; returns false after reporting BYN1305 and jumping to EOF if the cap is reached.
+    bool enterDepth(ref this) {
+        if parseDepth >= maxParseDepth {
+            if !depthExceeded {
+                depthExceeded = true
+                let _ = report(.nestingTooDeep, at: spanOf(current()))
+            }
+            pos = count - 1
+            return false
+        }
+        parseDepth += 1
+        return true
+    }
+
+    void leaveDepth(ref this) {
+        parseDepth -= 1
+    }
+
     // ── Diagnostics ──────────────────────────────────────────────────────────
 
     /// Reports `code` at `span` unless an error was already reported at `span.start`; returns the
@@ -248,7 +277,8 @@ public struct Parser {
         for TextSpan fixSpan,
         string fixReplacement = ""
     ) {
-        return -1 if span.start == lastErrorAt
+        return -1 if depthExceeded && code != .nestingTooDeep
+        return -1 if span.start == lastErrorAt && code != .nestingTooDeep
         lastErrorAt = span.start
         unless isInputForm(code) {
             syntaxErrors += 1

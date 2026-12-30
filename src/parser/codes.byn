@@ -91,6 +91,7 @@ public enum ParseCode {
     contextBlockInput
     singleStateInline
     missingBecause
+    nestingTooDeep
 }
 
 string codeText(ParseCode code) => code switch {
@@ -178,6 +179,7 @@ string codeText(ParseCode code) => code switch {
     .contextBlockInput          => "BYN6802",
     .singleStateInline          => "BYN7801",
     .missingBecause             => "BYN8003",
+    .nestingTooDeep             => "BYN1305",
 }
 
 /// The message template, in `string.Format` syntax.
@@ -266,6 +268,7 @@ string messageFormat(ParseCode code) => code switch {
     .contextBlockInput => "`context (…) {{ }}` is now `provide … {{ }}`",
     .singleStateInline => "`{0} is .{1}` is an input form; write `{2}`",
     .missingBecause => "`{0}` bypasses a safety rule and needs `because \"…\"`",
+    .nestingTooDeep => "syntax is nested too deeply",
 }
 
 /// `Parser.InputForms`: reports on a construct that still parsed in full, which do not count toward

@@ -82,3 +82,36 @@ test "driver t29: packageNames skips a file it cannot read" {
     t29WalkRun("chmod", by: ["644", Path.combine(dir, "b.byn")])
     deleteWorkDir(dir)
 }
+
+test "driver t29: t6IsSkippedDirectory skips Library/target/out/build anywhere and bynFiles enforces budgets" {
+    for name in ["Library", "library", "target", "TARGET", "out", "build", "node_modules", "obj", ".git"] {
+        assert t6IsSkippedDirectory(name, atRoot: false)
+        assert t6IsSkippedDirectory(name, atRoot: true)
+    }
+    for name in ["bin", "dist", "tmp"] {
+        assert t6IsSkippedDirectory(name, atRoot: true)
+        assert !t6IsSkippedDirectory(name, atRoot: false)
+    }
+    let dir = t29WalkDir("budgets")
+    goldenWrite(dir, for: "a.byn", as: "let a = 1234567890\n")
+    goldenWrite(dir, for: "b.byn", as: "let b = 1234567890\n")
+    goldenWrite(dir, for: "sub/c.byn", as: "let c = 1234567890\n")
+    goldenWrite(dir, for: "sub/deep/d.byn", as: "let d = 1\n")
+    goldenWrite(dir, for: "sub/target/skip.byn", as: "let s = 1\n")
+    goldenWrite(dir, for: "sub/build/skip.byn", as: "let s = 1\n")
+    goldenWrite(dir, for: "sub/out/skip.byn", as: "let s = 1\n")
+    goldenWrite(dir, for: "sub/Library/skip.byn", as: "let s = 1\n")
+    var okExit = exitOk
+    let all = bynFiles(dir, through: ref okExit, for: true)
+    assert okExit == exitOk && all.length == 4
+    var fileExit = exitOk
+    let fileCapped = bynFiles(dir, through: ref fileExit, for: true, maxFiles: 2)
+    assert fileExit == 1 && fileCapped.length == 2
+    var byteExit = exitOk
+    let byteCapped = bynFiles(dir, through: ref byteExit, for: true, maxBytes: 25)
+    assert byteExit == 1 && byteCapped.length == 1
+    var dirExit = exitOk
+    let dirCapped = bynFiles(dir, through: ref dirExit, for: true, maxDirs: 1)
+    assert dirExit == 1 && dirCapped.length == 2
+    deleteWorkDir(dir)
+}

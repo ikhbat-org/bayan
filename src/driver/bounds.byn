@@ -1929,3 +1929,99 @@ test "spec-039: path-free projectKey and --package builds share cache across two
     assert(pr1.exit == 0 && pr2.exit == 0 && pr1.stdout == "pkg-ok\n" && pr2.stdout == pr1.stdout)
     deleteWorkDir(root)
 }
+
+/// Spec 027 T259: 10,000 `.compute` children under `scope(workers: .compute, limit: 8)`; each touches a 16 KiB
+/// `stackalloc` buffer and builds 64 strings in its child arena, verifying compute worker stack caches, inboxes, and
+/// child arenas stay bounded.
+const string boundComputeSpawns = "i64 work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    var i64 sum = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    return sum + items.length\n}\n\nvoid main() {\n    var i64 done = 0\n    scope(workers: .compute, limit: 8) {\n        for i in 0..10000 {\n            let _ = spawn work(i)\n            done += 1\n        }\n    }\n    print($\"{done} compute spawned\")\n}\n"
+
+test "bound: 10,000 .compute spawns under limit: 8 stay under 32 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("compute-spawns")
+    goldenWrite(root, for: "compute_spawns.byn", as: boundComputeSpawns)
+    let program = Path.combine(root, "compute_spawns")
+    let built = boundStart(boundList([exe, "build", "-o", program, "compute_spawns.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"10,000 .compute spawns under limit: 8 peaked at {run.peakKb} KB, bound 32 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "10000 compute spawned\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 32 * 1024)
+}
+
+/// Spec 027 T259: 100 MiB (1,600 x 64 KiB `List<u8>`) streamed through a bounded channel from a `.compute` child.
+const string boundComputeChannel = "void produce(move Sender<List<u8>> sink) fails ChannelError {\n    for r in 0..1600 {\n        var chunk = List<u8>()\n        for k in 0..65536 {\n            chunk.append(u8((r + k) & 255))\n        }\n        try sink.send(move chunk)\n    }\n}\n\nvoid main() fails ChannelError {\n    let ends = Channel<List<u8>>.open(capacity: 4)\n    var i64 total = 0\n    switch move ends {\n        case (let tx, let rx):\n            scope(workers: .compute) {\n                let _ = spawn produce(move tx)\n                while let got = rx.receive() {\n                    total += got.length\n                }\n            }\n    }\n    print($\"{total} bytes\")\n}\n"
+
+test "bound: 100 MB through a channel from a compute child stays under 32 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("compute-channel")
+    goldenWrite(root, for: "compute_channel.byn", as: boundComputeChannel)
+    let program = Path.combine(root, "compute_channel")
+    let built = boundStart(boundList([exe, "build", "-o", program, "compute_channel.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"100 MB through compute channel peaked at {run.peakKb} KB, bound 32 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "104857600 bytes\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 32 * 1024)
+}
+
+/// Memory-gate audit P2 / T259: 5,000 rounds of `Mutex`, `AsyncMutex`, and `Arc` each holding an 8 KiB `List<i64>`
+/// (~120 MB total if any handle or payload leaks).
+const string boundLockArcChurn = "List<i64> makeBlock(i64 seed) {\n    var xs = List<i64>()\n    for k in 0..1024 {\n        xs.append(seed + k)\n    }\n    return xs\n}\n\nvoid main() {\n    var i64 total = 0\n    for i in 0..5000 {\n        let Mutex<List<i64>> m = Mutex(makeBlock(i))\n        {\n            let g = m.lock()\n            total += g.value[0]\n        }\n        let AsyncMutex<List<i64>> am = AsyncMutex(makeBlock(i))\n        {\n            let g = am.lock()\n            Fiber.yieldNow()\n            total += g.value[1]\n        }\n        let Arc<List<i64>> a = Arc(makeBlock(i))\n        let b = a.share()\n        total += b.value[2]\n    }\n    print($\"churn ok 5000 {total > 0}\")\n}\n"
+
+test "bound: Mutex, AsyncMutex and Arc churn stays under 16 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("lock-arc-churn")
+    goldenWrite(root, for: "lock_arc_churn.byn", as: boundLockArcChurn)
+    let program = Path.combine(root, "lock_arc_churn")
+    let built = boundStart(boundList([exe, "build", "-o", program, "lock_arc_churn.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"Mutex/AsyncMutex/Arc churn peaked at {run.peakKb} KB, bound 16 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "churn ok 5000 true\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
+/// Memory-gate audit P1: untimed `Io.run` accounts captured output through `byn_mem_note` so `BAYAN_MAX_MEMORY` trips
+/// instead of letting `byn_capture_add` grow past the process ceiling.
+const string boundUntimedCaptureCeiling = "void main() fails IoError {\n    let string[2] args = [\"-c\", \"head -c 268435456 /dev/zero | tr '\\\\0' 'a'\"]\n    let r = try Io.run(\"sh\", args.span)\n    print($\"len={r.stdout.length}\")\n}\n"
+
+test "bound: untimed Io.run capture respects BAYAN_MAX_MEMORY" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("untimed-capture-ceiling")
+    goldenWrite(root, for: "capture.byn", as: boundUntimedCaptureCeiling)
+    let program = Path.combine(root, "capture")
+    let built = boundStart(boundList([exe, "build", "-o", program, "capture.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: boundList(["BAYAN_MAX_MEMORY=64M"]))
+    deleteWorkDir(root)
+    print($"untimed Io.run under BAYAN_MAX_MEMORY=64M peaked at {run.peakKb} KB, exit {run.exit}\n{run.stderr}")
+    assert(run.exit != 0)
+    assert(run.stderr.contains("memory limit exceeded"))
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 200 * 1024)
+}

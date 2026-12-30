@@ -5,6 +5,8 @@
 import lexer
 
 Pattern parsePattern(ref Parser p) {
+    return Pattern.wildcardPattern(Owned(WildcardPattern { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     let saved = p.setNoLambda(value: true)
     let pattern = parseOrPattern(ref p)
     p.noLambda = saved
@@ -50,6 +52,8 @@ Pattern parseAndPattern(ref Parser p) {
 Pattern parseNotPattern(ref Parser p) {
     let start = p.current().start
     if p.accept(.notKeyword) {
+        return Pattern.wildcardPattern(Owned(WildcardPattern { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         // C# takes the span before it parses the operand, so it covers `not` alone (Q511).
         let span = p.spanFrom(start)
         // Q1387: `not null let x` binds the present value where no `if let` reaches, in an arm or inside another pattern.
