@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4566
-cases	diag	1638
+cases	cli	4575
+cases	diag	1644
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	43
 cases	new	3
 cases	out	3
-cases	parse	948
-cases	run	1020
+cases	parse	950
+cases	run	1032
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -29,6 +29,15 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ABuil
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ACrossBuildWithoutZigIsNamed/expected.exitcode
 file	9fcb0c85a703f55e4dc22602e385308e15368b2a	tests/cases/cli/BayanCcTests/ACrossBuildWithoutZigIsNamed/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ACrossBuildWithoutZigIsNamed/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsMissingIsAUsageError/expected.exitcode
+file	afed18070c48c0036b95312841c6374bd83483d5	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsMissingIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsMissingIsAUsageError/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsNoObjectIsAUsageError/expected.exitcode
+file	cd2826806412af24d198dc59017c92111b70443b	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsNoObjectIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ADistLinkObjectThatIsNoObjectIsAUsageError/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ADistLinksTheObjects/expected.exitcode
+file	642f8632a108572d10931d657175c2df781863f0	tests/cases/cli/BayanCcTests/ADistLinksTheObjects/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ADistLinksTheObjects/expected.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ALinkObjectThatIsMissingIsAUsageError/expected.exitcode
 file	afed18070c48c0036b95312841c6374bd83483d5	tests/cases/cli/BayanCcTests/ALinkObjectThatIsMissingIsAUsageError/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ALinkObjectThatIsMissingIsAUsageError/expected.stdout
@@ -44,6 +53,24 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/AMiss
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ARelativeBayanCcIsRefused/expected.exitcode
 file	69afc03582a639ab6f761a1afa7da5a3ff4cce37	tests/cases/cli/BayanCcTests/ARelativeBayanCcIsRefused/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ARelativeBayanCcIsRefused/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsMissingIsAUsageError/expected.exitcode
+file	afed18070c48c0036b95312841c6374bd83483d5	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsMissingIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsMissingIsAUsageError/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsNoObjectIsAUsageError/expected.exitcode
+file	cd2826806412af24d198dc59017c92111b70443b	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsNoObjectIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ARunLinkObjectThatIsNoObjectIsAUsageError/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ARunLinksTheObjectsBeforeTheLibraries/expected.exitcode
+file	c9998191eb3402d6bef73b3d7aa3b5978d021c92	tests/cases/cli/BayanCcTests/ARunLinksTheObjectsBeforeTheLibraries/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ARunLinksTheObjectsBeforeTheLibraries/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsMissingIsAUsageError/expected.exitcode
+file	afed18070c48c0036b95312841c6374bd83483d5	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsMissingIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsMissingIsAUsageError/expected.stdout
+file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsNoObjectIsAUsageError/expected.exitcode
+file	cd2826806412af24d198dc59017c92111b70443b	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsNoObjectIsAUsageError/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ATestLinkObjectThatIsNoObjectIsAUsageError/expected.stdout
+file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/BayanCcTests/ATestLinksTheObjectsBeforeTheLibraries/expected.exitcode
+file	5ea8937a21264a8fcc3b4ed7b198ed01d08a3525	tests/cases/cli/BayanCcTests/ATestLinksTheObjectsBeforeTheLibraries/expected.stderr
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/ATestLinksTheObjectsBeforeTheLibraries/expected.stdout
 file	0cfbf08886fca9a91cb753ec8734c84fcbe52c9f	tests/cases/cli/BayanCcTests/AnUnknownCpuIsAUsageError/expected.exitcode
 file	07703f2509841b6878fcf611c1042c7366e573ec	tests/cases/cli/BayanCcTests/AnUnknownCpuIsAUsageError/expected.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/BayanCcTests/AnUnknownCpuIsAUsageError/expected.stdout
@@ -14971,6 +14998,7 @@ file	432a463f927aefc8642895f9c41386b444a7bc82	tests/cases/diag/generic-instantia
 file	f562dff3ce4a5bcfc919bdaed699359930d3ee58	tests/cases/diag/generic-method.diag
 file	05d0898263d935a9eec1978546cae641964f0d3e	tests/cases/diag/generic-ref-changes-state.diag
 file	ee72da31c5f084936b43507d6cc7651d581401d6	tests/cases/diag/generic-struct-nonmut-view-in-arena.diag
+file	79842ab02b1c8e6237d09a70bf7997eadf7802b2	tests/cases/diag/generic-type-alias-errors.diag
 file	7b9b0b62405e34751f025585bde7ba8e05a53d08	tests/cases/diag/generic-unsupported-once.diag
 file	5ae7044cc5023177542b1b0d74e635745e350356	tests/cases/diag/getter-mutates.diag
 file	8573e4098cda4967f28dcadc74b0b597aa43acc6	tests/cases/diag/getter-named-like-method.diag
@@ -15081,6 +15109,7 @@ file	02871ed8fae648e5994c29e4aa86b715aa0facda	tests/cases/diag/io-directive-inva
 file	3801f3fe69221c544601ae7229ac5f51e641edf3	tests/cases/diag/io-directive-unknown.diag
 file	2886b778e415eed2c0c771109c40d634dee1835e	tests/cases/diag/io-evented-workers-zero.diag
 file	d88eee2ce79a7335c4793bf9f6558ace0af780ae	tests/cases/diag/io-evented-workers.diag
+file	ac2b8348a6846369a015a1f86717e9a957be2434	tests/cases/diag/io-map-borrow.diag
 file	010cd5d81191ee8f3ebb90fdc7183f2521be98b5	tests/cases/diag/io-open-untrusted-sink.diag
 file	3ccb364aa6311eab8f072f53cb7631f5ef5d6c05	tests/cases/diag/io-read-escapes-context.diag
 file	c9c7bfda49b447c17fe0015879fa191131f94c48	tests/cases/diag/io-remove-directory-needs-fs.diag
@@ -15373,6 +15402,7 @@ file	007d5567ec56acca317ed4fd4d39f7e95512ac98	tests/cases/diag/out-not-assigned.
 file	6874a52c7503d74f735fa22f87d3cd38a49c630a	tests/cases/diag/overload-overlap.diag
 file	58dad2848c8e58c7d87ea5d9b0e7f7869b271590	tests/cases/diag/overload-selected-not-visible/main.diag
 file	3326b411a5e4e16a9663bfcbc4098a1c41b65010	tests/cases/diag/own-name-label-missing.diag
+file	5095157e484f1556bf11b7abdf50f69de83060cf	tests/cases/diag/owned-dyn-optional-unmoved.diag
 file	1816c8861254e9ba806ed71c57156c722fa1eea6	tests/cases/diag/owned-dyn-value-borrow.diag
 file	f540062dc1eeea59f7fdd8c0cda23a4c10eb3153	tests/cases/diag/owned-dyn.diag
 file	5be5fe6402598aabc745f5df58fd96402b52a044	tests/cases/diag/owned-escapes-arena.diag
@@ -15441,6 +15471,7 @@ file	47624c37bc62e6d9576859b36774082102924b76	tests/cases/diag/property-with-cas
 file	3e96402f08b24a5bcd1380bb346e199c27e84fdb	tests/cases/diag/provide-io-checked.diag
 file	97e7624473d379536cee443cf0941c441907c19f	tests/cases/diag/provide-unknown-handler.diag
 file	0cc173af67a3abdeb454956c95e38f4ca2183c7b	tests/cases/diag/public-inferred-fails.diag
+file	da6b0b72bdbb3cbed0d10b0ee2f01eeba4ab666f	tests/cases/diag/qualified-struct-literal-private/main.diag
 file	dd1cd2da73bb2d7fac76fce301b3aa537a5dbee9	tests/cases/diag/range-bound-invalid-utf8/main.diag
 file	f611c145165972e141c9563fb10ea9961166b267	tests/cases/diag/readonly-field.diag
 file	9aa054a78bffb499cbb5732452fabd7320f888d1	tests/cases/diag/receiver-without-state.diag
@@ -15674,6 +15705,7 @@ file	d5e1901bf08e85f1c5679c738e6321872a36174e	tests/cases/diag/serial-on-field.d
 file	f13ad541c418ec1e63e16c89424399a9c6c20e59	tests/cases/diag/serial-on-function.diag
 file	176c615d286a29dcdac4e7aceadb8c4d0ff3f943	tests/cases/diag/serial-with-argument.diag
 file	9532318d5ef999a9cb79d22514513f29457a9f4f	tests/cases/diag/shadowing.diag
+file	85506add354c24732e11190bc55f62c38ec7b1c1	tests/cases/diag/shadows-core-type.diag
 file	8bf42255e258a67ea70d68aefeb19ee81c9f1441	tests/cases/diag/signals-capacity.diag
 file	315f76741fc4738eacba738cb193cabf96e68a68	tests/cases/diag/single-state-inline.diag
 file	757a34f27dd4b4adf2289a2acca8e7d9d98db9bf	tests/cases/diag/single-state-local-alias.diag
@@ -15886,6 +15918,7 @@ file	d62b115363b7a1ae84953182662b7ffc8c70c453	tests/cases/diag/top-level-stateme
 file	9d76585db453b0ed7c4045658d1eddd21301e05c	tests/cases/diag/trust-input.diag
 file	04a6716dee034868d8826696fe583bb9a0fda16d	tests/cases/diag/trust-reason.diag
 file	8c9ca00196c23ab60dbaac1eaeacde3a85e3f5ca	tests/cases/diag/trust-unchecked-because.diag
+file	c92942e28e3d14b5e050f98b7463ff5b4129e722	tests/cases/diag/try-catch-combined.diag
 file	c1626ac5acc4f6d8fe1fabe77f773950bb2be63e	tests/cases/diag/try-catch-help.diag
 file	0328923f2245266da7d35b0db26100d8ee90cb79	tests/cases/diag/try-covers-more.diag
 file	916214179590f9eadba73a49b07f4a3b6dd9b61f	tests/cases/diag/try-in-defer.diag
@@ -49562,6 +49595,7 @@ file	ef62a8bf65f8ff0541a70e4493bc4342007657a7	tests/cases/parse/for-input-form-m
 file	e82c5c13514c8e58d37c43df9af541a22b15f454	tests/cases/parse/function-types.ast
 file	4c3c81c5477f5ba4ffaddbf66642215cceea3238	tests/cases/parse/fuzz.ast
 file	d51b99fd0475395d5f124bd1590966c1f755155d	tests/cases/parse/generator-yield.ast
+file	f8b19ef5112950a716b8ab9d434613ba435cb405	tests/cases/parse/generic-type-alias.ast
 file	835216646ca14278acf53a3034c0da1a5cc63717	tests/cases/parse/generics.ast
 file	ceca46ec659a62af896c6b45d04d8ace68a408f6	tests/cases/parse/head-first-keywords.ast
 file	3d15182254795f7663000a3c0def9d8869cdb942	tests/cases/parse/hello.ast
@@ -49581,6 +49615,7 @@ file	27671acef023c2be9c2298013ba398a6a6be92b7	tests/cases/parse/patterns.ast
 file	537540c4e268df7e9eaf805d75bdc4699bdce8ba	tests/cases/parse/postfix.ast
 file	a7a2ccf14b188a1959d94f5c5ce5cec350a2cb4c	tests/cases/parse/property.ast
 file	6f2ff2a322ca7e8188c79124ad895b59158ac536	tests/cases/parse/provide-become.ast
+file	21aaf31d706e1bd86438e22fede43b16ceb88623	tests/cases/parse/qualified-struct-literal.ast
 file	0f46d630e1eb26d537b8e1fbb186400bd15f5590	tests/cases/parse/receiver-pattern-property.ast
 file	3f3802cee0e49288709c54bc95bd22daf02db68b	tests/cases/parse/receiver-states.ast
 file	9b9287936a141dd1a1eb880da62906910815826e	tests/cases/parse/ref-this.ast
@@ -49623,6 +49658,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-coalesce-sk
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-conditional-branch.exitcode
 file	35fe84c89668888fc6fa87a362ede6b5505767bb	tests/cases/run/assert-conditional-branch.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-conditional-branch.stdout
+file	d0ea55c88c6d0b2243a6181b0c20a4c720f4ee5a	tests/cases/run/assert-diff-array.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-diff-caret-arabic.exitcode
 file	7400d8d211e0033fa285b98dd991f8c5ab879107	tests/cases/run/assert-diff-caret-arabic.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-diff-caret-arabic.stdout
@@ -49807,6 +49843,7 @@ file	abc2b921b14ad02405f8afe4239a7058004169ff	tests/cases/run/constant-to-int-bo
 file	5a4e808846d1ce499f2662f56b3d6a46894025a5	tests/cases/run/control-flow.stdout
 file	20759eafbc8e4a4cedfbd44d51584a5530f54b6f	tests/cases/run/conversions.stdout
 file	2f4186b9aed098c9ad043a354c9667e755f21ba0	tests/cases/run/copy-default-allocator.stdout
+file	aa1cb98b3a77817f28af5eeb392dd46462e83925	tests/cases/run/core-symbol-shadow.stdout
 file	36c7afad66a163a4ed458709951f688404231ad6	tests/cases/run/core-time-units.stdout
 file	4506d47d89093979f54dcea1bce1624460293d8c	tests/cases/run/csharp-primitive-names.stdout
 file	b0a882ae905534de9483ca9705684e6452d8fe61	tests/cases/run/cstr-c11-escapes.stdout
@@ -49824,6 +49861,7 @@ file	cc9c7704c8842c5e121f03626ce57c674c173da8	tests/cases/run/data-enums.stdout
 file	a7fbdf2be4850a6d226439fd6cd2fc7c3c5d7cb4	tests/cases/run/debug-state-payload-return.stdout
 file	6e496973a13f8c36d7be601a30b565c247158f69	tests/cases/run/dec-arithmetic.stdout
 file	063d4462c3b5342e552b1d7e67ff0a87bc455947	tests/cases/run/dec-conversions.stdout
+file	8900e9bfa4188502a2d8a0eca135ded40e75f7f5	tests/cases/run/dec-format-digits.stdout
 file	585aa1e4ff2f66072eb576b801864e529555bb9c	tests/cases/run/dec-literals.stdout
 file	b20679265bb0663b1460ec897963376f7e9ad51e	tests/cases/run/dec-rounding.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/dec-trap-divide-by-zero.exitcode
@@ -50004,6 +50042,7 @@ file	c1b74a7cca044539e182ecb41f7d4b70452fc6f7	tests/cases/run/file-read-negative
 file	f3dd3f960903084fbd8a032aeb49ecf821470f96	tests/cases/run/file-read-negative-offset.stdout
 file	c39a139d401bac58f40c0691df896001f54e5d30	tests/cases/run/file-scope-body-closes.stdout
 file	b77ee26b318cfc8a4a26c304e7022e12e1168e27	tests/cases/run/file-temporaries-close.stdout
+file	b3602723d42c9cfe1b698d5fef7e07feddc77348	tests/cases/run/float-digits-high.stdout
 file	80e3e5ebf06a898929958d613f83507e4d0697b4	tests/cases/run/float-digits.stdout
 file	2e6d45a6eeabc27507cddd893eea5ebe762eb99d	tests/cases/run/float-engine-shortest.stdout
 file	06871cf6593b5e66f49c478892160547cb73b477	tests/cases/run/float-format.stdout
@@ -50066,6 +50105,7 @@ file	79c344ef072fc444a7238d3b41b545e2332cf947	tests/cases/run/for-indexable-nest
 file	8e221cdd14f9782cf20dab4549e955b0fe8f80f0	tests/cases/run/for-iterable-item-views.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/for-paren-single-variable.stdout
 file	f43325a0756864db78a1402a75e843aa22642ac6	tests/cases/run/for-paren-type.stdout
+file	eef3b188fd1aae96d686fe9e636a4f0cf600f2a9	tests/cases/run/for-range-local.stdout
 file	41a5df0527931e4616041a36b6ff37c7e47cdbc4	tests/cases/run/for-temp-list-kept-items.stdout
 file	c5c97692bb12b6e7a10ebe8e47912be7e63ea729	tests/cases/run/for-temp-map-released.stdout
 file	9542bbca8c4524f5e5de49c3aa2ce149aa9f5752	tests/cases/run/for-try-var.stdout
@@ -50078,6 +50118,7 @@ file	5a9b96c2bd21b861b290095546f8a87d4f041ffe	tests/cases/run/format-spec-struct
 file	60a0cdee1dd6203a8a5e254e8db455645a399b6e	tests/cases/run/format-specs.stdout
 file	68a060db485ec21b13f67dfd8b76019db6a255e1	tests/cases/run/format-width-cut-code-point.stdout
 file	4cdfa816171eaed3ac907597ddd0925f6b16fe05	tests/cases/run/fresh-text-locals-kept.stdout
+file	e1d738d128cbf90d80fbd501394becab87406d08	tests/cases/run/fs-case-rule.stdout
 file	671cc4af361db965ac8eb87ba28c9e4ff660dd72	tests/cases/run/fs-clone.stdout
 file	e6b024b5e7f90819b3f9758cc574b2c302aa3c90	tests/cases/run/fs-copy.stdout
 file	e60c790f6d2cf4f69394dc48370c1b6276f83e2d	tests/cases/run/fs-create-new.stdout
@@ -50098,6 +50139,7 @@ file	08e92b0e99c098ebcea8989d4b7e34c13c8cfea7	tests/cases/run/fs-rename-replacin
 file	766691db2b34f5b04b2a25e1aa6369e0502eada9	tests/cases/run/fs-rename-same-file.stdout
 file	bf6f836c4c9dd53e0b5fe78078ca115235d97b4d	tests/cases/run/fs-rename.stdout
 file	b91da6a79a6483439fee752dded797b184f55a70	tests/cases/run/fs-set-modified.stdout
+file	671cc4af361db965ac8eb87ba28c9e4ff660dd72	tests/cases/run/fs-swap.stdout
 file	1191247b6d9a206f6ba3d8ac79e26d041dd86941	tests/cases/run/function-type-key-nested-fails.stdout
 file	5586660b4d4f09e0956618b260d8d632a6b8cfba	tests/cases/run/function-type-ref-out.stdout
 file	de7b233a06e2e4767adbfd0c8e71d11b53c546fe	tests/cases/run/function-value-in-arena-kept-valid.stdout
@@ -50132,6 +50174,7 @@ file	493793756bf5299d6d160a2746a87af1a29c4aa4	tests/cases/run/generator-switch.s
 file	c5c64ee1019e37ddc40962367511986047e324dd	tests/cases/run/generator-two-instances.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/generator-yield-ends-narrowing.stdout
 file	22045a6074ab1cf173eb962eb580d1c8dfe8b730	tests/cases/run/generic-ref-known-state.stdout
+file	7ae64b228599d83952c3a262e19584324659d05a	tests/cases/run/generic-type-alias.stdout
 file	7a2c5e75cfc546e76b81e197f00b24641614d62b	tests/cases/run/generics-functions.stdout
 file	ee4da6b213fbda717554c01db9b13a47ce141122	tests/cases/run/generics-types.stdout
 file	398641ed77732ea1055eccf06e7e4f6c00b7da49	tests/cases/run/generics-var-literal-rollback.stdout
@@ -50197,6 +50240,7 @@ file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/io-invalid-utf8.ex
 file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.stderr
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout
 file	8e494c1c6f6395d20b9ba3b91e77008d55626225	tests/cases/run/io-list-dir.stdout
+file	3b8e3fd5263e1c513f0d5f26c1c979fd7e215013	tests/cases/run/io-map.stdout
 file	7b69a4c17c8d2e189d839aa5c9db8c9dd3ed93ae	tests/cases/run/io-missing-file.stdout
 file	13b94c5e5403e9de6f269567138455f2746442de	tests/cases/run/io-open-untrusted.stdout
 file	e7c8a15d395728087e55ee6dcd9ea07b4ff6b48a	tests/cases/run/io-random-u64.stdout
@@ -50508,6 +50552,7 @@ file	b33be3d81194973c5d46c952a7116ebc35dfcb67	tests/cases/run/owned-dyn-in-field
 file	85f87c7127f60b1e34fc7f72d4b65cb639c15f86	tests/cases/run/owned-dyn-in-list.stdout
 file	c80b78ec563f88d48092efd135e0d631245515c6	tests/cases/run/owned-dyn-in-map.stdout
 file	6fff96b8933ff5159b48d867102b626b0141e629	tests/cases/run/owned-dyn-in-optional.stdout
+file	b3c17d46d7052fb280f60c588c86840e4b5ddefd	tests/cases/run/owned-dyn-optional-direct.stdout
 file	2836eec4347525769c62932fcfd7f7c097bdd625	tests/cases/run/owned-expr.stdout
 file	48fa3d247b23f8a892cf24b804b40ce6e55c35af	tests/cases/run/owned-fresh-argument.stdout
 file	49019db807899bc5793047943ce0fbb1a09b2e14	tests/cases/run/owned-generic-infer.stdout
@@ -50611,6 +50656,7 @@ file	9290688fa7995d643a841e69083fc3f1316a0ef8	tests/cases/run/provide-alloc.stdo
 file	8a7c7997a028e6e70608e36515be98432c8b548e	tests/cases/run/provide-io-outer-deadline.stdout
 file	da386bf67821f2e64bb6d83ccac28cb65e948ccf	tests/cases/run/provide-io-spawn-outer.stdout
 file	ed6892e09bc949ccf883c1a7282a7c4cd55472ba	tests/cases/run/public-const/main.stdout
+file	0337f55871bcea6977fdad5feb3bd7d0d09494f9	tests/cases/run/qualified-struct-literal/main.stdout
 file	649642ab9ba1734620cce1452bf762078f943afa	tests/cases/run/radix-hole-once.stdout
 file	5b366e494ad1988f2c827479d10f71d04838566b	tests/cases/run/range-binds-looser-than-arithmetic.stdout
 file	4cc014ec3b882d454abc1b83663ea2c16d664770	tests/cases/run/raw-string-closing-line.stdout
@@ -50833,6 +50879,7 @@ file	f7b3b9adc26203cbd2ada08f7630a9c2720c5aeb	tests/cases/run/temp-stored-throug
 file	8297d6c064a42ca780c5a6d8b85a170c879d8367	tests/cases/run/temp-stored-through-span.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases-const-list.test.exitcode
 file	1c9e00e56b2920a0a69ec4d597ea638d10728a78	tests/cases/run/test-cases-const-list.test.stdout
+file	3d210beda360d2fd686926ba432101abce5b59fd	tests/cases/run/test-cases-const-struct.test.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/test-cases.test.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/test-cases.test.stderr
 file	046d896530d519967501b6b47d90c51d0a2d2d16	tests/cases/run/test-cases.test.stdout

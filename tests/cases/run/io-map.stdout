@@ -1,0 +1,6 @@
+size: 14 len: 14
+matches: true
+empty: size=0 len=0
+missing: notFound
+dir: isDirectory
+nul: invalidInput

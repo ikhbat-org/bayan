@@ -1,0 +1,14 @@
+error BYN2703: `Predicate` takes 1 type argument(s), not 0
+
+  4 │ void takeBare(Predicate p) {
+    │               ^^^^^^^^^
+
+error BYN2703: `Predicate` takes 1 type argument(s), not 2
+
+  7 │ void takeTwo(Predicate<i64, bool> p) {
+    │              ^^^^^^^^^^^^^^^^^^^^
+
+error BYN2033: type alias `Loop` refers to itself
+
+  2 │ type Loop<T> = Loop<T>
+    │      ^^^^

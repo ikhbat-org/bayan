@@ -1,0 +1,11 @@
+warning BYN2912: `Symbol` is the name of a core type; in this module it hides `core.Symbol`
+
+  2 │ struct Symbol {
+    │        ^^^^^^
+    │
+  help: use `core.Symbol` in this module to name the core type, or rename this declaration
+
+error BYN2011: unknown type `core.NoSuchType`
+
+  6 │ void takeBad(core.NoSuchType x) {
+    │                   ^^^^^^^^^^
