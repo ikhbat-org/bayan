@@ -1,0 +1,11 @@
+import geo
+
+void main() {
+    let a = geo.Spot { x: 1, y: 2 }
+    let b = geo.Box<i64> { value: 3 }
+    let c = geo.Order.paid { id: 4 }
+    let d = geo.Order<i64>.paid { id: 5 }
+    if geo.flag {
+        print("on")
+    }
+}

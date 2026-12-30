@@ -1,0 +1,18 @@
+// Unmoved `Owned<S>` converted to `Owned<dyn I>?` still requires `move` (BYN3223).
+interface ITally {
+    i64 total()
+}
+
+struct Tally : ITally {
+    i64 sum
+
+    i64 total() => sum
+}
+
+void main() {
+    let s = Owned(Tally { sum: 5 })
+    let Owned<dyn ITally>? opt = s
+    if let h = opt {
+        print($"{h.total()}")
+    }
+}

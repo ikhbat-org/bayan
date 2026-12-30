@@ -1,0 +1,16 @@
+// Q1329: `@cases(constList)` accepts any constant list, including tuples of structs.
+struct Money {
+    i64 cents
+}
+
+Money applyDiscount(Money total, by i32 percent) => Money { cents: total.cents * (100 - percent) / 100 }
+
+const (Money, i32, Money)[2] discountCases = [
+    (Money { cents: 100 }, 10, Money { cents: 90 }),
+    (Money { cents: 200 }, 25, Money { cents: 150 }),
+]
+
+@cases(discountCases)
+test "discount" (Money total, i32 percent, Money expected) {
+    assert(applyDiscount(total, by: percent) == expected)
+}

@@ -1,0 +1,50 @@
+// Direct `Owned<S>` -> `Owned<dyn I>?` conversion without an intermediate `Owned<dyn I>` binding.
+interface ITally {
+    void add(ref this, i64 n)
+
+    i64 total()
+}
+
+struct Tally : ITally {
+    i64 sum
+
+    void add(ref this, i64 n) {
+        sum += n
+    }
+
+    i64 total() => sum
+}
+
+Owned<dyn ITally>? makeTally(bool create) {
+    return null if !create
+    return Owned(Tally { sum: 10 })
+}
+
+i64 runWith(move Owned<dyn ITally>? maybe, by i64 delta) {
+    if let h = maybe {
+        h.add(delta)
+        return h.total()
+    }
+    return -1
+}
+
+void main() {
+    var Owned<dyn ITally>? direct = Owned(Tally { sum: 1 })
+    if let h = direct {
+        h.add(2)
+        print($"direct: {h.total()}")
+    }
+    let s = Owned(Tally { sum: 5 })
+    var Owned<dyn ITally>? moved = move s
+    if let h = moved {
+        h.add(3)
+        print($"moved: {h.total()}")
+    }
+    var fromFn = makeTally(create: true)
+    if let h = fromFn {
+        print($"fromFn: {h.total()}")
+    }
+    let none = makeTally(create: false)
+    print($"none: {none is null}")
+    print($"arg: {runWith(move Owned(Tally { sum: 20 }), by: 4)}")
+}

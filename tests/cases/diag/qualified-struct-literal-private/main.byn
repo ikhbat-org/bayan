@@ -1,0 +1,7 @@
+import geo
+
+void main() {
+    let a = geo.Hidden { x: 1 }
+    let b = geo.Missing { x: 2 }
+    print($"{a.x}")
+}
