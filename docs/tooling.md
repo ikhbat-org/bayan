@@ -101,6 +101,20 @@ can run `bayan mcp` (or `bayan-mcp` directly):
 Put `bayan-mcp` beside `bayan` (or set `BAYAN_MCP` / `BAYAN_EXE` in `env`). Add `"--allow-write"` to `args` to let the client
 format and fix files.
 
+#### Scoping to Bayān projects only (Antigravity)
+
+Do **not** register `bayan-mcp` in global `~/.gemini/config/mcp_config.json` if you also work on non-Bayān repositories.
+Instead, add a workspace plugin under `.agents/plugins/bayan/` in each Bayān repository (as in this repo):
+
+```text
+.agents/plugins/bayan/
+├── plugin.json        # { "name": "bayan" }
+├── mcp_config.json    # { "mcpServers": { "bayan": { "command": "bayan", "args": ["mcp"] } } }
+└── rules/AGENTS.md    # Agent instructions for using bayan-mcp tools
+```
+
+Antigravity auto-discovers `.agents/plugins/` per workspace, so `bayan-mcp` and its rules load only inside Bayān projects.
+
 ### Tests
 
 - `bash tests/tooling/mcp/replay.sh [--driver] [session...]` replays the transcript sessions in `tests/tooling/mcp/<name>/`.

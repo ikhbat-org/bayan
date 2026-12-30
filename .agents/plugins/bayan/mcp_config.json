@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bayan": {
+      "command": "bayan",
+      "args": ["mcp"]
+    }
+  }
+}
