@@ -1,0 +1,7 @@
+warning BYN2912: `File` is the name of a core type; in this module it hides `core.File`
+  --> <repo>/tests/cases/parse/head-first-keywords.byn:1:15
+
+  1 │ struct unique File {
+    │               ^^^^
+    │
+  help: use `core.File` in this module to name the core type, or rename this declaration

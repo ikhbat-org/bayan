@@ -405,8 +405,8 @@ void byn_main__main(void) {
     byn_err t4 = {0};
     byn_err t5 = {0};
     byn_err t6 = {0};
-    byn_err l8_e = {0};
-    byn_err t9 = {0};
+    byn_err l7_e = {0};
+    byn_err t8 = {0};
 #line 54 "errors-catch-block.byn"
     (void)byn_cov[40]++;
 #line 54 "errors-catch-block.byn"
@@ -471,14 +471,14 @@ void byn_main__main(void) {
 #line 58 "errors-catch-block.byn"
         t6 = t5;
 #line 59 "errors-catch-block.byn"
-        if (((bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(21) }))) && ((l8_e = t6), true))) {
+        if (((bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t6, ((byn_err){ .code = UINT32_C(21) }))) && ((l7_e = t6), true))) {
 #line 59 "errors-catch-block.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 59};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("check failed: ", 14));
-                byn_w_bool(w, bynh_eq_err(l8_e, ((byn_err){ .code = UINT32_C(21) })));
+                byn_w_bool(w, bynh_eq_err(l7_e, ((byn_err){ .code = UINT32_C(21) })));
                 byn_w_println(w);
             }
 #line 59 "errors-catch-block.byn"
@@ -491,9 +491,9 @@ void byn_main__main(void) {
 #line 61 "errors-catch-block.byn"
     (void)byn_cov[46]++;
 #line 61 "errors-catch-block.byn"
-    t9 = byn_main__check(BYN_STR("5", 1));
+    t8 = byn_main__check(BYN_STR("5", 1));
 #line 61 "errors-catch-block.byn"
-    if ((!(t9.code == ((uint32_t)0)))) {
+    if ((!(t8.code == ((uint32_t)0)))) {
 #line 61 "errors-catch-block.byn"
         (void)byn_cov[47]++;
 #line 61 "errors-catch-block.byn"

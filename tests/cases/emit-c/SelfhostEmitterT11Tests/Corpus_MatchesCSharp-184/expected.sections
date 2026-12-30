@@ -6,4 +6,4 @@ failed:
 describe: n t t t t e
 sumDigits: total s t t d t t
 mustDigit: d t t
-main: t t t t t t t t e t
+main: t t t t t t t e t

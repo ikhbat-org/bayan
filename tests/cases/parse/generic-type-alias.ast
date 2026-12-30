@@ -1,4 +1,4 @@
 CompilationUnit
-  TypeAlias Predicate<T> = (T) -> bool
+  TypeAlias Predicate<T> = T -> bool
   TypeAlias Pair<A, B> = (A, B)
-  TypeAlias public Mapper<A, B> = (A) -> B
+  TypeAlias public Mapper<A, B> = A -> B

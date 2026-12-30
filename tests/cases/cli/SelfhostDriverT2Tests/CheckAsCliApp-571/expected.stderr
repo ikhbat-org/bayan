@@ -1,3 +1,11 @@
+warning BYN2912: `File` is the name of a core type; in this module it hides `core.File`
+  --> <repo>/tmp/t2/diag/unique-const/unique-const.byn:1:15
+
+  1 │ struct unique File {
+    │               ^^^^
+    │
+  help: use `core.File` in this module to name the core type, or rename this declaration
+
 error BYN3225: a `unique` type cannot be `const`
   --> <repo>/tmp/t2/diag/unique-const/unique-const.byn:9:1
 
@@ -28,5 +36,5 @@ error BYN3225: a `unique` type cannot be `const`
      │ 13 │     let h = Holder { file: File { fd: 2 } }
      │    │     ++
 
-✗ build failed: 3 errors, 0 warnings
+✗ build failed: 3 errors, 1 warning
   explain: bayan explain BYN3225

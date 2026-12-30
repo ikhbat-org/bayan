@@ -1,4 +1,5 @@
-error BYN3223: implicit copy of a unique value: `Owned<Tally>` is unique: it owns its storage
+error BYN3223: implicit copy of a unique value: `Owned<dyn ITally>?` is unique because it holds a
+`Owned<dyn ITally>`
 
   14 │     let Owned<dyn ITally>? opt = s
      │                                  ^

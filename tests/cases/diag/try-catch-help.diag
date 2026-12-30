@@ -1,3 +1,10 @@
+warning BYN2912: `Fs` is the name of a core type; in this module it hides `core.Fs`
+
+  3 │ struct Fs {
+    │        ^^
+    │
+  help: use `core.Fs` in this module to name the core type, or rename this declaration
+
 error BYN4305: `try` covers `num(1) switch {
     1 => 5,
     _ => 6,

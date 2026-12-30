@@ -30,6 +30,14 @@ error BYN2011: unknown type `IOrder`
   7 │ struct Wrapper<T> : IShape, m.IDescribe where T : IShape, IOrder<T> {
     │                                                           ^^^^^^
 
+warning BYN2912: `Stream` is the name of a core type; in this module it hides `core.Stream`
+  --> <repo>/tests/cases/parse/bases-where.byn:11:8
+
+  11 │ struct Stream : IEnumerator {
+     │        ^^^^^^
+     │
+  help: use `core.Stream` in this module to name the core type, or rename this declaration
+
 error BYN2714: `Stream` does not provide `moveNext` required by `IEnumerator`
   --> <repo>/tests/cases/parse/bases-where.byn:11:17
 
