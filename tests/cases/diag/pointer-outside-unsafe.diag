@@ -32,3 +32,13 @@ error BYN8005: calling the extern function `abs` needs `unsafe because "…"`
      │                                   ^^^^^^ outside `unsafe`
      │
   help: wrap it in `unsafe because "…" { … }` with the reason it is safe
+
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  15 │     unsafe because "the lambda is called here, but written outside" {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`,
+     │                                                                       pointer type or
+     │                                                                       `.pointer`/`.value`
+     │                                                                       inside
+     │
+  help: remove the `unsafe` block and keep its body

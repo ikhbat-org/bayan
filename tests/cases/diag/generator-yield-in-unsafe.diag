@@ -1,0 +1,7 @@
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  3 │     unsafe because "the ticks come from C" {
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`, pointer type or
+    │                                              `.pointer`/`.value` inside
+    │
+  help: remove the `unsafe` block and keep its body
