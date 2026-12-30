@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1628
+cases	diag	1630
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1013
+cases	run	1015
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15182,6 +15182,8 @@ file	23407bd31c0c591b1f72eac64d009a855ac6e7fa	tests/cases/diag/missing-interface
 file	03b5365fcb8df7d7d2eaa6ee6aac546bb11774f1	tests/cases/diag/missing-line-break.diag
 file	2e4a8ea5ec22537bd3a082a8a6e37f7e3c80ea13	tests/cases/diag/missing-return-value.diag
 file	b10cdb1e34cf284e9b2e57f1038aa08a46a34e4c	tests/cases/diag/missing-return.diag
+file	33eaf900346b5d65a997e6687c57ae5581a3a24f	tests/cases/diag/module-var-atomic-errors.diag
+file	b249b7a8f960df93b8f8a1a43e492e28ed9c9a9c	tests/cases/diag/module-var-not-public/main.diag
 file	7559b283c13cfe1d127ea04d3a7c04dd8b30f0e5	tests/cases/diag/move-narrowed-use-after.diag
 file	8a2262fa5a5364e1407ff7bd5eaf5511f378794e	tests/cases/diag/move-this-on-borrowed-part.diag
 file	25bd83464e12177b8b84f7d4b276ad464e747b22	tests/cases/diag/move-this-while-borrowed.diag
@@ -28116,7 +28118,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	a4d5adb70a52eabd21423b6dc9375357f5e62fa2	tests/cases/emit/run-c.sha256
+file	efc7c020522eee88079bdaceca12470f036c18bf	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50434,6 +50436,8 @@ file	94b265b095439e0d71879de32023b3578fa31a84	tests/cases/run/memory-test-defaul
 file	8689d9a71a1e67ffb9e708ef6633f7dcaf061758	tests/cases/run/millis.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-dotted/main.stdout
 file	8d04f961a037117c1eaa69ac60eb363d37ae78d1	tests/cases/run/module-cname-same-length/main.stdout
+file	bd4940f09d614c64257931d62c81e99f8751d081	tests/cases/run/module-var-atomic-cleanup.stdout
+file	a5a6d894b67867684552cb09d42fb91abcc67eda	tests/cases/run/module-var-atomic/main.stdout
 file	ded68de125e533f27f36ad5be98ab10d19faecb4	tests/cases/run/move-after-borrow-last-use.stdout
 file	556b305471c13e075b29b63c65ac375c476337e7	tests/cases/run/move-narrowed.stdout
 file	19e3801b022bb5d5e1e4cfaaee2953c6cbb6e4a6	tests/cases/run/move-this-returns-and-stores.stdout
