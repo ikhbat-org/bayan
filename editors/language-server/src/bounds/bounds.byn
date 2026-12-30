@@ -138,7 +138,7 @@ string dense(i64 chars) uses alloc {
     return unit.repeated((chars + unit.length - 1) / unit.length)
 }
 
-test "the file budget (maxFiles, 20,000 by default) stops indexing at 3 of 5 files but an open buffer is still held" {
+test "the file budget (maxFiles, 20,000 by default) stops indexing at 3 of 5 files; open evicts closed disk files and rejects past budget" {
     let root = fresh("file-count")
     for i in 0..5 {
         let _ = touch(root, at: $"src/f{i}.byn")
@@ -148,8 +148,45 @@ test "the file budget (maxFiles, 20,000 by default) stops indexing at 3 of 5 fil
     ws.indexFolder(root)
     assert(ws.slots().length == 3)
     assert(ws.limitReached)
-    let _ = ws.open(uriOf(root, at: "src/open.byn"), from: "g() {}\n".utf16.copy(), at: 1)
-    assert(ws.slots().length == 4)
+    let openUri = uriOf(root, at: "src/open.byn")
+    let at = ws.open(openUri, from: "g() {}\n".utf16.copy(), at: 1)
+    assert(at >= 0)
+    assert(ws.slots().length == 3)
+    assert(ws.find(openUri) == at)
+    // Open two more buffers (evicting the remaining closed disk files), then a fourth open is rejected.
+    assert(ws.open(uriOf(root, at: "src/open2.byn"), from: "h() {}\n".utf16.copy(), at: 1) >= 0)
+    assert(ws.open(uriOf(root, at: "src/open3.byn"), from: "k() {}\n".utf16.copy(), at: 1) >= 0)
+    assert(ws.slots().length == 3)
+    assert(ws.open(uriOf(root, at: "src/open4.byn"), from: "m() {}\n".utf16.copy(), at: 1) == -1)
+    assert(ws.slots().length == 3)
+}
+
+test "open() enforces maxChars after evicting closed disk files, and dropTooLarge() caps and evicts tooLargeKeys" {
+    let root = fresh("open-char-and-toolarge")
+    let _ = touch(root, at: "src/disk.byn", as: "123456")
+    var ws = workspace.Workspace.create()
+    ws.maxChars = 10
+    ws.indexFolder(root)
+    assert(ws.charCount == 6)
+    // Fits after evicting disk.byn (6 chars).
+    assert(ws.open(uriOf(root, at: "src/a.byn"), from: "12345678".utf16.copy(), at: 1) >= 0)
+    assert(ws.charCount == 8)
+    // Exceeds maxChars with no closed disk files left to evict.
+    assert(ws.open(uriOf(root, at: "src/b.byn"), from: "1234".utf16.copy(), at: 1) == -1)
+    assert(ws.charCount == 8)
+    // Single buffer larger than maxChars is rejected.
+    assert(ws.open(uriOf(root, at: "src/huge.byn"), from: "12345678901".utf16.copy(), at: 1) == -1)
+    // dropTooLarge caps tracked URIs at maxTooLarge and evicts oldest entries.
+    ws.maxTooLarge = 4
+    for i in 0..10 {
+        let u = $"file:///tmp/too-large-{i}.byn"
+        assert(ws.dropTooLarge(u))
+        assert(ws.tooLargeCount <= 4)
+    }
+    assert(!ws.isTooLargeBuffer("file:///tmp/too-large-0.byn"))
+    assert(ws.isTooLargeBuffer("file:///tmp/too-large-9.byn"))
+    assert(ws.unmarkTooLarge("file:///tmp/too-large-9.byn"))
+    assert(!ws.isTooLargeBuffer("file:///tmp/too-large-9.byn"))
 }
 
 test "the character budget (maxChars, 256 MiB by default) counts a removed file's characters back" {
@@ -225,9 +262,10 @@ test "a known file that does not grow is never evicted for the character budget,
     let root = fresh("not-evicted")
     let a = touch(root, at: "src/a.byn", as: "12345678")
     var ws = workspace.Workspace.create()
-    ws.maxChars = 10
+    ws.maxChars = 30
     ws.indexFolder(root)
     let _ = ws.open(uriOf(root, at: "src/open.byn"), from: "x".repeated(20).utf16.copy(), at: 1)
+    ws.maxChars = 10
     assert(ws.charCount > 10)
     Io.writeFile(a, "12345".bytes) catch { panic($"cannot write {a}") }
     let _ = ws.loadFromDisk(a)
@@ -622,9 +660,9 @@ test "1,000 edits to one open document do not grow the resident set" {
             } else {
                 ws.apply(at: at, from: 0, by: 0, to: 0, through: 1, as: "".utf16.copy().span)
             }
-            ws.set(at, to: i32(i + 2))
-            assert(ws.symbolsNamed("f").length > 0)
         }
+        ws.set(at, to: i32(i + 2))
+        assert(ws.symbolsNamed("f").length > 0)
     }
     let after = residentKb()
     print($"resident set {before} KB to {after} KB")

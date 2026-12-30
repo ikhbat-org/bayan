@@ -287,6 +287,14 @@ jobs:
         shell: bash
         run: |
           for f in publish/${{ matrix.exe }} publish/${{ matrix.lsp }} publish/${{ matrix.mcp }}; do bash scripts/release/glibc-check.sh "$f" 2.28; done
+      # Windows peak RSS check via scripts/release/peak-rss.ps1 (PeakWorkingSetSize / PrivateUsage, Wave 2.2).
+      - name: Windows peak RSS check
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          BAYAN_EXE: ${{ github.workspace }}/publish/${{ matrix.exe }}
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: bash scripts/release/selfhost-rss.sh
       - name: Package
         shell: bash
         run: bash scripts/release/package.sh pack ${{ matrix.rid }} publish dist
@@ -347,6 +355,11 @@ jobs:
       - name: Memory gate
         shell: bash
         run: bash scripts/release/memory-gate.sh
+      - name: Selfhost peak RSS (+20% cap)
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: bash scripts/release/selfhost-rss.sh
 
   # The LeakSanitizer ratchet (plan 035): bytes each run/ case and runtime test leaks, against scripts/hardening/lsan-ratchet.tsv.
   leak-check:

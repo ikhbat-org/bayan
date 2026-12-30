@@ -110,6 +110,10 @@ l_pkg=$(grep -nxF -- '        run: bash scripts/release/package.sh pack ${{ matr
 [ -n "$l_sm" ] && [ -n "$l_pkg" ] && [ "$l_sm" -lt "$l_mcp" ] && [ "$l_mcp" -lt "$l_pkg" ] || fail "release.yml builds bayan-mcp outside the smoke test .. Package span"
 grep -qF 'for f in publish/${{ matrix.exe }} publish/${{ matrix.lsp }} publish/${{ matrix.mcp }}; do bash scripts/release/glibc-check.sh "$f" 2.28; done' "$wf" \
   || fail "release.yml does not check glibc symbol versions for bayan, bayan-lsp and bayan-mcp"
+grep -qF 'bash scripts/release/selfhost-rss.sh' <<<"$(awk '/^  memory-gate:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" \
+  || fail "release.yml's memory-gate job does not run selfhost-rss.sh (+20% selfhost peak RSS cap)"
+grep -qF 'Windows peak RSS check' <<<"$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" \
+  || fail "release.yml's build job does not run Windows peak RSS check"
 ! grep -qE 'LanguageServer|\.csproj' "$wf" || fail "release.yml builds the C# language server"
 # Spec 039 R1: fast pre-build version-check job gates build and downstream jobs; build does not duplicate tag/docs checks.
 vc=$(awk '/^  version-check:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")

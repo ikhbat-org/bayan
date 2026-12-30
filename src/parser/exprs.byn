@@ -36,6 +36,8 @@ bool canStartExpression(TokenKind kind) => isContextualKeyword(kind) || kind swi
 }
 
 Expr parseExpression(ref Parser p) {
+    return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     let start = p.current().start
     let condition = parseBinary(ref p, at: precCoalesce)
     return condition if p.kind() != .question || stopsHere(ref p)
@@ -88,6 +90,8 @@ Expr parseExpression(ref Parser p) {
 }
 
 Expr parseBinary(ref Parser p, at i64 minPrec) {
+    return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     let start = p.current().start
     if (p.kind() == .dotDot || p.kind() == .dotDotEquals) && minPrec <= precRange {
         let inclusive = p.advance().kind == .dotDotEquals
@@ -413,6 +417,8 @@ Expr parsePrefixed(ref Parser p) {
     let start = p.current().start
     let kind = p.kind()
     if kind is .plus or .minus or .bang or .notKeyword or .tilde or .caret {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         let op = kind switch {
             .plus  => UnaryOp.plus,
             .minus => UnaryOp.negate,
@@ -425,6 +431,8 @@ Expr parsePrefixed(ref Parser p) {
         return Expr.unaryExpr(Owned(UnaryExpr { span: p.spanFrom(start), op: op, operand: move operand }))
     }
     if kind == .tryKeyword {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         // A prefix operator over the postfix chain after it (spec §8, revision 0028 L8). A `with` right after the chain
         // belongs to it, so `try f with { password: p }` handles the check the `with` runs (Q1422).
         let _ = p.advance()
@@ -440,6 +448,8 @@ Expr parsePrefixed(ref Parser p) {
         return Expr.tryExpr(Owned(TryExpr { span: p.spanFrom(start), operand: move covered }))
     }
     if kind == .moveKeyword {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         let _ = p.advance()
         let span = p.spanFrom(start)
         let operand = parsePrefixed(ref p)
@@ -452,11 +462,15 @@ Expr parsePrefixed(ref Parser p) {
         return parseSpawnBlock(ref p)
     }
     if atSpawn(ref p) {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         let _ = p.advance()
         let operand = parsePrefixed(ref p)
         return Expr.spawnExpr(Owned(SpawnExpr { span: p.spanFrom(start), operand: move operand }))
     }
     if kind == .newKeyword {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         // Accepted for C# compatibility; the formatter removes it.
         let _ = p.advance()
         return parseUnary(ref p)

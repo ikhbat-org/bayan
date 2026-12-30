@@ -21,6 +21,10 @@ struct BracesReport {
 /// With `rejectPostfix`, a block statement: `rejectPostfixAfterCompound` after the `}`.
 Stmt parseBlock(ref Parser p, bool rejectPostfix = false) {
     let start = p.current().start
+    return Stmt.blockStmt(
+        Owned(BlockStmt { span: TextSpan { start: start, length: 0 }, statements: List<Stmt>() }),
+    ) if !p.enterDepth()
+    defer p.leaveDepth()
     let open = p.expect(.openBrace)
     return Stmt.blockStmt(
         Owned(BlockStmt { span: TextSpan { start: start, length: 0 }, statements: List<Stmt>() }),
@@ -56,6 +60,8 @@ Stmt parseBlock(ref Parser p, bool rejectPostfix = false) {
 
 Stmt parseStatement(ref Parser p) {
     let start = p.current().start
+    return Stmt.errorStmt(Owned(ErrorStmt { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     if p.kind() == .at && isName(p.peek(1)) {
         let attributes = parseStatementAttributes(ref p)
         if p.atEnd() || p.kind() == .closeBrace {
