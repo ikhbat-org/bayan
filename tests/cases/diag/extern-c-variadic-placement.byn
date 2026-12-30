@@ -1,0 +1,13 @@
+// Spec §18: `...` is allowed only as the final parameter of an `extern c` function with at least one fixed parameter.
+void outside(i64 a, ...) {}
+
+@exportC("bad_export")
+c_int badExport(c_int a, ...) {
+    return a
+}
+
+extern c {
+    c_int noFixed(...)
+    c_int notTrailing(c_int a, ..., c_int b)
+    c_int twice(c_int a, ..., ...)
+}

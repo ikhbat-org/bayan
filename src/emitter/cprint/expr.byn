@@ -1102,9 +1102,17 @@ public string call(
         args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)}")
         claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: receiver, to: c.bCalls[n].span)
     }
+    let fixedCount = c.functions[fn].parameters.length
+    let isVariadic = c.functions[fn].isVariadic
     for i in 0..argCount {
-        let param = c.functions[fn].parameters[i]
         let argument = c.bCalls[n].arguments[i]
+        if i >= fixedCount {
+            let argType = ltree.typeOf(in c, through: in t, for: argument)
+            let emitted = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)
+            args.append(cVariadicArg(ref cc, from: ref c, for: argType, as: emitted))
+            continue
+        }
+        let param = c.functions[fn].parameters[i]
         if semantics.paramByPointer(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
@@ -1124,7 +1132,12 @@ public string call(
         } else if semantics.paramByPointer(ref c, by: param) {
             args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)}")
         } else {
-            args.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument))
+            let emitted = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)
+            if isVariadic && t6NullablePointee(in c, for: c.locals[param].type) is not null {
+                args.append(cNullablePointerOut(ref cc, from: ref c, for: c.locals[param].type, as: emitted))
+            } else {
+                args.append(emitted)
+            }
         }
     }
     if result is not null {
@@ -1141,7 +1154,37 @@ public string call(
     } else {
         callee = functionName(ref cc, from: ref c, for: fn)
     }
-    return $"{callee}({t10Join(in args)})"
+    let callText = $"{callee}({t10Join(in args)})"
+    if isVariadic {
+        let returns = c.functions[fn].returnType
+        if t6NullablePointee(in c, for: returns) is not null || t6PlainPointer(in c, for: returns) {
+            let message = $"`{c.functions[fn].name}` returned C NULL into `{semantics.typeDisplay(ref c, by: returns)}`; declare it `{semantics.typeDisplay(ref c, by: returns)}?`"
+            return cPointerRead(
+                ref cc,
+                from: ref c,
+                for: returns,
+                at: callText,
+                by: loc(in c, by: in f, at: c.bCalls[n].span),
+                as: message,
+            )
+        }
+    }
+    return callText
+}
+
+/// Spec §18 (C11 6.5.2.2p6): default argument promotions and nullable-pointer unwrapping for an `extern c` variadic
+/// argument (`float` -> `double`, sub-`int` integers and `bool` -> `int`, `T*?`/`cstr?` -> raw pointer or `NULL`).
+string cVariadicArg(ref CCtx cc, from ref Ctx c, for semantics.Type t, as string value) uses alloc {
+    return cNullablePointerOut(ref cc, from: ref c, for: t, as: value) if semantics.nullablePointee(in c, for: t) is not null
+    return $"((double){value})" if t == semantics.prim(.f32) || t == semantics.prim(.cFloat)
+    if t == semantics.prim(.bool)
+            || t == semantics.prim(.i8) || t == semantics.prim(.u8)
+            || t == semantics.prim(.i16) || t == semantics.prim(.u16)
+            || t == semantics.prim(.cChar) || t == semantics.prim(.cSchar) || t == semantics.prim(.cUchar)
+            || t == semantics.prim(.cShort) || t == semantics.prim(.cUshort) {
+        return $"((int){value})"
+    }
+    return value
 }
 
 /// Spec §18.1 rule 4: the C function pointer for argument `e` of an extern callback parameter of type `f`. Only a named

@@ -590,6 +590,7 @@ void declareSignature(ref Ctx c, for FuncId fn, from in parser.FunctionDecl decl
         c.functions[fn].returnType = errorType()
     }
     c.functions[fn].isMutating = decl.refThis is not null
+    c.functions[fn].isVariadic = decl.isVariadic
     let instanceMethod = c.functions[fn].kind == .method && !c.functions[fn].isStatic
     if let refThis = decl.refThis {
         if !instanceMethod {
@@ -965,6 +966,17 @@ void checkExternSignature(
         } else if p.modifier == .outKeyword && exported {
             // An exported parameter is a C value or pointer; the wrapper passes it on, with no `out` to fill in.
             modifier = "out"
+        } else if p.modifier == .outKeyword && c.functions[fn].isVariadic
+                && (nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr) || isKeyType(in c, for: t)) {
+            report(
+                ref c,
+                for: .notCType,
+                from: file,
+                at: p.span,
+                by: ("out", site, "", "", ""),
+                help: "pass a pointer-to-pointer (`T**`) instead; a variadic `extern c` function cannot use a NULL-checking wrapper",
+            )
+            continue
         } else if p.rest {
             modifier = "rest"
         } else if let particle = p.particle {

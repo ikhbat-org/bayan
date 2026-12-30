@@ -216,12 +216,17 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
         }
         let parameters = t9Copy(c.functions[fn].parameters)
         let returns = c.functions[fn].returnType
+        let isVariadic = c.functions[fn].isVariadic
         // Spec §18 (Q1341): a pointer from C is checked, so a wrapper converts it when the signature has one.
-        var wrapped = t6NullablePointee(in c, for: returns) is not null || t6PlainPointer(in c, for: returns)
-        for p in parameters {
-            let t = c.locals[p].type
-            wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
-                || semantics.paramByPointer(ref c, by: p) && t6PlainPointer(in c, for: t)
+        // C cannot forward `...` through a `static inline` wrapper, so variadic externs call the C symbol directly
+        // and convert nullable pointer arguments / pointer returns at each call site (`expr.byn`).
+        var wrapped = !isVariadic && (t6NullablePointee(in c, for: returns) is not null || t6PlainPointer(in c, for: returns))
+        if !isVariadic {
+            for p in parameters {
+                let t = c.locals[p].type
+                wrapped = wrapped || t6NullablePointee(in c, for: t) is not null
+                    || semantics.paramByPointer(ref c, by: p) && t6PlainPointer(in c, for: t)
+            }
         }
         let name = functionName(ref cc, from: ref c, for: fn)
         var ps = StrBuf()
@@ -238,6 +243,9 @@ void t6ExternProtos(ref CCtx cc, from ref Ctx c, to ref StrBuf protos) uses allo
             ps.append(semantics.kindOf(t) == .function
                 ? t7CallbackDeclarator(ref cc, from: ref c, for: t, as: "")
                 : $"{cType(ref cc, from: ref c, for: t)}{semantics.paramByPointer(ref c, by: p) ? "*" : ""}")
+        }
+        if isVariadic {
+            ps.append(", ...")
         }
         let rawResult = cType(ref cc, from: ref c, for: t6NullablePointee(in c, for: returns) ?? returns)
         let rawName = wrapped ? $"{name}__c" : name

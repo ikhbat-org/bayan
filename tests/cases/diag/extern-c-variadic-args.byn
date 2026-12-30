@@ -1,0 +1,22 @@
+// Spec §18: extra arguments to a variadic `extern c` function must be C-ABI compatible plain values, and fixed
+// parameters are still required.
+struct Plain {
+    i64 x
+}
+
+extern c {
+    c_int snprintf(u8* buf, c_size n, cstr fmt, ...)
+    c_int badOut(out u8* p, ...)
+}
+
+void main() uses alloc {
+    var List<u8> buf = []
+    buf.append(0)
+    let c_int x = c_int(1)
+    unsafe because "testing variadic call diagnostics" {
+        let _ = snprintf(buf.mutableSpan().pointer, c_size(1))
+        let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%s", "bayan")
+        let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%d", Plain { x: 1 })
+        let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%d", ref x)
+    }
+}
