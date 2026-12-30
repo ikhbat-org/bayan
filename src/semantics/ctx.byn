@@ -939,6 +939,11 @@ public struct Ctx {
     /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
     /// by the emitter's cancel points (`callSuspends`).
     public List<bool>                   usesSuspend     = []
+    /// Bitmask of resolved primitive effects (spec 040 R4, indexed by `t23Primitives()`), by FuncId: filled in `General`
+    /// alongside `allocates`/`usesSuspend` so `bayan query effects` reads resolved effects without rerunning analysis.
+    public List<i64>                    effectBits      = []
+    /// Bitmask of explicitly declared `uses` effects (spec 040 R4), by FuncId.
+    public List<i64>                    declaredEffectBits = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []

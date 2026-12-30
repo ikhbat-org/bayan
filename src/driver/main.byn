@@ -378,7 +378,7 @@ Options:
 """
         case "query":
             body = """
-Usage: bayan query <op> <path> [options]
+Usage: bayan query <op> <path|symbol> [options]
 
 Experimental: compiler-backed code-graph queries printing compact deterministic
 JSON to stdout (shared with `bayan-mcp`).
@@ -387,7 +387,12 @@ Operations:
   symbols              list or search declarations with file and line ranges
   definition           resolve a symbol's exact definition location(s)
   references           find inbound references and callers of a symbol
+  callers              find inbound callers of a function or method
   callees              trace outbound callees and transitive impact of a symbol
+  sig                  print signature, effects, errors, and state transition
+  members              list members and states of a type (`--include-derived`)
+  effects              print resolved/declared `uses` effects and `fails` sets
+  state-graph          print typestate nodes, transitions, and reachability
   unused               list unreferenced internal declarations
 
 Options:
@@ -397,10 +402,14 @@ Options:
                        union, error_union, enum, interface, field, property,
                        const, test)
   --file <relpath>     restrict results to files matching this relative path
-  --depth <n>          max traversal depth for `references`/`callees` (1..8,
-                       default 1)
+  --depth <n>          max traversal depth for `references`/`callers`/`callees`
+                       (1..8, default 1)
   --limit <n>          max items returned (1..200, default 50)
   --max-bytes <n>      approximate JSON byte cap (256..65536, default 16384)
+  --budget <tokens>    token budget (`ceil(bytes / 4)`); drops lower-priority
+                       entries cleanly without truncating mid-JSON
+  --include-derived    include inherited/conformed members in `members`
+  --json               emit JSON output (default)
 """
         case "dist":
             body = """

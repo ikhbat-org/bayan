@@ -1,0 +1,18 @@
+// Spec 040 R3: `@sealed` struct with a reachable dead-sink state emits warning BYN7903.
+@sealed
+struct Job {
+    i64 id
+    states {
+        queued
+        stuck
+    }
+    static Job.queued start(i64 id) => Job.queued { id: id }
+    void stall(ref this is .queued) becomes .stuck {
+        become .stuck
+    }
+}
+
+void main() {
+    var j = Job.start(1)
+    j.stall()
+}

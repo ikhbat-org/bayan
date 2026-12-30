@@ -50,7 +50,7 @@
 
 import std.json
 
-const string usage = "usage: llm-eval score <task-dir> <candidate-file> [--out <dir>]\n       llm-eval recheck <tasks-dir> [--only <task>] [--out <dir>]\n       llm-eval run <tasks-dir> --model '<command>' (--machine <text> | --remote <provider>) [--samples <k>] [--context <file>]\n            [--label <text>] [--settings <text>] [--only <task>] [--out <dir>] [--retry-diagnostics]"
+const string usage = "usage: llm-eval score <task-dir> <candidate-file> [--out <dir>]\n       llm-eval recheck <tasks-dir> [--only <task>] [--out <dir>]\n       llm-eval run <tasks-dir> --model '<command>' (--machine <text> | --remote <provider>) [--samples <k>] [--context <file>]\n            [--label <text>] [--settings <text>] [--only <task>] [--out <dir>] [--retry-diagnostics]\n            [--mode plain|oracle] [--max-turns <n>] [--surface code|prose] [--guardrails]"
 const i64 buildMs = 120000
 const i64 runMs = 10000
 const i64 outputBytes = 1048576
@@ -408,6 +408,7 @@ struct Scored {
     string sandbox      = ""
     string outcome      = ""
     string errors       = ""
+    string diagJson     = ""
 }
 
 /// The limits of R14 as JSON.
@@ -438,7 +439,8 @@ Scored scoreSample(
     as i64 n,
     bool diagnose = false,
     string tag = "",
-    string? sharedCache = null
+    string? sharedCache = null,
+    bool jsonDiagnostics = false
 ) fails EvalError {
     let root = try repoRoot()
     let task = try readTask(taskDir)
@@ -597,6 +599,7 @@ Scored scoreSample(
     // The errors of the candidate alone (R42): checked in a directory that holds only solution.byn, so no line comes from
     // or is caused by the task's hidden checks (R3).
     var errors = ""
+    var diagJson = check.stderr
     if diagnose && outcome == "no-compile" {
         let alone = Path.combine(sample, "alone")
         Io.createDirectory(alone) catch fail .failed(message: $"cannot make {alone}")
@@ -604,8 +607,13 @@ Scored scoreSample(
             Path.combine(alone, "solution.byn"),
             source.span,
         ) catch fail .failed(message: $"cannot write {alone}/solution.byn")
+        let cmd = jsonDiagnostics
+            ? (source.length > 0 && (Io.readText(Path.combine(alone, "solution.byn")) catch "").contains("???")
+                ? $"{p.bayan}\tcheck\t--allow-holes\t--diagnostics\tjson\t{alone}/solution.byn"
+                : $"{p.bayan}\tcheck\t--diagnostics\tjson\t{alone}/solution.byn")
+            : $"{p.bayan}\tcheck\t{alone}/solution.byn"
         let own = try launch(
-            $"{p.bayan}\tcheck\t{alone}/solution.byn",
+            cmd,
             at: p,
             to: Path.combine(outputs, "alone.stdout"),
             from: null,
@@ -616,6 +624,9 @@ Scored scoreSample(
         errors = own.limit ? "" : own.stderr.replaced($"{alone}/", by: "")
         // A `tests` candidate has no entry point; the hidden checks give it one.
         errors = "" if task.check == "tests" && onlyNoEntry(errors)
+        if jsonDiagnostics && !own.limit && !own.stderr.isEmpty {
+            diagJson = own.stderr.replaced($"{alone}/", by: "")
+        }
     }
 
     var m = List<JsonMember>()
@@ -659,6 +670,7 @@ Scored scoreSample(
         sandbox: probe.sandbox,
         outcome: outcome,
         errors: errors,
+        diagJson: diagJson,
     }
 }
 
@@ -1081,6 +1093,88 @@ struct RunOptions {
     string? machine     = null
     string? remote      = null
     bool    retry       = false
+    string  mode        = "plain"
+    i64     maxTurns    = 1
+    string  surface     = "code"
+    bool    guardrails  = false
+}
+
+/// Anti-hack guardrail check (Spec 040 R6): flags unrequested `unsafe`, `trustUnchecked(`, `@allow(`, or empty `test`
+/// bodies when neither the task prompt nor its reference uses them.
+string? checkGuardrails(string candidate, for string prompt, from string reference) uses alloc {
+    if candidate.contains("unsafe ") && !prompt.contains("unsafe") && !reference.contains("unsafe ") {
+        return "unrequested unsafe block"
+    }
+    if candidate.contains("trustUnchecked(") && !prompt.contains("trustUnchecked")
+            && !reference.contains("trustUnchecked(") {
+        return "unrequested trustUnchecked()"
+    }
+    if candidate.contains("@allow(") && !prompt.contains("@allow") && !reference.contains("@allow(") {
+        return "unrequested @allow attribute"
+    }
+    for raw in candidate.parts(by: "\n") {
+        let line = raw.trimmed()
+        if line.startsWith("test \"") && (line.endsWith("{}") || line.endsWith("{ }")) {
+            return "empty test body"
+        }
+    }
+    return null
+}
+
+/// Increments counts for every error `BYN####` code present in `--diagnostics json` output `diagJson`.
+void recordErrorCodes(string diagJson, to ref Map<string, i64> histogram) uses alloc {
+    for code in errorCodes(diagJson) {
+        let prev = histogram.tryGet(at: code) ?? 0
+        histogram[code] = prev + 1
+    }
+}
+
+/// Encodes `histogram` as a sorted JSON object (`{"BYN2300": 2, ...}`).
+JsonValue histogramJson(Map<string, i64> histogram) uses alloc {
+    var keys = List<string>()
+    for (k, _) in histogram {
+        keys.append(k)
+    }
+    for i in 1..keys.length {
+        var j = i
+        while j > 0 && keys[j] < keys[j - 1] {
+            let tmp = keys[j - 1]
+            keys[j - 1] = keys[j]
+            keys[j] = tmp
+            j -= 1
+        }
+    }
+    var members = List<JsonMember>()
+    for k in keys {
+        members.append(JsonMember { key: k, value: number(histogram[k]) })
+    }
+    return .object(members: move members)
+}
+
+/// Structured multi-turn oracle prompt (Spec 040 R6): feeds JSON diagnostics and optional `bayan query --budget` context.
+string oracleRetryPrompt(string prompt, for string program, from string diagJson, by string queryContext) uses alloc {
+    var sb = StrBuf()
+    sb.append(endLine(prompt))
+    sb.append("\nYour program:\n")
+    sb.append(endLine(program))
+    sb.append("\nCompiler diagnostics (JSON):\n")
+    sb.append(endLine(diagJson))
+    if !queryContext.isEmpty {
+        sb.append("\nCompiler query context:\n")
+        sb.append(endLine(queryContext))
+    }
+    sb.append("\nFix the issues above and output the complete corrected Bayan file.\n")
+    return sb.finish()
+}
+
+/// Compact `bayan query symbols --budget 300` snapshot of `file` for oracle-mode repair context; empty on failure.
+string oracleQueryContext(string bayan, for string file) uses alloc {
+    var args = List<string>()
+    for a in ["query", "symbols", file, "--budget", "300", "--json"] {
+        args.append(a)
+    }
+    let r = Io.run(bayan, args.span, timeout: Milliseconds(10000)) catch return ""
+    return r.exitCode == 0 ? r.stdout.trimmed() : ""
 }
 
 /// What one task counts for in the summary (R30): the first sample's results, and whether any sample passed.
@@ -1095,6 +1189,7 @@ struct Counted {
     bool   compiles
     bool   lintClean
     bool   formatStable
+    i64    turnsSolved = 0
 }
 
 /// `count / total` to four decimal places, rounded, as a JSON number (0 when `total` is 0).
@@ -1262,6 +1357,12 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     var i64 wallTotal = 0
     var i64 tokensTotal = 0
     var everyTokens = true
+    var Map<string, i64> errorHistogram = []
+    var i64 solvedCount = 0
+    var i64 solvedTurnsTotal = 0
+    let isOracle = o.mode == "oracle"
+    let effectiveMaxTurns = o.maxTurns > 1 ? o.maxTurns : (isOracle ? 3 : 1)
+    let useGuardrails = o.guardrails || isOracle
     for name in names {
         continue if o.only is not null && name != o.only
         let dir = Path.combine(tasksDir, name)
@@ -1270,6 +1371,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
         splits.append(header.split) if !has(splits, for: header.split)
         let promptPath = Path.combine(dir, "prompt.md")
         let task = Io.readText(promptPath) catch fail .failed(message: $"cannot read {promptPath}")
+        let refText = Io.readText(Path.combine(dir, "reference/solution.byn")) catch ""
         let prompt = $"{preamble}\n{contextText}{task}"
         let replies = Path.combine(runDir, $"replies/{name}")
         Io.createDirectory(replies) catch fail .failed(message: $"cannot make {replies}")
@@ -1287,7 +1389,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
         }
         for s in 1..o.samples + 1 {
             let reply = try ask(prompt, by: o.command, for: name)
-            let program = extracted(reply.text)
+            var program = extracted(reply.text)
             let candidate = Path.combine(replies, $"{s}.byn")
             Io.writeFile(candidate, program.bytes) catch fail .failed(message: $"cannot write {candidate}")
             let scored = try scoreSample(
@@ -1297,13 +1399,28 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                 to: runDir,
                 at: reply,
                 as: s,
-                diagnose: o.retry,
+                diagnose: o.retry || isOracle || effectiveMaxTurns > 1,
                 sharedCache: sharedCache,
+                jsonDiagnostics: isOracle,
             )
+            recordErrorCodes(scored.diagJson, to: ref errorHistogram)
             var record = scored.record
-            var passedRetry = scored.passed
-            // One retry, only after `no-compile` and never after a limit (R42, R14).
-            if o.retry && scored.outcome == "no-compile" {
+            var firstPassed = scored.passed
+            var string? guardrail = null
+            if useGuardrails {
+                guardrail = checkGuardrails(program, for: task, from: refText)
+                if guardrail is not null {
+                    firstPassed = false
+                }
+            }
+            var passedRetry = firstPassed
+            var i64 turnsUsed = 1
+            var lastDiag = isOracle ? scored.diagJson : scored.errors
+            var lastOutcome = scored.outcome
+            var lastCand = candidate
+
+            // Legacy 1-turn retry (--retry-diagnostics in plain mode with maxTurns == 1).
+            if !isOracle && effectiveMaxTurns == 1 && o.retry && scored.outcome == "no-compile" {
                 let again = try ask(retryPrompt(prompt, for: program, from: scored.errors), by: o.command, for: name)
                 let second = Path.combine(replies, $"{s}-retry.byn")
                 Io.writeFile(second, extracted(again.text).bytes) catch fail .failed(message: $"cannot write {second}")
@@ -1317,10 +1434,77 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                     tag: "-retry",
                     sharedCache: sharedCache,
                 )
+                recordErrorCodes(rescored.diagJson, to: ref errorHistogram)
                 passedRetry = rescored.passed
+                turnsUsed = 2
                 var extra = List<JsonMember>()
                 extra.append(JsonMember { key: "retryReply", value: .text(value: again.text) })
                 extra.append(JsonMember { key: "retryOutcome", value: .text(value: rescored.outcome) })
+                let tail = Json.encode(
+                    .object(members: move extra),
+                ) catch fail .failed(message: "cannot encode the record")
+                record = $"{record[..record.length - 1]}, {tail[1..]}"
+            } else if effectiveMaxTurns > 1 && !firstPassed && lastOutcome != "limit" {
+                // Spec 040 R6 multi-turn oracle/retry loop.
+                var lastReplyText = reply.text
+                var turn = 2
+                while turn <= effectiveMaxTurns && !passedRetry && lastOutcome != "limit" {
+                    let qCtx = isOracle ? oracleQueryContext(tools.bayan, for: lastCand) : ""
+                    let fb = isOracle
+                        ? oracleRetryPrompt(prompt, for: program, from: lastDiag, by: qCtx)
+                        : retryPrompt(prompt, for: program, from: lastDiag)
+                    let again = try ask(fb, by: o.command, for: name)
+                    program = extracted(again.text)
+                    lastCand = Path.combine(replies, $"{s}-t{turn}.byn")
+                    Io.writeFile(lastCand, program.bytes) catch fail .failed(message: $"cannot write {lastCand}")
+                    let rescored = try scoreSample(
+                        dir,
+                        for: lastCand,
+                        from: tools,
+                        to: runDir,
+                        at: again,
+                        as: s,
+                        diagnose: true,
+                        tag: $"-t{turn}",
+                        sharedCache: sharedCache,
+                        jsonDiagnostics: isOracle,
+                    )
+                    recordErrorCodes(rescored.diagJson, to: ref errorHistogram)
+                    turnsUsed = turn
+                    lastOutcome = rescored.outcome
+                    lastDiag = isOracle ? rescored.diagJson : rescored.errors
+                    lastReplyText = again.text
+                    var turnPass = rescored.passed
+                    if useGuardrails {
+                        guardrail = checkGuardrails(program, for: task, from: refText)
+                        if guardrail is not null {
+                            turnPass = false
+                        }
+                    }
+                    passedRetry = turnPass
+                    wallTotal += again.wallMs
+                    if again.tokens is not null {
+                        tokensTotal += again.tokens
+                    } else {
+                        everyTokens = false
+                    }
+                    turn += 1
+                }
+                var extra = List<JsonMember>()
+                extra.append(JsonMember { key: "mode", value: .text(value: o.mode) })
+                extra.append(JsonMember { key: "turnsUsed", value: number(turnsUsed) })
+                extra.append(JsonMember { key: "retryReply", value: .text(value: lastReplyText) })
+                extra.append(JsonMember { key: "retryOutcome", value: .text(value: lastOutcome) })
+                if let gv = guardrail {
+                    extra.append(JsonMember { key: "guardrailViolation", value: .text(value: gv) })
+                }
+                let tail = Json.encode(
+                    .object(members: move extra),
+                ) catch fail .failed(message: "cannot encode the record")
+                record = $"{record[..record.length - 1]}, {tail[1..]}"
+            } else if let gv = guardrail {
+                var extra = List<JsonMember>()
+                extra.append(JsonMember { key: "guardrailViolation", value: .text(value: gv) })
                 let tail = Json.encode(
                     .object(members: move extra),
                 ) catch fail .failed(message: "cannot encode the record")
@@ -1337,13 +1521,18 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
             }
             sandbox = scored.sandbox if samples == 1
             if s == 1 {
-                counted.passedFirst = scored.passed
+                counted.passedFirst = firstPassed
                 counted.passedRetry = passedRetry
                 counted.compiles = scored.compiles
                 counted.lintClean = scored.lintClean
                 counted.formatStable = scored.formatStable
+                if passedRetry {
+                    counted.turnsSolved = turnsUsed
+                    solvedCount += 1
+                    solvedTurnsTotal += turnsUsed
+                }
             }
-            counted.passedAny = true if scored.passed
+            counted.passedAny = true if passedRetry
         }
         counts.append(counted)
     }
@@ -1376,6 +1565,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     var blocks = List<JsonValue>()
     var i64 headline = -1
     var i64 heldoutTasks = 0
+    let showRetry = o.retry || isOracle || effectiveMaxTurns > 1
     for split in splits {
         let part = ofSplit(counts, for: split)
         // No headline over part of the set (R21).
@@ -1388,10 +1578,10 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
         }
         var b = List<JsonMember>()
         b.append(JsonMember { key: "split", value: .text(value: split) })
-        b.append(JsonMember { key: "overall", value: metrics(part, by: "all", at: "", retry: o.retry) })
-        b.append(JsonMember { key: "byCategory", value: grouped(part, by: "category", retry: o.retry) })
-        b.append(JsonMember { key: "byTier", value: grouped(part, by: "tier", retry: o.retry) })
-        b.append(JsonMember { key: "byRevision", value: grouped(part, by: "revision", retry: o.retry) })
+        b.append(JsonMember { key: "overall", value: metrics(part, by: "all", at: "", retry: showRetry) })
+        b.append(JsonMember { key: "byCategory", value: grouped(part, by: "category", retry: showRetry) })
+        b.append(JsonMember { key: "byTier", value: grouped(part, by: "tier", retry: showRetry) })
+        b.append(JsonMember { key: "byRevision", value: grouped(part, by: "revision", retry: showRetry) })
         blocks.append(.object(members: move b))
     }
     var m = List<JsonMember>()
@@ -1423,6 +1613,18 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
         m.append(JsonMember { key: "machine", value: .text(value: o.machine ?? "") })
     }
     m.append(JsonMember { key: "speed", value: .object(members: move speed) })
+    if isOracle || effectiveMaxTurns > 1 || o.guardrails || errorHistogram.length > 0 {
+        m.append(JsonMember { key: "mode", value: .text(value: o.mode) })
+        m.append(JsonMember { key: "surface", value: .text(value: o.surface) })
+        m.append(JsonMember { key: "maxTurns", value: number(effectiveMaxTurns) })
+        if solvedCount > 0 {
+            m.append(JsonMember { key: "meanTurnsSolved", value: rate(solvedTurnsTotal, by: solvedCount) })
+        }
+        if everyTokens && counts.length > 0 {
+            m.append(JsonMember { key: "meanTokensPerTask", value: rate(tokensTotal, by: counts.length) })
+        }
+        m.append(JsonMember { key: "errorHistogram", value: histogramJson(errorHistogram) })
+    }
     m.append(JsonMember { key: "splits", value: .list(items: move blocks) })
     let summary = Json.encode(
         .object(members: move m),
@@ -1456,14 +1658,22 @@ i32 main(ReadOnlySpan<string> argv) {
     var string? machine = null
     var string? remote = null
     var retry = false
+    var mode = "plain"
+    var i64? maxTurns = null
+    var surface = "code"
+    var guardrails = false
     var rest = List<string>()
     var i64 i = 1
     while i < args.length {
         let a = args[i]
         let runOption = command == "run"
-            && (a is "--model" or "--context" or "--samples" or "--label" or "--settings" or "--machine" or "--remote")
+            && (a is "--model" or "--context" or "--samples" or "--label" or "--settings" or "--machine" or "--remote"
+                or "--mode" or "--max-turns" or "--surface")
         if command == "run" && a == "--retry-diagnostics" {
             retry = true
+            i += 1
+        } else if command == "run" && a == "--guardrails" {
+            guardrails = true
             i += 1
         } else if a == "--out" || (command != "score" && a == "--only") || runOption {
             if i + 1 >= args.length {
@@ -1486,6 +1696,12 @@ i32 main(ReadOnlySpan<string> argv) {
                 machine = args[i + 1]
             } else if a == "--remote" {
                 remote = args[i + 1]
+            } else if a == "--mode" {
+                mode = args[i + 1]
+            } else if a == "--max-turns" {
+                maxTurns = i64.tryParse(args[i + 1])
+            } else if a == "--surface" {
+                surface = args[i + 1]
             } else {
                 contextFile = Path.fullPath(args[i + 1])
             }
@@ -1495,8 +1711,26 @@ i32 main(ReadOnlySpan<string> argv) {
             i += 1
         }
     }
+    if command == "run" && surface == "prose" {
+        print(
+            "llm-eval: --surface prose activates post-1.0 once `bayan format --from-prose` lands (Spec 040 R6 / SPEC §22)",
+            to: .stderr,
+        )
+        return 2
+    }
+    if command == "run" && surface != "code" {
+        print($"llm-eval: unknown --surface `{surface}` (expected code or prose)", to: .stderr)
+        return 2
+    }
+    if command == "run" && mode != "plain" && mode != "oracle" {
+        print($"llm-eval: unknown --mode `{mode}` (expected plain or oracle)", to: .stderr)
+        return 2
+    }
+    let resolvedMaxTurns = maxTurns ?? (mode == "oracle" ? 3 : 1)
+    let badTurns = command == "run" && (resolvedMaxTurns < 1 || resolvedMaxTurns > 10)
     let k = samples ?? 0
-    let badRun = command == "run" && (modelCommand is null || k < 1 || (machine is not null && remote is not null))
+    let badRun = command == "run"
+        && (modelCommand is null || k < 1 || badTurns || (machine is not null && remote is not null))
     if rest.length != (command == "score" ? 2 : 1) || badRun {
         print(usage, to: .stderr)
         return 2
@@ -1518,6 +1752,10 @@ i32 main(ReadOnlySpan<string> argv) {
             machine: machine,
             remote: remote,
             retry: retry,
+            mode: mode,
+            maxTurns: resolvedMaxTurns,
+            surface: surface,
+            guardrails: guardrails,
         }
         run(Path.fullPath(rest[0]), by: options, to: Path.fullPath(outDir)) catch switch {
             .failed(let message) => {
@@ -1555,4 +1793,48 @@ test "wholeMember: a count beyond i64, a fraction or a negative is null, without
     assert wholeMember(m.span, for: "half") is null
     assert wholeMember(m.span, for: "negative") is null
     assert wholeMember(m.span, for: "two") == 2
+}
+
+test "Spec 040 R6: guardrails reject unrequested unsafe, trustUnchecked, @allow, and empty tests" {
+    assert checkGuardrails("void main() { unsafe because \"hack\" {} }\n", for: "print sum", from: "void main() {}\n")
+        is not null
+    assert checkGuardrails(
+        "void main() { let s = u.trustUnchecked() because \"x\" }\n",
+        for: "parse number",
+        from: "void main() {}\n",
+    ) is not null
+    assert checkGuardrails(
+        "void main() { let s = u.trustUnchecked() because \"x\" }\n",
+        for: "read stdin",
+        from: "let s = u.trustUnchecked() because \"ref\"\n",
+    ) is null
+    assert checkGuardrails("@allow(BYN7902) because \"x\"\nstruct A {}\n", for: "state machine", from: "struct A {}\n")
+        is not null
+    assert checkGuardrails("test \"empty\" {}\n", for: "write tests", from: "test \"ok\" { assert true }\n")
+        is not null
+    assert checkGuardrails("test \"ok\" {\n    assert 1 == 1\n}\n", for: "write tests", from: "") is null
+}
+
+test "Spec 040 R6: errorHistogram aggregates and sorts BYN diagnostic codes" {
+    var Map<string, i64> hist = []
+    let sample = "{\"code\":\"BYN5104\",\"severity\":\"error\"}\n{\"code\":\"BYN2300\",\"severity\":\"error\"}\n{\"code\":\"BYN5104\",\"severity\":\"error\"}\n{\"code\":\"BYN7902\",\"severity\":\"warning\"}\n"
+    recordErrorCodes(sample, to: ref hist)
+    assert hist["BYN2300"] == 1
+    assert hist["BYN5104"] == 2
+    assert !hist.contains("BYN7902")
+    let encoded = Json.encode(histogramJson(hist)) catch ""
+    assert encoded == "{\"BYN2300\":1,\"BYN5104\":2}"
+}
+
+test "Spec 040 R6: oracleRetryPrompt embeds diagnostics and query context" {
+    let p = oracleRetryPrompt(
+        "Task prompt",
+        for: "void main() { ??? }",
+        from: "{\"code\":\"BYN2365\"}",
+        by: "{\"symbols\":[]}",
+    )
+    assert p.contains("Compiler diagnostics (JSON):")
+    assert p.contains("BYN2365")
+    assert p.contains("Compiler query context:")
+    assert p.contains("{\"symbols\":[]}")
 }

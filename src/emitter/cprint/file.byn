@@ -14,7 +14,7 @@ string fileCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
     let n = e & 0xFFFFFFFF
     let fn = c.bCalls[n].function
     let builtin = c.functions[fn].builtin
-    if builtin is .ioOpen or .ioCreate {
+    if builtin is .ioOpen or .ioCreate or .ioOpenUntrusted {
         let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
         let create = builtin == .ioCreate ? "true" : "false"
         return $"byn_file_open({path}, {create}, {outArg})"
@@ -54,6 +54,23 @@ string fileCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
             let bytes = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({receiver}, {bytes})"
         case .fileSync: return $"byn_file_sync({receiver})"
+        case .fileReadAllBytes:
+            let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
+            let name = helper(
+                ref cc,
+                for: "bynh_file_read_all_bytes",
+                from: $"static uint32_t bynh_file_read_all_bytes(byn_file* p, {list}* out)",
+                as: $"{{\n    int64_t sz = 0;\n    uint32_t err = byn_file_size(p, &sz);\n    if (err != 0) return err;\n    if (sz == 0) {{\n        if (out) *out = ({list}){{NULL, 0, 0, byn_context}};\n        return 0;\n    }}\n    uint8_t* buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, sz);\n    int64_t off = 0;\n    while (off < sz) {{\n        int64_t got = 0;\n        err = byn_file_read_at(p, off, buf + off, sz - off, &got);\n        if (err != 0) {{\n            byn_release(byn_context, buf);\n            return err;\n        }}\n        if (got == 0) break;\n        off += got;\n    }}\n    if (out) *out = ({list}){{buf, off, sz, byn_context}};\n    return 0;\n}}\n",
+            )
+            return $"{name}({receiver}, {outArg})"
+        case .fileReadAll:
+            let name = helper(
+                ref cc,
+                for: "bynh_file_read_all",
+                from: "static uint32_t bynh_file_read_all(byn_file* p, byn_str* out)",
+                as: "{\n    int64_t sz = 0;\n    uint32_t err = byn_file_size(p, &sz);\n    if (err != 0) return err;\n    if (sz == 0) {\n        if (out) *out = BYN_STR(\"\", 0);\n        return 0;\n    }\n    uint8_t* buf = (uint8_t*)byn_context->resize(byn_context, NULL, 0, sz);\n    int64_t off = 0;\n    while (off < sz) {\n        int64_t got = 0;\n        err = byn_file_read_at(p, off, buf + off, sz - off, &got);\n        if (err != 0) {\n            byn_release(byn_context, buf);\n            return err;\n        }\n        if (got == 0) break;\n        off += got;\n    }\n    if (!byn_utf8_valid(buf, off)) {\n        byn_release(byn_context, buf);\n        return BYN_IO_INVALID_UTF8;\n    }\n    if (out) *out = (byn_str){buf, off};\n    return 0;\n}\n",
+            )
+            return $"{name}({receiver}, {outArg})"
         default:
             // `identity()`: the runtime's record as the `(size, modified, device, file)` tuple.
             let tuple = cType(ref cc, from: ref c, for: c.functions[fn].returnType)

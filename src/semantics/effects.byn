@@ -86,9 +86,13 @@ void t42AnalyzeEffects(ref Ctx c) {
     // In `General`: the arena run only sets its elements, so a run that is undone leaves it valid and the rerun refills it.
     c.allocates = List<bool>()
     c.usesSuspend = List<bool>()
+    c.effectBits = List<i64>()
+    c.declaredEffectBits = List<i64>()
     for _ in 0..c.functions.length {
         c.allocates.append(false)
         c.usesSuspend.append(false)
+        c.effectBits.append(0)
+        c.declaredEffectBits.append(0)
     }
     if c.sink >= 0 {
         analyzeEffects(ref c)
@@ -222,15 +226,36 @@ void analyzeEffects(ref Ctx c) {
         continue if c.functions[fn].iface == -1 || c.functions[fn].kind == .builtin || c.functions[fn].kind == .invoke
         c.allocates[fn] = listContainsString(t23Visible(ref c, by: e, for: fn), by: "alloc")
     }
-    // Likewise `usesSuspend`, for every function: an interface method is in no module's `allFunctions`, and a call
-    // through `dyn ref` reads its `uses`. An instance with no template to read is taken not to suspend.
+    // Likewise `usesSuspend` and full resolved/declared effect bitmasks (spec 040 R4), for every function.
+    let primEffects = t23Primitives()
     for fn in 0..c.usesSuspend.length {
         continue if c.functions[fn].kind == .builtin || c.functions[fn].kind == .invoke
         var source = fn
         if functionIsInstance(ref c, by: fn) && !(templateOf(ref c, for: fn) is { }) {
             source = t23LambdaTemplate(ref c, for: fn)
         }
-        c.usesSuspend[fn] = source != -1 && listContainsString(t23Visible(ref c, by: e, for: source), by: "suspend")
+        if source != -1 {
+            let vis = t23Visible(ref c, by: e, for: source)
+            c.usesSuspend[fn] = listContainsString(vis, by: "suspend")
+            var i64 mask = 0
+            for pi in 0..primEffects.length {
+                if listContainsString(vis, by: primEffects[pi]) {
+                    mask |= (1 << pi)
+                }
+            }
+            c.effectBits[fn] = mask
+            var i64 declMask = 0
+            if e.declared.contains(source) {
+                for eff in e.declared[source] {
+                    for pi in 0..primEffects.length {
+                        if eff == primEffects[pi] {
+                            declMask |= (1 << pi)
+                        }
+                    }
+                }
+            }
+            c.declaredEffectBits[fn] = declMask
+        }
     }
     // Spec §18: C calls an `@exportC` function on the thread stack, where nothing parks, so it cannot suspend, declared
     // or inferred (BYN8443).
@@ -1187,7 +1212,8 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .rtInternalTryLockFile
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
-    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile or .ioAppend
+    return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile or .ioAppend or .ioOpenUntrusted
+        or .fileReadAll or .fileReadAllBytes
     // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
     return ["process", "alloc"] if f == .signalsOpen
     return ["process"] if f is .signalsStopNow or .signalReceiverClose
@@ -1372,4 +1398,43 @@ T23Decl t23FactsOf(in parser.FunctionDecl d, from FileId f) {
         r.requiresEnd = parser.exprSpan(in d.requiresClauses[d.requiresClauses.length - 1]).end
     }
     return move r
+}
+
+/// Decodes a primitive effect bitmask (`c.effectBits[fn]` or `c.declaredEffectBits[fn]`) into spec-order names.
+List<string> t23DecodeEffectBits(i64 mask) uses alloc {
+    let prims = t23Primitives()
+    var result = List<string>()
+    for pi in 0..prims.length {
+        if (mask & (1 << pi)) != 0 {
+            result.append(prims[pi])
+        }
+    }
+    return result
+}
+
+/// Spec 040 R4: resolved primitive effects of `fn` (declared or inferred), in spec order.
+public List<string> functionEffects(in Ctx c, for FuncId fn) uses alloc {
+    return List<string>() if fn < 0 || fn >= c.effectBits.length
+    return t23DecodeEffectBits(c.effectBits[fn])
+}
+
+/// Spec 040 R4: explicitly declared `uses` effects of `fn` (expanded to primitives), in spec order.
+public List<string> functionDeclaredEffects(in Ctx c, for FuncId fn) uses alloc {
+    return List<string>() if fn < 0 || fn >= c.declaredEffectBits.length
+    return t23DecodeEffectBits(c.declaredEffectBits[fn])
+}
+
+/// Spec 040 R4: names of the error sets `fn` can fail with.
+public List<string> functionFails(ref Ctx c, for FuncId fn) uses alloc {
+    var result = List<string>()
+    return result if fn < 0 || fn >= c.functions.length || !c.functions[fn].hasFails
+    for setId in errorSetsOf(ref c, for: fn) {
+        if setId >= 0 && setId < c.errorSets.length {
+            let name = c.errorSets[setId].name
+            if name.length > 0 && !listContainsString(in result, by: name) {
+                result.append(name)
+            }
+        }
+    }
+    return result
 }

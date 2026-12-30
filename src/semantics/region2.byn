@@ -1780,8 +1780,11 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .ioCreate
     or .ioCreateFile
     or .ioAppend
+    or .ioOpenUntrusted
     or .fileSize
     or .fileRead
+    or .fileReadAll
+    or .fileReadAllBytes
     or .fileIdentity
     or .signalsOpen
 

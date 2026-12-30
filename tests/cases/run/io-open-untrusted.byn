@@ -1,0 +1,53 @@
+// Spec 040 R8: `Io.openUntrusted` opens an untrusted path into `Untrusted<File>` whose read methods stay `Untrusted<...>`,
+// while trusted `Io.open` continues to return a plain `File`.
+void main() {
+    let dir = Test.tempDir()
+    let path = Path.combine(dir, "payload.txt")
+    Io.writeFile(path, "hello untrusted".bytes) catch {
+        print("write failed")
+        return
+    }
+    // Trusted path still returns plain `File`.
+    let plain = Io.open(path) catch {
+        print("open failed")
+        return
+    }
+    let plainSize = plain.size() catch -1
+    print($"plain size: {plainSize}")
+
+    // Untrusted path returns `Untrusted<File>`; every read stays `Untrusted<...>`.
+    let uf = Io.openUntrusted(Untrusted(path)) catch {
+        print("openUntrusted failed")
+        return
+    }
+    let uSize = uf.size() catch {
+        print("size failed")
+        return
+    }
+    let sizeVal = uSize.trustUnchecked() because "verified size for test output"
+    print($"untrusted size: {sizeVal}")
+
+    let uText = uf.readAll() catch {
+        print("readAll failed")
+        return
+    }
+    let text = uText.trustUnchecked() because "verified text for test output"
+    print($"readAll: {text}")
+
+    let uBytes = uf.readAllBytes() catch {
+        print("readAllBytes failed")
+        return
+    }
+    let bytes = (move uBytes).trustUnchecked() because "verified bytes for test output"
+    print($"readAllBytes len: {bytes.length}")
+
+    let buf = Untrusted(stackalloc u8[5])
+    let uGot = uf.read(at: 0, to: buf) catch {
+        print("read failed")
+        return
+    }
+    let got = uGot.trustUnchecked() because "verified count for test output"
+    let rawBuf = buf.trustUnchecked() because "verified prefix slice for test output"
+    let prefix = Utf8.decode(rawBuf[0..got]) catch ""
+    print($"read prefix: {got} {prefix}")
+}

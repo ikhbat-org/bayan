@@ -65,6 +65,7 @@ string t036ArenaDrop(ref CCtx cc) uses alloc =>
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
+    return t86DropCall(ref cc, from: ref c, for: c.untrustedTypes[i], as: v) if semantics.kindOf(type) == .untrusted
     // Callbacks task 2: `Owned<dyn I>` runs its conformer's `drop`, then frees its box with its recorded allocator.
     // Plan 058 task 5: non-`dyn` `Owned<T>` releases its payload's owned parts, then frees its box the same way.
     if semantics.kindOf(type) == .owned {

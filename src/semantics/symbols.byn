@@ -231,6 +231,10 @@ public enum BuiltinFunction {
     /// `Test.assertPanics(body)` and `Test.assertPanics(body, containing:)`.
     testAssertPanics
     testAssertPanicsContaining
+    /// Spec 040 R8: `Io.openUntrusted(Untrusted<string>)` and `Untrusted<File>` read-all helpers.
+    ioOpenUntrusted
+    fileReadAll
+    fileReadAllBytes
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

@@ -48,3 +48,103 @@ test "qMatchTarget prioritizes exact qualified, then container.name, then bare n
     let byKind = qMatchTarget(syms, for: "run", by: "method")
     assert(byKind.length == 1 && byKind[0] == 1)
 }
+
+test "bayan query Spec 040 ops: sig, members, effects, state-graph, callers, and --budget" {
+    let dir = Test.tempDir()
+    let sample = """
+interface IBase {
+    i64 baseVal()
+}
+
+@sealed
+struct Order : IBase {
+    i64 id
+    states {
+        draft
+        paid
+        orphan
+    }
+    static Order.draft create(i64 id) => Order.draft { id: id }
+    void pay(ref this is .draft) becomes .paid {
+        become .paid
+    }
+    i64 baseVal() => id
+}
+
+union error WorkError {
+    failed
+}
+
+public i64 leaf(i64 n) uses console fails WorkError {
+    fail .failed if n < 0
+    print($"{n}")
+    return n
+}
+
+i64 mid(i64 n) uses console fails WorkError => try leaf(n)
+i64 top(i64 n) uses console fails WorkError => try mid(n)
+
+void main() {
+    var o = Order.create(1)
+    o.pay()
+    let _ = top(o.baseVal()) catch 0
+}
+"""
+    let filePath = Path.combine(dir, "sample.byn")
+    Io.writeFile(filePath, sample.bytes) catch { assert(false) }
+
+    // sig
+    var err = ""
+    var i32 code = 0
+    let sigOpt = qParseOptions(["sig", "leaf", filePath, "--json"]) ?? QOptions { op: "", path: "" }
+    assert(sigOpt.op == "sig" && sigOpt.symbol == "leaf")
+    let sigOut = qExecuteWithCode(sigOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && err.length == 0)
+    assert(sigOut.contains("\"qualified\":\"main.leaf\""))
+    assert(sigOut.contains("\"uses\":[\"console\"]"))
+    assert(sigOut.contains("\"fails\":[\"WorkError\"]"))
+
+    // members (direct + --include-derived)
+    let memOpt = qParseOptions(["members", "Order", filePath, "--include-derived", "--json"])
+        ?? QOptions { op: "", path: "" }
+    let memOut = qExecuteWithCode(memOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && memOut.contains("\"pay\"") && memOut.contains("\"states\":[\"draft\",\"paid\",\"orphan\"]"))
+
+    // effects
+    let effOpt = qParseOptions(["effects", "leaf", filePath, "--json"]) ?? QOptions { op: "", path: "" }
+    let effOut = qExecuteWithCode(effOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && effOut.contains("\"pure\":false") && effOut.contains("\"uses\":[\"console\"]"))
+
+    // state-graph
+    let sgOpt = qParseOptions(["state-graph", "Order", filePath, "--json"]) ?? QOptions { op: "", path: "" }
+    let sgOut = qExecuteWithCode(sgOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0)
+    assert(sgOut.contains("\"entryStates\":[\"draft\"]"))
+    assert(sgOut.contains("\"from\":\"draft\",\"to\":\"paid\",\"method\":\"pay\",\"kind\":\"becomes\""))
+    assert(sgOut.contains("\"unreachable\":[\"orphan\"]"))
+
+    // callers (depth 2) + --budget truncation
+    let callersOpt = qParseOptions(["callers", "leaf", filePath, "--depth", "2", "--json"])
+        ?? QOptions { op: "", path: "" }
+    let callersOut = qExecuteWithCode(callersOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && callersOut.contains("\"from\":\"main.mid\"") && callersOut.contains("\"from\":\"main.top\""))
+
+    let tightOpt = qParseOptions(["callers", "leaf", filePath, "--depth", "2", "--budget", "60", "--json"])
+        ?? QOptions { op: "", path: "" }
+    let tightOut = qExecuteWithCode(tightOpt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && tightOut.contains("\"truncated\":true") && tightOut.endsWith("}\n"))
+    assert(!tightOut.contains("\"remaining\":0"))
+
+    // unknown symbol -> exit code 2
+    let missOpt = qParseOptions(["sig", "noSuchSymbol", filePath, "--json"]) ?? QOptions { op: "", path: "" }
+    let missOut = qExecuteWithCode(missOpt, to: ref err, by: ref code)
+    assert(missOut is null && code == exitUsage)
+
+    // compile error -> exit code 1
+    let badDir = Test.tempDir()
+    let badPath = Path.combine(badDir, "bad.byn")
+    Io.writeFile(badPath, "void main() {\n    let x = unknownName\n}\n".bytes) catch { assert(false) }
+    let badOpt = qParseOptions(["sig", "main", badPath, "--json"]) ?? QOptions { op: "", path: "" }
+    let badOut = qExecuteWithCode(badOpt, to: ref err, by: ref code)
+    assert(badOut is null && code == exitFailure)
+}

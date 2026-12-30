@@ -14,7 +14,8 @@ const i64    qMinMaxBytes        = 256
 const i64    qDefaultMaxBytes    = 16384
 const i64    qMaxMaxBytes        = 65536
 const i64    qMaxDepth           = 8
-const string qIndexSchema        = "bayan-query-index-v1"
+const i64    qMaxBudgetTokens    = 65536
+const string qIndexSchema        = "bayan-query-index-v2"
 const i64    qCacheMaxEntries    = 64
 const i64    qWalkMaxFiles       = 20000
 const i64    qWalkMaxDirs        = 4096
@@ -35,13 +36,17 @@ struct QRange {
 struct QOptions {
     string op
     string path
-    string symbol   = ""
-    string query    = ""
-    string kind     = ""
-    string file     = ""
-    i64    depth    = 1
-    i64    limit    = qDefaultLimit
-    i64    maxBytes = qDefaultMaxBytes
+    string symbol         = ""
+    string query          = ""
+    string kind           = ""
+    string file           = ""
+    i64    depth          = 1
+    i64    limit          = qDefaultLimit
+    i64    maxBytes       = qDefaultMaxBytes
+    bool   hasMaxBytes    = false
+    i64    budgetTokens   = 0
+    bool   hasBudget      = false
+    bool   includeDerived = false
 }
 
 struct QFileInfo {
@@ -68,9 +73,32 @@ struct QSymbol {
     i64    unionId    = -1
     i64    errorSetId = -1
     i64    constId    = -1
-    i64    funcNode   = -1
-    i64    ownerSym   = -1
-    bool   skipUnused = false
+    i64    funcNode        = -1
+    i64    ownerSym        = -1
+    bool   skipUnused      = false
+    string effects         = ""
+    string declaredEffects = ""
+    string failSets        = ""
+    string becomesState    = ""
+    string bases           = ""
+}
+
+struct QStateEdge {
+    string fromState
+    string toState
+    string method
+    string kind
+}
+
+struct QStateGraph {
+    i64              structSym
+    string           qualified
+    List<string>     states
+    List<string>     entryStates
+    List<QStateEdge> edges
+    List<string>     observers
+    List<string>     unreachable
+    List<string>     deadSinks
 }
 
 struct QFuncNode {
@@ -103,11 +131,13 @@ struct QStaticRef {
 }
 
 struct QIndex {
-    string           displayRoot
-    List<QSymbol>    symbols
-    List<QFuncNode>  funcNodes
-    List<QIndexEdge> edges
-    List<QStaticRef> staticRefs
+    string            displayRoot
+    bool              hasCompileErrors = false
+    List<QSymbol>     symbols
+    List<QFuncNode>   funcNodes
+    List<QIndexEdge>  edges
+    List<QStaticRef>  staticRefs
+    List<QStateGraph> stateGraphs      = []
 }
 
 struct QCallEdge {
@@ -142,43 +172,89 @@ struct QCalleeItem {
     i64    callCol
 }
 
-/// Entry point for `bayan query <op> <path> [options]`.
+/// Entry point for `bayan query <op> <path|symbol> [options]`.
 i32 queryCommand(List<string> kept) uses alloc, clock, console, env, fs, random {
     let args = t2Rest(kept)
     let opt = qParseOptions(args) ?? return exitUsage
     using let arena = Arena()
     provide allocator: arena {
         var err = ""
-        let res = qExecute(opt, to: ref err)
+        var i32 code = exitOk
+        let res = qExecuteWithCode(opt, to: ref err, by: ref code)
         if res is null {
             Io.stderr.write(err)
-            return exitUsage
+            return code
         }
         Io.stdout.write(res)
-        return exitOk
+        return code
     }
 }
 
-/// Parses `bayan query <op> <path> [options]`. Returns null after writing a usage error to stderr.
+bool qIsSpec040Op(string op) => op is "sig" or "members" or "effects" or "state-graph" or "callers"
+
+/// Effective byte budget: `min(maxBytes, budgetTokens * 4)` when `--budget` is set (`ceil(bytes/4) <= budgetTokens`).
+i64 qEffectiveMaxBytes(QOptions opt) {
+    return opt.maxBytes if !opt.hasBudget
+    let budgetBytes = opt.budgetTokens * 4
+    return opt.hasMaxBytes && opt.maxBytes < budgetBytes ? opt.maxBytes : budgetBytes
+}
+
+/// Parses `bayan query <op> <path> [options]` and `bayan query <op> <symbol> [<path>] [--json] [--budget <tokens>]`.
+/// Returns null after writing a usage error to stderr.
 QOptions? qParseOptions(List<string> args) uses alloc, console, fs {
     if args.length < 2 {
-        Io.stderr.write("usage: bayan query <symbols|definition|references|callees|unused> <path> [options]\n")
-        return null
-    }
-    let op = args[0]
-    unless op is "symbols" or "definition" or "references" or "callees" or "unused" {
         Io.stderr.write(
-            $"bayan query: unknown operation `{op}` (expected symbols, definition, references, callees or unused)\n",
+            "usage: bayan query <symbols|definition|references|callees|callers|sig|members|effects|state-graph|unused> <path|symbol> [options]\n",
         )
         return null
     }
-    let path = args[1]
+    let op = args[0]
+    unless op is "symbols" or "definition" or "references" or "callees" or "unused"
+            or "sig" or "members" or "effects" or "state-graph" or "callers" {
+        Io.stderr.write(
+            $"bayan query: unknown operation `{op}` (expected symbols, definition, references, callees, callers, sig, members, effects, state-graph or unused)\n",
+        )
+        return null
+    }
+    var hasExplicitSymbolFlag = false
+    for k in 2..args.length {
+        if args[k] == "--symbol" {
+            hasExplicitSymbolFlag = true
+            break
+        }
+    }
+    var path = ""
+    var initialSymbol = ""
+    var i64 i = 2
+    let needsSymbol = op != "symbols" && op != "unused"
+    if !needsSymbol || hasExplicitSymbolFlag {
+        path = args[1]
+    } else if t1FileExists(args[1]) || t5DirectoryExists(args[1]) {
+        path = args[1]
+        if args.length >= 3 && !args[2].startsWith("-") {
+            initialSymbol = args[2]
+            i = 3
+        }
+    } else {
+        initialSymbol = args[1]
+        if args.length >= 3 && !args[2].startsWith("-") {
+            path = args[2]
+            i = 3
+        } else {
+            path = "."
+            i = 2
+        }
+    }
     if !t1FileExists(path) && !t5DirectoryExists(path) {
         Io.stderr.write($"bayan query: not found: {path}\n")
         return null
     }
-    var opt = QOptions { op: op, path: path, limit: op == "definition" ? qDefaultDefLimit : qDefaultLimit }
-    var i64 i = 2
+    var opt = QOptions {
+        op: op,
+        path: path,
+        symbol: initialSymbol,
+        limit: op == "definition" ? qDefaultDefLimit : qDefaultLimit,
+    }
     while i < args.length {
         let a = args[i]
         i += 1
@@ -194,6 +270,11 @@ QOptions? qParseOptions(List<string> args) uses alloc, console, fs {
         } else if a == "--file" && i < args.length {
             opt.file = args[i]
             i += 1
+        } else if a == "--json" {
+            // Query output is always compact JSON; accepted for Spec 040 CLI parity.
+            continue
+        } else if a == "--include-derived" {
+            opt.includeDerived = true
         } else if a == "--depth" && i < args.length {
             let n = i64.tryParse(args[i]) ?? -1
             if n < 1 || n > qMaxDepth {
@@ -219,13 +300,25 @@ QOptions? qParseOptions(List<string> args) uses alloc, console, fs {
                 return null
             }
             opt.maxBytes = n
+            opt.hasMaxBytes = true
+            i += 1
+        } else if a == "--budget" && i < args.length {
+            let n = i64.tryParse(args[i]) ?? -1
+            if n < 1 || n > qMaxBudgetTokens {
+                Io.stderr.write(
+                    $"bayan query: `--budget` must be an integer from 1 to {qMaxBudgetTokens}, not `{args[i]}`\n",
+                )
+                return null
+            }
+            opt.budgetTokens = n
+            opt.hasBudget = true
             i += 1
         } else {
             Io.stderr.write($"bayan query: unexpected argument `{a}`\n")
             return null
         }
     }
-    if op != "symbols" && op != "unused" && opt.symbol.length == 0 {
+    if needsSymbol && opt.symbol.length == 0 {
         Io.stderr.write($"bayan query: `{op}` requires `--symbol <name>`\n")
         return null
     }
@@ -233,7 +326,18 @@ QOptions? qParseOptions(List<string> args) uses alloc, console, fs {
 }
 
 /// Dispatches a query operation against a loaded or freshly built `QIndex`.
-string qDispatchIndex(QOptions opt, from QIndex index, as string singleFile) uses alloc {
+string? qDispatchIndex(
+    QOptions opt,
+    from QIndex index,
+    as string singleFile,
+    to ref string err,
+    by ref i32 exitCode
+) uses alloc {
+    if qIsSpec040Op(opt.op) && index.hasCompileErrors {
+        err = "bayan query: compile error in queried module\n"
+        exitCode = exitFailure
+        return null
+    }
     if opt.op == "symbols" {
         var fileFilter = opt.file
         if fileFilter.length == 0 && singleFile.length > 0 {
@@ -254,30 +358,54 @@ string qDispatchIndex(QOptions opt, from QIndex index, as string singleFile) use
     if opt.op == "references" {
         return qRunReferencesIndex(opt, from: index)
     }
-    return qRunCalleesIndex(opt, from: index)
+    if opt.op == "callees" {
+        return qRunCalleesIndex(opt, from: index)
+    }
+    if opt.op == "sig" {
+        return qRunSig(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "members" {
+        return qRunMembers(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "effects" {
+        return qRunEffects(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "state-graph" {
+        return qRunStateGraph(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    return qRunCallers(opt, from: index, to: ref err, by: ref exitCode)
 }
 
 /// Runs compilation (or loads the incremental on-disk index cache) and executes the query.
 string? qExecute(QOptions opt, to ref string err) uses alloc, clock, env, fs, random {
+    var i32 code = exitOk
+    return qExecuteWithCode(opt, to: ref err, by: ref code)
+}
+
+string? qExecuteWithCode(QOptions opt, to ref string err, by ref i32 exitCode) uses alloc, clock, env, fs, random {
+    exitCode = exitOk
     let full = Path.fullPath(opt.path)
     let isDir = t5DirectoryExists(full)
     let singleFile = isDir ? "" : full
     let cacheKey = qWorkspaceFingerprint(full, by: isDir)
     if let key = cacheKey {
         if let cached = qLoadCache(key) {
-            return qDispatchIndex(opt, from: cached, as: singleFile)
+            return qDispatchIndex(opt, from: cached, as: singleFile, to: ref err, by: ref exitCode)
         }
     }
     var displayRoot = ""
     var compiledSingle = ""
     var compiled = qCompile(full, to: ref displayRoot, as: ref compiledSingle, for: ref err)
-    return null if err.length > 0
+    if err.length > 0 {
+        exitCode = exitUsage
+        return null
+    }
     let files = qBuildFileInfos(compiled, at: displayRoot)
     let index = qBuildIndex(ref compiled, from: files, at: displayRoot)
     if let key = cacheKey {
         qSaveCache(key, for: index)
     }
-    return qDispatchIndex(opt, from: index, as: singleFile)
+    return qDispatchIndex(opt, from: index, as: singleFile, to: ref err, by: ref exitCode)
 }
 
 /// Whether `path` lies inside directory `dir` (after `/` normalization).
@@ -1163,7 +1291,7 @@ string qRunSymbols(QOptions opt, from List<QSymbol> symbols, as string fileFilte
         matched.append(s)
     }
     var entries = List<string>()
-    var i64 budget = opt.maxBytes - 96
+    var i64 budget = qEffectiveMaxBytes(opt) - 96
     var truncated = false
     for i in 0..matched.length {
         if entries.length >= opt.limit {
@@ -1172,7 +1300,7 @@ string qRunSymbols(QOptions opt, from List<QSymbol> symbols, as string fileFilte
         }
         let item = qSymbolJson(matched[i])
         let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
-        if entries.length > 0 && cost > budget {
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
             truncated = true
             break
         }
@@ -1180,7 +1308,8 @@ string qRunSymbols(QOptions opt, from List<QSymbol> symbols, as string fileFilte
         entries.append(item)
     }
     var sb = StrBuf()
-    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")},\"symbols\":[")
+    let remField = opt.hasBudget ? $",\"remaining\":{matched.length - entries.length}" : ""
+    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"symbols\":[")
     for i in 0..entries.length {
         sb.append(",") if i > 0
         sb.append(entries[i])
@@ -1219,7 +1348,7 @@ List<i64> qMatchTarget(List<QSymbol> symbols, for string target, by string kindF
 string qRunDefinition(QOptions opt, from List<QSymbol> symbols) uses alloc {
     let idxs = qMatchTarget(symbols, for: opt.symbol, by: opt.kind)
     var entries = List<string>()
-    var i64 budget = opt.maxBytes - 128 - opt.symbol.bytes.length
+    var i64 budget = qEffectiveMaxBytes(opt) - 128 - opt.symbol.bytes.length
     var truncated = false
     for i in 0..idxs.length {
         if entries.length >= opt.limit {
@@ -1228,7 +1357,7 @@ string qRunDefinition(QOptions opt, from List<QSymbol> symbols) uses alloc {
         }
         let item = qSymbolJson(symbols[idxs[i]])
         let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
-        if entries.length > 0 && cost > budget {
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
             truncated = true
             break
         }
@@ -1236,9 +1365,10 @@ string qRunDefinition(QOptions opt, from List<QSymbol> symbols) uses alloc {
         entries.append(item)
     }
     var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{idxs.length - entries.length}" : ""
     sb.append("{\"symbol\":")
     sb.append(t11JsonString(opt.symbol))
-    sb.append($",\"total\":{idxs.length},\"truncated\":{(truncated ? "true" : "false")},\"definitions\":[")
+    sb.append($",\"total\":{idxs.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"definitions\":[")
     for i in 0..entries.length {
         sb.append(",") if i > 0
         sb.append(entries[i])
@@ -1728,13 +1858,513 @@ QIndex qBuildIndex(ref semantics.Ctx c, from List<QFileInfo> files, at string di
         }
     }
 
+    // Populate Spec 040 metadata (resolved/declared effects, fails, becomes, bases) and state graphs.
+    var hasCompileErrors = false
+    for d in c.diagnostics {
+        if !d.isWarning {
+            hasCompileErrors = true
+            break
+        }
+    }
+    for i in 0..symbols.length {
+        if symbols[i].funcId >= 0 {
+            let fnId = qCanonicalFunc(c, for: symbols[i].funcId)
+            symbols[i].effects = qJoinComma(semantics.functionEffects(in c, for: fnId))
+            symbols[i].declaredEffects = qJoinComma(semantics.functionDeclaredEffects(in c, for: fnId))
+            symbols[i].failSets = qJoinComma(semantics.functionFails(ref c, for: fnId))
+            if let b = c.functions[fnId].becomes {
+                symbols[i].becomesState = $".{b}"
+            }
+        }
+        if symbols[i].kind == "struct" && symbols[i].structId >= 0 {
+            let sId = qCanonicalStruct(c, for: symbols[i].structId)
+            var baseNames = List<string>()
+            for baseIface in c.structs[sId].bases {
+                if let symIdx = maps.ifaces.tryGet(at: qCanonicalIface(c, for: baseIface)) {
+                    qAddUnique(symbols[symIdx].qualified, to: ref baseNames)
+                }
+            }
+            for confId in c.structs[sId].conformances {
+                let ifaceId = qCanonicalIface(c, for: c.conformances[confId].iface)
+                if let symIdx = maps.ifaces.tryGet(at: ifaceId) {
+                    qAddUnique(symbols[symIdx].qualified, to: ref baseNames)
+                }
+            }
+            symbols[i].bases = qJoinComma(baseNames)
+        }
+    }
+
+    var stateGraphs = List<QStateGraph>()
+    for i in 0..symbols.length {
+        continue if symbols[i].kind != "struct" || symbols[i].structId < 0
+        let sId = qCanonicalStruct(c, for: symbols[i].structId)
+        let sg = semantics.typestateGraph(ref c, for: sId)
+        continue if sg.states.length == 0
+        var qEdges = List<QStateEdge>()
+        for e in sg.edges {
+            qEdges.append(QStateEdge {
+                fromState: e.fromState,
+                toState: e.toState,
+                method: e.method,
+                kind: e.kind,
+            })
+        }
+        stateGraphs.append(QStateGraph {
+            structSym: i,
+            qualified: symbols[i].qualified,
+            states: sg.states.copy(),
+            entryStates: sg.entryStates.copy(),
+            edges: move qEdges,
+            observers: sg.observers.copy(),
+            unreachable: sg.unreachable.copy(),
+            deadSinks: sg.deadSinks.copy(),
+        })
+    }
+
     return QIndex {
         displayRoot: displayRoot,
+        hasCompileErrors: hasCompileErrors,
         symbols: move symbols,
         funcNodes: move funcNodes,
         edges: move edges,
         staticRefs: move staticRefs,
+        stateGraphs: move stateGraphs,
     }
+}
+
+string qJoinComma(List<string> xs) uses alloc {
+    var sb = StrBuf()
+    for i in 0..xs.length {
+        sb.append(",") if i > 0
+        sb.append(xs[i])
+    }
+    return $"{sb.finish()}"
+}
+
+List<string> qSplitComma(string s) uses alloc {
+    var result = List<string>()
+    return result if s.length == 0
+    for p in s.parts(by: ",") {
+        result.append($"{p}") if p.length > 0
+    }
+    return result
+}
+
+string qJsonStringArray(List<string> xs) uses alloc {
+    var sb = StrBuf()
+    sb.append("[")
+    for i in 0..xs.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(xs[i]))
+    }
+    sb.append("]")
+    return $"{sb.finish()}"
+}
+
+/// Formats `qRunSig`: full signature details (uses, fails, becomes, visibility, span) for `--symbol`.
+string? qRunSig(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let idxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    if idxs.length == 0 {
+        err = $"bayan query: unknown symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 128 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..idxs.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let s = index.symbols[idxs[i]]
+        var item = StrBuf()
+        item.append("{\"name\":")
+        item.append(t11JsonString(s.name))
+        item.append(",\"qualified\":")
+        item.append(t11JsonString(s.qualified))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(s.kind))
+        if s.container.length > 0 {
+            item.append(",\"container\":")
+            item.append(t11JsonString(s.container))
+        }
+        item.append(",\"visibility\":")
+        item.append(t11JsonString(s.visibility))
+        item.append(",\"file\":")
+        item.append(t11JsonString(s.file))
+        item.append($",\"line\":{s.line},\"endLine\":{s.endLine},\"signature\":")
+        item.append(t11JsonString(s.signature))
+        let usesList = qSplitComma(s.effects)
+        if usesList.length > 0 {
+            item.append(",\"uses\":")
+            item.append(qJsonStringArray(usesList))
+        }
+        let failsList = qSplitComma(s.failSets)
+        if failsList.length > 0 {
+            item.append(",\"fails\":")
+            item.append(qJsonStringArray(failsList))
+        }
+        if s.becomesState.length > 0 {
+            item.append(",\"becomes\":")
+            item.append(t11JsonString(s.becomesState))
+        }
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(text)
+    }
+    let remaining = idxs.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append($",\"total\":{idxs.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"signatures\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query members`: lists fields, properties, constructors, methods, and states of a type (optionally `--include-derived`).
+string? qRunMembers(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    var typeSyms = List<i64>()
+    for ti in qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind) {
+        if index.symbols[ti].kind is "struct" or "interface" or "enum" or "union" or "error_union" {
+            typeSyms.append(ti)
+        }
+    }
+    if typeSyms.length == 0 {
+        err = $"bayan query: unknown type `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    let rootSymIdx = typeSyms[0]
+    let rootSym = index.symbols[rootSymIdx]
+    var items = List<string>()
+    var Map<string, bool> seenNames = []
+    for s in index.symbols {
+        continue if s.ownerSym != rootSymIdx
+        seenNames[$"{s.kind}:{s.name}"] = true
+        items.append(qSymbolJson(s))
+    }
+    if opt.includeDerived {
+        var queue = qSplitComma(rootSym.bases)
+        var Map<string, bool> visitedBases = []
+        var i64 head = 0
+        while head < queue.length {
+            let baseQual = queue[head]
+            head += 1
+            continue if visitedBases.contains(baseQual)
+            visitedBases[baseQual] = true
+            var i64 baseIdx = -1
+            for si in 0..index.symbols.length {
+                if index.symbols[si].qualified == baseQual && (index.symbols[si].kind is "struct" or "interface") {
+                    baseIdx = si
+                    break
+                }
+            }
+            continue if baseIdx < 0
+            for nextBase in qSplitComma(index.symbols[baseIdx].bases) {
+                queue.append(nextBase)
+            }
+            for s in index.symbols {
+                continue if s.ownerSym != baseIdx
+                let mk = $"{s.kind}:{s.name}"
+                continue if seenNames.contains(mk)
+                seenNames[mk] = true
+                let raw = qSymbolJson(s)
+                let withDerived = $"{raw[0..raw.length - 1]},\"derivedFrom\":{t11JsonString(baseQual)}}}"
+                items.append(withDerived)
+            }
+        }
+    }
+    var states = List<string>()
+    for gi in 0..index.stateGraphs.length {
+        if index.stateGraphs[gi].structSym == rootSymIdx {
+            states = index.stateGraphs[gi].states.copy()
+            break
+        }
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 192 - rootSym.qualified.bytes.length
+    var truncated = false
+    for i in 0..items.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let cost = items[i].bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(items[i])
+    }
+    let remaining = items.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"type\":")
+    sb.append(t11JsonString(rootSym.qualified))
+    sb.append(",\"kind\":")
+    sb.append(t11JsonString(rootSym.kind))
+    sb.append($",\"includeDerived\":{(opt.includeDerived ? "true" : "false")},\"total\":{items.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"members\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"states\":")
+    sb.append(qJsonStringArray(states))
+    sb.append("}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query effects`: returns resolved/declared `uses` effects, `fails` error sets, and purity for a symbol.
+string? qRunEffects(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    var fnSyms = List<i64>()
+    for ti in qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind) {
+        if index.symbols[ti].kind is "function" or "method" or "constructor" or "property" {
+            fnSyms.append(ti)
+        }
+    }
+    if fnSyms.length == 0 {
+        err = $"bayan query: unknown callable symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 128 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..fnSyms.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let s = index.symbols[fnSyms[i]]
+        let usesList = qSplitComma(s.effects)
+        let declUses = qSplitComma(s.declaredEffects)
+        let failsList = qSplitComma(s.failSets)
+        var hasSuspend = false
+        for u in usesList {
+            if u == "suspend" {
+                hasSuspend = true
+            }
+        }
+        let pure = usesList.length == 0
+        var item = StrBuf()
+        item.append("{\"qualified\":")
+        item.append(t11JsonString(s.qualified))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(s.kind))
+        item.append(",\"file\":")
+        item.append(t11JsonString(s.file))
+        item.append(
+            $",\"line\":{s.line},\"pure\":{(pure ? "true" : "false")},\"suspend\":{(hasSuspend ? "true" : "false")},\"uses\":",
+        )
+        item.append(qJsonStringArray(usesList))
+        item.append(",\"declaredUses\":")
+        item.append(qJsonStringArray(declUses))
+        item.append(",\"fails\":")
+        item.append(qJsonStringArray(failsList))
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(text)
+    }
+    let remaining = fnSyms.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append($",\"total\":{fnSyms.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"functions\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query state-graph`: returns states, entry states, transitions, observers, unreachable, and dead-sink states.
+string? qRunStateGraph(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let idxs = qMatchTarget(index.symbols, for: opt.symbol, by: "struct")
+    var i64 foundGraph = -1
+    for ti in idxs {
+        for gi in 0..index.stateGraphs.length {
+            if index.stateGraphs[gi].structSym == ti {
+                foundGraph = gi
+                break
+            }
+        }
+        break if foundGraph >= 0
+    }
+    if foundGraph < 0 {
+        err = $"bayan query: unknown typestate struct `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    let sym = index.symbols[index.stateGraphs[foundGraph].structSym]
+    let statesJson = qJsonStringArray(index.stateGraphs[foundGraph].states)
+    let entriesJson = qJsonStringArray(index.stateGraphs[foundGraph].entryStates)
+    let observersJson = qJsonStringArray(index.stateGraphs[foundGraph].observers)
+    let unreachableJson = qJsonStringArray(index.stateGraphs[foundGraph].unreachable)
+    let deadSinksJson = qJsonStringArray(index.stateGraphs[foundGraph].deadSinks)
+    var fixedOverhead = 220 + sym.qualified.bytes.length + sym.file.bytes.length + statesJson.bytes.length
+    fixedOverhead += entriesJson.bytes.length + observersJson.bytes.length + unreachableJson.bytes.length
+    fixedOverhead += deadSinksJson.bytes.length
+    var i64 budget = qEffectiveMaxBytes(opt) - fixedOverhead
+    var trans = List<string>()
+    var truncated = false
+    let edgeCount = index.stateGraphs[foundGraph].edges.length
+    for i in 0..edgeCount {
+        if trans.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let e = index.stateGraphs[foundGraph].edges[i]
+        var item = StrBuf()
+        item.append("{\"from\":")
+        item.append(t11JsonString(e.fromState))
+        item.append(",\"to\":")
+        item.append(t11JsonString(e.toState))
+        item.append(",\"method\":")
+        item.append(t11JsonString(e.method))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(e.kind))
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (trans.length > 0 ? 1 : 0)
+        if (opt.hasBudget || trans.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        trans.append(text)
+    }
+    let remaining = edgeCount - trans.length
+    var sb = StrBuf()
+    sb.append("{\"type\":")
+    sb.append(t11JsonString(sym.qualified))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(sym.file))
+    sb.append($",\"line\":{sym.line},\"states\":{statesJson},\"entryStates\":{entriesJson},\"transitions\":[")
+    for i in 0..trans.length {
+        sb.append(",") if i > 0
+        sb.append(trans[i])
+    }
+    sb.append($"],\"observers\":{observersJson},\"unreachable\":{unreachableJson},\"deadSinks\":{deadSinksJson},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining}}}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query callers`: reverse call-graph BFS up to `opt.depth`, respecting `--budget` without mid-JSON truncation.
+string? qRunCallers(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let targetIdxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    if targetIdxs.length == 0 {
+        err = $"bayan query: unknown symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var callers = List<QRefItem>()
+    var Map<string, bool> seen = []
+    var frontier = List<i64>()
+    var Map<i64, bool> visitedFn = []
+    for ti in targetIdxs {
+        let sym = index.symbols[ti]
+        if sym.funcNode >= 0 && !visitedFn.contains(sym.funcNode) {
+            visitedFn[sym.funcNode] = true
+            frontier.append(sym.funcNode)
+        }
+    }
+    for d in 1..=opt.depth {
+        break if frontier.length == 0
+        var next = List<i64>()
+        var Map<i64, bool> inFrontier = []
+        for fn in frontier {
+            inFrontier[fn] = true
+        }
+        for e in index.edges {
+            continue if !inFrontier.contains(e.calleeNode)
+            let fromName = index.funcNodes[e.callerNode].qualified
+            let targetName = index.funcNodes[e.calleeNode].qualified
+            let key = $"{e.kind}|{d}|{fromName}|{e.file}|{e.line}|{e.col}|{targetName}"
+            if !seen.contains(key) {
+                seen[key] = true
+                callers.append(QRefItem {
+                    kind: e.kind,
+                    depth: d,
+                    from: fromName,
+                    file: e.file,
+                    line: e.line,
+                    col: e.col,
+                    target: targetName,
+                })
+            }
+            if !visitedFn.contains(e.callerNode) {
+                visitedFn[e.callerNode] = true
+                next.append(e.callerNode)
+            }
+        }
+        frontier = move next
+    }
+    qSortRefs(ref callers)
+    var impacted = List<string>()
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var defsBuf = StrBuf()
+    for i in 0..targetIdxs.length {
+        defsBuf.append(",") if i > 0
+        defsBuf.append(qShortSymbolJson(index.symbols[targetIdxs[i]]))
+    }
+    let defsJson = $"{defsBuf.finish()}"
+    var i64 budget = maxB - 180 - opt.symbol.bytes.length - defsJson.bytes.length
+    var truncated = false
+    for i in 0..callers.length {
+        qAddUnique(callers[i].file, to: ref impacted)
+        if entries.length >= opt.limit {
+            truncated = true
+            continue
+        }
+        let item = qRefJson(callers[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            continue
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    qSortStrings(ref impacted)
+    let remaining = callers.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append(
+        $",\"depth\":{opt.depth},\"total\":{callers.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"definitions\":[{defsJson}],\"callers\":[",
+    )
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"impactedFiles\":[")
+    for i in 0..impacted.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(impacted[i]))
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
 }
 
 /// Inserts `s` into `list` if not already present.
@@ -1870,7 +2500,7 @@ string qRunReferencesIndex(QOptions opt, from QIndex index) uses alloc {
     qSortRefs(ref refs)
     var impacted = List<string>()
     var entries = List<string>()
-    var i64 budget = opt.maxBytes - 256 - opt.symbol.bytes.length
+    var i64 budget = qEffectiveMaxBytes(opt) - 256 - opt.symbol.bytes.length
     var truncated = false
     for i in 0..refs.length {
         qAddUnique(refs[i].file, to: ref impacted)
@@ -1880,7 +2510,7 @@ string qRunReferencesIndex(QOptions opt, from QIndex index) uses alloc {
         }
         let item = qRefJson(refs[i])
         let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
-        if entries.length > 0 && cost > budget {
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
             truncated = true
             continue
         }
@@ -1889,10 +2519,11 @@ string qRunReferencesIndex(QOptions opt, from QIndex index) uses alloc {
     }
     qSortStrings(ref impacted)
     var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{refs.length - entries.length}" : ""
     sb.append("{\"symbol\":")
     sb.append(t11JsonString(opt.symbol))
     sb.append(
-        $",\"depth\":{opt.depth},\"total\":{refs.length},\"truncated\":{(truncated ? "true" : "false")},\"definitions\":[",
+        $",\"depth\":{opt.depth},\"total\":{refs.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"definitions\":[",
     )
     for i in 0..targetIdxs.length {
         sb.append(",") if i > 0
@@ -2007,7 +2638,7 @@ string qRunCalleesIndex(QOptions opt, from QIndex index) uses alloc {
     qSortCallees(ref callees)
     var impacted = List<string>()
     var entries = List<string>()
-    var i64 budget = opt.maxBytes - 256 - opt.symbol.bytes.length
+    var i64 budget = qEffectiveMaxBytes(opt) - 256 - opt.symbol.bytes.length
     var truncated = false
     for i in 0..callees.length {
         if callees[i].file.length > 0 {
@@ -2019,7 +2650,7 @@ string qRunCalleesIndex(QOptions opt, from QIndex index) uses alloc {
         }
         let item = qCalleeJson(callees[i])
         let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
-        if entries.length > 0 && cost > budget {
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
             truncated = true
             continue
         }
@@ -2028,10 +2659,11 @@ string qRunCalleesIndex(QOptions opt, from QIndex index) uses alloc {
     }
     qSortStrings(ref impacted)
     var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{callees.length - entries.length}" : ""
     sb.append("{\"symbol\":")
     sb.append(t11JsonString(opt.symbol))
     sb.append(
-        $",\"depth\":{opt.depth},\"total\":{callees.length},\"truncated\":{(truncated ? "true" : "false")},\"sources\":[",
+        $",\"depth\":{opt.depth},\"total\":{callees.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"sources\":[",
     )
     for i in 0..sourceIdxs.length {
         sb.append(",") if i > 0
@@ -2081,7 +2713,7 @@ string qRunUnused(QOptions opt, from QIndex index, as string fileFilter) uses al
         matched.append(s)
     }
     var entries = List<string>()
-    var i64 budget = opt.maxBytes - 96
+    var i64 budget = qEffectiveMaxBytes(opt) - 96
     var truncated = false
     for i in 0..matched.length {
         if entries.length >= opt.limit {
@@ -2090,7 +2722,7 @@ string qRunUnused(QOptions opt, from QIndex index, as string fileFilter) uses al
         }
         let item = qSymbolJson(matched[i])
         let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
-        if entries.length > 0 && cost > budget {
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
             truncated = true
             break
         }
@@ -2098,7 +2730,8 @@ string qRunUnused(QOptions opt, from QIndex index, as string fileFilter) uses al
         entries.append(item)
     }
     var sb = StrBuf()
-    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")},\"unused\":[")
+    let remField = opt.hasBudget ? $",\"remaining\":{matched.length - entries.length}" : ""
+    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"unused\":[")
     for i in 0..entries.length {
         sb.append(",") if i > 0
         sb.append(entries[i])
@@ -2309,8 +2942,9 @@ string qReadStr(ref QReader r) {
 
 string qSerializeIndex(QIndex index) uses alloc {
     var sb = StrBuf()
-    sb.append("BAYAN_QIDX 1\n")
+    sb.append("BAYAN_QIDX 2\n")
     qWriteStr(ref sb, as: index.displayRoot)
+    qWriteInt(ref sb, as: index.hasCompileErrors ? 1 : 0)
     qWriteInt(ref sb, as: index.symbols.length)
     for s in index.symbols {
         qWriteStr(ref sb, as: s.name)
@@ -2325,6 +2959,11 @@ string qSerializeIndex(QIndex index) uses alloc {
         qWriteInt(ref sb, as: s.funcNode)
         qWriteInt(ref sb, as: s.ownerSym)
         qWriteInt(ref sb, as: s.skipUnused ? 1 : 0)
+        qWriteStr(ref sb, as: s.effects)
+        qWriteStr(ref sb, as: s.declaredEffects)
+        qWriteStr(ref sb, as: s.failSets)
+        qWriteStr(ref sb, as: s.becomesState)
+        qWriteStr(ref sb, as: s.bases)
     }
     qWriteInt(ref sb, as: index.funcNodes.length)
     for fn in index.funcNodes {
@@ -2355,14 +2994,32 @@ string qSerializeIndex(QIndex index) uses alloc {
         qWriteInt(ref sb, as: r.col)
         qWriteInt(ref sb, as: r.fromSelf ? 1 : 0)
     }
+    qWriteInt(ref sb, as: index.stateGraphs.length)
+    for gi in 0..index.stateGraphs.length {
+        qWriteInt(ref sb, as: index.stateGraphs[gi].structSym)
+        qWriteStr(ref sb, as: index.stateGraphs[gi].qualified)
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].states))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].entryStates))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].observers))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].unreachable))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].deadSinks))
+        qWriteInt(ref sb, as: index.stateGraphs[gi].edges.length)
+        for e in index.stateGraphs[gi].edges {
+            qWriteStr(ref sb, as: e.fromState)
+            qWriteStr(ref sb, as: e.toState)
+            qWriteStr(ref sb, as: e.method)
+            qWriteStr(ref sb, as: e.kind)
+        }
+    }
     sb.append("END\n")
     return $"{sb.finish()}"
 }
 
 QIndex? qDeserializeIndex(string text) uses alloc {
     var r = QReader { text: text }
-    return null if qReadLine(ref r) != "BAYAN_QIDX 1"
+    return null if qReadLine(ref r) != "BAYAN_QIDX 2"
     let displayRoot = qReadStr(ref r)
+    let hasCompileErrors = qReadInt(ref r) != 0
     let symCount = qReadInt(ref r)
     return null if r.bad || symCount < 0
     var symbols = List<QSymbol>()
@@ -2379,6 +3036,11 @@ QIndex? qDeserializeIndex(string text) uses alloc {
         let funcNode = qReadInt(ref r)
         let ownerSym = qReadInt(ref r)
         let skip = qReadInt(ref r) != 0
+        let effects = qReadStr(ref r)
+        let declaredEffects = qReadStr(ref r)
+        let failSets = qReadStr(ref r)
+        let becomesState = qReadStr(ref r)
+        let bases = qReadStr(ref r)
         return null if r.bad
         symbols.append(QSymbol {
             name: name,
@@ -2393,6 +3055,11 @@ QIndex? qDeserializeIndex(string text) uses alloc {
             funcNode: funcNode,
             ownerSym: ownerSym,
             skipUnused: skip,
+            effects: effects,
+            declaredEffects: declaredEffects,
+            failSets: failSets,
+            becomesState: becomesState,
+            bases: bases,
         })
     }
     let fnCount = qReadInt(ref r)
@@ -2459,13 +3126,53 @@ QIndex? qDeserializeIndex(string text) uses alloc {
             fromSelf: fromSelf,
         })
     }
+    let sgCount = qReadInt(ref r)
+    return null if r.bad || sgCount < 0
+    var stateGraphs = List<QStateGraph>()
+    for _ in 0..sgCount {
+        let structSym = qReadInt(ref r)
+        let qualified = qReadStr(ref r)
+        let states = qSplitComma(qReadStr(ref r))
+        let entryStates = qSplitComma(qReadStr(ref r))
+        let observers = qSplitComma(qReadStr(ref r))
+        let unreachable = qSplitComma(qReadStr(ref r))
+        let deadSinks = qSplitComma(qReadStr(ref r))
+        let seCount = qReadInt(ref r)
+        return null if r.bad || structSym < 0 || structSym >= symCount || seCount < 0
+        var sEdges = List<QStateEdge>()
+        for _ in 0..seCount {
+            let fromState = qReadStr(ref r)
+            let toState = qReadStr(ref r)
+            let method = qReadStr(ref r)
+            let kind = qReadStr(ref r)
+            return null if r.bad
+            sEdges.append(QStateEdge {
+                fromState: fromState,
+                toState: toState,
+                method: method,
+                kind: kind,
+            })
+        }
+        stateGraphs.append(QStateGraph {
+            structSym: structSym,
+            qualified: qualified,
+            states: move states,
+            entryStates: move entryStates,
+            edges: move sEdges,
+            observers: move observers,
+            unreachable: move unreachable,
+            deadSinks: move deadSinks,
+        })
+    }
     return null if qReadLine(ref r) != "END" || r.bad
     return QIndex {
         displayRoot: displayRoot,
+        hasCompileErrors: hasCompileErrors,
         symbols: move symbols,
         funcNodes: move funcNodes,
         edges: move edges,
         staticRefs: move staticRefs,
+        stateGraphs: move stateGraphs,
     }
 }
 
