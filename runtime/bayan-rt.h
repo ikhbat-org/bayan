@@ -908,6 +908,7 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
  * system without that step is `unsupported`. */
 uint32_t byn_fs_swap(byn_str path, byn_str other);
 /* `Fs.caseRule(of: dir)`: whether names in `dir` compare case-sensitively (`CaseRule`'s ordinal). */
+typedef int32_t byn_builtin_CaseRule;
 enum { BYN_CASE_SENSITIVE = 0, BYN_CASE_INSENSITIVE = 1, BYN_CASE_UNKNOWN = 2 };
 uint32_t byn_fs_case_rule(byn_str dir, int32_t* out);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,

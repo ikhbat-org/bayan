@@ -271,7 +271,7 @@ Expr parseNameOrStructLiteral(ref Parser p) {
     }
     // A state literal `Order.paid { … }` (spec §3.17).
     if p.kind() == .dot
-            && p.peek(1) == .identifier
+            && isName(p.peek(1))
             && lexer.firstIsLower(p.text(p.peekToken(1)))
             && p.peek(2) == .openBrace
             && !breaksLine(ref p, at: p.pos + 2)
@@ -322,7 +322,7 @@ Expr parseNameOrStructLiteral(ref Parser p) {
             )
         }
         if p.kindAt(afterType) == .dot
-                && p.kindAt(afterType + 1) == .identifier
+                && isName(p.kindAt(afterType + 1))
                 && lexer.firstIsLower(p.text(p.lexed.tokens[afterType + 1]))
                 && isStructLiteralBodyAt(ref p, at: afterType + 2) {
             let _ = p.advance()

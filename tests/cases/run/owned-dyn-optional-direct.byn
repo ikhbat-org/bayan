@@ -34,17 +34,22 @@ void main() {
         h.add(2)
         print($"direct: {h.total()}")
     }
+    direct = Owned(Tally { sum: 50 })
+    if let h = direct {
+        h.add(5)
+        print($"reassigned: {h.total()}")
+    }
     let s = Owned(Tally { sum: 5 })
-    var Owned<dyn ITally>? moved = move s
+    let Owned<dyn ITally>? moved = move s
     if let h = moved {
         h.add(3)
         print($"moved: {h.total()}")
     }
-    var fromFn = makeTally(create: true)
+    let fromFn = makeTally(create: true)
     if let h = fromFn {
         print($"fromFn: {h.total()}")
     }
     let none = makeTally(create: false)
     print($"none: {none is null}")
-    print($"arg: {runWith(move Owned(Tally { sum: 20 }), by: 4)}")
+    print($"arg: {runWith(Owned(Tally { sum: 20 }), by: 4)}")
 }
