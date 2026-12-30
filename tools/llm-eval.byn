@@ -607,11 +607,15 @@ Scored scoreSample(
             Path.combine(alone, "solution.byn"),
             source.span,
         ) catch fail .failed(message: $"cannot write {alone}/solution.byn")
-        let cmd = jsonDiagnostics
-            ? (source.length > 0 && (Io.readText(Path.combine(alone, "solution.byn")) catch "").contains("???")
-                ? $"{p.bayan}\tcheck\t--allow-holes\t--diagnostics\tjson\t{alone}/solution.byn"
-                : $"{p.bayan}\tcheck\t--diagnostics\tjson\t{alone}/solution.byn")
-            : $"{p.bayan}\tcheck\t{alone}/solution.byn"
+        var cmd = $"{p.bayan}\tcheck\t{alone}/solution.byn"
+        if jsonDiagnostics {
+            let aloneText = Io.readText(Path.combine(alone, "solution.byn")) catch ""
+            if aloneText.contains("???") {
+                cmd = $"{p.bayan}\tcheck\t--allow-holes\t--diagnostics\tjson\t{alone}/solution.byn"
+            } else {
+                cmd = $"{p.bayan}\tcheck\t--diagnostics\tjson\t{alone}/solution.byn"
+            }
+        }
         let own = try launch(
             cmd,
             at: p,
@@ -1168,7 +1172,7 @@ string oracleRetryPrompt(string prompt, for string program, from string diagJson
 }
 
 /// Compact `bayan query symbols --budget 300` snapshot of `file` for oracle-mode repair context; empty on failure.
-string oracleQueryContext(string bayan, for string file) uses alloc {
+string oracleQueryContext(string bayan, for string file) uses alloc, process {
     var args = List<string>()
     for a in ["query", "symbols", file, "--budget", "300", "--json"] {
         args.append(a)
@@ -1450,9 +1454,10 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                 var turn = 2
                 while turn <= effectiveMaxTurns && !passedRetry && lastOutcome != "limit" {
                     let qCtx = isOracle ? oracleQueryContext(tools.bayan, for: lastCand) : ""
-                    let fb = isOracle
-                        ? oracleRetryPrompt(prompt, for: program, from: lastDiag, by: qCtx)
-                        : retryPrompt(prompt, for: program, from: lastDiag)
+                    var fb = retryPrompt(prompt, for: program, from: lastDiag)
+                    if isOracle {
+                        fb = oracleRetryPrompt(prompt, for: program, from: lastDiag, by: qCtx)
+                    }
                     let again = try ask(fb, by: o.command, for: name)
                     program = extracted(again.text)
                     lastCand = Path.combine(replies, $"{s}-t{turn}.byn")
@@ -1796,23 +1801,26 @@ test "wholeMember: a count beyond i64, a fraction or a negative is null, without
 }
 
 test "Spec 040 R6: guardrails reject unrequested unsafe, trustUnchecked, @allow, and empty tests" {
-    assert checkGuardrails("void main() { unsafe because \"hack\" {} }\n", for: "print sum", from: "void main() {}\n")
-        is not null
-    assert checkGuardrails(
+    let g1 = checkGuardrails("void main() { unsafe because \"hack\" {} }\n", for: "print sum", from: "void main() {}\n")
+    assert g1 is not null
+    let g2 = checkGuardrails(
         "void main() { let s = u.trustUnchecked() because \"x\" }\n",
         for: "parse number",
         from: "void main() {}\n",
-    ) is not null
-    assert checkGuardrails(
+    )
+    assert g2 is not null
+    let g3 = checkGuardrails(
         "void main() { let s = u.trustUnchecked() because \"x\" }\n",
         for: "read stdin",
         from: "let s = u.trustUnchecked() because \"ref\"\n",
-    ) is null
-    assert checkGuardrails("@allow(BYN7902) because \"x\"\nstruct A {}\n", for: "state machine", from: "struct A {}\n")
-        is not null
-    assert checkGuardrails("test \"empty\" {}\n", for: "write tests", from: "test \"ok\" { assert true }\n")
-        is not null
-    assert checkGuardrails("test \"ok\" {\n    assert 1 == 1\n}\n", for: "write tests", from: "") is null
+    )
+    assert g3 is null
+    let g4 = checkGuardrails("@allow(BYN7902) because \"x\"\nstruct A {}\n", for: "state machine", from: "struct A {}\n")
+    assert g4 is not null
+    let g5 = checkGuardrails("test \"empty\" {}\n", for: "write tests", from: "test \"ok\" { assert true }\n")
+    assert g5 is not null
+    let g6 = checkGuardrails("test \"ok\" {\n    assert 1 == 1\n}\n", for: "write tests", from: "")
+    assert g6 is null
 }
 
 test "Spec 040 R6: errorHistogram aggregates and sorts BYN diagnostic codes" {
@@ -1823,7 +1831,7 @@ test "Spec 040 R6: errorHistogram aggregates and sorts BYN diagnostic codes" {
     assert hist["BYN5104"] == 2
     assert !hist.contains("BYN7902")
     let encoded = Json.encode(histogramJson(hist)) catch ""
-    assert encoded == "{\"BYN2300\":1,\"BYN5104\":2}"
+    assert encoded == "{\"BYN2300\": 1, \"BYN5104\": 2}"
 }
 
 test "Spec 040 R6: oracleRetryPrompt embeds diagnostics and query context" {

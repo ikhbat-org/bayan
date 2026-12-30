@@ -60,7 +60,7 @@ echo "holes: $summary_holes"
 grep -q "extracted=1" <<<"$summary_holes"
 grep -q "excluded=1" <<<"$summary_holes"
 grep -q "capped_compiler=1" <<<"$summary_holes"
-grep -q '"mode":"holes"' "$out_holes"
+grep -q '"mode": "holes"' "$out_holes"
 grep -q 'BYN2365' "$out_holes"
 if grep -q 'evals/llm' "$out_holes"; then
   echo "FAIL: evals/llm leaked into holes.jsonl" >&2
@@ -72,7 +72,7 @@ out_repairs="$work/repairs.jsonl"
 summary_repairs="$("$bayan" run "$root/tools/eval/bayan-extract.byn" -- --mode repairs --root "$work/corpus" --out "$out_repairs" --bayan "$bayan" --max-compiler-share 0.20)"
 echo "repairs: $summary_repairs"
 grep -q "extracted=1" <<<"$summary_repairs"
-grep -q '"expectedCode":"BYN1801"' "$out_repairs"
+grep -q '"expectedCode": "BYN1801"' "$out_repairs"
 grep -q 'BYN1801' "$out_repairs"
 
 # 5. Pre-1.0 --mode prose / --surface prose exit 2 cleanly

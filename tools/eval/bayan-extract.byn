@@ -368,7 +368,7 @@ i32 runExtract(ExtractConfig cfg) uses alloc, clock, console, env, fs, process, 
                 cleanupDir(caseDir)
                 continue
             }
-            let r = runBayan(cfg.bayan, for: ["check", "--allow-holes", "--diagnostics", "json", probeFile], at: caseDir)
+            let r = runBayan(cfg.bayan, for: ["check", "--allow-holes", "--diagnostics", "json", "probe.byn"], at: caseDir)
             cleanupDir(caseDir)
             let holeDiag = matchingDiagLines($"{r.stdout}\n{r.stderr}", for: "BYN2365")
             continue if holeDiag.isEmpty
@@ -394,7 +394,7 @@ i32 runExtract(ExtractConfig cfg) uses alloc, clock, console, env, fs, process, 
                     cleanupDir(caseDir)
                     continue
                 }
-                let r = runBayan(cfg.bayan, for: ["check", "--diagnostics", "json", probeFile], at: caseDir)
+                let r = runBayan(cfg.bayan, for: ["check", "--diagnostics", "json", "probe.byn"], at: caseDir)
                 cleanupDir(caseDir)
                 let diagLines = matchingDiagLines($"{r.stdout}\n{r.stderr}", for: site.expectedCode)
                 if diagLines.isEmpty {
@@ -424,7 +424,7 @@ i32 runExtract(ExtractConfig cfg) uses alloc, clock, console, env, fs, process, 
                 cleanupDir(caseDir)
                 continue
             }
-            let r = runBayan(cfg.bayan, for: ["test", "--mutate", "--json", probeFile], at: caseDir)
+            let r = runBayan(cfg.bayan, for: ["test", "--mutate", "--json", "probe.byn"], at: caseDir)
             cleanupDir(caseDir)
             continue if !r.stdout.contains("\"surviving\"")
             let key = $"mutants|{rel}|{masked.targetTest}"
