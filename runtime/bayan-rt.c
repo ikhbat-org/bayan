@@ -10595,7 +10595,10 @@ struct byn_worker {
     int64_t resident; /* atomic: fibers placed here and not yet ended */
     int64_t delivered; /* atomic, for tests */
     int64_t dropped;
-#ifndef _WIN32
+#ifdef _WIN32
+    HANDLE thread;
+    HANDLE iocp; /* its completion port; worker 0's is its thread's byn_loop_iocp */
+#else
     pthread_t thread;
     int wake[2]; /* its wake pipe; worker 0's is its thread's byn_loop_wake */
 #endif
@@ -11405,13 +11408,14 @@ typedef struct byn_loop_child {
     int pid;
     HANDLE process;
     HANDLE wait;
+    HANDLE iocp;
     volatile LONG posted;
     bool exited;
     int status;
     byn_fiber* f;
 } byn_loop_child;
 
-static void* volatile byn_loop_iocp;
+static _Thread_local HANDLE byn_loop_iocp;
 static _Thread_local byn_loop_io* byn_loop_ios;
 static _Thread_local int64_t byn_loop_nios;
 static _Thread_local byn_loop_child** byn_loop_children;
@@ -11419,22 +11423,12 @@ static _Thread_local int64_t byn_loop_nchildren;
 static _Thread_local int64_t byn_loop_childcap;
 static _Thread_local int64_t byn_loop_child_waiters;
 
-static void byn_loop_port_close(void) {
-    CloseHandle(byn_loop_iocp);
-}
-
-/* The port, created by the first caller on any thread; closed at exit. */
+/* The thread's completion port, created on first use; worker threads close theirs on join. */
 static HANDLE byn_loop_port(void) {
-    HANDLE p = byn_loop_iocp;
-    if (p) return p;
-    p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (byn_loop_iocp) return byn_loop_iocp;
+    HANDLE p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
     if (!p) byn_panic("cannot create the completion port", NULL, 0);
-    HANDLE had = InterlockedCompareExchangePointer((void* volatile*)&byn_loop_iocp, p, NULL);
-    if (had) {
-        CloseHandle(p);
-        return had;
-    }
-    atexit(byn_loop_port_close);
+    byn_loop_iocp = p;
     return p;
 }
 
@@ -11621,7 +11615,7 @@ static void CALLBACK byn_loop_on_exit(void* ctx, BOOLEAN timed_out) {
     (void)timed_out;
     byn_loop_child* c = ctx;
     InterlockedExchange(&c->posted, 1);
-    PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
+    PostQueuedCompletionStatus(c->iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
 }
 
 uint32_t byn_sched_wait_child(int pid, int* status) {
@@ -11630,7 +11624,7 @@ uint32_t byn_sched_wait_child(int pid, int* status) {
     byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
     if (!c->exited) {
         if (c->f) byn_panic("two waits for one child", NULL, 0);
-        byn_loop_port();
+        c->iocp = byn_loop_port();
         c->posted = 0;
         if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
             byn_panic("cannot wait for a child", NULL, 0);
@@ -11669,7 +11663,7 @@ static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
     }
     if (!c->exited && byn_sched_now() < until) {
         if (c->f) byn_panic("two waits for one child", NULL, 0);
-        byn_loop_port();
+        c->iocp = byn_loop_port();
         c->posted = 0;
         if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
             byn_panic("cannot wait for a child", NULL, 0);
@@ -11762,8 +11756,7 @@ static void byn_worker_free(byn_worker* w) {
 /* Wakes w's loop: one byte to its wake pipe (EAGAIN: full, so a wake is pending), or a packet on Windows. */
 static void byn_worker_wake(byn_worker* w) {
 #ifdef _WIN32
-    (void)w;
-    byn_sched_wake();
+    if (w->iocp) PostQueuedCompletionStatus(w->iocp, 0, BYN_LOOP_KEY_WAKE, NULL);
 #else
     char b = 0;
     ssize_t put = write(w->wake[1], &b, 1);
@@ -11771,7 +11764,39 @@ static void byn_worker_wake(byn_worker* w) {
 #endif
 }
 
-#ifndef _WIN32
+static void byn_sched_run_worker(void);
+
+#ifdef _WIN32
+/* Frees the calling thread's fiber cache and event-loop tables, as its thread ends. */
+static void byn_worker_thread_release(void) {
+    while (byn_fiber_cache) {
+        byn_fiber* f = byn_fiber_cache;
+        byn_fiber_cache = f->next;
+        byn_fiber_cached--;
+        DeleteFiber(f->handle);
+        free(f);
+    }
+    if (IsThreadAFiber()) {
+        ConvertFiberToThread();
+        byn_fiber_thread.handle = NULL;
+    }
+    free(byn_loop_children);
+    byn_loop_children = NULL;
+    byn_loop_nchildren = byn_loop_childcap = 0;
+}
+
+static DWORD WINAPI byn_worker_main(void* p) {
+    byn_worker* w = p;
+    byn_worker_now = w;
+    byn_worker_set_now = w->set;
+    byn_loop_iocp = w->iocp;
+    byn_sched_run_worker();
+    int cached = byn_fiber_cache_count();
+    byn_worker_thread_release();
+    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, cached, byn_fiber_cache_count());
+    return 0;
+}
+#else
 static void byn_sched_loop(void);
 
 /* Frees the calling thread's stack cache and event-loop tables, as its thread ends. */
@@ -11787,8 +11812,6 @@ static void byn_worker_thread_release(void) {
     byn_loop_children = NULL;
     byn_loop_nfds = byn_loop_fdcap = byn_loop_nchildren = byn_loop_childcap = 0;
 }
-
-static void byn_sched_run_worker(void);
 
 static void* byn_worker_main(void* p) {
     byn_worker* w = p;
@@ -11811,8 +11834,21 @@ static void byn_worker_ensure(byn_worker* w) {
     byn_lock_take(&w->lock);
     if (!w->started) {
 #ifdef _WIN32
-        byn_lock_give(&w->lock);
-        byn_panic("worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", NULL, 0);
+        w->iocp = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+        if (!w->iocp) {
+            byn_lock_give(&w->lock);
+            byn_panic("cannot create the completion port", NULL, 0);
+        }
+        w->own = true;
+        w->thread = CreateThread(NULL, 0, byn_worker_main, w, 0, NULL);
+        if (!w->thread) {
+            CloseHandle(w->iocp);
+            w->iocp = NULL;
+            byn_lock_give(&w->lock);
+            byn_panic("cannot start a worker thread", NULL, 0);
+        }
+        byn_atomic_add(&byn_worker_alive, 1);
+        byn_atomic_store(&w->started, 1);
 #else
         byn_wake_take(w->wake);
         w->own = true;
@@ -11947,11 +11983,9 @@ static bool byn_worker_waits(const byn_sched_state* st) {
     return false;
 }
 
-#ifndef _WIN32
 static void byn_sched_run_worker(void) {
     byn_sched_run();
 }
-#endif
 
 void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     if (io < 1) byn_panic("a worker set needs at least one I/O worker", NULL, 0);
@@ -11967,7 +12001,9 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     if (!byn_worker_now) { /* this thread becomes a worker: kept until it ends (one per thread that starts a set) */
         byn_worker_now = byn_worker_new(0, false, s);
         byn_worker_now->started = 1;
-#ifndef _WIN32
+#ifdef _WIN32
+        byn_worker_now->iocp = byn_loop_port();
+#else
         byn_loop_wake_open();
         byn_loop_grow();
         byn_worker_now->wake[0] = byn_loop_wake[0];
@@ -11990,7 +12026,18 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
 /* Stops and joins w if it started, then frees it. */
 static void byn_worker_join(byn_worker* w) {
     if (byn_atomic_load(&w->started)) {
-#ifndef _WIN32
+#ifdef _WIN32
+        byn_atomic_store(&w->stop, 1);
+        byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
+        if (WaitForSingleObject(w->thread, INFINITE) != WAIT_OBJECT_0) byn_panic("cannot join a worker thread", NULL, 0);
+        CloseHandle(w->thread);
+        w->thread = NULL;
+        if (w->iocp) {
+            CloseHandle(w->iocp);
+            w->iocp = NULL;
+        }
+        byn_atomic_add(&byn_worker_alive, -1);
+#else
         byn_atomic_store(&w->stop, 1);
         byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
         if (pthread_join(w->thread, NULL) != 0) byn_panic("cannot join a worker thread", NULL, 0);
@@ -13885,6 +13932,7 @@ static CONDITION_VARIABLE byn_stdin_read_done = CONDITION_VARIABLE_INIT;
 static struct {
     HANDLE h;
     HANDLE thread; /* kept for CancelSynchronousIo; never joined or waited on at exit */
+    HANDLE iocp;
     uint8_t* buf; /* BYN_CHILD_CHUNK bytes, the thread's; freed at the end */
     int state; /* under the lock */
     DWORD want, got, err; /* under the lock */
@@ -13906,7 +13954,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
             byn_stdin_win.state = BYN_STDIN_IDLE;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         DWORD want = byn_stdin_win.want;
@@ -13920,7 +13968,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
             byn_stdin_win.state = BYN_STDIN_IDLE;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         byn_stdin_win.got = ok ? got : 0;
@@ -13928,7 +13976,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
         byn_stdin_win.state = BYN_STDIN_DONE;
         WakeAllConditionVariable(&byn_stdin_read_done);
         ReleaseSRWLockExclusive(&byn_stdin_lock);
-        PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
+        PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
         if ((ok && got == 0) || err == ERROR_BROKEN_PIPE) return 0;
     }
 }
@@ -13976,7 +14024,7 @@ static bool byn_stdin_win_start(void) {
     if (!buf) byn_panic("out of memory", NULL, 0);
     byn_stdin_win.h = h;
     byn_stdin_win.buf = buf;
-    byn_loop_port(); /* the thread posts to it */
+    byn_stdin_win.iocp = byn_loop_port(); /* the thread posts to it */
     HANDLE t = CreateThread(NULL, 64 * 1024, byn_stdin_thread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!t) {
         free(buf);
