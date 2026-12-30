@@ -1777,7 +1777,7 @@ void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parse
 
 /// Whether top-level declaration `declIndex` in `file` is referenced by any `@cases(constList)` test (Q1329).
 bool t15IsCasesList(in Ctx c, from FileId file, at i64 declIndex) {
-    for key in c.testCases.keys {
+    for (key, _) in c.testCases {
         return true if c.testCases[key].list == declIndex && c.testCases[key].listFile == file
     }
     return false
