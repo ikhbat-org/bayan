@@ -1,0 +1,4 @@
+dist
+<repo>/tmp/bayan-cc/dist-missobj/tally
+--link-object
+missing/glue.o

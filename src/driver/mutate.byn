@@ -119,7 +119,8 @@ i32 mutateCommand(
     by in T5Options o5,
     through in T5Deps deps,
     for in semantics.T26Symbols symbolsErr,
-    with ref DCtx d
+    with ref DCtx d,
+    string linkLines = ""
 ) uses alloc, clock, console, env, fs, process, random, suspend {
     let host = t5HostTarget()
     var sourceBuf = StrBuf()
@@ -216,7 +217,7 @@ i32 mutateCommand(
             l.mutants = schema.switches.take()
             let program = emitter.lower(ref compiled, to: ref l)
             let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
-            sourceBuf.append(source)
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
             if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
                 hasOutput = true
                 outputSpan = t15Save(

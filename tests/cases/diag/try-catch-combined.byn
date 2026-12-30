@@ -1,0 +1,17 @@
+union error E { bad }
+
+i64 f() fails E {
+    fail .bad
+}
+
+i64 g() fails E {
+    fail .bad
+}
+
+i64 ok() => 0
+
+i64 a() fails E => try f() catch ok()
+
+i64 b() fails E => try (f() catch ok())
+
+i64 c() fails E => try (f() catch g())

@@ -1,0 +1,6 @@
+test
+<repo>/tmp/bayan-cc/test-link/main.byn
+--link-object
+<repo>/tmp/bayan-cc/test-link/glue.o
+--link-object
+<repo>/tmp/bayan-cc/test-link/libmore.a

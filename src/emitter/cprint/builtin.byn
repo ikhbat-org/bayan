@@ -759,6 +759,7 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
             default: {}
         }
     }
+    return $"byn_addw_u32({l}, {r})" if type == semantics.prim(.char) && op == .addWrap
     return type == semantics.prim(.f32) ? $"fmodf({l}, {r})" : $"fmod({l}, {r})" if semantics.isFloat(type)
         && op == .rem
     let ordering = op is .lt or .gt or .le or .ge

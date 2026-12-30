@@ -158,6 +158,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   -- <program args>    pass the rest to the program
 """
         case "test":
@@ -176,6 +178,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
@@ -426,6 +430,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
   --dep <name>=<path>  read the dependency <name> from <path> (absolute); its
