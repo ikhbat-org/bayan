@@ -1,0 +1,16 @@
+// Plan 006 W1: f64.tryParse overflow/underflow behavior and set-but-empty Env.get across platforms.
+void main() uses alloc, console, env {
+    let over = f64.tryParse("1e999") is null
+    let negOver = f64.tryParse("-1e999") is null
+    let under = f64.tryParse("1e-999")
+    let underZero = under is not null && (under ?? 1.0) == 0.0
+    let ok = f64.tryParse("3.5")
+    let okMatch = ok is not null && (ok ?? 0.0) == 3.5
+    let bad = f64.tryParse("not-a-number") is null
+
+    let empty = Env.get("BAYAN_W1_EMPTY")
+    let emptyIsSet = empty is not null && (empty ?? "x") == ""
+    let unsetIsNull = Env.get("BAYAN_W1_UNSET_NEVER_DEFINED") is null
+
+    print($"f64:{over},{negOver},{underZero},{okMatch},{bad} env:{emptyIsSet},{unsetIsNull}")
+}
