@@ -162,7 +162,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             case .errorField:
                 let v = t.errorFields[i].variant
                 let owner = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.errorFields[i].error)
-                return $"{owner}.p.e{c.errorVariants[v].code}.{fieldName(c.locals[c.errorVariants[v].fields[t.errorFields[i].index]].name)}"
+                return $"{owner}.p.{errorFieldName(cc, from: c, for: v)}.{fieldName(c.locals[c.errorVariants[v].fields[t.errorFields[i].index]].name)}"
             case .unionField:
                 let v = t.unionFields[i].variant
                 let owner = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.unionFields[i].unionValue)
@@ -407,15 +407,16 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             return slice(ref cc, for: ref f, from: ref c, through: t, at: e)
         case .errorVariant:
             let ctype = errorCType(ref cc, from: ref c)
-            let code = c.errorVariants[c.bErrorVariants[i].variant].code
-            return $"(({ctype}){{ .code = UINT32_C({code}) }})" if c.bErrorVariants[i].payload.length == 0
+            let v = c.bErrorVariants[i].variant
+            let code = errorCodeExpr(cc, from: c, for: v)
+            return $"(({ctype}){{ .code = {code} }})" if c.bErrorVariants[i].payload.length == 0
             var parts = List<string>()
             for k in 0..c.bErrorVariants[i].payload.length {
                 parts.append(
                     emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bErrorVariants[i].payload[k]),
                 )
             }
-            return $"(({ctype}){{ .code = UINT32_C({code}), .p.e{code} = {{ {t10Join(in parts)} }} }})"
+            return $"(({ctype}){{ .code = {code}, .p.{errorFieldName(cc, from: c, for: v)} = {{ {t10Join(in parts)} }} }})"
         case .enumMember:
             return $"(({cType(ref cc, from: ref c, for: c.bEnumMembers[i].type)}){c.enumMembers[c.bEnumMembers[i].member].ordinal})"
         case .enumValues:
@@ -624,17 +625,17 @@ public string call(
         case .ioStdinReadLine:
             cc.runsFibers = true
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            var i64 tooLong = 0
+            var tooLong = "UINT32_C(0)"
             for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
                 if c.errorVariants[v].name == "lineTooLong" {
-                    tooLong = c.errorVariants[v].code
+                    tooLong = errorCodeExpr(cc, from: c, for: v)
                 }
             }
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read_line",
                 from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
-                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, {tooLong}, byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == {tooLong} && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
             )
             let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
@@ -757,18 +758,18 @@ public string call(
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .hexDecode:
             let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            let code = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[0]].code
+            let code = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[0])
             let name = helper(
                 ref cc,
                 for: "bynh_hex_decode",
                 from: $"static uint32_t bynh_hex_decode(byn_str text, {list}* out, int64_t* detail)",
-                as: $"{{\n    uint8_t* p = NULL;\n    int64_t at = byn_hex_decode(text, &p, byn_context);\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return UINT32_C({code});\n    }}\n    if (out) *out = ({list}){{p, text.len / 2, text.len / 2, byn_context}};\n    return 0;\n}}\n",
+                as: $"{{\n    uint8_t* p = NULL;\n    int64_t at = byn_hex_decode(text, &p, byn_context);\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return {code};\n    }}\n    if (out) *out = ({list}){{p, text.len / 2, text.len / 2, byn_context}};\n    return 0;\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {detail})"
         case .intParse:
             let rt = c.functions[fn].returnType
-            let bad = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[0]].code
-            let overflow = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[1]].code
+            let bad = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[0])
+            let overflow = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[1])
             let name = $"bynh_parse_{key(ref c, for: rt)}"
             let ctype = cType(ref cc, from: ref c, for: rt)
             let signed = semantics.isSignedInteger(rt) ? "true" : "false"
@@ -776,7 +777,7 @@ public string call(
                 ref cc,
                 for: name,
                 from: $"static uint32_t {name}(byn_str s, byn_builtin_Radix radix, {ctype}* out, int64_t* detail)",
-                as: $"{{\n    int64_t v = 0;\n    int64_t at = byn_int_parse_at(s, {semantics.primitiveBits(semantics.primKindOf(i64(rt & 0xFFFFFFFF)))}, {signed}, radix, &v);\n    if (at == -2) return UINT32_C({overflow});\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return UINT32_C({bad});\n    }}\n    if (out) *out = ({ctype})v;\n    return 0;\n}}\n",
+                as: $"{{\n    int64_t v = 0;\n    int64_t at = byn_int_parse_at(s, {semantics.primitiveBits(semantics.primKindOf(i64(rt & 0xFFFFFFFF)))}, {signed}, radix, &v);\n    if (at == -2) return {overflow};\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return {bad};\n    }}\n    if (out) *out = ({ctype})v;\n    return 0;\n}}\n",
             )
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({text}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])}, {outArg}, {detail})"

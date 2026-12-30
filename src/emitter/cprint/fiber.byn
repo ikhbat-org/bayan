@@ -110,7 +110,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             }
         case .scopeTimeout:
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
-            line(ref sb, by: in f, for: $"byn_scope_timeout(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
+            line(ref sb, by: in f, for: $"byn_scope_timeout(&{scope}, {value}, {t71DeadlineCode(cc, from: ref c)});")
         case .scopeUntil:
             // Spec 027 R5: `until:` is an `Uptime`; the runtime's deadline is on the scheduler's clock, so the time left
             // is measured on the uptime clock and armed from now (a past `until:` fires at once).
@@ -121,7 +121,7 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
                 as: "{\n    int64_t now = byn_uptime_now();\n    int64_t left = until <= now ? 0 : (now < 0 && until > INT64_MAX + now) ? INT64_MAX : until - now;\n    byn_scope_timeout(s, left, code);\n}\n",
             )
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: n.value)
-            line(ref sb, by: in f, for: $"{until}(&{scope}, {value}, UINT32_C({t71DeadlineCode(ref c)}));")
+            line(ref sb, by: in f, for: $"{until}(&{scope}, {value}, {t71DeadlineCode(cc, from: ref c)});")
         case .shieldEnter:
             // Spec 027 R7: a `defer` body's grace is 5 s, armed only while a cancel is pending; an explicit shield's
             // limit (5 s by default) is armed now.
@@ -138,11 +138,11 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
             if n.status == -1 {
                 line(ref sb, by: in f, for: $"(void)byn_shield_exit(&byn_sh{n.slot}, 0);")
             } else {
-                let code = t71DeadlineCode(ref c)
+                let code = t71DeadlineCode(cc, from: ref c)
                 line(
                     ref sb,
                     by: in f,
-                    for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, UINT32_C({code}));",
+                    for: $"{f.names[n.status]} = byn_shield_exit(&byn_sh{n.slot}, {code});",
                 )
             }
         case .attach or .drop: t81FiberStatement(ref cc, for: ref f, from: ref c, through: t, to: ref sb, at: i)  // handled above
@@ -173,14 +173,14 @@ void t56FiberStatement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     }
 }
 
-/// The code of the builtin `DeadlineError.exceeded` (spec 027 R5), which a scope deadline fails the scope with.
-i64 t71DeadlineCode(ref Ctx c) {
+/// The code expression of the builtin `DeadlineError.exceeded` (spec 027 R5), which a scope deadline fails the scope with.
+string t71DeadlineCode(CCtx cc, from ref Ctx c) uses alloc {
     for m in 0..c.modules.length {
         continue if c.modules[m].name != "builtin" || c.modules[m].cName != "builtin" || c.modules[m].directory != ""
         let set = c.modules[m].types.tryGet(at: "DeadlineError") ?? -1
         break if set == -1
         for v in c.errorSets[i64(set & 0xFFFFFFFF)].variants {
-            return c.errorVariants[v].code if c.errorVariants[v].name == "exceeded"
+            return errorCodeExpr(cc, from: c, for: v) if c.errorVariants[v].name == "exceeded"
         }
     }
     // coverage-exempt: the builtin module always declares `DeadlineError`
@@ -449,13 +449,15 @@ string t68RelocateError(ref CCtx cc, from ref Ctx c, for FuncId fn, to string a)
             let code = c.errorVariants[v].code
             continue if done.contains(code)
             done[code] = true
+            let codeExpr = errorCodeExpr(cc, from: c, for: v)
+            let ef = errorFieldName(cc, from: c, for: v)
             let fields = t9Copy(c.errorVariants[v].fields)
             for field in fields {
                 let ft = c.locals[field].type
                 if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
-                    let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
+                    let place = $"e.p.{ef}.{fieldName(c.locals[field].name)}"
                     sb.append(
-                        $"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n",
+                        $"    if (e.code == {codeExpr}) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: a)};\n",
                     )
                 }
             }
@@ -671,12 +673,14 @@ string t235RelocateErrorHelper(ref CCtx cc, from ref Ctx c) uses alloc {
             relocatable = relocatable && semantics.t68Shape(ref c, for: c.locals[field].type, at: 0) >= 0
         }
         continue if !relocatable
+        let codeExpr = errorCodeExpr(cc, from: c, for: v)
+        let ef = errorFieldName(cc, from: c, for: v)
         for field in fields {
             let ft = c.locals[field].type
             if semantics.t68Shape(ref c, for: ft, at: 0) > 0 {
-                let place = $"e.p.e{code}.{fieldName(c.locals[field].name)}"
+                let place = $"e.p.{ef}.{fieldName(c.locals[field].name)}"
                 body.append(
-                    $"    if (e.code == UINT32_C({code})) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: "a")};\n",
+                    $"    if (e.code == {codeExpr}) {place} = {t68Relocate(ref cc, from: ref c, for: ft, as: place, to: "a")};\n",
                 )
             }
         }

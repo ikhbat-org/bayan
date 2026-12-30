@@ -242,7 +242,7 @@ string t7VariantUnion(ref CCtx cc, from ref Ctx c, for in List<semantics.Variant
             for f in c.errorVariants[v].fields {
                 fields.append(f)
             }
-            vname = $"e{c.errorVariants[v].code}"
+            vname = errorFieldName(cc, from: c, for: v)
         } else {
             for f in c.unionVariants[v].fields {
                 fields.append(f)
