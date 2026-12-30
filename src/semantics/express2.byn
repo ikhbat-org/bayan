@@ -1412,7 +1412,7 @@ BExpr t18BindModuleMember(
                 )
             }
         }
-        if t11IsCoreTypeName(ref c, for: name) {
+        if t11IsCoreTypeName(name) {
             var path = List<TextSpan>()
             switch m.target {
                 case .nameExpr(let n): path.append(n.value.name)
