@@ -43,4 +43,27 @@ if out="$(BAYAN_EXE="$tmp/fake-bayan" SELFHOST_RSS_PEAK_SCRIPT="$tmp/fake-peak.s
   fail "non-zero build exit passed: $out"
 fi
 
+# --report: prints lines and exits 0 even far above baseline.
+out="$(BAYAN_EXE="$tmp/fake-bayan" SELFHOST_RSS_PEAK_SCRIPT="$tmp/fake-peak.sh" SELFHOST_RSS_BASELINE_KB=1000000 FAKE_PEAK=9999999 bash "$s" --report 2>&1)" \
+  || fail "--report far above baseline failed: $out"
+grep -q "^selfhost 0 9999999$" <<<"$out" || fail "--report missing selfhost line: $out"
+grep -q "^check 0 9999999$" <<<"$out" || fail "--report missing check line: $out"
+
+# --report: exits 1 when a measured command fails.
+rc=0
+out="$(BAYAN_EXE="$tmp/fake-bayan" SELFHOST_RSS_PEAK_SCRIPT="$tmp/fake-peak.sh" FAKE_EXIT=1 FAKE_PEAK=500000 bash "$s" --report 2>&1)" || rc=$?
+[ "$rc" -eq 1 ] || fail "--report failing command exited $rc (expected 1): $out"
+grep -q "^selfhost 1 500000$" <<<"$out" || fail "--report failing selfhost line wrong: $out"
+
+# --report: exits 2 without BAYAN_EXE.
+rc=0
+out="$(BAYAN_EXE="" SELFHOST_RSS_PEAK_SCRIPT="$tmp/fake-peak.sh" bash "$s" --report 2>&1)" || rc=$?
+[ "$rc" -eq 2 ] || fail "--report without BAYAN_EXE exited $rc (expected 2): $out"
+
+# --report with SELFHOST_RSS_STAGES: prints stage1 and stage2 lines.
+out="$(BAYAN_EXE="$tmp/fake-bayan" SELFHOST_RSS_PEAK_SCRIPT="$tmp/fake-peak.sh" SELFHOST_RSS_STAGES="$tmp/fake-bayan $tmp/fake-bayan" FAKE_PEAK=420000 bash "$s" --report 2>&1)" \
+  || fail "--report with stages failed: $out"
+grep -q "^stage1 0 420000$" <<<"$out" || fail "--report missing stage1 line: $out"
+grep -q "^stage2 0 420000$" <<<"$out" || fail "--report missing stage2 line: $out"
+
 echo "selfhost-rss.test.sh: ok"
