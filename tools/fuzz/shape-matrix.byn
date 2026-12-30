@@ -1,35 +1,40 @@
 #!/usr/bin/env bayan
-// What: the generated memory-safety shape matrix (plan 062 item 0.2). One small fixed program for each value kind x way
-// of moving or borrowing it x {own, borrow}: `own` moves an owned value, `borrow` makes the value view a local that
-// dies before the last read. Every program must be refused by the compiler or run clean under ASan and LeakSanitizer.
+// What: the generated memory-safety shape matrix (plan 062 items 0.2 and Stage 1). Generates programs across
+// held × where × how × control flow × what-ends-it with safe twins (`live`), running accepted programs under ASan+LSan
+// and `.compute`/task cells under ThreadSanitizer. Expected safety outcomes come from the table (not only the
+// sanitizer, because a leak can hide a use-after-free): an unapproved unsafe program accepted by the compiler is a
+// hole; a safe twin refused with safety codes is a counted false rejection.
 //
-// Usage: bayan run tools/fuzz/shape-matrix.byn -- [--out <dir>] [--only <text>] [--list] [--gen-only]
+// Usage: bayan run tools/fuzz/shape-matrix.byn -- [--out <dir>] [--only <text>] [--list] [--gen-only] [--safety-only] [--no-tsan]
 //
-// The compiler is $BAYAN_EXE (default `bayan`); programs go to <out>/<kind>-<op>-<variant>/main.byn (default out
-// tmp/shapes), built through scripts/hardening/cc-wrap.sh (-O0 ASan, cache <out>/cache). Run from the repo root.
+// The compiler is $BAYAN_EXE (default `bayan`); programs go to <out>/<name>/main.byn (default out
+// tmp/shapes), built through scripts/hardening/cc-wrap.sh (-O0 ASan or TSan, cache <out>/cache). Run from the repo root.
 // `--only` keeps the programs whose name holds <text>. Every child process has a time limit.
-// A program is clean only when it reached its last statement, exited with the status set for a LeakSanitizer report
+// `--safety-only` records LSan leaks without failing the exit code, so release gates can require 0 unapproved holes
+// while tracking leaks separately.
+// An ASan program is clean only when it reached its last statement, exited with the status set for a LeakSanitizer report
 // (86), and LeakSanitizer reported the planted canary leak and nothing else: <out>/canary.h is included in every C file,
 // fails the compile without ASan and leaks 7,777 bytes. So a run without LeakSanitizer (not Linux, or it did not start)
 // is `not checked`, never clean.
-// A refusal is the compiler's exit 1 with safety codes only. It counts when the same program with the borrowed source
-// declared first in `main` (its live control, <dir>/live) is accepted, so the lifetime is what was refused. The control
-// is run too, and what it shows is a finding of its own. `for` over a returned value (`loop`) borrows a temporary that
-// lives through the loop: live-borrow coverage, not a dangling one.
+// A TSan program includes <out>/tsan-canary.h (fails compile without TSan) and is clean when it exits 0 after its last
+// statement with no ThreadSanitizer WARNING or FATAL line.
+// A refusal is the compiler's exit 1 with safety codes only. For an unsafe program it checks the safe twin (`<dir>/live`)
+// so the lifetime/race is what was refused; if the twin is refused with safety codes it is counted as a false rejection.
 // Output: counts, then one line per exception:
-//   refused <codes>: <programs>
-//   FAIL <name>: asan <kind> | leak <bytes> | panic | exit <code> | timeout | output truncated | build ... |
-//                refused <codes> (not a safety code) | live control: <why it was not built>
-//   FAIL <name> (live control): <the same kinds>
+//   refused <codes>: <count>
+//   approved <id> <name>: <verdict>
+//   false-reject <name>: <codes>
+//   FAIL <name>: hole (...) | asan <kind> | tsan <kind> | leak <bytes> | panic | exit <code> | timeout | ...
 //   not checked <name>: <why>
-//   note <name>: own refused <codes>      (an owned program the compiler refuses: allowed, but the cell tests nothing)
-// Exit 0 when all is clean or refused, 1 with a FAIL, 3 with only `not checked`, 2 on a usage or tool failure (a
-// program selected by `--only` must exist).
+//   note <name>: ...
+// Exit 0 when all is clean/refused/approved (and no leaks unless --safety-only), 1 with a FAIL, 3 with only `not checked`,
+// 2 on a usage or tool failure (a program selected by `--only` must exist).
 
 // Refusals that are a safety decision. Any other code means the generated program is wrong, or the refusal needs a look.
-const string safetyCodes = "BYN3203 BYN3204 BYN3305 BYN3306 BYN3313 BYN3315 BYN3323 BYN3324 BYN3326 BYN6213 BYN6214"
+const string safetyCodes = "BYN3203 BYN3204 BYN3213 BYN3214 BYN3215 BYN3303 BYN3304 BYN3305 BYN3306 BYN3307 BYN3313 BYN3315 BYN3316 BYN3317 BYN3318 BYN3323 BYN3324 BYN3325 BYN3326 BYN3327 BYN6206 BYN6213 BYN6214 BYN6403 BYN6404 BYN6416"
 
-const string sanFlags = "-O0 -g -fsanitize=address"
+const string sanFlags  = "-O0 -g -fsanitize=address"
+const string tsanFlags = "-O0 -g -fsanitize=thread"
 
 const i64 canaryBytes = 7777
 /// The status of a run that ends in a LeakSanitizer report (LSAN_OPTIONS=exitcode); every clean run ends so.
@@ -37,7 +42,7 @@ const i64 leakExit    = 86
 const i64 buildLimit  = 300_000
 const i64 runLimit    = 60_000
 
-/// Included in every C file of a build: no ASan, no build; and one leak that only a working LeakSanitizer reports.
+/// Included in every C file of an ASan build: no ASan, no build; and one leak that only a working LeakSanitizer reports.
 const string canary = """
 #if !defined(__SANITIZE_ADDRESS__)
 #if !defined(__has_feature)
@@ -55,6 +60,17 @@ __attribute__((weak, constructor)) void shape_canary(void) {
     p = 0;
     (void)p;
 }
+"""
+
+/// Included in every C file of a TSan build: no TSan, no build.
+const string tsanCanary = """
+#if !defined(__SANITIZE_THREAD__)
+#if !defined(__has_feature)
+#error shape-matrix: not compiled with ThreadSanitizer
+#elif !__has_feature(thread_sanitizer)
+#error shape-matrix: not compiled with ThreadSanitizer
+#endif
+#endif
 """
 
 /// One value kind in one variant: the type, what `mk` takes and builds, and how it is read.
@@ -79,6 +95,9 @@ struct Program {
     bool   borrow
     string text
     string live
+    bool   expectUnsafe      = false
+    string approvedException = ""
+    bool   useTsan           = false
 }
 
 /// `template` with every `@key@` replaced by the value beside `key`.
@@ -434,7 +453,718 @@ Program program(Kind k, for Op op) uses alloc {
         borrow: k.borrow,
         text: assemble(k, for: op, with: op.text, as: false),
         live: live,
+        expectUnsafe: k.borrow && op.name != "loop",
     }
+}
+
+/// Additional `where` kinds for Plan 062 Stage 1 (`Owned<Box>` and `union` payload).
+List<Kind> stage1ExtraKinds() uses alloc {
+    var res = List<Kind>()
+    for borrow in [false, true] {
+        let held = borrow ? "List<ReadOnlySpan<i64>>" : "List<i64>"
+        let at = borrow ? "xs[0][0]" : "xs[0]"
+        let boxName = borrow ? "BoxB" : "BoxO"
+        let mkVal = borrow ? "[s]" : "move s"
+        res.append(Kind {
+            name: "owned",
+            borrow: borrow,
+            type: $"Owned<{boxName}>",
+            decls: $"struct {boxName} {{\n    {held} xs\n}}\n",
+            body: $"return Owned({boxName} {{ xs: {mkVal} }})",
+            read: $"return v.value.{at}",
+        })
+        let uName = borrow ? "UBorrow" : "UOwn"
+        res.append(Kind {
+            name: "union",
+            borrow: borrow,
+            type: uName,
+            decls: $"union {uName} {{\n    empty\n    held({held} xs)\n}}\n",
+            body: $"return {uName}.held({mkVal})",
+            read: $"switch v {{\n        case .held(let xs): return {at}\n        case .empty: return -1\n    }}",
+        })
+    }
+    return move res
+}
+
+/// Stage 1 `how` ops: direct local store, 2-hop call chain, and pattern extraction.
+List<Op> stage1HowOps() uses alloc {
+    var res = List<Op>()
+    res.append(Op { name: "direct", text: """
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        res = mk(@ARG@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "twocalls", text: """
+@T@ hop1(@P@) => mk(@F@)
+@T@ hop2(@P@) => hop1(@F@)
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        res = hop2(@ARG@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "pattern", text: """
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        var @T@? opt = mk(@ARG@)
+        if let got = move opt {
+            res = move got
+        }
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    return move res
+}
+
+/// Stage 1 control-flow ops: conditional branch, loop-carried borrow, defer store, and early return.
+List<Op> stage1CfOps() uses alloc {
+    var res = List<Op>()
+    res.append(Op { name: "branch", text: """
+bool flag(i64 n) => n > 0
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    if flag(1) {
+        @SRC@
+        res = mk(@ARG@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "loopcarry", text: """
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    for i in 0..2 {
+        @SRC@
+        res = mk(@ARG@)
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "defer", text: """
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        defer { res = mk(@ARG@) }
+    }
+    print($"{read(@R@res)}")
+}
+""" })
+    res.append(Op { name: "earlyexit", text: """
+bool flag(i64 n) => n > 0
+@T@ give(@P@) {
+    @SRC@
+    if flag(1) {
+        return mk(@ARG@)
+    }
+    return mk(@F@)
+}
+void main() {
+    @KEEP@
+    var @T@ res = give(@KARG@)
+    print($"{read(@R@res)}")
+}
+""" })
+    return move res
+}
+
+/// Live control for `earlyexit`: `give` returns a borrow of its parameter instead of a dying local.
+string earlyExitLiveTemplate() => """
+bool flag(i64 n) => n > 0
+@T@ give(@P@) {
+    if flag(1) {
+        return mk(@F@)
+    }
+    return mk(@F@)
+}
+void main() {
+    @KEEP@
+    var @T@ res = give(@KARG@)
+    print($"{read(@R@res)}")
+}
+"""
+
+/// Stage 1 "what ends it" cell: `endKind` is `assign`, `move`, `append`, or `clear`.
+Program stage1EndProgram(Kind k, for string endKind) uses alloc {
+    let viewText = k.borrow && k.name == "string"
+    let r = k.refRead ? "ref " : ""
+    let srcInit = viewText ? "var src = StrBuf()\n    src.append(\"456\")" : "var List<i64> src = [4, 5, 6]"
+    let arg = viewText ? "src.view" : "src.span"
+    var endStmt = ""
+    if endKind == "assign" {
+        endStmt = viewText ? "var other = StrBuf()\n    other.append(\"789\")\n    src = move other" : "src = [7, 8, 9]"
+    } else if endKind == "move" {
+        endStmt = "let moved = move src\n    let _ = moved.length"
+    } else if endKind == "append" {
+        endStmt = viewText ? "for i in 0..64 { src.append(\"789\") }" : "for i in 0..64 { src.append(i) }"
+    } else {
+        endStmt = "src.clear()"
+    }
+    let param = k.param != "" ? k.param : "ReadOnlySpan<i64> s"
+    let readParam = k.refRead ? $"ref {k.type} v" : $"{k.type} v"
+    let header = $"{k.decls}{k.type} mk({param}) {{\n    {k.body}\n}}\ni64 read({readParam}) {{\n    {k.read}\n}}\n"
+    let unsafeBody = $"void main() {{\n    {srcInit}\n    var {k.type} v = mk({arg})\n    {endStmt}\n    print($\"{{read({r}v)}}\")\n    print(\"done\")\n}}\n"
+    let safeBody = $"void main() {{\n    {srcInit}\n    var {k.type} v = mk({arg})\n    let n = read({r}v)\n    {endStmt}\n    print($\"{{n}}\")\n    print(\"done\")\n}}\n"
+    return Program {
+        name: $"s1-end-{endKind}-{k.name}-borrow",
+        borrow: true,
+        text: $"{header}{unsafeBody}",
+        live: $"{header}{safeBody}",
+        expectUnsafe: true,
+    }
+}
+
+/// Stage 1 Q1444 arena/callback regression cells and `.compute` / Q1439 TSan cells.
+List<Program> stage1SpecialPrograms() uses alloc {
+    var res = List<Program>()
+
+    // Q1444 regression cell: deferred callback-key overwrite inside `provide allocator: arena`.
+    res.append(Program {
+        name: "s1-cf-arena-defer-callback",
+        borrow: true,
+        expectUnsafe: true,
+        text: """
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+struct Sink : IHandler {
+    string saved
+    void save(ref this, string s) { saved = s }
+    string current() => saved
+}
+struct Tag { i64 id }
+void detach(Tag tag) { let _ = tag.id }
+void main() uses alloc, console {
+    let Reserved<UnregisterKey<IHandler>> outside = Callbacks.reserve(Owned(Sink { saved: "outer" }))
+    let outsideKey = outside.key
+    let outsideReg = outside.arm(Tag { id: 1 }, unregister: detach)
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let Reserved<UnregisterKey<IHandler>> inside = Callbacks.reserve(Owned(Sink { saved: "inner" }))
+            let insideKey = inside.key
+            let insideReg = inside.arm(Tag { id: 2 }, unregister: detach)
+            var key = insideKey
+            {
+                defer { key = outsideKey }
+            }
+            len = Callbacks.call(key, else: i64(0), h => {
+                h.save($"scoped-{1}")
+                return h.current().length
+            })
+        }
+    }
+    print($"{len}")
+    print("done")
+}
+""",
+        live: """
+interface IHandler {
+    void save(ref this, string s)
+    string current()
+}
+struct Sink : IHandler {
+    string saved
+    void save(ref this, string s) { saved = s }
+    string current() => saved
+}
+struct Tag { i64 id }
+void detach(Tag tag) { let _ = tag.id }
+void main() uses alloc, console {
+    let Reserved<UnregisterKey<IHandler>> outside = Callbacks.reserve(Owned(Sink { saved: "outer" }))
+    let outsideReg = outside.arm(Tag { id: 1 }, unregister: detach)
+    var i64 len = 0
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let Reserved<UnregisterKey<IHandler>> inside = Callbacks.reserve(Owned(Sink { saved: "inner" }))
+            let insideKey = inside.key
+            let insideReg = inside.arm(Tag { id: 2 }, unregister: detach)
+            len = Callbacks.call(insideKey, else: i64(0), h => {
+                h.save($"scoped-{1}")
+                return h.current().length
+            })
+        }
+    }
+    print($"{len}")
+    print("done")
+}
+""",
+    })
+
+    // Q1444 regression cell: lambda storing arena text into outer list.
+    res.append(Program {
+        name: "s1-cf-arena-lambda-store",
+        borrow: true,
+        expectUnsafe: true,
+        text: """
+void apply(dyn ((string) -> void) f, string s) { f(s) }
+void main() uses alloc, console {
+    var List<string> kept = []
+    let f = (string v) => { kept.append(v) }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            apply(f, $"arena-{1}")
+        }
+    }
+    print(kept[0])
+    print("done")
+}
+""",
+        live: """
+void apply(dyn ((string) -> void) f, string s) { f(s) }
+void main() uses alloc, console {
+    var List<string> kept = []
+    let f = (string v) => { kept.append(v) }
+    apply(f, $"heap-{1}")
+    print(kept[0])
+    print("done")
+}
+""",
+    })
+
+    // TSan safe `.compute` cells.
+    res.append(Program {
+        name: "s1-tsan-compute-readonly",
+        borrow: false,
+        expectUnsafe: false,
+        useTsan: true,
+        text: """
+i64 sum(List<i64> xs) {
+    var i64 total = 0
+    for i in 0..200 {
+        total += xs[0] + xs[1]
+    }
+    return total
+}
+void main() {
+    let List<i64> xs = [1, 2, 3]
+    var i64 a = 0
+    var i64 b = 0
+    scope(workers: .compute) {
+        let t1 = spawn sum(xs)
+        let t2 = spawn sum(xs)
+        a = t1.join()
+        b = t2.join()
+    }
+    print($"{a + b}")
+    print("done")
+}
+""",
+        live: "",
+    })
+
+    res.append(Program {
+        name: "s1-tsan-compute-owned",
+        borrow: false,
+        expectUnsafe: false,
+        useTsan: true,
+        text: """
+i64 work(move List<i64> xs) {
+    var own = move xs
+    own.append(4)
+    return own[0] + own[3]
+}
+void main() {
+    var List<i64> xs = [1, 2, 3]
+    var i64 res = 0
+    scope(workers: .compute) {
+        let t = spawn work(move xs)
+        res = t.join()
+    }
+    print($"{res}")
+    print("done")
+}
+""",
+        live: "",
+    })
+
+    // TSan unsafe `.compute` cells that MUST be refused (with safe twins).
+    res.append(Program {
+        name: "s1-tsan-compute-mutspan",
+        borrow: true,
+        expectUnsafe: true,
+        useTsan: true,
+        text: """
+void fill(Span<i64> s) { s[0] = 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn fill(xs.mutableSpan())
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+        live: """
+void fill(Span<i64> s) { s[0] = 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+    })
+
+    res.append(Program {
+        name: "s1-tsan-compute-refarg",
+        borrow: true,
+        expectUnsafe: true,
+        useTsan: true,
+        text: """
+void bump(ref List<i64> xs) { xs[0] += 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn bump(ref xs)
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+        live: """
+void bump(ref List<i64> xs) { xs[0] += 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn bump(ref xs)
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+    })
+
+    res.append(Program {
+        name: "s1-tsan-compute-outer-writer",
+        borrow: true,
+        expectUnsafe: true,
+        useTsan: true,
+        text: """
+i64 watch(List<i64> xs) => xs[0]
+void fill(Span<i64> s) { s[0] += 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope(workers: .compute) {
+        spawn watch(xs)
+        scope {
+            spawn fill(xs.mutableSpan())
+        }
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+        live: """
+i64 watch(List<i64> xs) => xs[0]
+void fill(Span<i64> s) { s[0] += 1 }
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+    }
+    var i64 got = 0
+    scope(workers: .compute) {
+        let t = spawn watch(xs)
+        got = t.join()
+    }
+    print($"{got}")
+    print("done")
+}
+""",
+    })
+
+    // Q1439's three owner-approved accepted shapes (0.5.9/0.5.10 documented known hole; fix scheduled in Plan 062 Stage 2 / 0.6.0).
+    // Loops in `fill`/`watch` ensure TSan reliably sees the cross-thread write/read race when accepted.
+    res.append(Program {
+        name: "q1439-shape1-nested-compute",
+        borrow: true,
+        expectUnsafe: true,
+        approvedException: "Q1439",
+        useTsan: true,
+        text: """
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..2000 { sum += xs[0] }
+    return sum
+}
+void fill(Span<i64> s) {
+    for i in 0..2000 { s[0] += 1 }
+}
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+        scope(workers: .compute) {
+            spawn watch(xs)
+        }
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+        live: """
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..200 { sum += xs[0] }
+    return sum
+}
+void fill(Span<i64> s) {
+    for i in 0..200 { s[0] += 1 }
+}
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+    }
+    var i64 got = 0
+    scope(workers: .compute) {
+        let t = spawn watch(xs)
+        got = t.join()
+    }
+    print($"{got}")
+    print("done")
+}
+""",
+    })
+
+    res.append(Program {
+        name: "q1439-shape2-across-call",
+        borrow: true,
+        expectUnsafe: true,
+        approvedException: "Q1439",
+        useTsan: true,
+        text: """
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..2000 { sum += xs[0] }
+    return sum
+}
+void reader(List<i64> xs) {
+    scope(workers: .compute) {
+        spawn watch(xs)
+    }
+}
+void fill(Span<i64> s) {
+    for i in 0..2000 { s[0] += 1 }
+}
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+        spawn reader(xs)
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+        live: """
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..200 { sum += xs[0] }
+    return sum
+}
+void reader(List<i64> xs) {
+    scope(workers: .compute) {
+        spawn watch(xs)
+    }
+}
+void fill(Span<i64> s) {
+    for i in 0..200 { s[0] += 1 }
+}
+void main() {
+    var List<i64> xs = [0]
+    scope {
+        spawn fill(xs.mutableSpan())
+    }
+    scope {
+        spawn reader(xs)
+    }
+    print($"{xs[0]}")
+    print("done")
+}
+""",
+    })
+
+    res.append(Program {
+        name: "q1439-shape3-struct-field",
+        borrow: true,
+        expectUnsafe: true,
+        approvedException: "Q1439",
+        useTsan: true,
+        text: """
+struct Holder {
+    List<i64> xs
+}
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..2000 { sum += xs[0] }
+    return sum
+}
+void fill(Span<i64> s) {
+    for i in 0..2000 { s[0] += 1 }
+}
+void main() {
+    var h = Holder { xs: [0] }
+    scope {
+        spawn fill(h.xs.mutableSpan())
+        scope(workers: .compute) {
+            spawn watch(h.xs)
+        }
+    }
+    print($"{h.xs[0]}")
+    print("done")
+}
+""",
+        live: """
+struct Holder {
+    List<i64> xs
+}
+i64 watch(List<i64> xs) {
+    var i64 sum = 0
+    for i in 0..200 { sum += xs[0] }
+    return sum
+}
+void fill(Span<i64> s) {
+    for i in 0..200 { s[0] += 1 }
+}
+void main() {
+    var h = Holder { xs: [0] }
+    scope {
+        spawn fill(h.xs.mutableSpan())
+    }
+    var i64 got = 0
+    scope(workers: .compute) {
+        let t = spawn watch(h.xs)
+        got = t.join()
+    }
+    print($"{got}")
+    print("done")
+}
+""",
+    })
+
+    return move res
+}
+
+List<Program> stage1Programs() uses alloc {
+    var res = List<Program>()
+    let baseKinds = kinds()
+    let extraKinds = stage1ExtraKinds()
+    let baseOps = ops()
+    let howOps = stage1HowOps()
+    let cfOps = stage1CfOps()
+
+    // 1. Extra `where` kinds (`owned`, `union`) across core store/return ops.
+    for k in extraKinds {
+        for op in baseOps {
+            if op.name == "return" || op.name == "through" || op.name == "field" || op.name == "this" || op.name == "view" || op.name == "narrowed" {
+                let p = program(k, for: op)
+                res.append(Program {
+                    name: $"s1-where-{p.name}",
+                    borrow: p.borrow,
+                    text: p.text,
+                    live: p.live,
+                    expectUnsafe: p.expectUnsafe,
+                })
+            }
+        }
+    }
+
+    // 2. Extra `how` ops (`direct`, `twocalls`, `pattern`) across all borrow kinds (including `owned` and `union`).
+    for k in baseKinds {
+        if !k.borrow {
+            continue
+        }
+        for op in howOps {
+            res.append(Program {
+                name: $"s1-how-{op.name}-{k.name}-borrow",
+                borrow: true,
+                text: assemble(k, for: op, with: op.text, as: false),
+                live: assemble(k, for: op, with: liveTemplate(op), as: true),
+                expectUnsafe: true,
+            })
+        }
+    }
+    for k in extraKinds {
+        if !k.borrow {
+            continue
+        }
+        for op in howOps {
+            res.append(Program {
+                name: $"s1-how-{op.name}-{k.name}-borrow",
+                borrow: true,
+                text: assemble(k, for: op, with: op.text, as: false),
+                live: assemble(k, for: op, with: liveTemplate(op), as: true),
+                expectUnsafe: true,
+            })
+        }
+    }
+
+    // 3. Control-flow ops (`branch`, `loopcarry`, `defer`, `earlyexit`) for representative held kinds.
+    for k in baseKinds {
+        if !k.borrow {
+            continue
+        }
+        if k.name != "span" && k.name != "string" && k.name != "list" && k.name != "closure" && k.name != "dyn" {
+            continue
+        }
+        for op in cfOps {
+            let liveTmpl = op.name == "earlyexit" ? earlyExitLiveTemplate() : liveTemplate(op)
+            res.append(Program {
+                name: $"s1-cf-{op.name}-{k.name}-borrow",
+                borrow: true,
+                text: assemble(k, for: op, with: op.text, as: false),
+                live: assemble(k, for: op, with: liveTmpl, as: true),
+                expectUnsafe: true,
+            })
+        }
+    }
+
+    // 4. "What ends it" (`assign`, `move`, `append`, `clear`) for representative held kinds.
+    for k in baseKinds {
+        if !k.borrow {
+            continue
+        }
+        if k.name != "span" && k.name != "string" && k.name != "list" && k.name != "struct" && k.name != "optional" && k.name != "tuple" && k.name != "closure" {
+            continue
+        }
+        for endKind in ["assign", "move", "append", "clear"] {
+            if k.name == "string" && endKind == "clear" {
+                continue
+            }
+            res.append(stage1EndProgram(k, for: endKind))
+        }
+    }
+
+    // 5. Q1444 arena/callback cells + `.compute` / Q1439 TSan cells.
+    for p in stage1SpecialPrograms() {
+        res.append(p)
+    }
+    return move res
 }
 
 List<Program> programs() uses alloc {
@@ -447,6 +1177,9 @@ List<Program> programs() uses alloc {
                 res.append(program(k, for: op))
             }
         }
+    }
+    for p in stage1Programs() {
+        res.append(p)
     }
     return move res
 }
@@ -543,6 +1276,34 @@ string runResult(i64 exit, with string stderr, from string stdout) uses alloc {
     return "not checked: LeakSanitizer did not report the canary"
 }
 
+/// The verdict on a ThreadSanitizer run: "" for a clean one, `tsan <kind>` on a warning, `not checked: …` on fatal.
+string tsanRunResult(i64 exit, with string stderr, from string stdout) uses alloc {
+    var panicked = false
+    for row in stderr.parts(by: "\n") {
+        let w = row.position("WARNING: ThreadSanitizer: ") ?? -1
+        if w >= 0 {
+            let rest = row[w + 26..]
+            let end = rest.position(" (") ?? rest.length
+            return $"tsan {rest[..end]}"
+        }
+        if row.contains("FATAL: ThreadSanitizer") {
+            return "not checked: ThreadSanitizer fatal"
+        }
+        if row.startsWith("panic") {
+            panicked = true
+        }
+    }
+    if panicked {
+        return "panic"
+    }
+    if !stdout.endsWith("done\n") {
+        return $"exit {exit} before the last statement"
+    }
+    return exit == 0 ? "" : $"exit {exit}"
+}
+
+bool isLeakVerdict(string verdict) => verdict.startsWith("leak ")
+
 /// A build that exited `exit` refused the program: the compiler's compile-error exit, with diagnostics.
 bool isRefusal(i64 exit, with string codes) => exit == 1 && !codes.isEmpty
 
@@ -571,18 +1332,20 @@ Ran runChild(string program, by ReadOnlySpan<string> args, for i64 limit) uses p
 struct Tool {
     string bayan
     string cflags
+    string tsanCflags
     string cache
+    string tsanCache
     string setarchArch
 }
 
-/// One program built and run: `verdict` as `runResult` gives it, or "refused" with its `codes`.
+/// One program built and run: `verdict` as `runResult`/`tsanRunResult` gives it, or "refused" with its `codes`.
 struct Outcome {
     string verdict
     string codes = ""
     bool   built = false
 }
 
-Outcome tryProgram(Tool tool, from string text, at string dir) uses fs, process, alloc {
+Outcome tryProgram(Tool tool, from string text, at string dir, as bool useTsan) uses fs, process, alloc {
     makeDirs(dir)
     let source = Path.combine(dir, "main.byn")
     Io.writeFile(source, text.bytes) catch {
@@ -592,8 +1355,15 @@ Outcome tryProgram(Tool tool, from string text, at string dir) uses fs, process,
     var build = List<string>()
     for a in [
         $"BAYAN_CC={Path.fullPath("scripts/hardening/cc-wrap.sh")}",
-        $"HARDEN_CFLAGS={tool.cflags}",
-        $"BAYAN_CACHE={tool.cache}",
+        $"HARDEN_CFLAGS={useTsan ? tool.tsanCflags : tool.cflags}",
+        $"BAYAN_CACHE={useTsan ? tool.tsanCache : tool.cache}",
+    ] {
+        build.append(a)
+    }
+    if useTsan {
+        build.append("BAYAN_RT_NO_ASAN=TSan cannot be combined with ASan")
+    }
+    for a in [
         tool.bayan,
         "build",
         source,
@@ -619,7 +1389,7 @@ Outcome tryProgram(Tool tool, from string text, at string dir) uses fs, process,
         }
         return Outcome { verdict: "refused", codes: codes }
     }
-    // setarch -R: ASan can loop on DEADLYSIGNAL with address randomization on wp1 (scripts/hardening/sanitize.sh)
+    // setarch -R: ASan/TSan can loop on DEADLYSIGNAL with address randomization on wp1 (scripts/hardening/sanitize.sh)
     var run = List<string>()
     let linux = tool.setarchArch != ""
     if linux {
@@ -627,16 +1397,22 @@ Outcome tryProgram(Tool tool, from string text, at string dir) uses fs, process,
             run.append(a)
         }
     }
-    let leaks = linux ? "1" : "0"
-    run.append($"ASAN_OPTIONS=detect_leaks={leaks}:detect_stack_use_after_return=1:abort_on_error=0")
-    run.append($"LSAN_OPTIONS=use_stacks=0:use_registers=0:exitcode={leakExit}")
+    if useTsan {
+        run.append("TSAN_OPTIONS=exitcode=0:halt_on_error=0")
+    } else {
+        let leaks = linux ? "1" : "0"
+        run.append($"ASAN_OPTIONS=detect_leaks={leaks}:detect_stack_use_after_return=1:abort_on_error=0")
+        run.append($"LSAN_OPTIONS=use_stacks=0:use_registers=0:exitcode={leakExit}")
+    }
     run.append(exe)
     let ran = runChild(linux ? "setarch" : "env", by: run.span, for: runLimit)
     Io.remove(exe) catch { }
     if ran.problem != "" {
         return Outcome { verdict: ran.problem, built: true }
     }
-    return Outcome { verdict: runResult(ran.exit, with: ran.stderr, from: ran.stdout), built: true }
+    let v = useTsan ? tsanRunResult(ran.exit, with: ran.stderr, from: ran.stdout)
+        : runResult(ran.exit, with: ran.stderr, from: ran.stdout)
+    return Outcome { verdict: v, built: true }
 }
 
 /// Best-effort `mkdir -p`.
@@ -656,6 +1432,8 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
     var only = ""
     var list = false
     var genOnly = false
+    var safetyOnly = false
+    var noTsan = false
     var i64 i = 0
     while i < argv.length {
         let a = argv[i]
@@ -663,6 +1441,10 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
             list = true
         } else if a == "--gen-only" {
             genOnly = true
+        } else if a == "--safety-only" {
+            safetyOnly = true
+        } else if a == "--no-tsan" {
+            noTsan = true
         } else if (a == "--out" || a == "--only") && i + 1 < argv.length {
             i += 1
             if a == "--out" {
@@ -671,7 +1453,10 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
                 only = argv[i]
             }
         } else {
-            print("usage: shape-matrix [--out <dir>] [--only <text>] [--list] [--gen-only]", to: .stderr)
+            print(
+                "usage: shape-matrix [--out <dir>] [--only <text>] [--list] [--gen-only] [--safety-only] [--no-tsan]",
+                to: .stderr,
+            )
             return 2
         }
         i += 1
@@ -705,16 +1490,27 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
         print($"shape-matrix: cannot write {header}", to: .stderr)
         return 2
     }
+    let tsanHeader = Path.fullPath(Path.combine(outDir, "tsan-canary.h"))
+    Io.writeFile(tsanHeader, tsanCanary.bytes) catch {
+        print($"shape-matrix: cannot write {tsanHeader}", to: .stderr)
+        return 2
+    }
     let tool = Tool {
         bayan: Env.get("BAYAN_EXE") ?? "bayan",
         cflags: $"{sanFlags} -include {header}",
+        tsanCflags: $"{tsanFlags} -include {tsanHeader}",
         cache: Path.fullPath(Path.combine(outDir, "cache")),
+        tsanCache: Path.fullPath(Path.combine(outDir, "tsan-cache")),
         setarchArch: system.stdout.startsWith("Linux ") ? $"{system.stdout.trimmed()[6..]}" : "",
     }
     var i64 clean = 0
     var i64 refused = 0
+    var i64 holes = 0
     var codeNames = List<string>()
     var codeCounts = List<i64>()
+    var approvedNotes = List<string>()
+    var falseRejections = List<string>()
+    var leakNotes = List<string>()
     var failures = List<string>()
     var i64 controls = 0
     var liveFailures = List<string>()
@@ -730,20 +1526,59 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
             }
             continue
         }
-        let got = tryProgram(tool, from: p.text, at: dir)
+        if p.useTsan && noTsan {
+            unchecked.append($"{p.name}: skipped (--no-tsan)")
+            continue
+        }
+        let got = tryProgram(tool, from: p.text, at: dir, as: p.useTsan)
         var verdict = $"{got.verdict}"
-        if verdict == "refused" && p.borrow {
-            let control = tryProgram(tool, from: p.live, at: Path.combine(dir, "live"))
+        if p.expectUnsafe && got.built {
+            // Expected unsafe program was accepted by the compiler.
+            let san = verdict == "" ? "sanitizer clean" : verdict
+            if !p.approvedException.isEmpty {
+                approvedNotes.append($"{p.approvedException} {p.name}: accepted ({san})")
+                // Still check its safe twin so we know the twin compiles cleanly under TSan/ASan.
+                if !p.live.isEmpty {
+                    let control = tryProgram(tool, from: p.live, at: Path.combine(dir, "live"), as: p.useTsan)
+                    if control.verdict == "refused" {
+                        falseRejections.append($"{p.name} (live control): {control.codes}")
+                    } else if !control.built {
+                        liveFailures.append($"{p.name} (live control): {control.verdict}")
+                    } else {
+                        controls += 1
+                        if control.verdict.startsWith("not checked: ") {
+                            unchecked.append($"{p.name} (live control): {control.verdict[13..]}")
+                        } else if isLeakVerdict(control.verdict) && safetyOnly {
+                            leakNotes.append($"{p.name} (live control): {control.verdict}")
+                        } else if control.verdict != "" {
+                            liveFailures.append($"{p.name} (live control): {control.verdict}")
+                        }
+                    }
+                }
+                continue
+            }
+            holes += 1
+            failures.append($"{p.name}: hole (accepted unsafe; {san})")
+            continue
+        }
+        if verdict == "refused" && !p.live.isEmpty {
+            let control = tryProgram(tool, from: p.live, at: Path.combine(dir, "live"), as: p.useTsan)
             if control.verdict == "refused" {
-                verdict = $"live control: refused {control.codes}, so the lifetime is not what was refused"
+                falseRejections.append($"{p.name} (live control): {control.codes}")
             } else if !control.built {
                 verdict = $"live control: {control.verdict}"
             } else {
-                // accepted: the refusal is about the lifetime; what the control's run shows is its own finding
+                // accepted: the refusal is about the lifetime/race; what the control's run shows is its own finding
                 controls += 1
                 if control.verdict.startsWith("not checked: ") {
                     unchecked.append($"{p.name} (live control): {control.verdict[13..]}")
+                } else if isLeakVerdict(control.verdict) {
+                    leakNotes.append($"{p.name} (live control): {control.verdict}")
+                    if !safetyOnly {
+                        liveFailures.append($"{p.name} (live control): {control.verdict}")
+                    }
                 } else if control.verdict != "" {
+                    holes += 1
                     liveFailures.append($"{p.name} (live control): {control.verdict}")
                 }
             }
@@ -761,12 +1596,25 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
                 codeCounts.append(0)
             }
             codeCounts[at] += 1
-            if !p.borrow {
-                notes.append($"{p.name}: own refused {got.codes}")
+            if !p.expectUnsafe {
+                falseRejections.append($"{p.name}: {got.codes}")
+            }
+            if !p.approvedException.isEmpty {
+                notes.append($"{p.name}: approved exception {p.approvedException} is now refused ({got.codes}); retire it")
             }
         } else if verdict.startsWith("not checked: ") {
             unchecked.append($"{p.name}: {verdict[13..]}")
+        } else if isLeakVerdict(verdict) {
+            leakNotes.append($"{p.name}: {verdict}")
+            if !safetyOnly {
+                failures.append($"{p.name}: {verdict}")
+            } else {
+                clean += 1
+            }
         } else {
+            if verdict.startsWith("asan ") || verdict.startsWith("tsan ") || verdict == "panic" {
+                holes += 1
+            }
             failures.append($"{p.name}: {verdict}")
         }
     }
@@ -775,10 +1623,16 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
         return 0
     }
     print(
-        $"shape-matrix: programs {chosen.length}: clean {clean}, refused {refused}, failing {failures.length}, not checked {unchecked.length}; live controls {controls}, failing {liveFailures.length}",
+        $"shape-matrix: programs {chosen.length}: clean {clean}, refused {refused}, holes {holes}, approved {approvedNotes.length}, false-rejections {falseRejections.length}, leaks {leakNotes.length}, failing {failures.length}, not checked {unchecked.length}; live controls {controls}, failing {liveFailures.length}",
     )
     for c in 0..codeNames.length {
         print($"refused {codeNames[c]}: {codeCounts[c]}")
+    }
+    for a in approvedNotes {
+        print($"approved {a}")
+    }
+    for fr in falseRejections {
+        print($"false-reject {fr}")
     }
     for f in failures {
         print($"FAIL {f}")
@@ -791,6 +1645,11 @@ i32 main(ReadOnlySpan<string> argv) uses fs, process, console, alloc {
     }
     for n in notes {
         print($"note {n}")
+    }
+    if safetyOnly {
+        for l in leakNotes {
+            print($"leak {l}")
+        }
     }
     if failures.length > 0 || liveFailures.length > 0 {
         return 1
@@ -823,6 +1682,22 @@ test "clean needs the canary leak alone and the last statement" {
     ) == "asan heap-use-after-free")
 }
 
+test "tsan verdict detects races, fatals, panics, and clean runs" {
+    assert(tsanRunResult(0, with: "", from: "1\ndone\n") == "")
+    assert(tsanRunResult(0, with: "", from: "1\n") == "exit 0 before the last statement")
+    assert(tsanRunResult(
+        0,
+        with: "==================\nWARNING: ThreadSanitizer: data race (pid=123)\n",
+        from: "1\ndone\n",
+    ) == "tsan data race")
+    assert(tsanRunResult(
+        1,
+        with: "FATAL: ThreadSanitizer: unexpected memory mapping\n",
+        from: "",
+    ).startsWith("not checked: "))
+    assert(tsanRunResult(1, with: "panic: boom\n", from: "") == "panic")
+}
+
 test "only the compile-error exit is a refusal" {
     assert(isRefusal(1, with: "BYN3305"))
     assert(!isRefusal(4, with: "BYN3305"))
@@ -839,15 +1714,33 @@ test "only the listed codes are safety refusals" {
     let codes = errorCodes("error BYN3305: a\n  note\nerror BYN3306: b\nerror BYN3305: c\n")
     assert(codes == "BYN3305 BYN3306")
     assert(allSafety(codes))
+    assert(allSafety("BYN6206 BYN6403 BYN3327"))
     assert(!allSafety("BYN3305 BYN1001"))
 }
 
-test "the matrix is 220 programs with no unfilled key" {
+test "the Stage 0.2 + Stage 1 matrix is 334 programs with no unfilled key" {
     let all = programs()
-    assert(all.length == 220)
+    assert(all.length == 334)
+    var i64 tsanCount = 0
+    var i64 approvedCount = 0
+    var i64 unsafeCount = 0
     for p in all {
         assert(!p.text.contains("@"))
         assert(!p.live.contains("@"))
         assert(p.text.endsWith("print(\"done\")\n}\n"))
+        if p.expectUnsafe {
+            unsafeCount += 1
+            assert(!p.live.isEmpty)
+            assert(p.live.endsWith("print(\"done\")\n}\n"))
+        }
+        if p.useTsan {
+            tsanCount += 1
+        }
+        if !p.approvedException.isEmpty {
+            approvedCount += 1
+        }
     }
+    assert(tsanCount == 8)
+    assert(approvedCount == 3)
+    assert(unsafeCount == 207)
 }

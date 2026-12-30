@@ -101,4 +101,20 @@ out="$(STUB_REGION_FAIL=1 BAYAN_EXE="$work/bin/bayan" bash "$gate" --seed 11 --o
 grep -q 'fuzz-gate: FAILED: region-gen' <<<"$out" || fail "region-gen not named in failure: $out"
 rm -rf "$root/tmp/fuzz/11" "$root/tmp/fuzz/11-tasks"
 
+# 6. --only-shape-matrix runs shape-matrix unit tests and matrix with --safety-only
+dry_s="$(bash "$gate" --only-shape-matrix --shape-only s1- --dry-run)" || fail "--only-shape-matrix --dry-run failed"
+! grep -q 'owner-fuzz:' <<<"$dry_s" || fail "--only-shape-matrix should skip owner-fuzz: $dry_s"
+grep -q 'shape-matrix-test: .*tools/fuzz/shape-matrix\.byn$' <<<"$dry_s" || fail "--only-shape-matrix missing test step: $dry_s"
+grep -q 'shape-matrix: .*tools/fuzz/shape-matrix\.byn -- --safety-only --out .*/shape-matrix --only s1-$' <<<"$dry_s" \
+  || fail "--only-shape-matrix missing run step: $dry_s"
+
+: > "$STUB_LOG"
+out="$(BAYAN_EXE="$work/bin/bayan" bash "$gate" --only-shape-matrix --shape-only q1439- --out "$work/out4" 2>&1)"
+rc=$?
+[ "$rc" -eq 0 ] || fail "--only-shape-matrix clean run exited $rc: $out"
+grep -q 'fuzz-gate: PASS (shape-matrix=on only=q1439-)' <<<"$out" || fail "missing shape-matrix PASS line: $out"
+grep -q "test .*tools/fuzz/shape-matrix.byn | cache=off | mem=0" "$STUB_LOG" || fail "shape-matrix test not invoked: $(cat "$STUB_LOG")"
+grep -q "run .*tools/fuzz/shape-matrix.byn -- --safety-only --out $work/out4/shape-matrix --only q1439- | cache=off | mem=0" "$STUB_LOG" \
+  || fail "shape-matrix run not invoked: $(cat "$STUB_LOG")"
+
 echo "fuzz-gate.test: ok"

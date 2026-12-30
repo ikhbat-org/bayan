@@ -113,6 +113,12 @@ A release ships from `main`, never from `dev` (owner, 2026-12-17). The release b
    byte-identical generation and expected diagnostics only. The release waits until it exits 0 (0 findings, 0 unexpected
    diagnostics, 0 harness failures); a finding is a memory-safety or region-checker bug to fix with a `run/` or `diag/`
    case, or to hold the release (the owner's call).
+   **Shape matrix gate.** Every release runs the Plan 062 Stage 1 shape matrix (`tools/fuzz/shape-matrix.byn`) across
+   *held × where × how × control flow × end* with safe twins under ASan+LSan and ThreadSanitizer (pass `--shape-matrix` or
+   `--only-shape-matrix` to `scripts/hardening/fuzz-gate.sh`, or run `BAYAN_EXE=<stage-1 driver> $BAYAN_EXE run
+   tools/fuzz/shape-matrix.byn -- --safety-only` on a Linux test host under a memory cap). The gate requires 0 unapproved
+   accepted unsafe programs (holes) and 0 ASan/TSan findings on safe twins, counts false rejections, and tracks named
+   owner-approved exceptions (Q1439 until 0.6.0).
 4. **Cut and commit.** `bash scripts/release/ship.sh cut X.Y.Z` runs `cut.sh --check`, cuts `release/X.Y.Z` from `dev`,
    runs `cut.sh`, regenerates `bootstrap/bayan.c`, runs `check.sh` and `bootstrap-check.sh`, and commits as up to three
    commits (release, expected output, bootstrap). The `release/X.Y.Z` pull request into `main` (step 5) is the single
