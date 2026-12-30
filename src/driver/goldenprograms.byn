@@ -2153,12 +2153,14 @@ void goldenProgramCodes(string dir, as in GoldenOutcome o, to ref List<string> f
     var got = List<string>()
     for line in goldenLines(goldenLf(o.stdout)) {
         // BYN6803 (spec 027 D6), BYN6301, BYN6303, BYN6804 (R12), BYN1218, BYN1233 (plan 028 `if let`), BYN1207 (spawn takes a call) and
-        // BYN1208 (spec 030 R3), BYN1107 (Q1370 enum statics), BYN0508 (spec 031 comptime if placement), BYN1844 (#123) and BYN1304 (Q1314) came
+        // BYN1208 (spec 030 R3), BYN1107 (Q1370 enum statics), BYN0508 (spec 031 comptime if placement), BYN1844 (#123), BYN1304 (Q1314) and
+        // BYN1305 (memory-gate parser depth cap) came
         // after the C# reference, so they have no descriptor to match
         let post = line.startsWith("BYN6803\t") || line.startsWith("BYN6804\t") || line.startsWith("BYN6301\t")
             || line.startsWith("BYN6303\t") || line.startsWith("BYN1233\t") || line.startsWith("BYN1218\t")
             || line.startsWith("BYN1207\t") || line.startsWith("BYN1208\t") || line.startsWith("BYN1107\t")
             || line.startsWith("BYN0508\t") || line.startsWith("BYN1844\t") || line.startsWith("BYN1304\t")
+            || line.startsWith("BYN1305\t")
         if line.length > 0 && !post {
             got.append(line)
         }
