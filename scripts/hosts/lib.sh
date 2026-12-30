@@ -4,7 +4,7 @@
 #   host_put <host> <file> <path>   copies a local file to an absolute path on the host (over stdin: no Windows-side copy)
 #   host_conf <host>                prints the host's hosts.conf line (name mem jobs disk-gb args...), exit 1 when unknown
 # A <command> must hold no single quote: it rides inside one on the remote side. The host's own ssh config names wp1, wlt1
-# and ghosthive; bayan-test01 is an incus VM on ghosthive, user bt.
+# and ghosthive; wlt1 runs WSL as non-root user sy (matching wp1), bayan-test01 is an incus VM on ghosthive, user bt.
 # HOSTS_SSH (tests) replaces ssh.
 hosts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hosts_ssh=${HOSTS_SSH:-ssh}
@@ -18,7 +18,7 @@ host_sh() {
   case "$2" in (*"'"*) echo "host_sh: a command with a single quote cannot be sent: $2" >&2; return 2 ;; esac
   case "$1" in
     (wp1)          "$hosts_ssh" "${hosts_opts[@]}" wp1 "wsl -d Debian -- bash -lc '$2'" ;;
-    (wlt1)         "$hosts_ssh" "${hosts_opts[@]}" wlt1 "wsl -- bash -lc '$2'" ;;
+    (wlt1)         "$hosts_ssh" "${hosts_opts[@]}" wlt1 "wsl -u sy -- bash -lc '$2'" ;;
     (bayan-test01) "$hosts_ssh" "${hosts_opts[@]}" ghosthive "incus exec bayan-test01 -- su - bt -c '$2'" ;;
     (*) echo "host_sh: unknown host '$1' (wp1, wlt1, bayan-test01)" >&2; return 2 ;;
   esac
