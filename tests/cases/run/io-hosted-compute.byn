@@ -1,0 +1,59 @@
+// os: unix
+// Harf B6: `.compute` tasks spawned inside `provide io: Io.Hosted(…)` run on the compute worker pool
+// and wake the host when they complete so `Io.turn()` drains `BYN_MSG_CHILD_END` without freezing.
+extern c {
+    @cName("pipe") c_int cPipe(out u64 fds)
+    @cName("read") c_long cRead(c_int fd, out u64 buf, c_ulong n)
+    @cName("write") c_long cWrite(c_int fd, cstr buf, c_ulong n)
+}
+
+struct PipeHost : IHost {
+    c_int fd
+
+    void wake() {
+        unsafe because "the host's own pipe; a byte per wake" {
+            let _ = cWrite(this.fd, c"w", 1)
+        }
+    }
+}
+
+i64 heavySum(i64 n) {
+    var i64 acc = 0
+    for i in 0..n {
+        acc += i
+    }
+    return acc
+}
+
+void main() {
+    var u64 fds = 0
+    unsafe because "pipe fills two c_int" {
+        let _ = cPipe(out fds)
+    }
+    let c_int r = c_int(fds & 0xFFFFFFFF)
+    let c_int w = c_int(fds >> 32)
+    let Atomic<i64> done = Atomic(0)
+    var i64 result = 0
+    provide io: Io.Hosted(by: Owned(PipeHost { fd: w })) {
+        scope {
+            spawn {
+                scope {
+                    let t = spawn .compute heavySum(1000)
+                    result = t.join()
+                    let _ = done.add(1)
+                }
+            }
+            Io.turn()
+            var i64 wakes = 0
+            while done.load() == 0 && wakes < 100 {
+                var u64 buf = 0
+                unsafe because "the host's own pipe" {
+                    let _ = cRead(r, out buf, 8)
+                }
+                wakes += 1
+                Io.turn()
+            }
+            print($"done {done.load()} result {result}")
+        }
+    }
+}

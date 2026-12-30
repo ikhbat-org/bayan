@@ -1,0 +1,1 @@
+- **Harf B6 (`.compute` under `Io.Hosted`):** Allowed `BYN_IO_HOSTED` in `byn_compute_place()` and added `byn_worker_drain()` to `byn_io_turn()` in `runtime/bayan-rt.c`, with `tests/cases/run/io-hosted-compute.byn`.
