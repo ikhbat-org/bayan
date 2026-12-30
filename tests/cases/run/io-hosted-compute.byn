@@ -25,6 +25,14 @@ i64 heavySum(i64 n) {
     return acc
 }
 
+void worker(Atomic<i64> done, Atomic<i64> result) uses suspend, alloc {
+    scope {
+        let t = spawn .compute heavySum(1000)
+        result.store(t.join())
+        let _ = done.add(1)
+    }
+}
+
 void main() {
     var u64 fds = 0
     unsafe because "pipe fills two c_int" {
@@ -33,16 +41,10 @@ void main() {
     let c_int r = c_int(fds & 0xFFFFFFFF)
     let c_int w = c_int(fds >> 32)
     let Atomic<i64> done = Atomic(0)
-    var i64 result = 0
+    let Atomic<i64> result = Atomic(0)
     provide io: Io.Hosted(by: Owned(PipeHost { fd: w })) {
         scope {
-            spawn {
-                scope {
-                    let t = spawn .compute heavySum(1000)
-                    result = t.join()
-                    let _ = done.add(1)
-                }
-            }
+            spawn worker(done, result)
             Io.turn()
             var i64 wakes = 0
             while done.load() == 0 && wakes < 100 {
@@ -53,7 +55,7 @@ void main() {
                 wakes += 1
                 Io.turn()
             }
-            print($"done {done.load()} result {result}")
+            print($"done {done.load()} result {result.load()}")
         }
     }
 }
