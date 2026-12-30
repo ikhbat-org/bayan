@@ -457,8 +457,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             if let manifest = compiled.manifest {
                 summary = manifest.summary
                 hasManifest = true
-                packageSpan = t15Save(ref pool, compiled.packageName)
-                displayRootSpan = t15Save(ref pool, compiled.displayRoot)
+                packageSpan = t15Save(ref pool, text: compiled.packageName)
+                displayRootSpan = t15Save(ref pool, text: compiled.displayRoot)
                 minLines = manifest.minLines
                 minBranches = manifest.minBranches
                 minErrorPaths = manifest.minErrorPaths
@@ -484,7 +484,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 hasOutput = true
                 outputSpan = t15Save(
                     ref pool,
-                    Path.combine(
+                    text: Path.combine(
                         dir,
                         targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-test", for: host),
                     ),
@@ -567,13 +567,13 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 selected.append(i)
                 selectedMeta.append(
                     T15TestMeta {
-                        title: t15Save(ref pool, compiled.tests[t].title),
-                        file: t15Save(ref pool, file),
+                        title: t15Save(ref pool, text: compiled.tests[t].title),
+                        file: t15Save(ref pool, text: file),
                         line: line,
-                        moduleName: t15Save(ref pool, Path.fileName(modPath)),
+                        moduleName: t15Save(ref pool, text: Path.fileName(modPath)),
                         serial: compiled.tests[t].serial,
                         doctest: compiled.tests[t].doctest,
-                        doctestFile: t15Save(ref pool, f == -1 ? "" : Path.fileName(compiled.files[f].path)),
+                        doctestFile: t15Save(ref pool, text: f == -1 ? "" : Path.fileName(compiled.files[f].path)),
                     },
                 )
             }
@@ -590,8 +590,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 }
                 otherMeta.append(
                     T15OtherTestMeta {
-                        title: t15Save(ref pool, compiled.tests[t].title),
-                        file: t15Save(ref pool, otherFile),
+                        title: t15Save(ref pool, text: compiled.tests[t].title),
+                        file: t15Save(ref pool, text: otherFile),
                         line: otherLine,
                     },
                 )
@@ -600,23 +600,23 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 for cnt in map.counters {
                     var cm = T15CounterMeta {
                         id: cnt.id,
-                        kind: t15Save(ref pool, cnt.kind),
-                        file: t15Save(ref pool, cnt.file),
+                        kind: t15Save(ref pool, text: cnt.kind),
+                        file: t15Save(ref pool, text: cnt.file),
                         line: cnt.line,
                         column: cnt.column,
                         outcome: cnt.outcome,
                     }
                     if let fnName = cnt.function {
                         cm.hasFunction = true
-                        cm.function = t15Save(ref pool, fnName)
+                        cm.function = t15Save(ref pool, text: fnName)
                     }
                     if let vName = cnt.variant {
                         cm.hasVariant = true
-                        cm.variant = t15Save(ref pool, vName)
+                        cm.variant = t15Save(ref pool, text: vName)
                     }
                     if let oName = cnt.origin {
                         cm.hasOrigin = true
-                        cm.origin = t15Save(ref pool, oName)
+                        cm.origin = t15Save(ref pool, text: oName)
                     }
                     counterMeta.append(cm)
                 }
@@ -625,7 +625,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let source = sourceBuf.finish()
     let blob = pool.finish()
-    let output = t15ReadOpt(blob, at: outputSpan, hasOutput)
+    let output = t15ReadOpt(blob, at: outputSpan, present: hasOutput)
     var map = T11CoverageMap {}
     if probes {
         for cm in counterMeta {
@@ -636,9 +636,9 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                     file: t15Read(blob, at: cm.file),
                     line: cm.line,
                     column: cm.column,
-                    function: t15ReadOpt(blob, at: cm.function, cm.hasFunction),
-                    variant: t15ReadOpt(blob, at: cm.variant, cm.hasVariant),
-                    origin: t15ReadOpt(blob, at: cm.origin, cm.hasOrigin),
+                    function: t15ReadOpt(blob, at: cm.function, present: cm.hasFunction),
+                    variant: t15ReadOpt(blob, at: cm.variant, present: cm.hasVariant),
+                    origin: t15ReadOpt(blob, at: cm.origin, present: cm.hasOrigin),
                     outcome: cm.outcome,
                 },
             )

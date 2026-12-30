@@ -248,19 +248,20 @@ string? ccParseSanitize(string raw) uses alloc {
 /// Plan 020 step 11: splits `raw` (from `BAYAN_CFLAGS_EXTRA`) on ASCII whitespace into extra C compiler flags.
 List<string> ccSplitExtraFlags(string raw) uses alloc {
     var flags = List<string>()
-    var cur = StrBuf()
-    for b in raw.bytes {
-        if b == u8(32) || b == u8(9) || b == u8(10) || b == u8(13) {
-            if cur.length > 0 {
-                flags.append(cur.finish())
-                cur = StrBuf()
-            }
-        } else {
-            cur.append(Utf8.toString([b].span) catch "")
+    let bytes = raw.bytes
+    let n = bytes.length
+    var i64 i = 0
+    while i < n {
+        while i < n && (bytes[i] == u8(32) || bytes[i] == u8(9) || bytes[i] == u8(10) || bytes[i] == u8(13)) {
+            i += 1
         }
-    }
-    if cur.length > 0 {
-        flags.append(cur.finish())
+        let start = i
+        while i < n && bytes[i] != u8(32) && bytes[i] != u8(9) && bytes[i] != u8(10) && bytes[i] != u8(13) {
+            i += 1
+        }
+        if i > start {
+            flags.append(raw[start..i])
+        }
     }
     return flags
 }

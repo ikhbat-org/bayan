@@ -221,7 +221,7 @@ i32 mutateCommand(
                 hasOutput = true
                 outputSpan = t15Save(
                     ref pool,
-                    Path.combine(
+                    text: Path.combine(
                         dir,
                         targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-mutate", for: host),
                     ),
@@ -229,15 +229,15 @@ i32 mutateCommand(
             }
             if compiled.manifest is not null {
                 hasManifest = true
-                packageSpan = t15Save(ref pool, compiled.packageName)
-                displayRootSpan = t15Save(ref pool, compiled.displayRoot)
+                packageSpan = t15Save(ref pool, text: compiled.packageName)
+                displayRootSpan = t15Save(ref pool, text: compiled.displayRoot)
             }
             let full = Path.fullPath(o.path)
             let root = compiled.manifest is not null ? compiled.displayRoot : t5DirectoryExists(
                 o.path,
             ) ? full : Path.directoryName(full)
                 ?? ""
-            rootSpan = t15Save(ref pool, root)
+            rootSpan = t15Save(ref pool, text: root)
             ownLimit = testOwnLimit(in compiled.manifest)
             minMutation = t13MinMutation(in compiled)
             for i in 0..program.tests.length {
@@ -251,8 +251,8 @@ i32 mutateCommand(
                 }
                 programTestMeta.append(
                     T15OtherTestMeta {
-                        title: t15Save(ref pool, compiled.tests[tid].title),
-                        file: t15Save(ref pool, file),
+                        title: t15Save(ref pool, text: compiled.tests[tid].title),
+                        file: t15Save(ref pool, text: file),
                         line: line,
                     },
                 )
@@ -263,22 +263,22 @@ i32 mutateCommand(
             for s in schema.sites {
                 var sm = T15SchemaSiteMeta {
                     id: s.id,
-                    file: t15Save(ref pool, s.site.file),
+                    file: t15Save(ref pool, text: s.site.file),
                     line: s.site.line,
                     column: s.site.column,
-                    op: t15Save(ref pool, s.site.op),
-                    original: t15Save(ref pool, s.site.original),
-                    mutated: t15Save(ref pool, s.site.mutated),
+                    op: t15Save(ref pool, text: s.site.op),
+                    original: t15Save(ref pool, text: s.site.original),
+                    mutated: t15Save(ref pool, text: s.site.mutated),
                     emitted: s.emitted,
                 }
                 if let u = s.unobservable {
                     sm.hasUnobservable = true
-                    sm.unobservable = t15Save(ref pool, u)
+                    sm.unobservable = t15Save(ref pool, text: u)
                 }
                 siteMeta.append(sm)
             }
             for (k, v) in schema.notEmitted {
-                notEmittedKeys.append(t15Save(ref pool, k))
+                notEmittedKeys.append(t15Save(ref pool, text: k))
                 notEmittedVals.append(v)
             }
             // Pre-compute `markCoversNoMutant` warnings while `compiled.unobservable` is still alive in the arena.
@@ -292,11 +292,11 @@ i32 mutateCommand(
                 if foundFile < 0 {
                     markWarnMeta.append(
                         T15WarnMeta {
-                            kind: t15Save(ref pool, "markCoversNoMutant"),
-                            file: t15Save(ref pool, mark.file),
+                            kind: t15Save(ref pool, text: "markCoversNoMutant"),
+                            file: t15Save(ref pool, text: mark.file),
                             line: 0,
                             column: 0,
-                            message: t15Save(ref pool, $"the mark covers no mutant (`{mark.reason}`)"),
+                            message: t15Save(ref pool, text: $"the mark covers no mutant (`{mark.reason}`)"),
                         },
                     )
                     continue
@@ -312,20 +312,20 @@ i32 mutateCommand(
                 let at = src.getLinePosition(mark.span.start)
                 markWarnMeta.append(
                     T15WarnMeta {
-                        kind: t15Save(ref pool, "markCoversNoMutant"),
-                        file: t15Save(ref pool, mark.file),
+                        kind: t15Save(ref pool, text: "markCoversNoMutant"),
+                        file: t15Save(ref pool, text: mark.file),
                         line: at.line,
                         column: at.column,
-                        message: t15Save(ref pool, $"the mark covers no mutant (`{mark.reason}`)"),
+                        message: t15Save(ref pool, text: $"the mark covers no mutant (`{mark.reason}`)"),
                     },
                 )
             }
             for f in compiled.files {
-                let text = Utf8.toString(f.text.span) catch ""
+                let text = Utf8.decode(f.text.span, invalid: .replace)
                 fileMeta.append(
                     T15FileMeta {
-                        path: t15Save(ref pool, f.path),
-                        text: t15Save(ref pool, text),
+                        path: t15Save(ref pool, text: f.path),
+                        text: t15Save(ref pool, text: text),
                     },
                 )
             }
@@ -334,7 +334,7 @@ i32 mutateCommand(
     let source = sourceBuf.finish()
     let sites = sitesBuf.finish()
     let blob = pool.finish()
-    let output = t15ReadOpt(blob, at: outputSpan, hasOutput)
+    let output = t15ReadOpt(blob, at: outputSpan, present: hasOutput)
     var files = List<semantics.SourceFile>()
     for fm in fileMeta {
         let p = t15Read(blob, at: fm.path)
@@ -401,7 +401,7 @@ i32 mutateCommand(
                     mutatedNode: -1,
                 },
                 emitted: sm.emitted,
-                unobservable: t15ReadOpt(blob, at: sm.unobservable, sm.hasUnobservable),
+                unobservable: t15ReadOpt(blob, at: sm.unobservable, present: sm.hasUnobservable),
             },
         )
     }

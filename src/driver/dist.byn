@@ -107,12 +107,13 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var depsSpan = T15Span {}
     var targetSpans = List<T15Span>()
     var hasSource = false
+    var hasSourceCommit = false
     var sourceCommit = T15Span {}
-    var sourceBranch = T15Span {}
     var sourceDirty = false
     {
         using let frontend = Arena()
         provide allocator: frontend {
+            var distMode = mode
             var reported = List<semantics.T26Reported>()
             var ok = false
             var compiled = t5Compile(
@@ -140,7 +141,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             if let manifest = compiled.manifest {
                 version = manifest.version
                 if modeArg is null {
-                    mode = manifest.distMode
+                    distMode = manifest.distMode
                 }
                 for t in manifest.distTargets {
                     distTargets.append(t)
@@ -168,8 +169,10 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             if let s = source {
                 dirty = s.dirty
                 hasSource = true
-                sourceCommit = t15Save(ref pool, s.commit)
-                sourceBranch = t15Save(ref pool, s.branch)
+                if let commit = s.commit {
+                    hasSourceCommit = true
+                    sourceCommit = t15Save(ref pool, text: commit)
+                }
                 sourceDirty = s.dirty
             }
             if dirty && !allowDirty {
@@ -186,15 +189,15 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 return exitUsage
             }
 
-            cSourceBuf.append(t5EmitC(ref compiled, by: mode))
-            nameSpan = t15Save(ref pool, compiled.packageName)
-            programSpan = t15Save(ref pool, semantics.programName(ref compiled, for: dir))
-            rootSpan = t15Save(ref pool, root)
-            versionSpan = t15Save(ref pool, version)
-            modeSpan = t15Save(ref pool, mode)
-            depsSpan = t15Save(ref pool, distDepsRecord(in deps))
+            cSourceBuf.append(t5EmitC(ref compiled, by: distMode))
+            nameSpan = t15Save(ref pool, text: compiled.packageName)
+            programSpan = t15Save(ref pool, text: semantics.programName(ref compiled, for: dir))
+            rootSpan = t15Save(ref pool, text: root)
+            versionSpan = t15Save(ref pool, text: version)
+            modeSpan = t15Save(ref pool, text: distMode)
+            depsSpan = t15Save(ref pool, text: distDepsRecord(in deps))
             for t in targets {
-                targetSpans.append(t15Save(ref pool, t))
+                targetSpans.append(t15Save(ref pool, text: t))
             }
         }
     }
@@ -207,8 +210,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var DistSource? source = null
     if hasSource {
         source = DistSource {
-            commit: t15Read(blob, at: sourceCommit),
-            branch: t15Read(blob, at: sourceBranch),
+            commit: t15ReadOpt(blob, at: sourceCommit, present: hasSourceCommit),
             dirty: sourceDirty,
         }
     }

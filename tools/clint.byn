@@ -63,7 +63,7 @@ string stripCode(string line, ref bool inBlockComment) uses alloc {
             }
             continue
         }
-        sb.append(Utf8.toString([bytes[i]].span) catch " ")
+        sb.append(line[i..i + 1])
         i += 1
     }
     return sb.finish()
