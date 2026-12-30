@@ -95,15 +95,15 @@ test "region t29: plan 015 t42SummaryInArena keeps changedFields alive under a b
         churn.append(move row)
     }
     assert churn.length == 128
-    var checked = 0
+    var verified = 0
     for fn in 0..c.functions.length {
         if c.changedFields.contains(fn) {
             let entry = c.changedFields[fn]
             assert entry.fields.length >= 0
-            checked += 1
+            verified += 1
         }
     }
-    assert checked > 0
+    assert verified > 0
 }
 
 test "region t29: a rest tail named twice keeps the last name" {
