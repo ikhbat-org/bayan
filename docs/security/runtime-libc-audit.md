@@ -32,7 +32,7 @@ Internal C runtime helpers whose return value uses a sentinel are translated imm
 ## 3. Locale, Float Parsing, and Hashing Invariants
 
 - **Zero `setlocale` calls:** `runtime/bayan-rt.c` never calls `setlocale` (0 matches, verified by `scripts/ci/runtime-libc-audit.test.sh`).
-- **Pure-C float engine:** Float formatting (`byn_w_float`) and parsing (`byn_float_parse` / `f64.tryParse` / `f32.tryParse`) use the runtime's own Ryu/Eisel-Lemire implementation with zero `strtod`/`strtod_l`/`atoi` calls, making float conversion locale- and libc-independent across musl, glibc, macOS, and UCRT. Overflow (`"1e999"`, `"-1e999"`) and invalid input return `null` from `f64.tryParse`; subnormal underflow (`"1e-999"`) parses to `0.0` (tested in `tests/cases/run/runtime-errno-and-env.byn`).
+- **Pure-C float engine:** Float formatting (`byn_w_float`) and parsing (`byn_float_parse` / `f64.tryParse` / `f32.tryParse`) use the runtime's own Ryu/Eisel-Lemire implementation with zero `strtod`/`strtod_l`/`atoi` calls, making float conversion locale- and libc-independent across musl, glibc, macOS, and UCRT. Overflow (`"1e999"`, `"-1e999"`) saturates to IEEE-754 `±inf` (non-null), subnormal underflow (`"1e-999"`) flushes to `0.0`, and malformed text returns `null` (verified in `tests/cases/run/runtime-errno-and-env.byn`).
 - **Hashing & CSPRNG:** Map and symbol hashing uses SipHash-1-3 keyed from the OS CSPRNG (`getrandom` on Linux, `arc4random_buf` on macOS, `BCryptGenRandom` via `LoadLibraryExW(L"bcrypt.dll", LOAD_LIBRARY_SEARCH_SYSTEM32)` on Windows), with a deterministic fixed key only under `--test`. No password or message hashing (`crypt`, etc.) exists in the runtime.
 
 ## 4. Interior-NUL Rejection Boundaries

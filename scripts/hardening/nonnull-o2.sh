@@ -57,8 +57,11 @@ failed=0
 for mode in safe fast; do
   for src in "${cases[@]}"; do
     name="$(basename "$src" .byn)"
+    casedir="$work/case-${name}-${mode}"
+    mkdir -p "$casedir"
+    cp "$src" "$casedir/$name.byn"
     cfile="$work/${name}-${mode}.c"
-    "$bayan" build --emit-c --mode "$mode" "$src" > "$cfile"
+    "$bayan" build --emit-c --mode "$mode" "$casedir/$name.byn" > "$cfile"
     # Verify the emitted C checks for NULL via BYN_UNLIKELY and does not attach __attribute__((nonnull)).
     if grep -qE '__attribute__\s*\(\(\s*nonnull' "$cfile"; then
       echo "FAIL: $name ($mode): emitted __attribute__((nonnull))" >&2
