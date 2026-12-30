@@ -98,8 +98,7 @@ test "region t29: plan 015 t42SummaryInArena keeps changedFields alive under a b
     var verified = 0
     for fn in 0..c.functions.length {
         if c.changedFields.contains(fn) {
-            let entry = c.changedFields[fn]
-            assert entry.fields.length >= 0
+            assert c.changedFields[fn].length >= 0
             verified += 1
         }
     }

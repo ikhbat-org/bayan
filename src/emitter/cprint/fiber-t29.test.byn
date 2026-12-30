@@ -112,7 +112,7 @@ test "fiber t29: spec 036 R5 t68Writable covers every concurrency handle, builti
     assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .asyncMutexGuard, for: str), at: 0)
     assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .reserved, for: str), at: 0)
     assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .registration, for: str), at: 0)
-    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .arc, for: semantics.internSpan(ref c, for: semantics.prim(.u8), readOnly: false)), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .arc, for: semantics.internSpan(ref c, by: semantics.prim(.u8), readOnly: false)), at: 0)
     // Immutable value builtins (`Uptime`, `Symbol`) are not writable; `Arena` and `StrBuf` are.
     assert !t68Writable(ref c, for: semantics.builtinType(.uptime), at: 0)
     assert !t68Writable(ref c, for: semantics.builtinType(.symbol), at: 0)
