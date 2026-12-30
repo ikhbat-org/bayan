@@ -1,0 +1,7 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"unused","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"unused","arguments":{"path":"."}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"unused","arguments":{"path":".","kind":"function"}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"unused","arguments":{"path":".","limit":1}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"unused","arguments":{"path":".","maxBytes":260}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"unused","arguments":{"path":"."}}}

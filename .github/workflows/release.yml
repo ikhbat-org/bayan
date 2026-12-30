@@ -200,12 +200,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, rid: linux-x64, exe: bayan, lsp: bayan-lsp }
-          - { os: ubuntu-24.04-arm, rid: linux-arm64, exe: bayan, lsp: bayan-lsp }
-          - { os: macos-15, rid: osx-arm64, exe: bayan, lsp: bayan-lsp }
-          - { os: macos-15-intel, rid: osx-x64, exe: bayan, lsp: bayan-lsp }
-          - { os: windows-2025, rid: win-x64, exe: bayan.exe, lsp: bayan-lsp.exe }
-          - { os: windows-11-arm, rid: win-arm64, exe: bayan.exe, lsp: bayan-lsp.exe }
+          - { os: ubuntu-24.04, rid: linux-x64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
+          - { os: macos-15, rid: osx-arm64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
+          - { os: macos-15-intel, rid: osx-x64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
+          - { os: windows-2025, rid: win-x64, exe: bayan.exe, lsp: bayan-lsp.exe, mcp: bayan-mcp.exe }
+          - { os: windows-11-arm, rid: win-arm64, exe: bayan.exe, lsp: bayan-lsp.exe, mcp: bayan-mcp.exe }
     runs-on: ${{ matrix.os }}
     steps:
       # Same shell checkout as ci.yml: the exact commit at depth 1. The repo is public, so no token.
@@ -253,7 +253,7 @@ jobs:
           s1="$(bash scripts/bootstrap-build.sh)" || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
           echo "STAGE1=$s1" >> "$GITHUB_ENV"
       # Linux binaries target glibc 2.28 (decision 034), not the runner's 2.39: BAYAN_CC is the pinned zig cc for
-      # <arch>-linux-gnu.2.28, set for the stage 2 and bayan-lsp builds only (stage 0 and 1 run here and ship nowhere).
+      # <arch>-linux-gnu.2.28, set for the stage 2, bayan-lsp and bayan-mcp builds only (stage 0 and 1 run here and ship nowhere).
       # A user's `bayan build` is unchanged.
       - name: Select the glibc 2.28 C compiler
         if: runner.os == 'Linux'
@@ -275,12 +275,18 @@ jobs:
         env:
           ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
         run: ./publish/${{ matrix.exe }} build --package editors/language-server/src -o publish/${{ matrix.lsp }} editors/language-server/src/app
+      # bayan-mcp ships beside bayan, built by this release's own bayan (Wave 3.1); package.sh refuses an archive without it.
+      - name: Build bayan-mcp
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: ./publish/${{ matrix.exe }} build --package tools/mcp/src -o publish/${{ matrix.mcp }} tools/mcp/src/app
       # Fails the build when a Linux binary needs a glibc symbol newer than 2.28 (the step lists every version it needs).
       - name: Check glibc symbol versions
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          for f in publish/${{ matrix.exe }} publish/${{ matrix.lsp }}; do bash scripts/release/glibc-check.sh "$f" 2.28; done
+          for f in publish/${{ matrix.exe }} publish/${{ matrix.lsp }} publish/${{ matrix.mcp }}; do bash scripts/release/glibc-check.sh "$f" 2.28; done
       - name: Package
         shell: bash
         run: bash scripts/release/package.sh pack ${{ matrix.rid }} publish dist
@@ -566,7 +572,7 @@ jobs:
           v="$(bash scripts/release/package.sh check-tag "$GITHUB_REF_NAME")"
           bash scripts/release/package.sh docs dist
           bash scripts/release/package.sh sums dist
-          # dist/bayan-* is the six compiler archives (bayan and bayan-lsp each), bayan-$v-docs.tar.gz and the book and
+          # dist/bayan-* is the six compiler archives (bayan, bayan-lsp and bayan-mcp each), bayan-$v-docs.tar.gz and the book and
           # manifesto PDFs from the docs job.
           mkdir -p tmp && bash scripts/release/package.sh notes "$v" > tmp/notes.md
           # 0.x releases are GitHub prereleases (user, 2026-11-14).

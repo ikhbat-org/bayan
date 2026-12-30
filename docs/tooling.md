@@ -42,7 +42,8 @@ and relays stdin to it and its stdout and stderr back, line by line as they come
 command's. The server lookup order (Q1328) is `$BAYAN_MCP` when set and not empty, else `bayan-mcp` (`.exe` on Windows) beside
 the running `bayan` binary (or beside its resolved symlink target), else `bayan-mcp` on `PATH`. When it is not found, `bayan mcp`
 prints a usage error and exits 2. The driver has no `exec`, so the server runs as a child process (`Io.start`). Release archives
-do not ship `bayan-mcp` yet: build it as above.
+ship `bayan-mcp` (`.exe` on Windows) beside `bayan` and `bayan-lsp`, so `bayan mcp` works out of the box after unpacking; to build
+from source, run the command above.
 
 ### Tools
 
@@ -56,14 +57,17 @@ do not ship `bayan-mcp` yet: build it as above.
 | `definition` | `path`, `symbol`, `kind`?, `limit`?, `maxBytes`? | `bayan query definition <path> --symbol <symbol> ...` | `{symbol, total, truncated, definitions}`: exact compiler-resolved definition locations | exit 0 |
 | `references` | `path`, `symbol`, `depth`? (1..8), `limit`?, `maxBytes`? | `bayan query references <path> --symbol <symbol> ...` | `{symbol, depth, total, truncated, definitions, references, impactedFiles}`: inbound callers and symbol/type references | exit 0 |
 | `callees` | `path`, `symbol`, `depth`? (1..8), `limit`?, `maxBytes`? | `bayan query callees <path> --symbol <symbol> ...` | `{symbol, depth, total, truncated, sources, callees, impactedFiles}`: outbound callees and transitive file impact | exit 0 |
+| `unused` | `path`, `kind`?, `file`?, `limit`?, `maxBytes`? | `bayan query unused <path> ...` | `{total, truncated, unused}`: unreferenced internal (non-public) declarations | exit 0 |
 | `format` | `path` | `bayan format <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
 | `fix` | `path` | `bayan fix <path>` (with `--allow-write`) | `{exitCode, output}` | exit 0 |
 
 A relative `path` is taken against the root. A path that is empty, holds a NUL character, does not exist, or resolves (links followed)
 outside the root gives `isError: true`. So does an argument that is missing, unknown or of the wrong type/range, any other exit
-code, a child that cannot be started, and a child stopped by its timeout (120 s; `test` 600 s) or by a signal. Child output is
-returned unchanged; code-graph tools enforce both `limit` (1..200) and `maxBytes` (256..65536, default 16384) to cap token output.
-A success has one text item in `content` and, in `2025-06-18`+ and `2026-07-28`, the same JSON in `structuredContent`.
+code, a child that cannot be started, and a child stopped by its timeout (120 s; `test` 600 s) or by a signal. Child output is returned unchanged; code-graph tools enforce both `limit` (1..200) and `maxBytes` (256..65536, default 16384) to
+cap token output, and reuse an incremental workspace code-graph index cache (`<BAYAN_CACHE>/v1/query/`, bounded to 64 LRU entries,
+bypassed when `BAYAN_QUERY_CACHE=off`) plus a bounded in-memory response cache in `bayan-mcp` (capped at 32 entries / 128 KiB in a
+fixed buffer, invalidated automatically on workspace file edits). A success has one text item in `content` and, in `2025-06-18`+
+and `2026-07-28`, the same JSON in `structuredContent`.
 
 ### Protocol revisions
 
