@@ -3,7 +3,7 @@ void acceptTrusted(string text) {
     print(text)
 }
 
-void check(Untrusted<string> path) uses fs, alloc, process fails IoError {
+void check(Untrusted<string> path) uses fs, alloc, process, console fails IoError {
     let f = try Io.openUntrusted(path)
     let text = try f.readAll()
     acceptTrusted(text)
@@ -11,5 +11,5 @@ void check(Untrusted<string> path) uses fs, alloc, process fails IoError {
 }
 
 void main() {
-    let _ = check(Untrusted("note.txt")) catch {}
+    check(Untrusted("note.txt")) catch {}
 }

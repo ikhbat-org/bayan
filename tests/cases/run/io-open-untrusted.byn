@@ -1,8 +1,7 @@
 // Spec 040 R8: `Io.openUntrusted` opens an untrusted path into `Untrusted<File>` whose read methods stay `Untrusted<...>`,
 // while trusted `Io.open` continues to return a plain `File`.
 void main() {
-    let dir = Test.tempDir()
-    let path = Path.combine(dir, "payload.txt")
+    let path = "payload.txt"
     Io.writeFile(path, "hello untrusted".bytes) catch {
         print("write failed")
         return
