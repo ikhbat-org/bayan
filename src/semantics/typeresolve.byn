@@ -323,130 +323,14 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return primitive
         }
-        if text is "Span" or "ReadOnlySpan" or "List" or "Owned" or "Untrusted" {
-            if n.args.length != 1 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "1", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            var element = errorType()
-            // Callbacks task 2 (option B): `Owned<dyn I>` owns its conformer; `dyn I` by value appears nowhere else.
-            var ownedDyn = false
-            if text == "Owned" {
-                switch n.args[0] {
-                    case .dynType(let d):
-                        if !d.value.isRef {
-                            ownedDyn = true
-                            element = resolveDyn(ref c, through: in r, for: in d.value, owned: true, ownedSpan: n.span)
-                        }
-                    default: {}
-                }
-            }
-            if !ownedDyn {
-                element = resolve(ref c, through: in r, for: in n.args[0])
-            }
-            return element if isError(element)
-            var position = "a type argument"
-            if text == "List" {
-                position = "a list element"
-            }
-            if text is "Span" or "ReadOnlySpan" {
-                position = "a span element"
-            }
-            // Callbacks task 1 (option C): a list element may be a function value; spans, `Owned` and `Untrusted` not yet.
-            return errorType() if text != "List" && functionTypeNotHere(
-                ref c,
-                for: element,
-                from: r.file,
-                at: t8TypeSpan(in n.args[0]),
-                as: position,
-            )
-            return internSpan(ref c, by: element, readOnly: false) if text == "Span"
-            return internSpan(ref c, by: element, readOnly: true) if text == "ReadOnlySpan"
-            return internOwned(ref c, by: element) if text == "Owned"
-            return internUntrusted(ref c, by: element) if text == "Untrusted"
-            return internList(ref c, by: element)
+        // Q1313: an own-module declaration wins over `core`; `core.T` still names the core type.
+        let found = lookup(in c, for: module, by: text)
+        if found is not null {
+            let t = expand(ref c, through: in r, for: found)
+            return construct(ref c, through: in r, for: in n, by: t, at: name)
         }
-        if text == "Result" {
-            if n.args.length != 2 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "2", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            let value = resolve(ref c, through: in r, for: in n.args[0])
-            let error = resolve(ref c, through: in r, for: in n.args[1])
-            return errorType() if isError(value) || isError(error)
-            return errorType() if functionTypeNotHere(
-                ref c,
-                for: value,
-                from: r.file,
-                at: t8TypeSpan(in n.args[0]),
-                as: "a type argument",
-            )
-            if kindOf(error) != .errorSet {
-                let shown = typeDisplay(ref c, by: error)
-                report(
-                    ref c,
-                    for: .notAnErrorSet,
-                    from: r.file,
-                    at: t8TypeSpan(in n.args[1]),
-                    by: (shown, "", "", "", ""),
-                )
-                return errorType()
-            }
-            if value == prim(.void) || value == prim(.neverKind) {
-                let shown = typeDisplay(ref c, by: value)
-                report(
-                    ref c,
-                    for: .unsupported,
-                    from: r.file,
-                    at: t8TypeSpan(in n.args[0]),
-                    by: ($"`Result<{shown}, …>`", "", "", "", ""),
-                )
-                return errorType()
-            }
-            return internResult(ref c, by: value, to: error)
-        }
-        // One map serves both (Q371): `HashMap` is reported once and then resolves as `Map`, so nothing cascades.
-        if text == "HashMap" {
-            let rest = t8Text(
-                in c,
-                from: r.file,
-                at: TextSpan { start: n.span.start + name.length, length: n.span.length - name.length },
-            )
-            let written = $"Map{rest}"
-            report(
-                ref c,
-                for: .hashMapNotSupported,
-                from: r.file,
-                at: name,
-                by: ("", "", "", "", ""),
-                help: $"write `{written}`",
-                hasFix: true,
-                fixSpan: n.span,
-                fixReplacement: written,
-            )
-            return resolveMap(ref c, through: in r, for: in n)
-        }
-        return resolveMap(ref c, through: in r, for: in n) if text == "Map"
-        if text is "Arena" or "StrBuf" or "ProcessResult" or "Panic" or "FormatSpec" or "Symbol" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.arena) if text == "Arena"
-            return builtinType(.strBuf) if text == "StrBuf"
-            return builtinType(.processResult) if text == "ProcessResult"
-            return builtinType(.panic) if text == "Panic"
-            return builtinType(.formatSpec) if text == "FormatSpec"
-            return builtinType(.symbol)
+        if let coreType = resolveCoreType(ref c, through: in r, for: in n, at: name, by: text, qualified: false) {
+            return coreType
         }
         if text == "decimal" {
             // Spec §3.1: the type is `dec`; `decimal` is not accepted.
@@ -459,188 +343,6 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
                 help: "write `dec`",
             )
             return errorType()
-        }
-        let found = lookup(in c, for: module, by: text)
-        if found is not null {
-            let t = expand(ref c, through: in r, for: found)
-            return construct(ref c, through: in r, for: in n, by: t, at: name)
-        }
-        if text is "IoError" or "Utf8Error" or "ParseError" or "DeadlineError" or "ChannelError" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t8BuiltinSet(in c, for: text)
-        }
-        if text == "Instant" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.time)
-        }
-        // `std.fiber` and `std.process` (spec 027): compiler built-ins, so a user type of the same name comes first.
-        if text is "CancelSource" or "Child" or "ChildStdin" or "ChildReader" or "ChildChunk" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.cancelSource) if text == "CancelSource"
-            return builtinType(.child) if text == "Child"
-            return builtinType(.childStdin) if text == "ChildStdin"
-            return builtinType(.childReader) if text == "ChildReader"
-            return builtinType(.childChunk)
-        }
-        // `Io.open` and `Io.create`'s handle (docs/design/2026-12-17-std-file-handle.md), a built-in as `Child` is.
-        if text == "File" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.file)
-        }
-        // §13.11: `Signals.open`'s receiver, a built-in as `File` is, and the `Signal` cases, an enum of the builtin module.
-        if text == "SignalReceiver" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return builtinType(.signalReceiver)
-        }
-        if text == "Signal" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t9Type(ref c, for: "Signal")
-        }
-        // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
-        if text == "ChildStream" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t9Type(ref c, for: "ChildStream")
-        }
-        // Spec 027 P9: `Io.Evented`'s `.perCore`, an enum of the builtin module.
-        if text == "WorkerCount" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t9Type(ref c, for: "WorkerCount")
-        }
-        // Spec 031 R19: the build target's `Os` and `Arch`, enums of the builtin module.
-        if text is "Os" or "Arch" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t9Type(ref c, for: text)
-        }
-        // `Fs.entries`'s element and its kind (docs/design/2026-12-17-std-dir-entries.md) and `Fs.info`'s result and its kind,
-        // types of the builtin module.
-        if text is "DirEntry" or "EntryKind" or "FileInfo" or "FileKind" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t9Type(ref c, for: text)
-        }
-        if text is "Task" or "Channel" or "Sender" or "Receiver" {
-            if n.args.length != 1 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "1", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            let item = resolve(ref c, through: in r, for: in n.args[0])
-            return item if isError(item)
-            // `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9).
-            if text != "Task" && kindOf(item) == .optional {
-                let shown = typeDisplay(ref c, by: item)
-                report(
-                    ref c,
-                    for: .nestedOptional,
-                    from: r.file,
-                    at: t8TypeSpan(in n.args[0]),
-                    by: (shown, "", "", "", ""),
-                )
-            }
-            return internHandle(ref c, by: .task, for: item) if text == "Task"
-            return internHandle(ref c, by: .channel, for: item) if text == "Channel"
-            return internHandle(ref c, by: .sender, for: item) if text == "Sender"
-            return internHandle(ref c, by: .receiver, for: item)
-        }
-        // Spec 027 phase 2 (P12, P14, P16): the lock, `Arc` and `Atomic` handles, compiler built-ins like `Task<T>`.
-        if let sync = t241SyncKind(text) {
-            if n.args.length != 1 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "1", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            let item = resolve(ref c, through: in r, for: in n.args[0])
-            return item if isError(item)
-            if sync == .atomic && !t287AtomicItem(item) {
-                t287ReportAtomicItem(ref c, from: r.file, at: t8TypeSpan(in n.args[0]), for: item)
-                return errorType()
-            }
-            return internHandle(ref c, by: sync, for: item)
-        }
-        // Spec §18.1 (023 callbacks tasks 7 and 8): the key types take the handler's interface, `Reserved<K>` a key type
-        // and `Registration<U>` the value its unregister function takes.
-        if let callback = t023CallbackKind(text) {
-            if n.args.length != 1 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "1", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            // A key names its handler's interface, as a `where` bound does.
-            let key = callback is .scopedKey or .unregisterKey or .permanentKey
-            let item = key ? resolveCore(ref c, through: in r, for: in n.args[0]) : resolve(ref c, through: in r, for: in n.args[0])
-            return item if isError(item)
-            if callback is .scopedKey or .unregisterKey or .permanentKey && kindOf(item) != .interfaceType {
-                report(
-                    ref c,
-                    for: .notAnInterface,
-                    from: r.file,
-                    at: t8TypeSpan(in n.args[0]),
-                    by: (typeDisplay(ref c, by: item), "", "", "", ""),
-                    label: $"the handler of `{text}`",
-                    help: $"name the handler's `interface`: `{text}<IHandler>`",
-                )
-                return errorType()
-            }
-            if callback == .reserved && !isKeyType(in c, for: item) {
-                report(
-                    ref c,
-                    for: .typeMismatch,
-                    from: r.file,
-                    at: t8TypeSpan(in n.args[0]),
-                    by: (typeDisplay(ref c, by: item), "ScopedKey<I>", "", "", ""),
-                    help: "write `Reserved<ScopedKey<I>>`, `Reserved<UnregisterKey<I>>` or `Reserved<PermanentKey<I>>`",
-                )
-                return errorType()
-            }
-            return internHandle(ref c, by: callback, for: item)
-        }
-        // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
-        // Without `T` there is no `T.Field`, so the bare name is BYN2703 (revision 0011).
-        if text == "ValidationError" {
-            if n.args.length != 1 {
-                report(
-                    ref c,
-                    for: .wrongTypeArgumentCount,
-                    from: r.file,
-                    at: n.span,
-                    by: (text, "1", string(n.args.length), "", ""),
-                )
-                return errorType()
-            }
-            let arg = resolve(ref c, through: in r, for: in n.args[0])
-            return isError(arg) ? errorType() : errorSetTypeOf(validationErrorOf(ref c, for: arg))
-        }
-        if text == "Rule" {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return t8BuiltinUnion(in c, for: "Rule")
-        }
-        // `Violation<T>` only for a struct with `requires`; any other `T` falls through to BYN2011.
-        if text == "Violation" && n.args.length == 1 {
-            let of = resolve(ref c, through: in r, for: in n.args[0])
-            if kindOf(of) == .structType && c.structs[typeIndex(of)].fieldEnum >= 0 {
-                let validation = validationErrorOf(ref c, for: of)
-                let invalid = c.errorVariants[c.errorSets[validation].variants[0]].fields[0]
-                return c.listTypes[typeIndex(c.locals[invalid].type)]
-            }
-        }
-        let builtin = findInterface(ref c, for: text)
-        if builtin >= 0 {
-            noTypeArgs(ref c, through: in r, for: in n, at: name)
-            return interfaceTypeOf(builtin)
         }
         // A `public` type of a plainly imported module, last (plan 027): two such modules make the bare name ambiguous.
         let imported = bareImportsOf(c, from: r.file, by: text)
@@ -713,6 +415,34 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             noTypeArgs(ref c, through: in r, for: in n, at: name)
             return resolveAssociated(ref c, through: in r, for: in n, by: owner)
         }
+        // Q1313: `core.T` resolves directly against core types, bypassing own-module shadowing and imports.
+        if head == "core" {
+            if let coreType = resolveCoreType(ref c, through: in r, for: in n, at: name, by: last, qualified: true) {
+                return coreType
+            }
+            let coreMod = t9Module(ref c)
+            let coreFound = lookup(in c, for: coreMod, by: last)
+            if coreFound is not null {
+                let expanded = expand(ref c, through: in r, for: coreFound)
+                return construct(ref c, through: in r, for: in n, by: expanded, at: name)
+            }
+            if let literal = r.constructs {
+                if literal.start == n.span.start && isBuiltinNamespace(last) {
+                    report(
+                        ref c,
+                        for: .namespaceStructConstructed,
+                        from: r.file,
+                        at: literal,
+                        by: (last, "", "", "", ""),
+                        help: $"call a member on the type: `core.{last}.…`",
+                    )
+                    return errorType()
+                }
+            }
+            let joined = t8JoinPath(in c, from: r.file, for: in n.path)
+            report(ref c, for: .unknownType, from: r.file, at: name, by: (joined, "", "", "", ""))
+            return errorType()
+        }
     }
     let headType = lookup(in c, for: module, by: head) ?? errorType()
     let headStruct = kindOf(headType) == .structType
@@ -745,6 +475,28 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             return errorType()
         }
     }
+    // Q431: qualified state type / literal `geo.Order.paid` (or `geo.Order<T>.paid`).
+    if n.path.length == 3 {
+        let imported = c.files[r.file].imports.tryGet(at: head)
+        if imported is not null {
+            let mid = t8Text(in c, from: r.file, at: n.path[1])
+            let found = lookup(in c, for: imported, by: mid)
+            if found is not null {
+                checkVisible(ref c, through: in r, for: found, at: n.path[1])
+                let expanded = expand(ref c, through: in r, for: found)
+                let owner = construct(ref c, through: in r, for: in n, by: expanded, at: n.path[1])
+                return errorType() if isError(owner)
+                if first >= 0x61 && first <= 0x7A && kindOf(owner) == .structType {
+                    var names = List<TextSpan>()
+                    names.append(name)
+                    return resolveStates(ref c, through: in r, for: owner, by: in names)
+                }
+            }
+            let joined = t8JoinPath(in c, from: r.file, for: in n.path)
+            report(ref c, for: .unknownType, from: r.file, at: name, by: (joined, "", "", "", ""))
+            return errorType()
+        }
+    }
     let joined = t8JoinPath(in c, from: r.file, for: in n.path)
     var help = ""
     if n.path.length == 2 {
@@ -752,6 +504,321 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
     }
     report(ref c, for: .unknownType, from: r.file, at: n.span, by: (joined, "", "", "", ""), help: help)
     return errorType()
+}
+
+/// Resolves a built-in `core` type (`Symbol`, `List<T>`, `Map<K, V>`, `IoError`, `File`, `Task<T>`, etc.),
+/// or null if `text` is not one. Shared by bare `T` (after own-module `lookup`) and explicit `core.T` (Q1313).
+Type? resolveCoreType(
+    ref Ctx c,
+    through in TypeResolver r,
+    for in parser.NamedType n,
+    at TextSpan name,
+    by string text,
+    bool qualified
+) {
+    if text is "Span" or "ReadOnlySpan" or "List" or "Owned" or "Untrusted" {
+        if n.args.length != 1 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "1", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        var element = errorType()
+        // Callbacks task 2 (option B): `Owned<dyn I>` owns its conformer; `dyn I` by value appears nowhere else.
+        var ownedDyn = false
+        if text == "Owned" {
+            switch n.args[0] {
+                case .dynType(let d):
+                    if !d.value.isRef {
+                        ownedDyn = true
+                        element = resolveDyn(ref c, through: in r, for: in d.value, owned: true, ownedSpan: n.span)
+                    }
+                default: {}
+            }
+        }
+        if !ownedDyn {
+            element = resolve(ref c, through: in r, for: in n.args[0])
+        }
+        return element if isError(element)
+        var position = "a type argument"
+        if text == "List" {
+            position = "a list element"
+        }
+        if text is "Span" or "ReadOnlySpan" {
+            position = "a span element"
+        }
+        // Callbacks task 1 (option C): a list element may be a function value; spans, `Owned` and `Untrusted` not yet.
+        return errorType() if text != "List" && functionTypeNotHere(
+            ref c,
+            for: element,
+            from: r.file,
+            at: t8TypeSpan(in n.args[0]),
+            as: position,
+        )
+        return internSpan(ref c, by: element, readOnly: false) if text == "Span"
+        return internSpan(ref c, by: element, readOnly: true) if text == "ReadOnlySpan"
+        return internOwned(ref c, by: element) if text == "Owned"
+        return internUntrusted(ref c, by: element) if text == "Untrusted"
+        return internList(ref c, by: element)
+    }
+    if text == "Result" {
+        if n.args.length != 2 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "2", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        let value = resolve(ref c, through: in r, for: in n.args[0])
+        let error = resolve(ref c, through: in r, for: in n.args[1])
+        return errorType() if isError(value) || isError(error)
+        return errorType() if functionTypeNotHere(
+            ref c,
+            for: value,
+            from: r.file,
+            at: t8TypeSpan(in n.args[0]),
+            as: "a type argument",
+        )
+        if kindOf(error) != .errorSet {
+            let shown = typeDisplay(ref c, by: error)
+            report(
+                ref c,
+                for: .notAnErrorSet,
+                from: r.file,
+                at: t8TypeSpan(in n.args[1]),
+                by: (shown, "", "", "", ""),
+            )
+            return errorType()
+        }
+        if value == prim(.void) || value == prim(.neverKind) {
+            let shown = typeDisplay(ref c, by: value)
+            report(
+                ref c,
+                for: .unsupported,
+                from: r.file,
+                at: t8TypeSpan(in n.args[0]),
+                by: ($"`Result<{shown}, …>`", "", "", "", ""),
+            )
+            return errorType()
+        }
+        return internResult(ref c, by: value, to: error)
+    }
+    // One map serves both (Q371): `HashMap` is reported once and then resolves as `Map`, so nothing cascades.
+    if text == "HashMap" {
+        let rest = t8Text(
+            in c,
+            from: r.file,
+            at: TextSpan { start: name.end, length: n.span.end - name.end },
+        )
+        let written = qualified ? $"core.Map{rest}" : $"Map{rest}"
+        report(
+            ref c,
+            for: .hashMapNotSupported,
+            from: r.file,
+            at: name,
+            by: ("", "", "", "", ""),
+            help: $"write `{written}`",
+            hasFix: true,
+            fixSpan: n.span,
+            fixReplacement: written,
+        )
+        return resolveMap(ref c, through: in r, for: in n)
+    }
+    return resolveMap(ref c, through: in r, for: in n) if text == "Map"
+    if text is "Arena" or "StrBuf" or "ProcessResult" or "Panic" or "FormatSpec" or "Symbol" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.arena) if text == "Arena"
+        return builtinType(.strBuf) if text == "StrBuf"
+        return builtinType(.processResult) if text == "ProcessResult"
+        return builtinType(.panic) if text == "Panic"
+        return builtinType(.formatSpec) if text == "FormatSpec"
+        return builtinType(.symbol)
+    }
+    if text is "IoError" or "Utf8Error" or "ParseError" or "DeadlineError" or "ChannelError" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t8BuiltinSet(in c, for: text)
+    }
+    if text == "Instant" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.time)
+    }
+    // `std.fiber` and `std.process` (spec 027): compiler built-ins, so a user type of the same name comes first.
+    if text is "CancelSource" or "Child" or "ChildStdin" or "ChildReader" or "ChildChunk" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.cancelSource) if text == "CancelSource"
+        return builtinType(.child) if text == "Child"
+        return builtinType(.childStdin) if text == "ChildStdin"
+        return builtinType(.childReader) if text == "ChildReader"
+        return builtinType(.childChunk)
+    }
+    // `Io.open` and `Io.create`'s handle (docs/design/2026-12-17-std-file-handle.md), a built-in as `Child` is.
+    if text == "File" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.file)
+    }
+    // §13.11: `Signals.open`'s receiver, a built-in as `File` is, and the `Signal` cases, an enum of the builtin module.
+    if text == "SignalReceiver" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.signalReceiver)
+    }
+    if text == "Signal" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t9Type(ref c, for: "Signal")
+    }
+    // T121: the stream a `Child.read(to:)` chunk came from, an enum of the builtin module.
+    if text == "ChildStream" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t9Type(ref c, for: "ChildStream")
+    }
+    // Spec 027 P9: `Io.Evented`'s `.perCore`, an enum of the builtin module.
+    if text == "WorkerCount" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t9Type(ref c, for: "WorkerCount")
+    }
+    // Spec 031 R19: the build target's `Os` and `Arch`, enums of the builtin module.
+    if text is "Os" or "Arch" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t9Type(ref c, for: text)
+    }
+    // `Fs.entries`'s element and its kind (docs/design/2026-12-17-std-dir-entries.md) and `Fs.info`'s result and its kind,
+    // types of the builtin module.
+    if text is "DirEntry" or "EntryKind" or "FileInfo" or "FileKind" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t9Type(ref c, for: text)
+    }
+    if text is "Task" or "Channel" or "Sender" or "Receiver" {
+        if n.args.length != 1 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "1", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        let item = resolve(ref c, through: in r, for: in n.args[0])
+        return item if isError(item)
+        // `receive` returns `T?`, so a channel item may not itself be optional (spec 027 R9).
+        if text != "Task" && kindOf(item) == .optional {
+            let shown = typeDisplay(ref c, by: item)
+            report(
+                ref c,
+                for: .nestedOptional,
+                from: r.file,
+                at: t8TypeSpan(in n.args[0]),
+                by: (shown, "", "", "", ""),
+            )
+        }
+        return internHandle(ref c, by: .task, for: item) if text == "Task"
+        return internHandle(ref c, by: .channel, for: item) if text == "Channel"
+        return internHandle(ref c, by: .sender, for: item) if text == "Sender"
+        return internHandle(ref c, by: .receiver, for: item)
+    }
+    // Spec 027 phase 2 (P12, P14, P16): the lock, `Arc` and `Atomic` handles, compiler built-ins like `Task<T>`.
+    if let sync = t241SyncKind(text) {
+        if n.args.length != 1 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "1", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        let item = resolve(ref c, through: in r, for: in n.args[0])
+        return item if isError(item)
+        if sync == .atomic && !t287AtomicItem(item) {
+            t287ReportAtomicItem(ref c, from: r.file, at: t8TypeSpan(in n.args[0]), for: item)
+            return errorType()
+        }
+        return internHandle(ref c, by: sync, for: item)
+    }
+    // Spec §18.1 (023 callbacks tasks 7 and 8): the key types take the handler's interface, `Reserved<K>` a key type
+    // and `Registration<U>` the value its unregister function takes.
+    if let callback = t023CallbackKind(text) {
+        if n.args.length != 1 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "1", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        // A key names its handler's interface, as a `where` bound does.
+        let key = callback is .scopedKey or .unregisterKey or .permanentKey
+        let item = key ? resolveCore(ref c, through: in r, for: in n.args[0]) : resolve(ref c, through: in r, for: in n.args[0])
+        return item if isError(item)
+        if callback is .scopedKey or .unregisterKey or .permanentKey && kindOf(item) != .interfaceType {
+            report(
+                ref c,
+                for: .notAnInterface,
+                from: r.file,
+                at: t8TypeSpan(in n.args[0]),
+                by: (typeDisplay(ref c, by: item), "", "", "", ""),
+                label: $"the handler of `{text}`",
+                help: $"name the handler's `interface`: `{text}<IHandler>`",
+            )
+            return errorType()
+        }
+        if callback == .reserved && !isKeyType(in c, for: item) {
+            report(
+                ref c,
+                for: .typeMismatch,
+                from: r.file,
+                at: t8TypeSpan(in n.args[0]),
+                by: (typeDisplay(ref c, by: item), "ScopedKey<I>", "", "", ""),
+                help: "write `Reserved<ScopedKey<I>>`, `Reserved<UnregisterKey<I>>` or `Reserved<PermanentKey<I>>`",
+            )
+            return errorType()
+        }
+        return internHandle(ref c, by: callback, for: item)
+    }
+    // `ValidationError<T>`: a set per `T`, whose `invalid` carries the violations of a struct with `requires` (J23).
+    // Without `T` there is no `T.Field`, so the bare name is BYN2703 (revision 0011).
+    if text == "ValidationError" {
+        if n.args.length != 1 {
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, "1", string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        let arg = resolve(ref c, through: in r, for: in n.args[0])
+        return isError(arg) ? errorType() : errorSetTypeOf(validationErrorOf(ref c, for: arg))
+    }
+    if text == "Rule" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return t8BuiltinUnion(in c, for: "Rule")
+    }
+    // `Violation<T>` only for a struct with `requires`; any other `T` falls through to BYN2011.
+    if text == "Violation" && n.args.length == 1 {
+        let of = resolve(ref c, through: in r, for: in n.args[0])
+        if kindOf(of) == .structType && c.structs[typeIndex(of)].fieldEnum >= 0 {
+            let validation = validationErrorOf(ref c, for: of)
+            let invalid = c.errorVariants[c.errorSets[validation].variants[0]].fields[0]
+            return c.listTypes[typeIndex(c.locals[invalid].type)]
+        }
+    }
+    let builtin = findInterface(ref c, for: text)
+    if builtin >= 0 {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return interfaceTypeOf(builtin)
+    }
+    return null
 }
 
 /// The `Map`/`HashMap` arm of `ResolveNamed` (C# reaches it by `goto case "Map"`).
@@ -1123,10 +1190,11 @@ void checkVisible(ref Ctx c, through in TypeResolver r, for Type t, at TextSpan 
 Type expandAlias(ref Ctx c, through in TypeResolver r, for AliasId alias) =>
     expand(ref c, through: in r, for: t8AliasType(alias))
 
-/// Follows aliases to their targets.
+/// Follows aliases to their targets; generic aliases stay unexpanded for `construct`.
 Type expand(ref Ctx c, through in TypeResolver r, for Type t) {
     return t if !t8IsAlias(t)
     let a = typeIndex(t)
+    return t if c.aliases[a].typeParams.length > 0
     return c.aliases[a].target if c.aliases[a].target != -1
     if c.aliases[a].resolving {
         let name = c.aliases[a].name
@@ -1325,9 +1393,62 @@ List<string> effectsOf(ref Ctx c, through in TypeResolver r, for in parser.UsesC
     return distinct
 }
 
-/// Applies the type arguments of `n` to a generic struct, union or interface (instantiating it), or checks
+/// Applies the type arguments of `n` to a generic alias, struct, union or interface (instantiating it), or checks
 /// there are none; `last` is the segment the diagnostics name (Q559).
 Type construct(ref Ctx c, through in TypeResolver r, for in parser.NamedType n, by Type t, at TextSpan last) {
+    if t8IsAlias(t) {
+        let a = typeIndex(t)
+        let parameters = copyIds(in c.aliases[a].typeParams)
+        if n.args.length != parameters.length {
+            let text = t8Text(in c, from: r.file, at: last)
+            report(
+                ref c,
+                for: .wrongTypeArgumentCount,
+                from: r.file,
+                at: n.span,
+                by: (text, string(parameters.length), string(n.args.length), "", ""),
+            )
+            return errorType()
+        }
+        var args = List<Type>()
+        for arg in n.args {
+            args.append(resolve(ref c, through: in r, for: in arg))
+        }
+        for arg in args {
+            return errorType() if isError(arg)
+        }
+        let key = t13Key("a", for: t, by: in args)
+        return Type(c.instanceKeys[key]) if c.instanceKeys.contains(key)
+        if c.aliases[a].resolving {
+            let name = c.aliases[a].name
+            report(
+                ref c,
+                for: .circularAlias,
+                from: c.aliases[a].file,
+                at: c.aliases[a].nameSpan,
+                by: (name, "", "", "", ""),
+            )
+            return errorType()
+        }
+        c.aliases[a].resolving = true
+        var Map<string, Type> typeMap = []
+        for i in 0..parameters.length {
+            typeMap[c.typeParams[parameters[i]].name] = args[i]
+        }
+        let file = c.aliases[a].file
+        let declIndex = c.aliases[a].declIndex
+        let resolver = TypeResolver { file: file, typeArgs: move typeMap }
+        var target = errorType()
+        switch c.files[file].unit.members[declIndex] {
+            case .typeAliasDecl(let ta): target = resolve(ref c, through: in resolver, for: in ta.value.target)
+            default: target = errorType()
+        }
+        c.aliases[a].resolving = false
+        if !isError(target) {
+            c.instanceKeys[key] = target
+        }
+        return target
+    }
     var parameters = List<TypeParamId>()
     if kindOf(t) == .structType {
         parameters = copyIds(in c.structs[typeIndex(t)].typeParams)

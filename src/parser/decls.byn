@@ -293,10 +293,10 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.extensionDecl(Owned(move d))
-    } else if kind == .typeKeyword && p.peek(1) == .identifier && p.peek(2) == .equals
+    } else if kind == .typeKeyword && p.peek(1) == .identifier && isTypeAliasEquals(ref p, at: p.pos + 2)
             || (kind is .typeKeyword or .distinctKeyword)
             && (p.peek(1) == .distinctKeyword || p.peek(1) == .typeKeyword)
-            && p.peek(1) != kind && isName(p.peek(2)) && p.peek(3) == .equals {
+            && p.peek(1) != kind && isName(p.peek(2)) && isTypeAliasEquals(ref p, at: p.pos + 3) {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         var d = parseTypeAlias(ref p, at: start, by: modifiers)
         d.doc = doc
@@ -791,6 +791,21 @@ List<TextSpan> parseTypeParams(ref Parser p) {
     }
     let _ = p.expect(.greater)
     return names
+}
+
+/// Whether `index` (right after a type alias's name) is `=` or `<T, ...> =`.
+bool isTypeAliasEquals(ref Parser p, at i64 index) {
+    return true if p.kindAt(index) == .equals
+    return false if p.kindAt(index) != .less
+    var i = index + 1
+    return false if !isName(p.kindAt(i))
+    i += 1
+    while p.kindAt(i) == .comma {
+        i += 1
+        return false if !isName(p.kindAt(i))
+        i += 1
+    }
+    return p.kindAt(i) == .greater && p.kindAt(i + 1) == .equals
 }
 
 ImportDecl parseImport(ref Parser p, at i64 start) {

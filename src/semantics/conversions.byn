@@ -21,7 +21,7 @@ public ConversionKind? implicit(ref Ctx c, from Type a, to Type t, bool argument
     if kindOf(t) == .optional {
         let inner = c.optionalTypes[typeIndex(t)]
         let lift = implicit(ref c, from: a, to: inner)
-        if a == inner || lift == .widen || lift == .toFinerUnit
+        if a == inner || lift == .widen || lift == .toFinerUnit || lift == .toOwnedDyn
                 || (kindOf(a) == .state && lift == .identity) {
             return .toOptional
         }

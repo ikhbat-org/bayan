@@ -1364,6 +1364,26 @@ void t18CheckEnumStaticAccess(
     checkAccess(ref b, through: ref c, for: access, from: -1, by: c.enums[e].module, at: name)
 }
 
+/// Built-in core namespace or type reference for `core.<name>` in expression position (Q1313).
+Type? t18CoreNamespace(string name) => name switch {
+    "Io"        => builtinType(.io),
+    "Hex"       => builtinType(.hex),
+    "Symbol"    => builtinType(.symbol),
+    "Utf8"      => builtinType(.utf8),
+    "Path"      => builtinType(.path),
+    "Target"    => builtinType(.target),
+    "Env"       => builtinType(.env),
+    "Fs"        => builtinType(.fs),
+    "Instant"   => builtinType(.time),
+    "Rt"        => builtinType(.rt),
+    "Fiber"     => builtinType(.fiber),
+    "Test"      => builtinType(.testing),
+    "Memory"    => builtinType(.memory),
+    "Signals"   => builtinType(.signals),
+    "Callbacks" => builtinType(.callbacks),
+    _           => null,
+}
+
 BExpr t18BindModuleMember(
     ref Binder b,
     through ref Ctx c,
@@ -1372,6 +1392,64 @@ BExpr t18BindModuleMember(
     from i64 syntax = -1
 ) {
     let name = t18Text(in c, from: b.file, at: m.member)
+    if mod == t9Module(ref c) {
+        if m.typeArgs.length == 0 {
+            if let builtin = find(ref c, for: name) {
+                return recordSyntaxNode(
+                    ref c,
+                    for: addMethodGroup(
+                        ref c,
+                        from: BMethodGroup { span: m.span, receiver: -1, function: builtin, typeArgs: List<TextSpan>() },
+                    ),
+                    at: syntax,
+                )
+            }
+            if let ns = t18CoreNamespace(name) {
+                return recordSyntaxNode(
+                    ref c,
+                    for: addTypeRef(ref c, from: BTypeRef { span: m.span, referenced: ns }),
+                    at: syntax,
+                )
+            }
+        }
+        if t11IsCoreTypeName(ref c, for: name) {
+            var path = List<TextSpan>()
+            switch m.target {
+                case .nameExpr(let n): path.append(n.value.name)
+                default: panic("a module member's target is a `NameExpr`")
+            }
+            path.append(m.member)
+            var args = List<parser.TypeSyntax>()
+            for ta in m.typeArgs {
+                args.append(t17CloneTypeSyntax(in ta))
+            }
+            let resolved = resolveType(
+                ref b,
+                through: ref c,
+                for: in parser.TypeSyntax.namedType(
+                    Owned(NamedType { span: m.span, path: move path, args: move args }),
+                ),
+            )
+            return recordSyntaxNode(
+                ref c,
+                for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                at: syntax,
+            ) if isError(resolved)
+            return recordSyntaxNode(
+                ref c,
+                for: addTypeRef(ref c, from: BTypeRef { span: m.span, referenced: resolved }),
+                at: syntax,
+            )
+        }
+        report(
+            ref b,
+            through: ref c,
+            for: .unknownMember,
+            at: m.member,
+            by: (name, "module core", "", "", ""),
+        )
+        return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }), at: syntax)
+    }
     if c.modules[mod].constants.contains(name) {
         let constId = c.modules[mod].constants[name]
         checkAccess(ref b, through: ref c, for: c.consts[constId].access, from: -1, by: mod, at: m.member)
@@ -1404,11 +1482,15 @@ BExpr t18BindModuleMember(
             default: panic("a module member's target is a `NameExpr`")
         }
         path.append(m.member)
+        var args = List<parser.TypeSyntax>()
+        for ta in m.typeArgs {
+            args.append(t17CloneTypeSyntax(in ta))
+        }
         let resolved = resolveType(
             ref b,
             through: ref c,
             for: in parser.TypeSyntax.namedType(
-                Owned(NamedType { span: m.span, path: move path, args: List<parser.TypeSyntax>() }),
+                Owned(NamedType { span: m.span, path: move path, args: move args }),
             ),
         )
         return recordSyntaxNode(

@@ -527,11 +527,12 @@ public struct UnionDecl {
     public List<AttributeSyntax> attributes = []
 }
 
-/// `type Name = T`, or with `distinct` a `type distinct`.
+/// `type Name = T`, `type Name<T> = ...`, or with `distinct` a `type distinct`.
 public struct TypeAliasDecl {
     public TextSpan              span
     public Modifiers             modifiers
     public TextSpan              name
+    public List<TextSpan>        typeParams      = []
     public TypeSyntax            target
     public bool                  distinct        = false
     public List<RequiresRule>    requiresClauses = []

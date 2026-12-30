@@ -128,8 +128,9 @@ void checkUptimeTarget(ref Ctx c) uses alloc {
 public struct TestCases {
     public i64       attribute
     public List<i64> args
-    /// §20 `@cases(constList)`: the declaration index of the `const` in the test's file whose elements `args` index, or -1.
-    public i64       list = -1
+    /// §20 `@cases(constList)`: the declaration index and file of the `const` in the test's module whose elements `args` index, or -1.
+    public i64       list     = -1
+    public FileId    listFile = -1
 }
 
 /// The identity of top-level declaration `declIndex` of `file` (the C# `Decl` reference, as a map key).
@@ -1642,17 +1643,19 @@ void t11CheckAttributeList(
                 switch decl {
                     case .testDecl(let t):
                         var i64 list = -1
+                        var FileId listFile = -1
                         let args = t11CheckCases(
                             ref c,
                             from: file,
                             for: in t.value,
                             by: in attributes[ai],
                             through: ref list,
+                            to: ref listFile,
                         )
                         c.testCases[declKey(
                             file,
                             at: declIndex,
-                        )] = TestCases { attribute: ai, args: move args, list: list }
+                        )] = TestCases { attribute: ai, args: move args, list: list, listFile: listFile }
                     default:
                         panic("`isTest` holds only for a `TestDecl`")
                 }
@@ -2215,13 +2218,14 @@ string? t227Reason(in parser.AttributeSyntax a) {
 
 /// The cases of `@cases(...)` that fit `test`: a tuple per case, or a bare value when it takes one parameter, with
 /// one literal per parameter (BYN0303, BYN0304). Each case is the index of its argument in `a.args`; for `@cases(constList)`
-/// (§20) it is the index of an element of the list, and `list` is set to the list's declaration index.
+/// (§20, Q1329) it is the index of an element of the list, and `list`/`listFile` are set to the list's declaration and file.
 List<i64> t11CheckCases(
     ref Ctx c,
     from FileId file,
     for in parser.TestDecl t,
     by in parser.AttributeSyntax a,
-    through ref i64 list
+    through ref i64 list,
+    to ref FileId listFile
 ) {
     var cases = List<i64>()
     var names = StrBuf()
@@ -2236,14 +2240,17 @@ List<i64> t11CheckCases(
         let value = parser.exprSpan(in a.args[ai].value)
         var named = false
         switch a.args[ai].value {
-            case .nameExpr(_) or .memberExpr(_):
+            case .nameExpr(_):
                 named = true
             default:
                 break
         }
         if named {
-            let found = a.args.length == 1 ? t11CaseList(in c, from: file, for: in a.args[ai].value) : -1
-            if found < 0 {
+            var (FileId file, i64 decl) found = (file: -1, decl: -1)
+            if a.args.length == 1 {
+                found = t11CaseList(in c, from: file, for: in a.args[ai].value)
+            }
+            if found.decl < 0 {
                 report(
                     ref c,
                     for: .casesNotConstant,
@@ -2257,8 +2264,9 @@ List<i64> t11CheckCases(
                 )
                 continue
             }
-            list = found
-            switch c.files[file].unit.members[found] {
+            list = found.decl
+            listFile = found.file
+            switch c.files[found.file].unit.members[found.decl] {
                 case .globalStatement(let g):
                     switch g.value.statement {
                         case .localDecl(let k):
@@ -2267,7 +2275,7 @@ List<i64> t11CheckCases(
                                     for ei in 0..items.value.elements.length {
                                         if t11CheckCase(
                                             ref c,
-                                            from: file,
+                                            from: found.file,
                                             for: in items.value.elements[ei],
                                             by: t.params.length,
                                             as: joined
@@ -2293,7 +2301,7 @@ List<i64> t11CheckCases(
     return cases
 }
 
-/// Whether case `e` (a literal argument of `@cases` or an element of its `const` list) gives one literal per parameter of a test
+/// Whether case `e` (a literal argument of `@cases` or an element of its `const` list) gives one constant per parameter of a test
 /// with `params` parameters named `joined`; reports BYN0303 or BYN0304 when not.
 bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 params, as string joined) {
     let count = t11CaseValueCount(in e)
@@ -2312,7 +2320,7 @@ bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 para
     }
     var constant = true
     for k in 0..count {
-        if !t11CaseValueIsLiteral(in e, at: k) {
+        if !t11CaseValueIsLiteral(in c, from: file, for: in e, at: k) {
             report(
                 ref c,
                 for: .casesNotConstant,
@@ -2327,17 +2335,29 @@ bool t11CheckCase(ref Ctx c, from FileId file, for in parser.Expr e, by i64 para
     return constant
 }
 
-/// §20 `@cases(constList)`: the declaration index of the top-level `const` of `file` that `name` (a bare name) names when its
-/// value is a collection literal, else -1. Only the test's own file is searched, so its elements bind and report in that file.
-i64 t11CaseList(in Ctx c, from FileId file, for in parser.Expr name) {
+/// §20 `@cases(constList)` (Q1329): the file and declaration index of the top-level `const` in `file`'s module that `name`
+/// (a bare name) names when its value is a collection literal, else `(-1, -1)`. Searches `file` first, then the module's other files.
+(FileId file, i64 decl) t11CaseList(in Ctx c, from FileId file, for in parser.Expr name) {
     var text = ""
     switch name {
         case .nameExpr(let n):
-            return -1 if n.value.typeArgs.length > 0
+            return (file: -1, decl: -1) if n.value.typeArgs.length > 0
             text = t11Text(in c, from: file, at: n.value.name)
         default:
-            return -1
+            return (file: -1, decl: -1)
     }
+    let own = t11CaseListInFile(in c, from: file, by: text)
+    return (file: file, decl: own) if own >= 0
+    let module = c.files[file].module
+    for f in c.modules[module].files {
+        continue if f == file
+        let d = t11CaseListInFile(in c, from: f, by: text)
+        return (file: f, decl: d) if d >= 0
+    }
+    return (file: -1, decl: -1)
+}
+
+i64 t11CaseListInFile(in Ctx c, from FileId file, by string text) {
     for d in 0..c.files[file].unit.members.length {
         switch c.files[file].unit.members[d] {
             case .globalStatement(let g):
@@ -2358,6 +2378,27 @@ i64 t11CaseList(in Ctx c, from FileId file, for in parser.Expr name) {
     return -1
 }
 
+/// Whether `text` names a top-level `const` declared in `file`'s module.
+bool t11IsModuleConst(in Ctx c, from FileId file, by string text) {
+    let module = c.files[file].module
+    for f in c.modules[module].files {
+        for d in 0..c.files[f].unit.members.length {
+            switch c.files[f].unit.members[d] {
+                case .globalStatement(let g):
+                    switch g.value.statement {
+                        case .localDecl(let k):
+                            return true if k.value.kind == .constKeyword && t11Text(in c, from: f, at: k.value.name) == text
+                        default:
+                            continue
+                    }
+                default:
+                    continue
+            }
+        }
+    }
+    return false
+}
+
 /// The C# `values.Length` of a case: a tuple's element count, else 1.
 i64 t11CaseValueCount(in parser.Expr e) {
     switch e {
@@ -2375,27 +2416,77 @@ TextSpan t11CaseValueSpan(in parser.Expr e, at i64 k) {
 }
 
 /// `IsCaseLiteral` of the C# `values[k]` of a case.
-bool t11CaseValueIsLiteral(in parser.Expr e, at i64 k) {
+bool t11CaseValueIsLiteral(in Ctx c, from FileId file, for in parser.Expr e, at i64 k) {
     switch e {
-        case .tupleExpr(let t): return t11IsCaseLiteral(in t.value.elements[k].value)
-        default: return t11IsCaseLiteral(in e)
+        case .tupleExpr(let t): return t11IsCaseLiteral(in c, from: file, for: in t.value.elements[k].value)
+        default: return t11IsCaseLiteral(in c, from: file, for: in e)
     }
 }
 
 // ── Compilation.cs:354 IsCaseLiteral ─────────────────────────────────────────
 
-bool t11IsCaseLiteral(in parser.Expr e) {
+/// Whether `e` is a constant expression accepted in `@cases` (Q1329): literals, `.variant`, qualified enum/union
+/// variants, constant struct literals, tuples, nested collections, variant/type constructors with constant args,
+/// and module `const` references.
+bool t11IsCaseLiteral(in Ctx c, from FileId file, for in parser.Expr e) {
     switch e {
         case .literalExpr(_) or .targetMemberExpr(_):
             return true
         case .unaryExpr(let u):
             return false if u.value.op != .negate && u.value.op != .plus
-            switch u.value.operand {
-                case .literalExpr(let l): return l.value.kind is .integer or .floatKeyword
-                default: return false
-            }
+            return t11IsCaseLiteral(in c, from: file, for: in u.value.operand)
         case .parenExpr(let p):
-            return t11IsCaseLiteral(in p.value.inner)
+            return t11IsCaseLiteral(in c, from: file, for: in p.value.inner)
+        case .structLiteralExpr(let s):
+            for f in s.value.fields {
+                return false if !t11IsCaseLiteral(in c, from: file, for: in f.value)
+            }
+            return true
+        case .tupleExpr(let t):
+            for el in t.value.elements {
+                return false if !t11IsCaseLiteral(in c, from: file, for: in el.value)
+            }
+            return true
+        case .collectionExpr(let col):
+            for el in col.value.elements {
+                return false if !t11IsCaseLiteral(in c, from: file, for: in el)
+            }
+            return true
+        case .memberExpr(let m):
+            return !m.value.nullConditional && m.value.typeArgs.length == 0
+                && t11IsCaseMemberTarget(in m.value.target)
+        case .callExpr(let call):
+            return false if !t11IsCaseCallee(in c, from: file, for: in call.value.callee)
+            for arg in call.value.args {
+                return false if !t11IsCaseLiteral(in c, from: file, for: in arg.value)
+            }
+            return true
+        case .nameExpr(let n):
+            return n.value.typeArgs.length == 0
+                && t11IsModuleConst(in c, from: file, by: t11Text(in c, from: file, at: n.value.name))
+        default:
+            return false
+    }
+}
+
+bool t11IsCaseMemberTarget(in parser.Expr e) {
+    switch e {
+        case .nameExpr(let n): return n.value.typeArgs.length == 0
+        case .memberExpr(let m): return !m.value.nullConditional && m.value.typeArgs.length == 0
+            && t11IsCaseMemberTarget(in m.value.target)
+        default: return false
+    }
+}
+
+bool t11IsCaseCallee(in Ctx c, from FileId file, for in parser.Expr e) {
+    switch e {
+        case .targetMemberExpr(_):
+            return true
+        case .nameExpr(let n):
+            let text = t11Text(in c, from: file, at: n.value.name)
+            return text.length > 0 && !lexer.firstIsLower(text.bytes)
+        case .memberExpr(let m):
+            return !m.value.nullConditional && t11IsCaseMemberTarget(in m.value.target)
         default:
             return false
     }
@@ -2413,6 +2504,7 @@ void t11DeclareTest(
     as i64 attribute,
     to i64 arg,
     i64 list = -1,
+    FileId listFile = -1,
     i64 pairwiseAt = -1,
     i64 propertyAt = -1,
     i64 propertyCount = 0,
@@ -2479,7 +2571,7 @@ void t11DeclareTest(
         c.testBodies[fn] = TestBody {
             decl: SyntaxRef { file: file, declIndex: declIndex },
             hasValues: true,
-            caseArgument: SyntaxRef { file: file, declIndex: list, itemIndex: arg },
+            caseArgument: SyntaxRef { file: listFile >= 0 ? listFile : file, declIndex: list, itemIndex: arg },
             fromList: true,
         }
     } else {
@@ -2492,16 +2584,31 @@ void t11DeclareTest(
 }
 
 /// The title of case `arg` of a `@cases` test: an argument of attribute `attribute`, or, when `list` is not -1, element `arg`
-/// of the `const` list declared at `list` (§20).
-string t11CaseTitleOf(in Ctx c, from FileId file, for in parser.TestDecl t, by i64 attribute, at i64 arg, as i64 list) {
+/// of the `const` list declared at `list` in `listFile` (§20, Q1329).
+string t11CaseTitleOf(
+    in Ctx c,
+    from FileId file,
+    for in parser.TestDecl t,
+    by i64 attribute,
+    at i64 arg,
+    as i64 list,
+    FileId listFile = -1
+) {
     return t11CaseTitle(in c, from: file, for: in t, by: in t.attributes[attribute].args[arg].value) if list < 0
-    switch c.files[file].unit.members[list] {
+    let vf = listFile >= 0 ? listFile : file
+    switch c.files[vf].unit.members[list] {
         case .globalStatement(let g):
             switch g.value.statement {
                 case .localDecl(let k):
                     switch k.value.init {
                         case .collectionExpr(let items):
-                            return t11CaseTitle(in c, from: file, for: in t, by: in items.value.elements[arg])
+                            return t11CaseTitle(
+                                in c,
+                                from: file,
+                                for: in t,
+                                by: in items.value.elements[arg],
+                                valueFile: vf,
+                            )
                         default:
                             break
                     }
@@ -2991,7 +3098,8 @@ i64 t11PairIndex(in List<i64> bases, by in List<i64> sizes, at i64 i, as i64 a, 
 // ── Compilation.cs:371 CaseTitle ─────────────────────────────────────────────
 
 /// `quantity bounds (input: 101, valid: false)`: the title, then each parameter with its value as written.
-string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in parser.Expr values) {
+string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in parser.Expr values, FileId valueFile = -1) {
+    let vf = valueFile >= 0 ? valueFile : file
     var sb = StrBuf()
     sb.append(t.title)
     sb.append(" (")
@@ -3001,7 +3109,7 @@ string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in 
         }
         sb.append(t11Text(in c, from: file, at: t.params[i].name))
         sb.append(": ")
-        sb.append(t11Text(in c, from: file, at: t11CaseValueSpan(in values, at: i)))
+        sb.append(t11Text(in c, from: vf, at: t11CaseValueSpan(in values, at: i)))
     }
     sb.append(")")
     return $"{sb.finish()}"
@@ -3265,6 +3373,12 @@ void declareFile(ref Ctx c, for FileId file) {
                         c.distinct[sym] = 1
                     }
                     checkType(ref c, from: file, at: a.value.name)
+                    var into = List<TypeParamId>()
+                    let map = declareTypeParameters(ref c, from: file, for: in a.value.typeParams, to: ref into)
+                    c.structs[sym].typeParams = move into
+                    if let m = map {
+                        c.structs[sym].typeMap = t11CopyMap(in m)
+                    }
                 } else {
                     if a.value.requiresClauses.length > 0 {
                         report(
@@ -3275,6 +3389,8 @@ void declareFile(ref Ctx c, for FileId file) {
                             by: ("`requires` on a plain `type` alias", "", "", "", ""),
                         )
                     }
+                    var into = List<TypeParamId>()
+                    let _ = declareTypeParameters(ref c, from: file, for: in a.value.typeParams, to: ref into)
                     let sym = newAlias(
                         ref c,
                         by: AliasPlaceholder {
@@ -3284,6 +3400,7 @@ void declareFile(ref Ctx c, for FileId file) {
                             file: file,
                             declIndex: d,
                             modifiers: i64(a.value.modifiers),
+                            typeParams: move into,
                         },
                     )
                     if addType(ref c, from: file, at: a.value.name, as: t8AliasType(sym)) {
@@ -3491,8 +3608,17 @@ void declareFile(ref Ctx c, for FileId file) {
                 } else if c.testCases.contains(declKey(file, at: d)) {
                     let attribute = c.testCases[declKey(file, at: d)].attribute
                     let list = c.testCases[declKey(file, at: d)].list
+                    let listFile = c.testCases[declKey(file, at: d)].listFile
                     for arg in copyIds(in c.testCases[declKey(file, at: d)].args) {
-                        let title = t11CaseTitleOf(in c, from: file, for: in t.value, by: attribute, at: arg, as: list)
+                        let title = t11CaseTitleOf(
+                            in c,
+                            from: file,
+                            for: in t.value,
+                            by: attribute,
+                            at: arg,
+                            as: list,
+                            listFile: listFile,
+                        )
                         t11DeclareTest(
                             ref c,
                             from: file,
@@ -3502,6 +3628,7 @@ void declareFile(ref Ctx c, for FileId file) {
                             as: attribute,
                             to: arg,
                             list: list,
+                            listFile: listFile,
                         )
                     }
                 }
@@ -3784,8 +3911,77 @@ void t11RejectBases(ref Ctx c, from FileId file, for in List<parser.TypeSyntax> 
 
 bool addType(ref Ctx c, from FileId file, at TextSpan name, as Type type) {
     return false if !checkUnique(ref c, from: file, at: name)
-    c.modules[c.files[file].module].types[t11Text(in c, from: file, at: name)] = type
+    let text = t11Text(in c, from: file, at: name)
+    let module = c.files[file].module
+    c.modules[module].types[text] = type
+    // Q1313: warn when a user module declares a type whose name hides a `core` type.
+    let coreMod = t9Module(ref c)
+    if module != coreMod
+            && !c.modules[module].directory.startsWith("<std>/")
+            && !isExternModifier(t11TypeModifiers(in c, for: type))
+            && t11IsCoreTypeName(ref c, for: text) {
+        report(
+            ref c,
+            for: .shadowsCoreType,
+            from: file,
+            at: name,
+            by: (text, "", "", "", ""),
+            help: $"use `core.{text}` in this module to name the core type, or rename this declaration",
+        )
+    }
     return true
+}
+
+/// The modifier bits of a declared type symbol, for `addType` (`extern c` skips BYN2912).
+i64 t11TypeModifiers(in Ctx c, for Type type) {
+    return c.aliases[typeIndex(type)].modifiers if t8IsAlias(type)
+    return kindOf(type) switch {
+        .structType    => c.structs[typeIndex(type)].modifiers,
+        .enumType      => c.enums[typeIndex(type)].modifiers,
+        .unionType     => c.unions[typeIndex(type)].modifiers,
+        .errorSet      => c.errorSets[typeIndex(type)].modifiers,
+        .interfaceType => c.interfaces[typeIndex(type)].modifiers,
+        _              => 0,
+    }
+}
+
+/// Whether `text` is the name of a built-in `core` type, unit, or namespace (Q1313, BYN2912).
+bool t11IsCoreTypeName(ref Ctx c, for string text) {
+    return true if text is "Span"
+        or "ReadOnlySpan"
+        or "List"
+        or "Owned"
+        or "Untrusted"
+        or "Result"
+        or "HashMap"
+        or "Map"
+        or "Arena"
+        or "StrBuf"
+        or "ProcessResult"
+        or "Panic"
+        or "FormatSpec"
+        or "Symbol"
+        or "Instant"
+        or "CancelSource"
+        or "Child"
+        or "ChildStdin"
+        or "ChildReader"
+        or "ChildChunk"
+        or "File"
+        or "SignalReceiver"
+        or "Task"
+        or "Channel"
+        or "Sender"
+        or "Receiver"
+        or "ValidationError"
+        or "Violation"
+        or "Rule"
+        or "Seq"
+        or "Process"
+    return true if isBuiltinNamespace(text)
+    return true if t241SyncKind(text) is not null || t023CallbackKind(text) is not null
+    let coreMod = t9Module(ref c)
+    return c.modules[coreMod].types.contains(text)
 }
 
 // ── Compilation.cs:645 AddFunction ───────────────────────────────────────────

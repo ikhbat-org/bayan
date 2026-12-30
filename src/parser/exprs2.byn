@@ -290,6 +290,61 @@ Expr parseNameOrStructLiteral(ref Parser p) {
             Owned(StructLiteralExpr { span: p.spanFrom(start), type: move type, fields: move fields }),
         )
     }
+    // Q431: module-qualified struct literal `geo.Spot { … }`, `geo.Box<i64> { … }`,
+    // and state literal `geo.Order.paid { … }`, `geo.Order<i64>.paid { … }`.
+    if typeArgs.length == 0
+            && p.kind() == .dot
+            && p.peek(1) == .identifier
+            && !lexer.firstIsLower(p.text(p.peekToken(1)))
+            && braceLiteralAllowed(ref p) {
+        var afterType = p.pos + 2
+        if p.kindAt(afterType) == .less {
+            let afterArgs = scanExprTypeArgs(ref p, at: afterType)
+            if afterArgs > 0 {
+                afterType = afterArgs
+            }
+        }
+        if isStructLiteralBodyAt(ref p, at: afterType) {
+            let _ = p.advance()
+            let typeName = spanOf(p.advance())
+            if p.kind() == .less {
+                typeArgs = parseTypeArgs(ref p)
+            }
+            var path = List<TextSpan>()
+            path.append(name)
+            path.append(typeName)
+            let type = TypeSyntax.namedType(
+                Owned(NamedType { span: p.spanFrom(start), path: move path, args: move typeArgs }),
+            )
+            let fields = parseFieldInits(ref p)
+            return Expr.structLiteralExpr(
+                Owned(StructLiteralExpr { span: p.spanFrom(start), type: move type, fields: move fields }),
+            )
+        }
+        if p.kindAt(afterType) == .dot
+                && p.kindAt(afterType + 1) == .identifier
+                && lexer.firstIsLower(p.text(p.lexed.tokens[afterType + 1]))
+                && isStructLiteralBodyAt(ref p, at: afterType + 2) {
+            let _ = p.advance()
+            let typeName = spanOf(p.advance())
+            if p.kind() == .less {
+                typeArgs = parseTypeArgs(ref p)
+            }
+            let _ = p.advance()
+            let state = spanOf(p.advance())
+            var path = List<TextSpan>()
+            path.append(name)
+            path.append(typeName)
+            path.append(state)
+            let type = TypeSyntax.namedType(
+                Owned(NamedType { span: p.spanFrom(start), path: move path, args: move typeArgs }),
+            )
+            let fields = parseFieldInits(ref p)
+            return Expr.structLiteralExpr(
+                Owned(StructLiteralExpr { span: p.spanFrom(start), type: move type, fields: move fields }),
+            )
+        }
+    }
     return Expr.nameExpr(Owned(NameExpr { span: p.spanFrom(start), name: name, typeArgs: move typeArgs }))
 }
 
@@ -353,6 +408,13 @@ bool braceBodyHasStatementBreak(ref Parser p) {
 /// At `{`: is this `{ }` or `{ name: …` (or the older `{ name = …`), a struct literal rather than a block?
 bool isStructLiteralBody(ref Parser p) =>
     p.peek(1) == .closeBrace || (isName(p.peek(1)) && (p.peek(2) == .colon || p.peek(2) == .equals))
+
+/// At token index `bracePos`: is this a non-line-breaking `{ }` or `{ name: …` / `{ name = …` struct literal body?
+bool isStructLiteralBodyAt(ref Parser p, at i64 bracePos) =>
+    p.kindAt(bracePos) == .openBrace
+    && !breaksLine(ref p, at: bracePos)
+    && (p.kindAt(bracePos + 1) == .closeBrace
+        || (isName(p.kindAt(bracePos + 1)) && (p.kindAt(bracePos + 2) == .colon || p.kindAt(bracePos + 2) == .equals)))
 
 List<FieldInit> parseFieldInits(ref Parser p) {
     let open = p.expect(.openBrace)

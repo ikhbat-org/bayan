@@ -553,16 +553,17 @@ public struct TypeParam {
     public bool copyable = false
 }
 
-/// A `type X = T` alias or a `union error S = A, B`; resolved to its target on first use.
+/// A `type X = T` / `type X<T> = ...` alias or a `union error S = A, B`; resolved to its target on first use.
 public struct AliasPlaceholder {
-    public string   name
-    public TextSpan nameSpan  = TextSpan { start: 0, length: 0 }
-    public TextSpan span      = TextSpan { start: 0, length: 0 }
-    public FileId   file      = -1
-    public i64      declIndex = -1
-    public i64      modifiers = 0
-    public Type     target    = -1
-    public bool     resolving = false
+    public string            name
+    public TextSpan          nameSpan   = TextSpan { start: 0, length: 0 }
+    public TextSpan          span       = TextSpan { start: 0, length: 0 }
+    public FileId            file       = -1
+    public i64               declIndex  = -1
+    public i64               modifiers  = 0
+    public List<TypeParamId> typeParams = []
+    public Type              target     = -1
+    public bool              resolving  = false
 }
 
 // ── Arena construction ───────────────────────────────────────────────────────
