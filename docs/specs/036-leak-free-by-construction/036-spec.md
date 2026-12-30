@@ -75,9 +75,14 @@ structural ways:
   `Arena` allocator — never silently leaked onto `General`.
 
 ### R5 — Child-arena eligibility completeness (0.5.7)
-- Keep `t68Writable` (`src/emitter/cprint/fiber.byn`) synchronized with every concurrency handle whose
-  internal synchronization or send path relocates values out of the fiber's child arena, so streaming
-  fibers never fall back to `General` unnecessarily.
+- Keep `t68Writable` (`src/semantics/region2.byn`, delegated from `src/emitter/cprint/fiber.byn`) synchronized with every
+  concurrency handle whose internal synchronization or send path relocates values out of the fiber's child arena, so
+  streaming fibers never fall back to `General` unnecessarily.
+- *Audited & completed 2026-12-30 (0.5.10 Wave 2.4):* audited all 15 `HandleKind` variants, `BuiltinKind` value types,
+  and `.unionType`. Added `t68Shape` relocation check for `.mutex`/`.asyncMutex`, explicit writable handling for
+  `.mutexGuard`/`.asyncMutexGuard`/`.reserved`/`.registration`, recursive `.arc` check, immutable value builtins
+  `.uptime`/`.symbol`, and `.unionType` field walk. Covered by `src/emitter/cprint/fiber-t29.test.byn` and
+  `tests/cases/run/fiber-own-arena-handles.byn`.
 
 ## Implementation Order
 1. **Phase 1 (0.5.7, non-breaking):** R1 (unified runtime-handle recursive drops + `Owned<dyn I>` param

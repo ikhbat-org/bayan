@@ -7099,7 +7099,8 @@ public i64 t68ErrorShape(ref Ctx c, for FuncId fn) uses alloc {
 }
 
 /// Whether a value of `type` reaches a place the caller can see and a spawned child can write (mutable `Span<T>`,
-/// writable `dyn ref I`, callback key handle, non-relocatable `Channel<T>`/`Sender<T>`, or any container holding one).
+/// writable `dyn ref I`, callback key/registration handle, mutex guard, non-relocatable `Channel<T>`/`Sender<T>`/
+/// `Mutex<T>`/`AsyncMutex<T>`, or any container holding one).
 /// Shared between the emitter (`t68OwnArena`) and spawn lifetime checks (`spawnUsesAllocator`).
 public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
     return true if depth > 16
@@ -7110,11 +7111,15 @@ public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         case .builtin:
             let bk = builtinKindOf(i)
             return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
-                && bk != .signalReceiver
+                && bk != .signalReceiver && bk != .uptime && bk != .symbol
         case .handle:
             let hk = c.handleTypes[i].kind
             return true if hk is .scopedKey or .permanentKey or .unregisterKey
-            return (hk == .channel || hk == .sender) && t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
+                or .reserved or .registration or .mutexGuard or .asyncMutexGuard
+            return t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
+                if hk is .channel or .sender or .mutex or .asyncMutex
+            return t68Writable(ref c, for: c.handleTypes[i].item, at: depth + 1) if hk == .arc
+            return false
         case .span:
             return true if !c.spanTypes[i].readOnly
             return t68Writable(ref c, for: c.spanTypes[i].element, at: depth + 1)
@@ -7133,6 +7138,12 @@ public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         case .result:
             parts.append(c.resultTypes[i].value)
             parts.append(c.resultTypes[i].error)
+        case .unionType:
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
         case .structType:
             for f in c.structs[i].fields {
                 parts.append(c.fields[f].type)
