@@ -94,16 +94,22 @@ if grep -qE '^check:.*bootstrap-check\.sh' "$root"/docs/laws/*.md; then
   grep -qE 'git fetch .*--depth=([2-9]|[1-9][0-9]+) ' "$ln" || fail "laws-nightly.yml fetches no parent commit, but a law's check: runs bootstrap-check.sh (needs HEAD^1)"
 fi
 grep -qF '$(bash scripts/release/package.sh release-flags "$v")' "$wf" || fail "release.yml's gh release create lost release-flags (0.x prerelease)"
-# 019 R37: each archive holds bayan-lsp, built by the shipped (stage 2) bayan after its smoke test and before Package;
+# 019 R37 & Wave 3.1: each archive holds bayan-lsp and bayan-mcp, built by the shipped (stage 2) bayan after its smoke test and before Package;
 # the C# server (editors/language-server/*.csproj) is never built or shipped.
-[ "$(grep -cE '^          - \{ os: [^,]+, rid: (linux|osx)-[a-z0-9]+, exe: bayan, lsp: bayan-lsp \}$|^          - \{ os: [^,]+, rid: win-[a-z0-9]+, exe: bayan\.exe, lsp: bayan-lsp\.exe \}$' "$wf")" = 6 ] \
-  || fail "release.yml's six build rows do not each name lsp: bayan-lsp (.exe on Windows)"
+[ "$(grep -cE '^          - \{ os: [^,]+, rid: (linux|osx)-[a-z0-9]+, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp \}$|^          - \{ os: [^,]+, rid: win-[a-z0-9]+, exe: bayan\.exe, lsp: bayan-lsp\.exe, mcp: bayan-mcp\.exe \}$' "$wf")" = 6 ] \
+  || fail "release.yml's six build rows do not each name lsp: bayan-lsp and mcp: bayan-mcp (.exe on Windows)"
 lsp='        run: ./publish/${{ matrix.exe }} build --package editors/language-server/src -o publish/${{ matrix.lsp }} editors/language-server/src/app'
+mcp='        run: ./publish/${{ matrix.exe }} build --package tools/mcp/src -o publish/${{ matrix.mcp }} tools/mcp/src/app'
 l_lsp=$(grep -nxF -- "$lsp" "$wf" | cut -d: -f1 | sed -n 1p || true)
+l_mcp=$(grep -nxF -- "$mcp" "$wf" | cut -d: -f1 | sed -n 1p || true)
 l_sm=$(grep -nF -- 'run: ./publish/${{ matrix.exe }} --version' "$wf" | cut -d: -f1 | sed -n 1p || true)
 l_pkg=$(grep -nxF -- '        run: bash scripts/release/package.sh pack ${{ matrix.rid }} publish dist' "$wf" | cut -d: -f1 | sed -n 1p || true)
 [ -n "$l_lsp" ] || fail "release.yml does not build bayan-lsp with the shipped bayan into publish/"
+[ -n "$l_mcp" ] || fail "release.yml does not build bayan-mcp with the shipped bayan into publish/"
 [ -n "$l_sm" ] && [ -n "$l_pkg" ] && [ "$l_sm" -lt "$l_lsp" ] && [ "$l_lsp" -lt "$l_pkg" ] || fail "release.yml builds bayan-lsp outside the smoke test .. Package span"
+[ -n "$l_sm" ] && [ -n "$l_pkg" ] && [ "$l_sm" -lt "$l_mcp" ] && [ "$l_mcp" -lt "$l_pkg" ] || fail "release.yml builds bayan-mcp outside the smoke test .. Package span"
+grep -qF 'for f in publish/${{ matrix.exe }} publish/${{ matrix.lsp }} publish/${{ matrix.mcp }}; do bash scripts/release/glibc-check.sh "$f" 2.28; done' "$wf" \
+  || fail "release.yml does not check glibc symbol versions for bayan, bayan-lsp and bayan-mcp"
 ! grep -qE 'LanguageServer|\.csproj' "$wf" || fail "release.yml builds the C# language server"
 # Spec 039 R1: fast pre-build version-check job gates build and downstream jobs; build does not duplicate tag/docs checks.
 vc=$(awk '/^  version-check:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")

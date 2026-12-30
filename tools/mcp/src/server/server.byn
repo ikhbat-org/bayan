@@ -27,6 +27,12 @@ const i64 unsupportedVersion = -32022
 const i64 childSeconds = 120
 const i64 testSeconds  = 600
 
+/// Bounds for the in-memory code-graph response cache (fixed-size buffer allocated once, zero General leaks).
+const i64 graphCacheMaxEntries = 32
+const i64 graphCacheMaxBytes   = 128 * 1024
+const i64 statWalkMaxFiles     = 4096
+const i64 statWalkMaxDirs      = 1024
+
 /// Negotiates a standard MCP protocol version for `initialize`. Always returns a static string literal (arena-safe).
 public string negotiateVersion(string asked) {
     return "2024-11-05" if asked == "2024-11-05"
@@ -151,6 +157,21 @@ List<Tool> allTools() uses alloc {
         ],
         isInt: [false, false, true, true, true],
         mandatory: 2,
+    ))
+    all.append(graphTool(
+        "unused",
+        for: "Find unused internal symbols",
+        as: "Lists unreferenced internal (non-public) declarations across a file or project with file paths, line ranges, and signatures.",
+        from: ["path", "kind", "file", "limit", "maxBytes"],
+        at: [
+            "A file or directory inside the server's root; a relative path is taken against the root.",
+            "Optional kind filter (function, method, struct, union, enum, error_union, interface).",
+            "Optional relative file path suffix filter.",
+            "Optional maximum number of symbols to return (1..200, default 50).",
+            "Optional approximate JSON byte cap for token budgeting (256..65536, default 16384).",
+        ],
+        isInt: [false, false, false, true, true],
+        mandatory: 1,
     ))
     all.append(tool(
         "format",
@@ -326,6 +347,103 @@ struct Outcome {
 
 Outcome failure(string text) => Outcome { failed: true, text: text }
 
+/// Bounded in-memory code-graph response cache: one fixed-size byte buffer and offset arrays allocated once in `General`
+/// (never resized inside a per-request arena, and released on exit by `List` drop).
+struct QueryCache {
+    List<u8>  buf
+    List<i64> keyStarts
+    List<i64> keyEnds
+    List<i64> valStarts
+    List<i64> valEnds
+    i64       count     = 0
+    i64       usedBytes = 0
+    u64       stamp     = 0
+    bool      hasStamp  = false
+
+    static QueryCache create() uses alloc {
+        var buf = List<u8>()
+        for _ in 0..graphCacheMaxBytes {
+            buf.append(0)
+        }
+        var ks = List<i64>()
+        var ke = List<i64>()
+        var vs = List<i64>()
+        var ve = List<i64>()
+        for _ in 0..graphCacheMaxEntries {
+            ks.append(0)
+            ke.append(0)
+            vs.append(0)
+            ve.append(0)
+        }
+        return QueryCache {
+            buf: move buf,
+            keyStarts: move ks,
+            keyEnds: move ke,
+            valStarts: move vs,
+            valEnds: move ve,
+        }
+    }
+
+    /// Clears all cached code-graph responses in O(1) without reallocating.
+    void reset(ref this) {
+        count = 0
+        usedBytes = 0
+        stamp = 0
+        hasStamp = false
+    }
+
+    /// Looks up a cached code-graph JSON response for `(wantStamp, key)` and decodes it into the current request arena.
+    string? get(ref this, for u64 wantStamp, by string key) uses alloc {
+        return null if !hasStamp || stamp != wantStamp
+        let kb = key.bytes
+        for i in 0..count {
+            let ks = keyStarts[i]
+            let ke = keyEnds[i]
+            continue if ke - ks != kb.length
+            var same = true
+            for j in 0..kb.length {
+                if buf[ks + j] != kb[j] {
+                    same = false
+                    break
+                }
+            }
+            if same {
+                let vs = valStarts[i]
+                let ve = valEnds[i]
+                return Utf8.tryDecode(buf.span[vs..ve])
+            }
+        }
+        return null
+    }
+
+    /// Stores a code-graph JSON response into the fixed buffer, resetting on workspace change or budget limit.
+    void put(ref this, for u64 wantStamp, by string key, as string value) {
+        let kb = key.bytes
+        let vb = value.bytes
+        let need = kb.length + vb.length
+        return if need > graphCacheMaxBytes
+        if !hasStamp || stamp != wantStamp || count >= graphCacheMaxEntries || usedBytes + need > graphCacheMaxBytes {
+            reset()
+        }
+        let ks = usedBytes
+        for i in 0..kb.length {
+            buf[ks + i] = kb[i]
+        }
+        let vs = ks + kb.length
+        for i in 0..vb.length {
+            buf[vs + i] = vb[i]
+        }
+        keyStarts[count] = ks
+        keyEnds[count] = vs
+        valStarts[count] = vs
+        valEnds[count] = vs + vb.length
+        usedBytes = vs + vb.length
+        count += 1
+        stamp = wantStamp
+        hasStamp = true
+    }
+}
+
 /// The server: its root (a real path), whether the writing tools are on, the `bayan` it runs, and standard MCP session state.
 public struct Server {
     string root
@@ -343,12 +461,13 @@ public struct Server {
 
     /// Answers lines until the end of input; returns 1 if reading stdin failed, else 0.
     public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, process, suspend {
+        var cache = QueryCache.create()
         while true {
             // Each line is read, answered and dropped inside its own arena.
             using let arena = Arena()
             var more = false
             provide allocator: arena {
-                more = step(ref rpc)
+                more = step(ref rpc, by: ref cache)
             }
             if !more {
                 return rpc.hasReadFailed ? 1 : 0
@@ -357,7 +476,7 @@ public struct Server {
     }
 
     /// Reads and answers one line; false at the end of input.
-    bool step(ref this, ref transport.Transport rpc) uses alloc, console, fs, process, suspend {
+    bool step(ref this, ref transport.Transport rpc, by ref QueryCache cache) uses alloc, console, fs, process, suspend {
         var line = rpc.read() ?? return false
         if line.tooLong {
             Io.stderr.write($"bayan-mcp: a line over 1 MiB dropped\n")
@@ -371,12 +490,12 @@ public struct Server {
                 return true
             },
         }
-        handle(msg)
+        handle(msg, by: ref cache)
         return true
     }
 
     /// Answers one JSON message: a request gets one reply, a notification none.
-    void handle(ref this, transport.JsonDocument msg) uses alloc, console, fs, process {
+    void handle(ref this, transport.JsonDocument msg, by ref QueryCache cache) uses alloc, console, fs, process {
         let root = msg.root
         if !(msg.kind(root) is .object) {
             fault("null", as: invalidRequest, for: "Invalid Request")
@@ -453,7 +572,7 @@ public struct Server {
         } else if method == "tools/list" {
             list(id)
         } else if method == "tools/call" {
-            call(msg, at: params, for: id)
+            call(msg, at: params, for: id, by: ref cache)
         } else {
             fault(id, as: methodNotFound, for: $"Method not found: {method}")
         }
@@ -530,8 +649,13 @@ public struct Server {
 
     /// `tools/call`: an unknown tool (or a writing one without `--allow-write`) is a protocol error; bad arguments and a failed child are
     /// a result with `isError`.
-    void call(ref this, transport.JsonDocument msg, at transport.JsonElement params, for string id)
-            uses alloc, console, fs, process {
+    void call(
+        ref this,
+        transport.JsonDocument msg,
+        at transport.JsonElement params,
+        for string id,
+        by ref QueryCache cache
+    ) uses alloc, console, fs, process {
         let nameFound = msg.find("name", at: params) catch null
         var string? name = null
         if nameFound is not null && msg.kind(nameFound) is .text {
@@ -553,12 +677,24 @@ public struct Server {
             fault(id, as: invalidParams, for: $"Unknown tool: {toolName}")
             return
         }
-        answer(apply(tools[at], from: msg, at: params), to: id)
+        answer(applyWithCache(tools[at], from: msg, at: params, by: ref cache), to: id)
     }
 
-    /// Checks the `arguments` of a call to tool `t` against its schema (strings only, the required ones present, no other) and runs it.
+    /// Checks the `arguments` of a call to tool `t` against its schema and runs it (without cross-call caching).
     Outcome apply(ref this, Tool t, from transport.JsonDocument msg, at transport.JsonElement params)
             uses alloc, fs, process {
+        var tmpCache = QueryCache.create()
+        return applyWithCache(t, from: msg, at: params, by: ref tmpCache)
+    }
+
+    /// Checks the `arguments` of a call to tool `t` against its schema (strings or ints, required present, no other) and runs it.
+    Outcome applyWithCache(
+        ref this,
+        Tool t,
+        from transport.JsonDocument msg,
+        at transport.JsonElement params,
+        by ref QueryCache cache
+    ) uses alloc, fs, process {
         let argsFound = msg.find("arguments", at: params) catch null
         var values = List<string>()
         var given = List<bool>()
@@ -607,11 +743,17 @@ public struct Server {
                 return failure($"Invalid arguments: missing argument `{t.args[i]}`")
             }
         }
-        return invoke(t, by: values, from: given)
+        return invoke(t, by: values, from: given, as: ref cache)
     }
 
     /// Runs tool `t` with its argument `values`, `given` saying which were given (an optional one not given is empty there).
-    Outcome invoke(ref this, Tool t, by in List<string> values, from in List<bool> given) uses alloc, fs, process {
+    Outcome invoke(
+        ref this,
+        Tool t,
+        by in List<string> values,
+        from in List<bool> given,
+        as ref QueryCache cache
+    ) uses alloc, fs, process {
         var args = List<string>()
         if t.name == "explain" {
             let code = values[0]
@@ -640,24 +782,29 @@ public struct Server {
             args.append(path)
             return check(t, by: args)
         }
-        if t.name is "symbols" or "definition" or "references" or "callees" {
-            return queryGraph(t, by: path, from: values, at: given)
+        if t.name is "symbols" or "definition" or "references" or "callees" or "unused" {
+            return queryGraph(t, by: path, from: values, at: given, as: ref cache)
         }
-        return output(
+        let res = output(
             t,
             by: childArgs(t, by: path, from: values, at: given),
             at: t.name == "test" ? testSeconds : childSeconds,
         )
+        if t.writes {
+            cache.reset()
+        }
+        return res
     }
 
-    /// Runs `bayan query <op> <path> [options]` and returns its compact JSON object verbatim.
+    /// Runs `bayan query <op> <path> [options]` (with bounded in-memory caching for unchanged workspaces) and returns compact JSON.
     Outcome queryGraph(
         ref this,
         Tool t,
         by string path,
         from in List<string> values,
-        at in List<bool> given
-    ) uses alloc, process {
+        at in List<bool> given,
+        as ref QueryCache cache
+    ) uses alloc, fs, process {
         var args = List<string>()
         args.append("query")
         args.append(t.name)
@@ -705,6 +852,18 @@ public struct Server {
                 args.append(val)
             }
         }
+        var keyBuf = StrBuf()
+        for i in 0..args.length {
+            keyBuf.append("\0") if i > 0
+            keyBuf.append(args[i])
+        }
+        let cacheKey = $"{keyBuf.finish()}"
+        let stamp = workspaceStatStamp(path, by: exe)
+        if let s = stamp {
+            if let hit = cache.get(for: s, by: cacheKey) {
+                return Outcome { failed: false, text: hit }
+            }
+        }
         var printed = ""
         var errors = ""
         var i32 code = 0
@@ -713,6 +872,9 @@ public struct Server {
         let jsonOut = printed.trimmed()
         if !isDiagnostic(jsonOut) {
             return failure($"`bayan query {t.name}` did not return JSON\n{printed}{errors}")
+        }
+        if let s = stamp {
+            cache.put(for: s, by: cacheKey, as: jsonOut)
         }
         return Outcome { failed: false, text: jsonOut }
     }
@@ -910,6 +1072,90 @@ void fault(string id, as i64 code, for string message, by string data = "") uses
     transport.send(ref w)
 }
 
+/// Mixes `bytes` into a 64-bit FNV-1a hash.
+u64 fnvMix(u64 h, by ReadOnlySpan<u8> bytes) {
+    var acc = h
+    for b in bytes {
+        acc = (acc ^ u64(b)) *% 1099511628211
+    }
+    return acc
+}
+
+/// Mixes `n` into a 64-bit FNV-1a hash.
+u64 fnvMixI64(u64 h, by i64 n) uses alloc => fnvMix(h, by: $"{n}\0".bytes)
+
+/// Bounded stat-only workspace fingerprint for the in-memory code-graph cache (docs/memory-leaks.md Rule 1).
+/// Returns null when the walk exceeds its budget or when `package.byn` declares external dependencies (letting
+/// `bayan query`'s dependency-aware on-disk index cache handle it).
+u64? workspaceStatStamp(string path, by string exe) uses alloc, fs {
+    var u64 h = 14695981039346656037
+    h = fnvMix(h, by: exe.bytes)
+    h = fnvMix(h, by: "\0".bytes)
+    if Fs.fileExists(exe) {
+        h = fnvMixI64(h, by: Fs.fileSize(exe) catch -1)
+        h = fnvMixI64(h, by: (Fs.modified(exe) catch Instant.fromNanos(0)).nanos)
+    }
+    if Fs.fileExists(path) {
+        let dir = Path.directoryName(path) ?? "."
+        return null if Fs.fileExists(Path.combine(dir, "package.byn"))
+        h = fnvMix(h, by: path.bytes)
+        h = fnvMix(h, by: "\0".bytes)
+        let sz = Fs.fileSize(path) catch return null
+        let mt = (Fs.modified(path) catch return null).nanos
+        h = fnvMixI64(h, by: sz)
+        h = fnvMixI64(h, by: mt)
+        return h
+    }
+    let manifestPath = Path.combine(path, "package.byn")
+    if Fs.fileExists(manifestPath) {
+        let manifestText = Io.readText(manifestPath) catch return null
+        return null if manifestText.contains("path:")
+    }
+    var files = List<string>()
+    var queue = List<string>()
+    queue.append(path)
+    var i64 head = 0
+    var i64 dirCount = 0
+    while head < queue.length {
+        let cur = queue[head]
+        head += 1
+        dirCount += 1
+        return null if dirCount > statWalkMaxDirs
+        let entries = Fs.entries(cur) catch return null
+        for e in entries {
+            continue if e.kind is .symlink
+            if e.kind is .directory {
+                continue if e.hidden || e.name.startsWith(".")
+                continue if e.name is "tmp" or "out" or "dist" or "build" or "node_modules"
+                queue.append(Path.combine(cur, e.name))
+            } else if e.kind is .file {
+                if e.name.endsWith(".byn") || e.name == "bayan.lock" {
+                    return null if files.length >= statWalkMaxFiles
+                    files.append(Path.combine(cur, e.name))
+                }
+            }
+        }
+    }
+    for i in 1..files.length {
+        var j = i
+        while j > 0 && files[j] < files[j - 1] {
+            let tmp = files[j - 1]
+            files[j - 1] = files[j]
+            files[j] = tmp
+            j -= 1
+        }
+    }
+    for f in files {
+        let sz = Fs.fileSize(f) catch return null
+        let mt = (Fs.modified(f) catch return null).nanos
+        h = fnvMix(h, by: f.bytes)
+        h = fnvMix(h, by: "\0".bytes)
+        h = fnvMixI64(h, by: sz)
+        h = fnvMixI64(h, by: mt)
+    }
+    return h
+}
+
 /// The `bayan` arguments of tool `t` (not `check` or `explain`) on the resolved `path`; `test` adds `--only` when `only` was given.
 List<string> childArgs(Tool t, by string path, from in List<string> values, at in List<bool> given) uses alloc {
     var args = List<string>()
@@ -1086,18 +1332,35 @@ test "serverVersion is the version in tools/mcp/package.byn" {
     assert(text.contains($"    version: \"{serverVersion}\",\n"))
 }
 
-test "tools/list lists eight read-only tools, and format and fix only with --allow-write" {
+test "tools/list lists nine read-only tools, and format and fix only with --allow-write" {
     var names = List<string>()
     for t in allTools() {
         if !t.writes {
             names.append(t.name)
         }
     }
-    assert(names.length == 8 && names[0] == "check" && names[1] == "explain" && names[2] == "test"
+    assert(names.length == 9 && names[0] == "check" && names[1] == "explain" && names[2] == "test"
         && names[3] == "format_check" && names[4] == "symbols" && names[5] == "definition"
-        && names[6] == "references" && names[7] == "callees")
+        && names[6] == "references" && names[7] == "callees" && names[8] == "unused")
     let all = allTools()
-    assert(all.length == 10 && all[8].name == "format" && all[8].writes && all[9].name == "fix" && all[9].writes)
+    assert(all.length == 11 && all[9].name == "format" && all[9].writes && all[10].name == "fix" && all[10].writes)
+}
+
+test "in-memory code-graph cache hits on matching stamp, invalidates on stamp change, and stays bounded" {
+    var c = QueryCache.create()
+    assert(c.get(for: 100, by: "k1") is null)
+    c.put(for: 100, by: "k1", as: "{\"total\":1}")
+    assert(c.get(for: 100, by: "k1") == "{\"total\":1}")
+    assert(c.get(for: 101, by: "k1") is null)
+    c.put(for: 101, by: "k2", as: "{\"total\":2}")
+    assert(c.count == 1 && c.get(for: 100, by: "k1") is null && c.get(for: 101, by: "k2") == "{\"total\":2}")
+    // Filling past graphCacheMaxEntries resets the fixed buffer instead of growing unbounded.
+    for i in 0..40 {
+        c.put(for: 200, by: $"key-{i}", as: "{\"ok\":true}")
+    }
+    assert(c.count <= graphCacheMaxEntries && c.usedBytes <= graphCacheMaxBytes)
+    c.reset()
+    assert(c.count == 0 && c.usedBytes == 0)
 }
 
 test "negotiateVersion keeps supported standard MCP revisions and falls back to latestStandardVersion" {

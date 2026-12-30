@@ -388,6 +388,7 @@ Operations:
   definition           resolve a symbol's exact definition location(s)
   references           find inbound references and callers of a symbol
   callees              trace outbound callees and transitive impact of a symbol
+  unused               list unreferenced internal declarations
 
 Options:
   --symbol <name>      target symbol name (bare, `Type.member`, or `mod.name`)
