@@ -26,7 +26,7 @@ echo "FAIL: pinned-bayan.sh called dotnet" >&2; exit 97
 STUB
 chmod +x "$tmp/aux/cc" "$tmp/aux/dotnet"
 export AUX="$tmp/aux" PATH="$tmp/aux:$PATH"
-unset PINNED_BAYAN PINNED_BAYAN_REF
+unset PINNED_BAYAN PINNED_BAYAN_REF BAYAN_PINNED_CACHE
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com  # CI runners have no git identity
 
 r="$tmp/repo"; mkdir -p "$r/bootstrap"; cd "$r"
@@ -155,6 +155,19 @@ PINNED_BAYAN_REF=evict3 "$script" > /dev/null || fail "the third eviction build 
 [ -f "$c/CACHEDIR.TAG.11111" ] || fail "a fresh temporary tag was removed"
 [ ! -e "$c/CACHEDIR.TAG.22222" ] || fail "a stale temporary tag was kept"
 rm -f "$c/CACHEDIR.TAG.11111"; git checkout -q feat/x
+
+# BAYAN_PINNED_CACHE shares one pinned binary across distinct clones (Spec 039 R18).
+shared="$tmp/shared-pin-cache"
+fxkey=$(keyof feat/x)
+git clone -q --branch feat/x "$r" "$tmp/clone-a"
+git clone -q --branch feat/x "$r" "$tmp/clone-b"
+nb=$(($(wc -l < "$AUX/builds.txt")))
+bin_a=$(cd "$tmp/clone-a" && PINNED_BAYAN_REF=feat/x BAYAN_PINNED_CACHE="$shared" "$script") || fail "BAYAN_PINNED_CACHE build in clone-a failed"
+bin_b=$(cd "$tmp/clone-b" && PINNED_BAYAN_REF=feat/x BAYAN_PINNED_CACHE="$shared" "$script") || fail "BAYAN_PINNED_CACHE reuse in clone-b failed"
+[ "$bin_a" = "$shared/$fxkey/bin/bayan" ] || fail "BAYAN_PINNED_CACHE path was '$bin_a'"
+[ "$bin_b" = "$bin_a" ] || fail "clone-b did not get the same shared pin: '$bin_b' vs '$bin_a'"
+[ "$(($(wc -l < "$AUX/builds.txt")))" = "$((nb + 1))" ] || fail "clone-b rebuilt instead of reusing BAYAN_PINNED_CACHE"
+[ -f "$shared/CACHEDIR.TAG" ] || fail "BAYAN_PINNED_CACHE has no CACHEDIR.TAG"
 
 # Wiring: the mutation step runs the pinned bayan; CI's mutation run pins the commit it checked out.
 grep -q 'pinned-bayan.sh' "$root/scripts/selfhost/mutation-step.sh" || fail "mutation-step.sh does not use pinned-bayan.sh"

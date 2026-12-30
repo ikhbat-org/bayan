@@ -4,8 +4,9 @@
 # decision T2), so a broken compiler change cannot disable the gate meant to catch it. The compiler's own tests still use
 # the working tree. A failed build exits 1 naming the commit and the build log; there is no fallback.
 # Usage: pinned-bayan.sh
-#   PINNED_BAYAN_REF  the ref to pin (default dev, or origin/dev when the clone has no local dev; CI's mutation run, checked out at the dev commit it measures, passes HEAD)
-#   PINNED_BAYAN      tests only: the binary to print instead; it must be executable
+#   PINNED_BAYAN_REF    the ref to pin (default dev, or origin/dev when the clone has no local dev; CI's mutation run, checked out at the dev commit it measures, passes HEAD)
+#   PINNED_BAYAN        tests only: the binary to print instead; it must be executable
+#   BAYAN_PINNED_CACHE  optional host-shared cache directory (default <main checkout>/.cache/bayan)
 set -euo pipefail
 
 if [ -n "${PINNED_BAYAN:-}" ]; then
@@ -18,6 +19,7 @@ ref="${PINNED_BAYAN_REF:-dev}"
 if [ -z "${PINNED_BAYAN_REF:-}" ] && ! git rev-parse -q --verify "dev^{commit}" > /dev/null; then ref=origin/dev; fi
 sha="$(git rev-parse -q --verify "$ref^{commit}")" || { echo "pinned-bayan: no commit for '$ref'" >&2; exit 1; }
 main="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"  # shared by every worktree of the repo
+pdir="${BAYAN_PINNED_CACHE:-$main/.cache/bayan}"
 # the key: the blob hashes of the three seed files at the commit, hashed together; the commit itself is not part of it
 seed=""
 for f in bayan.c bayan-rt.c bayan-rt.h; do
@@ -25,11 +27,11 @@ for f in bayan.c bayan-rt.c bayan-rt.h; do
   seed="$seed$b "
 done
 key="$(printf %s "${seed}O1" | git hash-object --stdin)"  # the stage-0 -O1 is in the key: an older -O2 build misses
-cache="$main/.cache/bayan/$key"
+cache="$pdir/$key"
 exe=bayan; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=bayan.exe ;; esac
-# CACHEDIR.TAG marks .cache/bayan as a disposable cache (worktree removal, backups skip it): written under a temporary
+# CACHEDIR.TAG marks the pinned cache as a disposable cache (worktree removal, backups skip it): written under a temporary
 # name and moved into place, on every run, and never fatal.
-tag="$main/.cache/bayan/CACHEDIR.TAG"
+tag="$pdir/CACHEDIR.TAG"
 [ -f "$tag" ] || { mkdir -p "$(dirname "$tag")" && printf %s\\n "Signature: 8a477f597d28d172789f06886806bc55" "# This file is a cache directory tag created by pinned-bayan.sh." > "$tag.$$" && mv -f "$tag.$$" "$tag"; } 2>/dev/null || rm -f "$tag.$$" 2>/dev/null || true
 touch -c "$cache" 2>/dev/null || true  # mark the pin used before anything else can rank it for eviction
 if [ -e "$cache" ] && [ ! -x "$cache/bin/$exe" ]; then
@@ -39,7 +41,7 @@ if [ ! -x "$cache/bin/$exe" ]; then
   # Built from bootstrap/ read out of the commit with `git archive` (no clone, no checkout): the caller's tree, index and
   # worktrees are never touched. The compiler is the commit's bootstrap/bayan.c, built with the C compiler and the safe-mode
   # flags of bootstrap/README.md (no .NET); its version stamp comes from those seed contents, so the key names the seed.
-  build="$main/.cache/bayan/.build-$key-$$"
+  build="$pdir/.build-$key-$$"
   mkdir -p "$build/src" "$build/bin"
   trap 'rm -rf "$build"; exit 1' INT TERM
   log="$build/build.log"
@@ -60,11 +62,11 @@ if [ ! -x "$cache/bin/$exe" ]; then
   # executing it); other builds' leftovers go only once an hour old.
   touch "$cache"
   n=0
-  for d in $(ls -t "$main/.cache/bayan"); do
-    case "$d" in .*|CACHEDIR.TAG) continue ;; CACHEDIR.TAG.*) [ -n "$(find "$main/.cache/bayan/$d" -mmin -120)" ] || rm -f "$main/.cache/bayan/$d"; continue ;; esac
-    n=$((n+1)); [ "$n" -le 3 ] || [ "$d" = "$key" ] || [ -n "$(find "$main/.cache/bayan/$d" -maxdepth 0 -mmin -120)" ] || rm -rf "${main:?}/.cache/bayan/$d"
+  for d in $(ls -t "$pdir"); do
+    case "$d" in .*|CACHEDIR.TAG) continue ;; CACHEDIR.TAG.*) [ -n "$(find "$pdir/$d" -mmin -120)" ] || rm -f "$pdir/$d"; continue ;; esac
+    n=$((n+1)); [ "$n" -le 3 ] || [ "$d" = "$key" ] || [ -n "$(find "$pdir/$d" -maxdepth 0 -mmin -120)" ] || rm -rf "${pdir:?}/$d"
   done
-  find "$main/.cache/bayan" -maxdepth 1 -name '.build-*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
+  find "$pdir" -maxdepth 1 -name '.build-*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
 fi
 touch -c "$cache"  # last-use order, which the eviction above follows
 echo "$cache/bin/$exe"
