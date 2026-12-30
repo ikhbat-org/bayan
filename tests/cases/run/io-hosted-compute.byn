@@ -26,8 +26,8 @@ i64 heavySum(i64 n) {
 }
 
 void worker(Atomic<i64> done, Atomic<i64> result) uses suspend, alloc {
-    scope {
-        let t = spawn .compute heavySum(1000)
+    scope(workers: .compute) {
+        let t = spawn heavySum(1000)
         result.store(t.join())
         let _ = done.add(1)
     }
