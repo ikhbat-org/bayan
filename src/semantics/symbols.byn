@@ -417,6 +417,8 @@ public struct ConstSymbol {
     public List<Constant> elements      = []
     /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
     public bool           isExtern      = false
+    /// Spec §4.2 (027 T263): module-level `var Atomic<T> name = Atomic(<const>)`, static C global cell.
+    public bool           isAtomicVar   = false
     /// Q1370: the enum whose body declares this constant, or -1, and its `public`/`private` (reached only as `E.name`).
     public EnumId         enumOwner     = -1
     public Accessibility  access        = .module

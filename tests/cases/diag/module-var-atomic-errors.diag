@@ -1,0 +1,42 @@
+error BYN2316: a module-level `var Atomic` initializer must be a compile-time constant
+
+  7 │ var Atomic<i64> nonConst = Atomic(runtimeValue())
+    │                            ^^^^^^^^^^^^^^^^^^^^^^
+
+error BYN6415: `Atomic<string>` holds `bool` or an integer type
+
+  8 │ var Atomic<string> badType = Atomic("hi")
+    │            ^^^^^^ not `bool` or an integer
+    │
+  help: keep other values in a `Mutex<T>`
+
+error BYN6415: `Atomic<string>` holds `bool` or an integer type
+
+  8 │ var Atomic<string> badType = Atomic("hi")
+    │                                     ^^^^ not `bool` or an integer
+    │
+  help: keep other values in a `Mutex<T>`
+
+error BYN6415: `Atomic<f64>` holds `bool` or an integer type
+
+  9 │ var badInferred = Atomic(0.5)
+    │                          ^^^ not `bool` or an integer
+    │
+  help: keep other values in a `Mutex<T>`
+
+error BYN2316: a module-level `var Atomic` initializer must be a compile-time constant
+
+  10 │ var Atomic<i64> badCopy = goodCell
+     │                           ^^^^^^^^
+
+error BYN3104: cannot modify this value
+
+  13 │     goodCell = Atomic(1)
+     │     ^^^^^^^^ a module-level `Atomic` cannot be reassigned; use `.store(…)`
+
+error BYN3223: implicit copy of a unique value: `Atomic<i64>` is unique: it owns its storage
+
+  14 │     let copy = goodCell
+     │                ^^^^^^^^
+     │
+  help: pass it by `ref` to share it instead

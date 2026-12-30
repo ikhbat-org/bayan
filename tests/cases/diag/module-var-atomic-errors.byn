@@ -1,0 +1,16 @@
+// Harf B1 (spec §4.2, 027 T263): module-level `var Atomic<T>` requires a supported inner type
+// (`bool` or integer), a compile-time constant `Atomic(...)` initializer, and cannot be
+// reassigned directly or implicitly copied.
+i64 runtimeValue() => 5
+
+var Atomic<i64> goodCell = Atomic(0)
+var Atomic<i64> nonConst = Atomic(runtimeValue())
+var Atomic<string> badType = Atomic("hi")
+var badInferred = Atomic(0.5)
+var Atomic<i64> badCopy = goodCell
+
+void main() {
+    goodCell = Atomic(1)
+    let copy = goodCell
+    let _ = copy.load()
+}
