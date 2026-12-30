@@ -402,7 +402,7 @@ string assemble(Kind k, for Op op, with string template, as bool live) uses allo
     }
     let readParam = k.refRead ? $"ref {k.type} v" : $"{k.type} v"
     text.append($"{k.type} mk({param}) {{\n    {k.body}\n}}\ni64 read({readParam}) {{\n    {k.read}\n}}\n")
-    var filled = fill(template, by: keys.span, with: values.span).trimmed()
+    let filled = fill(template, by: keys.span, with: values.span).trimmed()
     // the last statement of `main`: a run that did not get there is not a clean one
     text.append(filled[..(filled.length - 1)])
     text.append("    print(\"done\")\n}\n")
@@ -601,7 +601,7 @@ void main() {
 }
 """
 
-/// Stage 1 "what ends it" cell: `endKind` is `assign`, `move`, `append`, or `clear`.
+/// Stage 1 "what ends it" cell: `endKind` is `assign`, `move`, `append`, `clear`, `insert`, or `take`.
 Program stage1EndProgram(Kind k, for string endKind) uses alloc {
     let viewText = k.borrow && k.name == "string"
     let r = k.refRead ? "ref " : ""
@@ -614,9 +614,15 @@ Program stage1EndProgram(Kind k, for string endKind) uses alloc {
         endStmt = "let moved = move src\n    let _ = moved.length"
     } else if endKind == "append" {
         endStmt = viewText ? "for i in 0..64 { src.append(\"789\") }" : "for i in 0..64 { src.append(i) }"
+    } else if endKind == "insert" {
+        endStmt = "src.insert(\"789\", at: 0)"
+    } else if endKind == "take" {
+        endStmt = "let taken = src.take()\n    let _ = taken.length"
     } else {
         endStmt = "src.clear()"
     }
+    // By Q745 (`run/strbuf-loan-safe-members`), `StrBuf` `assign` and `append` preserve a live `.view`; `move`, `insert`, and `take` do not.
+    let isUnsafe = !(viewText && (endKind == "assign" || endKind == "append"))
     let param = k.param != "" ? k.param : "ReadOnlySpan<i64> s"
     let readParam = k.refRead ? $"ref {k.type} v" : $"{k.type} v"
     let header = $"{k.decls}{k.type} mk({param}) {{\n    {k.body}\n}}\ni64 read({readParam}) {{\n    {k.read}\n}}\n"
@@ -626,8 +632,8 @@ Program stage1EndProgram(Kind k, for string endKind) uses alloc {
         name: $"s1-end-{endKind}-{k.name}-borrow",
         borrow: true,
         text: $"{header}{unsafeBody}",
-        live: $"{header}{safeBody}",
-        expectUnsafe: true,
+        live: isUnsafe ? $"{header}{safeBody}" : "",
+        expectUnsafe: isUnsafe,
     }
 }
 
@@ -711,33 +717,33 @@ void main() uses alloc, console {
 """,
     })
 
-    // Q1444 regression cell: lambda storing arena text into outer list.
+    // Q1444 regression cell: `dyn` closure capturing a writable view allocating from a dying arena.
     res.append(Program {
         name: "s1-cf-arena-lambda-store",
         borrow: true,
         expectUnsafe: true,
         text: """
-void apply(dyn ((string) -> void) f, string s) { f(s) }
 void main() uses alloc, console {
-    var List<string> kept = []
-    let f = (string v) => { kept.append(v) }
+    var a = ["init"]
+    let sp = a.mutableSpan()
+    var dyn(() -> void uses alloc) f = move () => { sp[0] = $"arena-{1}" }
     {
         using let arena = Arena()
         provide allocator: arena {
-            apply(f, $"arena-{1}")
+            f()
         }
     }
-    print(kept[0])
+    print(a[0])
     print("done")
 }
 """,
         live: """
-void apply(dyn ((string) -> void) f, string s) { f(s) }
 void main() uses alloc, console {
-    var List<string> kept = []
-    let f = (string v) => { kept.append(v) }
-    apply(f, $"heap-{1}")
-    print(kept[0])
+    var a = ["init"]
+    let sp = a.mutableSpan()
+    var dyn(() -> void uses alloc) f = move () => { sp[0] = $"heap-{1}" }
+    f()
+    print(a[0])
     print("done")
 }
 """,
@@ -1095,16 +1101,31 @@ List<Program> stage1Programs() uses alloc {
     }
 
     // 2. Extra `how` ops (`direct`, `twocalls`, `pattern`) across all borrow kinds (including `owned` and `union`).
+    let optPatternOp = Op { name: "pattern", text: """
+void main() {
+    @KEEP@
+    var @T@ res = mk(@KARG@)
+    {
+        @SRC@
+        let @T@ opt = mk(@ARG@)
+        if let got = opt {
+            res = got
+        }
+    }
+    print($"{read(@R@res)}")
+}
+""" }
     for k in baseKinds {
         if !k.borrow {
             continue
         }
         for op in howOps {
+            let useOp = (k.name == "optional" && op.name == "pattern") ? optPatternOp : op
             res.append(Program {
                 name: $"s1-how-{op.name}-{k.name}-borrow",
                 borrow: true,
-                text: assemble(k, for: op, with: op.text, as: false),
-                live: assemble(k, for: op, with: liveTemplate(op), as: true),
+                text: assemble(k, for: useOp, with: useOp.text, as: false),
+                live: assemble(k, for: useOp, with: liveTemplate(useOp), as: true),
                 expectUnsafe: true,
             })
         }
@@ -1144,7 +1165,7 @@ List<Program> stage1Programs() uses alloc {
         }
     }
 
-    // 4. "What ends it" (`assign`, `move`, `append`, `clear`) for representative held kinds.
+    // 4. "What ends it" (`assign`, `move`, `append`, `clear`; for `StrBuf`: also `insert`, `take`) for representative held kinds.
     for k in baseKinds {
         if !k.borrow {
             continue
@@ -1152,11 +1173,14 @@ List<Program> stage1Programs() uses alloc {
         if k.name != "span" && k.name != "string" && k.name != "list" && k.name != "struct" && k.name != "optional" && k.name != "tuple" && k.name != "closure" {
             continue
         }
-        for endKind in ["assign", "move", "append", "clear"] {
-            if k.name == "string" && endKind == "clear" {
-                continue
+        if k.name == "string" {
+            for endKind in ["assign", "move", "append", "insert", "take"] {
+                res.append(stage1EndProgram(k, for: endKind))
             }
-            res.append(stage1EndProgram(k, for: endKind))
+        } else {
+            for endKind in ["assign", "move", "append", "clear"] {
+                res.append(stage1EndProgram(k, for: endKind))
+            }
         }
     }
 
@@ -1718,20 +1742,20 @@ test "only the listed codes are safety refusals" {
     assert(!allSafety("BYN3305 BYN1001"))
 }
 
-test "the Stage 0.2 + Stage 1 matrix is 334 programs with no unfilled key" {
+test "the Stage 0.2 + Stage 1 matrix is 336 programs with no unfilled key" {
     let all = programs()
-    assert(all.length == 334)
+    assert(all.length == 336)
     var i64 tsanCount = 0
     var i64 approvedCount = 0
     var i64 unsafeCount = 0
     for p in all {
         assert(!p.text.contains("@"))
         assert(!p.live.contains("@"))
-        assert(p.text.endsWith("print(\"done\")\n}\n"))
+        assert(p.text.trimmed().endsWith("print(\"done\")\n}"))
         if p.expectUnsafe {
             unsafeCount += 1
             assert(!p.live.isEmpty)
-            assert(p.live.endsWith("print(\"done\")\n}\n"))
+            assert(p.live.trimmed().endsWith("print(\"done\")\n}"))
         }
         if p.useTsan {
             tsanCount += 1
