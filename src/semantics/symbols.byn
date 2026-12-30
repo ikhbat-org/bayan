@@ -310,6 +310,8 @@ public struct FunctionSymbol {
     public InterfaceId       iface           = -1
     public bool              isAbstract      = false
     public bool              isStatic        = false
+    /// Spec §18: trailing `, ...` on an `extern c` function declaration.
+    public bool              isVariadic      = false
     public List<LocalId>     parameters      = []
     public Type              returnType      = -1
     public List<ErrorSetId>  errorSets       = []

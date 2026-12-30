@@ -343,6 +343,8 @@ public struct FunctionDecl {
     public UsesClause?           usesKeyword     = null
     public string?               doc             = null
     public List<AttributeSyntax> attributes      = []
+    /// Spec §18: trailing `, ...` on an `extern c` function declaration.
+    public bool                  isVariadic      = false
 }
 
 /// `where T : IA, IB`: the interfaces a type parameter must conform to.

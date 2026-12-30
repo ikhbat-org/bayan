@@ -1,0 +1,33 @@
+error BYN8404: `out` cannot cross the C boundary in a parameter of `badOut`
+
+  9 │     c_int badOut(out u8* p, ...)
+    │                  ^^^^^^^^^
+    │
+  help: pass a pointer-to-pointer (`T**`) instead; a variadic `extern c` function cannot use a
+        NULL-checking wrapper
+
+error BYN2503: missing argument `fmt` for `snprintf`
+
+  17 │         let _ = snprintf(buf.mutableSpan().pointer, c_size(1))
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error BYN8404: `string` cannot cross the C boundary in a variadic argument of `snprintf`
+
+  18 │         let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%s", "bayan")
+     │                                                                       ^^^^^^^
+     │
+  help: use a C-compatible value (integer, float, `bool`, `cstr`, `T*`, or a `@cLayout` struct)
+
+error BYN8404: `Plain` cannot cross the C boundary in a variadic argument of `snprintf`
+
+  19 │         let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%d", Plain { x: 1 })
+     │                                                                       ^^^^^^^^^^^^^^
+     │
+  help: use a C-compatible value (integer, float, `bool`, `cstr`, `T*`, or a `@cLayout` struct)
+
+error BYN8404: `ref` cannot cross the C boundary in a variadic argument of `snprintf`
+
+  20 │         let _ = snprintf(buf.mutableSpan().pointer, c_size(1), c"%d", ref x)
+     │                                                                       ^^^^^
+     │
+  help: pass a C pointer value (`T*`) instead of `ref` or `out`

@@ -1,0 +1,36 @@
+error BYN1000: expected a parameter, found `...`
+
+  2 │ void outside(i64 a, ...) {}
+    │                     ^^^ C variadic `...` outside `extern c`
+    │
+  help: use `rest ReadOnlySpan<T> name` for a Bayan variadic parameter; `...` is allowed only in
+        `extern c`
+
+error BYN1000: expected a parameter, found `...`
+
+  5 │ c_int badExport(c_int a, ...) {
+    │                          ^^^ C variadic `...` outside `extern c`
+    │
+  help: use `rest ReadOnlySpan<T> name` for a Bayan variadic parameter; `...` is allowed only in
+        `extern c`
+
+error BYN1000: expected at least one fixed parameter before `...`, found `...`
+
+  10 │     c_int noFixed(...)
+     │                   ^^^ no fixed parameter before `...`
+     │
+  help: declare at least one fixed parameter before `...`
+
+error BYN1000: expected `)` after `...`, found `c_int b`
+
+  11 │     c_int notTrailing(c_int a, ..., c_int b)
+     │                                     ^^^^^^^ parameter after `...`
+     │
+  help: `...` must be the last parameter in an `extern c` signature
+
+error BYN1000: expected `)` after `...`, found `...`
+
+  12 │     c_int twice(c_int a, ..., ...)
+     │                               ^^^ a second `...`
+     │
+  help: write `...` once as the last parameter

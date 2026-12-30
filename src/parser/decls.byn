@@ -1228,7 +1228,15 @@ FunctionDecl parseFunction(
     var TextSpan? refThis = null
     var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
-    let parameters = parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates)
+    var isVariadic = false
+    let parameters = parseParamsWith(
+        ref p,
+        to: ref refThis,
+        through: ref moveThis,
+        for: ref receiverStates,
+        with: ref isVariadic,
+        allowVariadic: (modifiers & modifierExtern) != 0,
+    )
     let paramsEnd = p.prevEnd
     if nameFirst {
         returnType = parseNameFirstReturn(ref p, for: name, at: paramsEnd)
@@ -1483,6 +1491,7 @@ FunctionDecl parseFunction(
         where : move where,
         becomes: becomes,
         usesKeyword: move usesClause,
+        isVariadic: isVariadic,
     }
 }
 
@@ -1633,22 +1642,35 @@ List<Param> parseParams(ref Parser p) {
     var TextSpan? refThis = null
     var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
-    return parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates, allowRefThis: false)
+    var isVariadic = false
+    return parseParamsWith(
+        ref p,
+        to: ref refThis,
+        through: ref moveThis,
+        for: ref receiverStates,
+        with: ref isVariadic,
+        allowRefThis: false,
+    )
 }
 
 /// A member's parameters; `ref this` is accepted only first (BYN3115) and returned in `refThis`, a
 /// first `move this` in `moveThis`. A first receiver `this is .s`, `ref this is .s` or `move this is .s`
-/// returns its states in `receiverStates`; a bare `this` is BYN7803.
+/// returns its states in `receiverStates`; a bare `this` is BYN7803. Trailing `...` is accepted only
+/// in `extern c` signatures (`allowVariadic`) after at least one fixed parameter and returned in `isVariadic`.
 List<Param> parseParamsWith(
     ref Parser p,
     to ref TextSpan? refThis,
     through ref TextSpan? moveThis,
     for ref List<TextSpan> receiverStates,
-    bool allowRefThis = true
+    with ref bool isVariadic,
+    bool allowRefThis = true,
+    bool allowVariadic = false
 ) {
     refThis = null
     moveThis = null
     receiverStates = List<TextSpan>()
+    isVariadic = false
+    var sawVariadic = false
     let _ = p.expect(.openParen)
     var list = List<Param>()
     if p.kind() != .closeParen {
@@ -1709,6 +1731,42 @@ List<Param> parseParamsWith(
                     label: "the default receiver",
                     help: "remove `this`, or add a state: `this is .s`",
                 )
+            } else if p.kind() == .dotDot && p.peek(1) == .dot && !p.peekToken(1).hasTriviaBefore {
+                let _ = p.advance()
+                let _ = p.advance()
+                let span = p.spanFrom(start)
+                if !allowVariadic {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "a parameter",
+                        arg1: "`...`",
+                        label: "C variadic `...` outside `extern c`",
+                        help: "use `rest ReadOnlySpan<T> name` for a Bayan variadic parameter; `...` is allowed only in `extern c`",
+                    )
+                } else if list.length == 0 {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "at least one fixed parameter before `...`",
+                        arg1: "`...`",
+                        label: "no fixed parameter before `...`",
+                        help: "declare at least one fixed parameter before `...`",
+                    )
+                    sawVariadic = true
+                } else if sawVariadic {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "`)` after `...`",
+                        arg1: "`...`",
+                        label: "a second `...`",
+                        help: "write `...` once as the last parameter",
+                    )
+                } else {
+                    isVariadic = true
+                    sawVariadic = true
+                }
             } else {
                 let rest = atContextual(ref p, as: "rest") && isTypeThenName(ref p, at: p.pos + 1)
                 if rest {
@@ -1775,6 +1833,16 @@ List<Param> parseParamsWith(
                                 help: rest
                                     ? "keep one `rest` parameter"
                                     : "give it a default value, or move it before the `rest` parameter",
+                            )
+                        }
+                        if sawVariadic {
+                            let _ = p.report(
+                                .expected,
+                                at: span,
+                                arg0: "`)` after `...`",
+                                arg1: $"`{p.lexed.source.getText(span)}`",
+                                label: "parameter after `...`",
+                                help: "`...` must be the last parameter in an `extern c` signature",
                             )
                         }
                         list.append(Param {

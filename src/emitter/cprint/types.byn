@@ -744,11 +744,9 @@ public string cPointerRead(
     return $"{name}({raw}, {cString(message)}, {site})"
 }
 
-/// The C text stored into `@cLayout` pointer field `f` for the Bayān value `value`: a `T*?` passes NULL for `null`.
-public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.FieldId f, as string value) uses alloc {
-    return value if cLayoutPointerField(in c, for: f) != 1
-    let t = c.fields[f].type
-    let inner = semantics.nullablePointee(in c, for: t) ?? -1
+/// Spec §18 (Q1341): the raw C pointer for a `T*?`/`cstr?`/`K?` value `value` (`NULL` for `null`).
+public string cNullablePointerOut(ref CCtx cc, from ref Ctx c, for semantics.Type t, as string value) uses alloc {
+    let inner = semantics.nullablePointee(in c, for: t) ?? return value
     let name = helper(
         ref cc,
         for: $"bynh_cnull_out_{key(ref c, for: t)}",
@@ -756,6 +754,12 @@ public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.Field
         as: "{\n    return v.has ? v.value : NULL;\n}\n",
     )
     return $"{name}({value})"
+}
+
+/// The C text stored into `@cLayout` pointer field `f` for the Bayān value `value`: a `T*?` passes NULL for `null`.
+public string cLayoutFieldWrite(ref CCtx cc, from ref Ctx c, for semantics.FieldId f, as string value) uses alloc {
+    return value if cLayoutPointerField(in c, for: f) != 1
+    return cNullablePointerOut(ref cc, from: ref c, for: c.fields[f].type, as: value)
 }
 
 /// Closures task 5 (design `docs/design/2026-12-10-closures-on-owned-dyn.md`): the C of `move` lambda value `i` of

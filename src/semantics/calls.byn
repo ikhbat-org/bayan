@@ -1349,7 +1349,7 @@ BExpr bindFunctionCall(
         // A default is bound in the callee's file (`parameterDefault`), a written argument in the caller's (Q582).
         var files = List<FileId>()
         for i in 0..args.length {
-            let isDefault = args[i] != -1 && args[i] == c.locals[ps[i]].defaultValue
+            let isDefault = i < ps.length && args[i] != -1 && args[i] == c.locals[ps[i]].defaultValue
             files.append(isDefault ? c.functions[target].file : b.file)
         }
         c.requiresChecks.append(
@@ -2025,6 +2025,11 @@ List<BExpr> t21BindArgumentList(
                 continue
             }
             if positional >= ps.length {
+                if fn != -1 && c.functions[fn].isVariadic {
+                    result.append(t20BindVariadicArgument(ref b, through: ref c, for: args[ai], as: name))
+                    positional += 1
+                    continue
+                }
                 report(
                     ref b,
                     through: ref c,
@@ -2704,6 +2709,67 @@ void checkCFunctionFieldValue(ref Binder b, through ref Ctx c, for FieldId f, fr
         captureHelp: "take the state through a pointer parameter instead; a C function pointer carries no environment",
         argument: false,
     )
+}
+
+/// Spec §18: binds one extra variadic argument of an `extern c` function (`...`). Accepts C-ABI compatible values
+/// (integers, floats, `bool`, `cstr`, pointers to C pointees, nullable pointers, key types, `null`, `@cLayout` structs);
+/// C default argument promotions (`f32`/`c_float` -> `double`, sub-`int` integers and `bool` -> `int`) are emitted at
+/// the C call site.
+BExpr t20BindVariadicArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+    if arg.modifier is .refKeyword or .outKeyword {
+        let mod = arg.modifier == .refKeyword ? "ref" : "out"
+        report(
+            ref b,
+            through: ref c,
+            for: .notCType,
+            at: arg.span,
+            by: (mod, $"a variadic argument of `{callee}`", "", "", ""),
+            help: "pass a C pointer value (`T*`) instead of `ref` or `out`",
+        )
+    }
+    let value = t20BindArgumentValue(ref b, through: ref c, for: arg, as: -1)
+    let vt = exprType(in c, for: value)
+    return value if isError(vt) || isNever(vt)
+    if kindOf(vt) == .nullType {
+        let cVoidPtr = internPointer(ref c, by: prim(.cVoid), readOnly: false)
+        let optVoidPtr = internOptional(ref c, by: cVoidPtr)
+        return t17SameSyntax(
+            ref c,
+            for: addConversion(
+                ref c,
+                from: BConversion {
+                    span: parser.exprSpan(in arg.value),
+                    operand: value,
+                    type: optVoidPtr,
+                    kind: .nullToOptional,
+                },
+            ),
+            from: value,
+        )
+    }
+    if !isCVariadicArgType(in c, for: vt) {
+        report(
+            ref b,
+            through: ref c,
+            for: .notCType,
+            at: parser.exprSpan(in arg.value),
+            by: (typeDisplay(ref c, by: vt), $"a variadic argument of `{callee}`", "", "", ""),
+            help: "use a C-compatible value (integer, float, `bool`, `cstr`, `T*`, or a `@cLayout` struct)",
+        )
+    }
+    return value
+}
+
+bool isCVariadicArgType(in Ctx c, for Type t) {
+    return true if isError(t) || isNever(t)
+    return true if isInteger(t) || isFloat(t) || t == prim(.bool) || t == prim(.cstr)
+    return true if isKeyType(in c, for: t)
+    let inner = nullablePointee(in c, for: t) ?? t
+    if kindOf(inner) == .pointer {
+        return isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
+    }
+    return true if inner == prim(.cstr) || isKeyType(in c, for: inner)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
 }
 
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.
