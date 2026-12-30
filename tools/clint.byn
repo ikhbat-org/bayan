@@ -228,10 +228,10 @@ void lintFile(string path, ref List<Finding> findings) uses alloc, fs {
     }
 }
 
-void collectCFiles(string root, ref List<string> out) uses alloc, fs {
+void collectCFiles(string root, ref List<string> collected) uses alloc, fs {
     let entries = Io.listDir(root) catch {
         if root.endsWith(".c") {
-            out.append(root)
+            collected.append(root)
         }
         return
     }
@@ -239,10 +239,10 @@ void collectCFiles(string root, ref List<string> out) uses alloc, fs {
         let full = Path.combine(root, name)
         if Fs.fileExists(full) {
             if name.endsWith(".c") {
-                out.append(full)
+                collected.append(full)
             }
         } else {
-            collectCFiles(full, ref out)
+            collectCFiles(full, ref collected)
         }
     }
 }

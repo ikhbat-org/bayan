@@ -8,8 +8,9 @@ import semantics
 import emitter
 import emitter.cprint
 
-type T11CoverageMap = emitter.CoverageMap
-type T11LCtx        = emitter.LCtx
+type T11CoverageMap     = emitter.CoverageMap
+type T11CoverageCounter = emitter.CoverageCounter
+type T11LCtx            = emitter.LCtx
 
 /// `BuildOptions` (CliApp.cs:166) with every field `test` reads; `only` is null when no `--only` was given.
 struct T11Options {
@@ -629,7 +630,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if probes {
         for cm in counterMeta {
             map.counters.append(
-                emitter.CoverageCounter {
+                T11CoverageCounter {
                     id: cm.id,
                     kind: t15Read(blob, at: cm.kind),
                     file: t15Read(blob, at: cm.file),

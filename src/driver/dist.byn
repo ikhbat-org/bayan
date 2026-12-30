@@ -204,13 +204,14 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     for ts in targetSpans {
         targets.append(t15Read(blob, at: ts))
     }
-    let DistSource? source = hasSource
-        ? DistSource {
+    var DistSource? source = null
+    if hasSource {
+        source = DistSource {
             commit: t15Read(blob, at: sourceCommit),
             branch: t15Read(blob, at: sourceBranch),
             dirty: sourceDirty,
         }
-        : null
+    }
     let plan = DistPlan {
         name: t15Read(blob, at: nameSpan),
         program: t15Read(blob, at: programSpan),

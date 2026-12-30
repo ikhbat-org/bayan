@@ -7114,10 +7114,12 @@ public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 && bk != .signalReceiver && bk != .uptime && bk != .symbol
         case .handle:
             let hk = c.handleTypes[i].kind
-            return true if hk is .scopedKey or .permanentKey or .unregisterKey
-                or .reserved or .registration or .mutexGuard or .asyncMutexGuard
-            return t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
-                if hk is .channel or .sender or .mutex or .asyncMutex
+            if hk is .scopedKey or .permanentKey or .unregisterKey or .reserved or .registration or .mutexGuard or .asyncMutexGuard {
+                return true
+            }
+            if hk is .channel or .sender or .mutex or .asyncMutex {
+                return t68Shape(ref c, for: c.handleTypes[i].item, at: 0) < 0
+            }
             return t68Writable(ref c, for: c.handleTypes[i].item, at: depth + 1) if hk == .arc
             return false
         case .span:

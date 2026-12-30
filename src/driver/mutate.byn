@@ -10,6 +10,13 @@ import lexer
 import parser
 import std.json
 
+type T15SourceFile      = semantics.SourceFile
+type T15CompilationUnit = parser.CompilationUnit
+type T15TextSpan        = lexer.TextSpan
+type T15Schema          = emitter.Schema
+type T15SchemaSite      = emitter.SchemaSite
+type T15MutationSite    = emitter.MutationSite
+
 /// `MutantStatus` (MutationRunner.cs), in its declaration order, which `Messages.MutateTotals` counts in.
 enum MutantStatus {
     killed
@@ -337,11 +344,11 @@ i32 mutateCommand(
             bytes.append(b)
         }
         files.append(
-            semantics.SourceFile {
+            T15SourceFile {
                 path: p,
                 displayPath: p,
                 text: move bytes,
-                unit: parser.CompilationUnit { span: lexer.TextSpan { start: 0, length: 0 }, members: [] },
+                unit: T15CompilationUnit { span: T15TextSpan { start: 0, length: 0 }, members: [] },
             },
         )
     }
@@ -377,12 +384,12 @@ i32 mutateCommand(
             target: host,
         )
     }
-    var schema = emitter.Schema {}
+    var schema = T15Schema {}
     for sm in siteMeta {
         schema.sites.append(
-            emitter.SchemaSite {
+            T15SchemaSite {
                 id: sm.id,
-                site: emitter.MutationSite {
+                site: T15MutationSite {
                     file: t15Read(blob, at: sm.file),
                     line: sm.line,
                     column: sm.column,
