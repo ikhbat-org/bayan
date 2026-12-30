@@ -14,7 +14,7 @@ tmp="$root/tmp/llm-eval-smoke-test"
 rm -rf "$tmp"; mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; exit 1; }
-printf '#!/bin/sh\ntouch "%s/ran"\necho "$*" >> "%s/args"\nexit 1\n' "$tmp" "$tmp" > "$tmp/bayan"; chmod +x "$tmp/bayan"
+printf '#!/bin/sh\ntouch "%s/ran"\necho "$*" >> "%s/args"\nprintf "%%s|%%s\n" "${LLM_EVAL_CACHE:-}" "${BAYAN_CACHE_MAX_MB:-}" > "%s/env"\nexit 1\n' "$tmp" "$tmp" "$tmp" > "$tmp/bayan"; chmod +x "$tmp/bayan"
 export PINNED_BAYAN="$tmp/bayan"
 
 # The tracked list: 12 names, every directory there, 8 categories at tier 1 or 2 and 4 tier-3 from four categories.
@@ -52,6 +52,7 @@ cp "$list" "$tmp/rel.txt"
 # A good list reaches the compiler: the stub runs and fails, so the script exits 1.
 code=0; "$BASH" "$script" > "$tmp/out" 2>&1 || code=$?
 [ "$code" = 1 ] && [ -e "$tmp/ran" ] || fail "a good list did not start a recheck (exit $code): $(cat "$tmp/out")"
+[ "$(cat "$tmp/env")" = "$root/tmp/llm-eval-cache|512" ] || fail "shared bounded LLM_EVAL_CACHE was not exported: $(cat "$tmp/env")"
 
 # --changed-since with the git stub: rev-parse knows every commit but the all-zero sha; the diff names a task outside the
 # list (two files), one on it, a new file in a third, a task that no longer exists and a file directly under tasks/.

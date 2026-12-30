@@ -77,6 +77,10 @@ fi
 
 bayan="$(bash scripts/pinned-bayan.sh)" || exit 1
 echo "llm-eval-smoke: pinned bayan $bayan"
+# Decision 026 item 6 (Spec 039 R15): share one bounded BAYAN_CACHE across every smoke task build.
+export LLM_EVAL_CACHE="${LLM_EVAL_CACHE:-$PWD/tmp/llm-eval-cache}"
+export BAYAN_CACHE_MAX_MB="${BAYAN_CACHE_MAX_MB:-512}"
+mkdir -p "$LLM_EVAL_CACHE"
 if $whole; then
   bash scripts/bayan-tool.sh llm-eval recheck "$tasks" && { echo "llm-eval-smoke: the whole set passed in ${SECONDS} s"; exit 0; }
   echo "llm-eval-smoke: FAILED the whole-set re-check"; exit 1

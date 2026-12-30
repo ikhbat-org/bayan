@@ -160,11 +160,21 @@ need_driver() {
   else
     local exe="$logs/bayan" pinned
     [ $os = windows ] && exe="$logs/bayan.exe"
-    # the pinned bayan builds src/driver; its output is cached by tree hash (scripts/stage1-cache.sh), so a clean tree that was
-    # built before copies it, and a dirty src, bootstrap, lib or runtime builds as before. Not with PINNED_BAYAN (tests).
-    local ckey=""
+    # the pinned bayan builds src/driver; its output is cached by unified cross-worktree key (scripts/stage1-cache.sh, Spec 039 R13),
+    # sharing hits with bootstrap-build.sh and dev.sh when the pinned ref's bootstrap/ matches HEAD:bootstrap. Not with PINNED_BAYAN (tests).
+    local ckey="" pin_ref pin_boot head_boot
     if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")"; then
-      [ -n "${PINNED_BAYAN:-}" ] || ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(cc_identity)")" || ckey=""
+      if [ -z "${PINNED_BAYAN:-}" ]; then
+        pin_ref="${PINNED_BAYAN_REF:-dev}"
+        [ -n "${PINNED_BAYAN_REF:-}" ] || git rev-parse -q --verify "dev^{commit}" >/dev/null 2>&1 || pin_ref=origin/dev
+        pin_boot="$(git rev-parse -q --verify "$pin_ref:bootstrap" 2>/dev/null || true)"
+        head_boot="$(git rev-parse -q --verify "HEAD:bootstrap" 2>/dev/null || true)"
+        if [ -z "$pin_boot" ] || [ "$pin_boot" = "$head_boot" ]; then
+          ckey="$(bash scripts/stage1-cache.sh key)" || ckey=""
+        else
+          ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(bash scripts/stage1-cache.sh identity)")" || ckey=""
+        fi
+      fi
       if [ -n "$ckey" ] && bash scripts/stage1-cache.sh get "$ckey" "$exe"; then driver=$exe
       elif "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
         driver=$exe; [ -z "$ckey" ] || bash scripts/stage1-cache.sh put "$ckey" "$exe"

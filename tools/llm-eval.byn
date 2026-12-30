@@ -77,6 +77,7 @@ struct Places {
     string launcher
     string tasks
     string sample
+    string cache
     string tools
     string zigLib
 }
@@ -200,6 +201,7 @@ Step launch(
     until i64 limitMs,
     bool noFork = false,
     bool prime = false,
+    bool writeCache = false,
     string? directory = null
 ) fails EvalError {
     let status = $"{outPath}.status"
@@ -217,6 +219,9 @@ Step launch(
     if prime {
         args.append("--prime")
     }
+    if writeCache {
+        args.append("--write-cache")
+    }
     if stdin is not null {
         args.append("--stdin")
         args.append(stdin)
@@ -226,7 +231,8 @@ Step launch(
         args.append(a)
     }
     var Map<string, string?> env = []
-    env["BAYAN_CACHE"] = Path.combine(p.sample, "cache")
+    env["BAYAN_CACHE"] = p.cache
+    env["BAYAN_CACHE_MAX_MB"] = Env.get("BAYAN_CACHE_MAX_MB") ?? "512"
     env["TMPDIR"] = Path.combine(p.sample, "tmp")
     env["BAYAN_TEST_TIMEOUT_MS"] = $"{runMs}"
     env["NO_COLOR"] = "1"
@@ -431,18 +437,23 @@ Scored scoreSample(
     at Reply? reply,
     as i64 n,
     bool diagnose = false,
-    string tag = ""
+    string tag = "",
+    string? sharedCache = null
 ) fails EvalError {
     let root = try repoRoot()
     let task = try readTask(taskDir)
     let source = Io.readFile(candidate) catch fail .failed(message: $"cannot read {candidate}")
     let sample = Path.combine(outDir, $"work/{task.name}/{n}{tag}")
     fail .failed(message: $"{sample} exists; give another --out") if isDirectory(sample)
+    let envCache = Env.get("LLM_EVAL_CACHE") ?? ""
+    let cacheDir = !envCache.isEmpty ? envCache : (sharedCache ?? Path.combine(sample, "cache"))
+    Io.createDirectory(cacheDir) catch fail .failed(message: $"cannot make {cacheDir}")
     let p = Places {
         bayan: tools.bayan,
         launcher: Path.combine(root, "scripts/evals/llm-sandbox.sh"),
         tasks: Path.directoryName(taskDir) ?? taskDir,
         sample: sample,
+        cache: cacheDir,
         tools: tools.dir,
         zigLib: tools.zigLib,
     }
@@ -510,6 +521,7 @@ Scored scoreSample(
                 from: null,
                 for: sample,
                 until: buildMs,
+                writeCache: true,
             )
             limit = build.limit
             if build.exitCode == 0 && !build.limit {
@@ -562,6 +574,7 @@ Scored scoreSample(
                 from: null,
                 for: sample,
                 until: buildMs,
+                writeCache: true,
             )
             runNanos = Io.monotonicNanos() - started
             let counts = testCounts(Io.readText(outFile) catch "")
@@ -962,13 +975,15 @@ bool recheck(string tasksDir, for string? only, to string outDir) fails EvalErro
     var slowestTask = ""
     var i64 slowestTest = -1
     var slowestTestTask = ""
+    // Decision 026 item 6 (Spec 039 R15): share one bounded build cache across tasks in a recheck.
+    let sharedCache = Path.combine(runDir, "cache")
     for name in names {
         continue if only is not null && name != only
         var problems = taskProblems(tasksDir, at: name, from: names, by: bayan)
         let dir = Path.combine(tasksDir, name)
         let reference = Path.combine(dir, "reference/solution.byn")
         if Fs.fileExists(reference) {
-            let scored = scoreSample(dir, for: reference, from: tools, to: runDir, at: null, as: 1) catch switch {
+            let scored = scoreSample(dir, for: reference, from: tools, to: runDir, at: null, as: 1, sharedCache: sharedCache) catch switch {
                 .failed(let message) => Scored { record: "", results: message },
             }
             problems.append($"reference: {scored.results}") if !scored.clean
@@ -1237,6 +1252,8 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
     let recordsPath = Path.combine(runDir, "records.jsonl")
     // Left behind when the run fails, in a run directory no later run reuses.
     let tools = try makeTools(Path.combine(runDir, "tools"), from: bayan)
+    // Decision 026 item 6 (Spec 039 R15): share one bounded build cache across tasks in a run.
+    let sharedCache = Path.combine(runDir, "cache")
     var counts = List<Counted>()
     var revisions = List<string>()
     var splits = List<string>()
@@ -1281,6 +1298,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                 at: reply,
                 as: s,
                 diagnose: o.retry,
+                sharedCache: sharedCache,
             )
             var record = scored.record
             var passedRetry = scored.passed
@@ -1297,6 +1315,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                     at: again,
                     as: s,
                     tag: "-retry",
+                    sharedCache: sharedCache,
                 )
                 passedRetry = rescored.passed
                 var extra = List<JsonMember>()
