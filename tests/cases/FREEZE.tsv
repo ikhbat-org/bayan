@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1630
+cases	diag	1632
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1015
+cases	run	1016
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14815,6 +14815,8 @@ file	2fd2dd8781dd0483faf2fc096a56d60791790f5f	tests/cases/diag/extern-c-names-ex
 file	eadf0f62dd84c777ae53827ff16cea592b558c7d	tests/cases/diag/extern-c-null-equality.diag
 file	cda095726c4be8d3a65037a9b2f9575b82a9fc4e	tests/cases/diag/extern-c-opaque-by-value.diag
 file	a92179a9f6d3050509aaea8831a1cc3108705237	tests/cases/diag/extern-c-pointer-equality.diag
+file	e15d2ed21d1b5f889fa4b404473b353211e230b3	tests/cases/diag/extern-c-variadic-args.diag
+file	696fd182f709e438b4f68fd897b382e555c0d30e	tests/cases/diag/extern-c-variadic-placement.diag
 file	4007e81a6a86c4c188740791a8ae50ae380d5d9e	tests/cases/diag/extern-constant-assign.diag
 file	289631ee28ab09e29e7dbab39e4451c7ba7ed64a	tests/cases/diag/extern-signature-not-c-type.diag
 file	f28f0fc753fdc2e3907751bab8b167a8226b25e9	tests/cases/diag/fail-from-infallible.diag
@@ -28118,7 +28120,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	efc7c020522eee88079bdaceca12470f036c18bf	tests/cases/emit/run-c.sha256
+file	12204c3e760b141d491ac54fe4322d5324ce3a2c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49938,6 +49940,7 @@ file	e08892aed83eee1d4116ce3b0cde5ddecae41275	tests/cases/run/extern-c-null.stdo
 file	cb6e5ed4d8639a530576fe07e5332e9dcbf6424a	tests/cases/run/extern-c-opaque.stdout
 file	f582a18d1b1690dab7fc2c76ef52fda473ca1df3	tests/cases/run/extern-c-span-pointer-empty.stdout
 file	f1e5eeed2d935fb330d6755eeb3e46d18fa7aac1	tests/cases/run/extern-c-span-pointer.stdout
+file	89a46b94bef5bd95f3f0872be18ca1275a5524b5	tests/cases/run/extern-c-variadic.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-alias-reentered-panics.exitcode
