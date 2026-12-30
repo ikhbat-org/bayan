@@ -31,7 +31,7 @@ at session start and after each merge, move bayan's lines to Taken/Done.
 
 ## Waits unless a consumer blocks on it (owner, 2026-12-10)
 
-- [ ] **T4 — Fil-C option (c), fiber thread backend** — done when: `feat/filc-fiber-thread` is merged (owner 2026-12-09: 0.5.1; SIGPIPE option A guarded). Landed on the branch at 028f1ed68f with wp1 golden and runtime passing. 2026-12-23: the branch is still unmerged (6 commits not on dev).
+- [x] **T4 — Fil-C option (c), fiber thread backend** — done when: `feat/filc-fiber-thread` is merged (owner 2026-12-09: 0.5.1; SIGPIPE option A guarded). Landed on `dev` (`6fb7798fa4`, multi-worker `byn_fiber_carrier` + `byn_stdout_flush_locked` `errno` fix + fallback skip list retired) and verified on `wp1` at `3f8b963066` (2026-12-30): `filc.sh` 984 passed, 0 failed, 0 findings, 0 fibers unchecked; forced-thread runtime tests 85 ok, 0 failed.
 - [ ] **T5 — Fil-C option A, nightly** — done when: goldens run under the Fil-C-built compiler on wp1 (`filc.sh --compiler`, fixed in 9003a4a434) and the result is recorded.
 - [ ] **T6 — Spec 027 phase 2** — done when: the phase 2 tasks in `docs/specs/027-concurrency/027-tasks.md` are done (100 open on 2026-12-10).
 - [ ] **T9 — Hover plan 028 T0** — done when: the Linux repeat on wp1 is measured (macOS done, A2-lite by owner rule 1).
