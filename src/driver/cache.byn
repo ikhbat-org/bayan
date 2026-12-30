@@ -3129,6 +3129,8 @@ T9SplitResult t9CompileSplit(
                 for j in 0..compiled {
                     results.append(T9SplitDone { index: j, errors: "split compile worker did not report" })
                 }
+                let workerCompiler = t9CopyStrings(compiler)
+                let workerFlags = t9CopyStrings(flags)
                 provide io: Io.Evented(workers: 1) {
                     let ends = Channel<T9SplitDone>.open(capacity: compiled)
                     switch move ends {
@@ -3138,8 +3140,8 @@ T9SplitResult t9CompileSplit(
                                     spawn t9SplitWorker(
                                         tx.share(),
                                         jobs: batches[w],
-                                        compiler: t9CopyStrings(compiler),
-                                        flags: t9CopyStrings(flags),
+                                        compiler: workerCompiler,
+                                        flags: workerFlags,
                                         header: header,
                                         zigDir: zigDir,
                                         limit: limit,
@@ -3148,8 +3150,8 @@ T9SplitResult t9CompileSplit(
                                 spawn t9SplitWorker(
                                     move tx,
                                     jobs: batches[workers - 1],
-                                    compiler: t9CopyStrings(compiler),
-                                    flags: t9CopyStrings(flags),
+                                    compiler: workerCompiler,
+                                    flags: workerFlags,
                                     header: header,
                                     zigDir: zigDir,
                                     limit: limit,
