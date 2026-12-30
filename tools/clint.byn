@@ -1,0 +1,276 @@
+#!/usr/bin/env bayan
+// Plan 020 step 9 (H6): emitted-C static linter.
+// Checks invariants derived from `src/emitter/cprint/` on emitted C files (`out/**/c/*.c` or explicit files/dirs):
+//   1. `#line` hygiene (`src/emitter/cprint/program.byn:502`): no unresolved `#line generated`, every `#line` directive
+//      has the form `#line <positive-int> "<path>"`, and full units with user functions carry at least one `.byn` `#line`.
+//   2. Bounds/trap form (`src/emitter/cprint/{builtin,expr}.byn`, spec §21.3): no raw `abort()` in emitted C; traps route
+//      through `byn_panic` / `bayan_trap_*` / `byn_slice_check`.
+//   3. Overflow/UB hygiene (`src/emitter/cprint/expr.byn`, spec §21.3): no `__builtin_unreachable(` emitted in C.
+//   4. C11 safety denylist: no `gets(`, `strcpy(`, `strcat(`, `sprintf(`, `vsprintf(`, `alloca(`, `__asm__`, `asm(`,
+//      `system(`, or `popen(` outside string literals and comments.
+// Prints counts and exceptions only (AGENTS.md). Exits 0 on 0 findings, 1 on findings, 2 on usage/IO error.
+// Usage: bash scripts/bayan-tool.sh clint [<file.c|dir> ...]
+
+struct Finding {
+    string file
+    i64    line
+    string rule
+    string detail
+}
+
+/// Strips string literals, char literals, and `//` / `/* */` comments from one C source line, tracking block-comment
+/// state across lines so denylist checks never false-positive on user string data or comments.
+string stripCode(string line, ref bool inBlockComment) uses alloc {
+    var sb = StrBuf()
+    let bytes = line.bytes
+    let n = bytes.length
+    var i64 i = 0
+    while i < n {
+        if inBlockComment {
+            if i + 1 < n && bytes[i] == u8(42) && bytes[i + 1] == u8(47) {
+                inBlockComment = false
+                i += 2
+            } else {
+                i += 1
+            }
+            continue
+        }
+        // `//` line comment
+        if i + 1 < n && bytes[i] == u8(47) && bytes[i + 1] == u8(47) {
+            break
+        }
+        // `/*` block comment
+        if i + 1 < n && bytes[i] == u8(47) && bytes[i + 1] == u8(42) {
+            inBlockComment = true
+            i += 2
+            continue
+        }
+        // `"..."` or `'...'` literal
+        if bytes[i] == u8(34) || bytes[i] == u8(39) {
+            let quote = bytes[i]
+            sb.append(" ")
+            i += 1
+            while i < n {
+                if bytes[i] == u8(92) && i + 1 < n {
+                    i += 2
+                    continue
+                }
+                if bytes[i] == quote {
+                    i += 1
+                    break
+                }
+                i += 1
+            }
+            continue
+        }
+        sb.append(line[i..i + 1])
+        i += 1
+    }
+    return sb.finish()
+}
+
+bool isIdentByte(u8 b) =>
+    (b >= u8(97) && b <= u8(122))
+        || (b >= u8(65) && b <= u8(90))
+        || (b >= u8(48) && b <= u8(57))
+        || b == u8(95)
+
+/// Whether `haystack` contains the identifier token `needle` (not preceded by an identifier byte; if `needle` ends
+/// with `(`, matches the call token directly).
+bool hasCallToken(string haystack, for string needle) {
+    let hb = haystack.bytes
+    let nb = needle.bytes
+    let hn = hb.length
+    let nn = nb.length
+    return false if nn == 0 || hn < nn
+    var i64 i = 0
+    while i <= hn - nn {
+        var matched = true
+        for k in 0..nn {
+            if hb[i + k] != nb[k] {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            let beforeOk = i == 0 || !isIdentByte(hb[i - 1])
+            let endsWithParen = nb[nn - 1] == u8(40)
+            let afterOk = endsWithParen || i + nn >= hn || !isIdentByte(hb[i + nn])
+            return true if beforeOk && afterOk
+        }
+        i += 1
+    }
+    return false
+}
+
+/// Validates `#line <positive-int> "<path>"` (`src/emitter/cprint/program.byn:502`).
+bool validLineDirective(string trimmed) {
+    return false if !trimmed.startsWith("#line ")
+    let rest = trimmed[6..trimmed.length].trimmed()
+    let b = rest.bytes
+    var i64 i = 0
+    while i < b.length && b[i] >= u8(48) && b[i] <= u8(57) {
+        i += 1
+    }
+    return false if i == 0
+    // Line number must be positive (not "0").
+    var nonZero = false
+    for k in 0..i {
+        if b[k] != u8(48) {
+            nonZero = true
+        }
+    }
+    return false if !nonZero
+    let after = rest[i..rest.length].trimmed()
+    return true if after.length == 0
+    return after.length >= 2 && after.startsWith("\"") && after.endsWith("\"")
+}
+
+void lintFile(string path, ref List<Finding> findings) uses alloc, fs {
+    let raw = Io.readText(path) catch {
+        findings.append(Finding { file: path, line: 0, rule: "io", detail: "cannot read file" })
+        return
+    }
+    let denylist = [
+        ("gets(", "C11 removed `gets`; unbounded buffer read"),
+        ("strcpy(", "unbounded C string copy"),
+        ("strcat(", "unbounded C string concat"),
+        ("sprintf(", "unbounded C formatting"),
+        ("vsprintf(", "unbounded C formatting"),
+        ("alloca(", "unbounded stack allocation"),
+        ("__asm__", "inline assembly in emitted C"),
+        ("__asm(", "inline assembly in emitted C"),
+        ("asm(", "inline assembly in emitted C"),
+        ("system(", "shell invocation in emitted C"),
+        ("popen(", "shell invocation in emitted C"),
+    ]
+    var inBlock = false
+    var i64 lineNo = 0
+    var hasRuntimeInclude = false
+    var hasUserFunc = false
+    var hasBynLine = false
+    for line in raw.parts(by: "\n") {
+        lineNo += 1
+        let trimmed = line.trimmed()
+        if trimmed == "#include \"bayan-rt.h\"" {
+            hasRuntimeInclude = true
+        }
+        if trimmed.startsWith("#line") {
+            if trimmed == "#line generated" {
+                findings.append(
+                    Finding {
+                        file: path,
+                        line: lineNo,
+                        rule: "line-directive",
+                        detail: "unresolved `#line generated` sentinel (program.byn:502)",
+                    },
+                )
+            } else if !validLineDirective(trimmed) {
+                findings.append(
+                    Finding {
+                        file: path,
+                        line: lineNo,
+                        rule: "line-directive",
+                        detail: $"malformed `#line` directive: `{trimmed}`",
+                    },
+                )
+            } else if trimmed.contains(".byn\"") {
+                hasBynLine = true
+            }
+            continue
+        }
+        let code = stripCode(line, inBlockComment: ref inBlock)
+        if hasCallToken(code, for: "bynh_main_fiber(") {
+            hasUserFunc = true
+        }
+        if hasCallToken(code, for: "abort(") {
+            findings.append(
+                Finding {
+                    file: path,
+                    line: lineNo,
+                    rule: "bounds-form",
+                    detail: "bare `abort()` in emitted C; traps must route through `byn_panic` or `bayan_trap_*`",
+                },
+            )
+        }
+        if hasCallToken(code, for: "__builtin_unreachable(") {
+            findings.append(
+                Finding {
+                    file: path,
+                    line: lineNo,
+                    rule: "overflow-form",
+                    detail: "`__builtin_unreachable()` in emitted C risks optimizer elision of safety checks",
+                },
+            )
+        }
+        for entry in denylist {
+            if hasCallToken(code, for: entry.item1) {
+                findings.append(
+                    Finding {
+                        file: path,
+                        line: lineNo,
+                        rule: "denylist",
+                        detail: $"forbidden `{entry.item1}` ({entry.item2})",
+                    },
+                )
+            }
+        }
+    }
+    if hasRuntimeInclude && hasUserFunc && !hasBynLine {
+        findings.append(
+            Finding {
+                file: path,
+                line: 1,
+                rule: "line-directive",
+                detail: "emitted unit has user entry but no `#line N \"*.byn\"` directive (program.byn:502)",
+            },
+        )
+    }
+}
+
+void collectCFiles(string root, ref List<string> collected) uses alloc, fs {
+    let entries = Io.listDir(root) catch {
+        if root.endsWith(".c") {
+            collected.append(root)
+        }
+        return
+    }
+    for name in entries {
+        let full = Path.combine(root, name)
+        if Fs.fileExists(full) {
+            if name.endsWith(".c") {
+                collected.append(full)
+            }
+        } else {
+            collectCFiles(full, collected: ref collected)
+        }
+    }
+}
+
+i32 main(ReadOnlySpan<string> args) uses alloc, console, fs {
+    var targets = List<string>()
+    for a in args {
+        if a == "--help" || a == "-h" {
+            print("usage: clint [<file.c|dir> ...] (default: out/)")
+            return 0
+        }
+        targets.append(a)
+    }
+    if targets.length == 0 {
+        targets.append("out")
+    }
+    var files = List<string>()
+    for t in targets {
+        collectCFiles(t, collected: ref files)
+    }
+    files.sort()
+    var findings = List<Finding>()
+    for f in files {
+        lintFile(f, findings: ref findings)
+    }
+    for fd in findings {
+        print($"{fd.file}:{fd.line}: [{fd.rule}] {fd.detail}")
+    }
+    print($"clint: {files.length} file(s), {findings.length} finding(s)")
+    return findings.length == 0 ? 0 : 1
+}

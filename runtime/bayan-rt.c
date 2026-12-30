@@ -5439,12 +5439,13 @@ uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc
             buf = (uint8_t*)alloc->resize(alloc, buf, cap, grown);
             cap = grown;
         }
+        errno = 0;
         size_t got = fread(buf + n, 1, (size_t)(cap - n), f);
         n += (int64_t)got;
         if (got == 0) break;
     }
     bool failed = ferror(f) != 0;
-    int e = errno;
+    int e = failed ? errno : 0;
     if (fclose(f) != 0 && !failed) failed = true, e = errno;
     if (failed) {
         byn_release(alloc, buf);
@@ -5566,9 +5567,10 @@ uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got) {
 uint32_t byn_io_write_file(byn_str path, const uint8_t* ptr, int64_t len) {
     FILE* f = byn_io_open(path, "wb");
     if (!f) return byn_io_error(errno);
+    errno = 0;
     size_t put = len > 0 ? fwrite(ptr, 1, (size_t)len, f) : 0;
     bool failed = (int64_t)put != len;
-    int e = errno;
+    int e = failed ? errno : 0;
     if (fclose(f) != 0 && !failed) failed = true, e = errno;
     if (failed) return byn_io_error(e);
     return 0;
@@ -5715,6 +5717,8 @@ static bool byn_env_hidden(byn_str name) {
 
 bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
     if (byn_env_hidden(name)) return false;
+    /* Plan 006 W1: reject an interior NUL instead of silently truncating the variable name at `\0`. */
+    if (name.len > 0 && memchr(name.ptr, 0, (size_t)name.len)) return false;
 #ifdef _WIN32
     wchar_t* w = byn_wide(name.ptr, name.len);
     DWORD n = 128;
@@ -5745,9 +5749,7 @@ bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
     free(u);
     return true;
 #else
-    /* .NET passes the name as a C string, so a NUL ends it; a name with `=` is never found. */
-    const uint8_t* nul = name.len > 0 ? memchr(name.ptr, 0, (size_t)name.len) : NULL;
-    if (nul) name.len = nul - name.ptr;
+    /* A name with `=` is never found (interior NUL already rejected above). */
     if (name.len > 0 && memchr(name.ptr, '=', (size_t)name.len)) return false;
     char* c = byn_cstr(name);
     const char* v = getenv(c);
@@ -8524,7 +8526,7 @@ static void byn_forward_set(sigset_t* set) {
 
 static int64_t byn_handler_ms(void) {
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
@@ -9711,16 +9713,17 @@ void byn_io_write(int32_t fd, byn_str s) {
 
 int64_t byn_io_monotonic_nanos(void) {
 #ifdef _WIN32
+    /* QueryPerformanceCounter and QueryPerformanceFrequency cannot fail on Windows XP and later. */
     LARGE_INTEGER count;
     LARGE_INTEGER freq;
-    QueryPerformanceCounter(&count);
-    QueryPerformanceFrequency(&freq);
+    if (!QueryPerformanceCounter(&count) || !QueryPerformanceFrequency(&freq) || freq.QuadPart <= 0)
+        byn_panic("cannot read the monotonic clock", NULL, 0);
     int64_t c = count.QuadPart;
     int64_t f = freq.QuadPart;
     return c / f * 1000000000 + c % f * 1000000000 / f;
 #else
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) byn_panic("cannot read the monotonic clock", NULL, 0);
     return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
 #endif
 }

@@ -547,7 +547,7 @@ typedef struct byn_map_hdr {
 /* Compares a stored key with a probe key (both point at a K). */
 typedef bool (*byn_key_eq)(const void* a, const void* b);
 
-/* The entry holding `key`, or -1. */
+/* `Map.tryGet` / `Map[k]` / `Map.contains`: the entry holding `key`, or -1 (wrapped as `V?`, panic, or `bool`). */
 int64_t byn_map_find(const byn_map_hdr* h, const void* keys, int64_t ksize, const void* key, uint64_t hash, byn_key_eq eq);
 /* The entry for `key`; a new one is appended (*added set) and the caller stores the key. */
 int64_t byn_map_insert(byn_map_hdr* h, void** keys, int64_t ksize, void** vals, int64_t vsize, const void* key,

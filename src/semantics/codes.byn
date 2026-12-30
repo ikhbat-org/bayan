@@ -419,6 +419,7 @@ enum SemaCode {
     ownNameSaysParticle        // decision 033 P2
     stateUnreachable           // spec 040 R3
     stateDeadSink              // spec 040 R3
+    needlessUnsafe             // spec 032 R1 (warning in x9xx per spec 038)
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -824,6 +825,7 @@ string codeText(SemaCode code) => code switch {
     .spawnFileTemporary          => "BYN6215",
     .stateUnreachable            => "BYN7902",
     .stateDeadSink               => "BYN7903",
+    .needlessUnsafe              => "BYN8901",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -1229,6 +1231,7 @@ string messageFormat(SemaCode code) => code switch {
     .ownNameSaysParticle => "`{0}` says what the particle `{1}` says",
     .stateUnreachable => "state `.{0}` of `{1}` is unreachable from any entry state",
     .stateDeadSink => "state `.{0}` of `{1}` has no outgoing transitions and no read-only observers",
+    .needlessUnsafe => "this `unsafe` block contains no unsafe operation",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
@@ -1248,7 +1251,8 @@ bool isWarning(SemaCode code) => code switch {
         or .redundantLinkOs
         or .stringRebuiltInLoop
         or .stateUnreachable
-        or .stateDeadSink => true,
+        or .stateDeadSink
+        or .needlessUnsafe => true,
     _ => false,
 }
 
@@ -1257,6 +1261,7 @@ bool isFfiCode(SemaCode code) => code is .cTypeNotPointer or .notCType or .bitca
     or .cNameNotIdentifier or .duplicateCName or .bitcastTargetSize or .cLayoutPointerByRef or .externCallbackType
     or .externCallbackCaptures or .cLayoutFunctionField or .exportCEffect or .exportCMethod or .exportCSymbolTaken
     or .callbackKeyOutsideFfi or .externCallbackUserData or .callbackArmWrongForm or .unsafeOperation
+    or .needlessUnsafe
 
 /// Every case, in order (the test prints the whole table from it).
 List<SemaCode> allSemaCodes() {

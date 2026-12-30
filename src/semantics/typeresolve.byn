@@ -284,6 +284,7 @@ Type resolveCore(ref Ctx c, through in TypeResolver r, for in parser.TypeSyntax 
             return resolveStates(ref c, through: in r, for: inner, by: in rt.value.states)
         case .pointerType(let ptr):
             // `c_void` and an opaque `struct Name` are usable here only (spec §18, Q2).
+            c.unsafePointerUsed = true
             let pointee = resolveCore(ref c, through: in r, for: in ptr.value.pointee)
             return pointee if isError(pointee)
             if isVoid(pointee) {

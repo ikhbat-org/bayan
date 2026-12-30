@@ -715,9 +715,50 @@ BStmt bindStatement(ref Binder b, through ref Ctx c, for in parser.Stmt stmt, Ju
             return body
         case .unsafeStmt(let un):
             // Spec §18: an extern call, a pointer read and an extern constant are allowed inside only (BYN8005).
+            // Spec 032 R1: an `unsafe because` block with no unsafe operation inside gets BYN8901 with a fix removing it.
+            let outerPtr = c.unsafePointerUsed
+            c.unsafePointerUsed = false
             b.unsafeDepth += 1
+            b.unsafeUsed.append(false)
             let body = bindBody(ref b, through: ref c, for: in un.value.body)
+            let opUsed = b.unsafeUsed.removeLast()
             b.unsafeDepth -= 1
+            let ptrUsed = c.unsafePointerUsed
+            c.unsafePointerUsed = outerPtr
+            var hasReason = false
+            if let bc = un.value.becauseKeyword {
+                hasReason = bc.reason.length > 0
+            }
+            if hasReason && !opUsed && !ptrUsed {
+                var fixText = ""
+                switch un.value.body {
+                    case .blockStmt(let blk):
+                        if blk.value.statements.length > 0 {
+                            let first = t15StmtSpan(in blk.value.statements[0])
+                            let last = t15StmtSpan(in blk.value.statements[blk.value.statements.length - 1])
+                            let end = last.start + last.length
+                            if end >= first.start {
+                                fixText = t15Text(
+                                    in c,
+                                    from: b.file,
+                                    at: TextSpan { start: first.start, length: end - first.start },
+                                )
+                            }
+                        }
+                    default: {}
+                }
+                report(
+                    ref b,
+                    through: ref c,
+                    for: .needlessUnsafe,
+                    at: un.value.span,
+                    by: ("", "", "", "", ""),
+                    label: "no `extern`, `bitcast`, pointer type or `.pointer`/`.value` inside",
+                    help: "remove the `unsafe` block and keep its body",
+                    fixSpan: un.value.span,
+                    fixReplacement: fixText,
+                )
+            }
             return body
         case .contextStmt(let cntx):
             return bindContext(ref b, through: ref c, for: in cntx.value)

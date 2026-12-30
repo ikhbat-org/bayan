@@ -426,7 +426,8 @@ T9Built t9Build(
     to string? output,
     for string? target,
     through ref DCtx d,
-    string cpu = "baseline"
+    string cpu = "baseline",
+    string? sanitize = null
 ) uses alloc, clock, env, fs, process, random, suspend {
     var built = t9BuildCached(
         cSource,
@@ -435,6 +436,7 @@ T9Built t9Build(
         for: target ?? targetHost(),
         through: ref d,
         cpu: cpu,
+        sanitize: sanitize,
     ) catch switch {
         IoError e => return T9Built {
             result: NativeBuild { errors: $"cannot write the build output or cache ({cacheDirectory()}): {e}" },
@@ -454,7 +456,8 @@ T9Built t9BuildCached(
     to string? output,
     for string? target,
     through ref DCtx d,
-    string cpu = "baseline"
+    string cpu = "baseline",
+    string? sanitize = null
 ) uses alloc, clock, env, fs, process, random, suspend fails IoError {
     sweepOnce(ref d)
     let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource, for: target), for: target)
@@ -465,7 +468,7 @@ T9Built t9BuildCached(
     // coverage-exempt: Q1114 `target` is null only when `targetHost()` is, on a host no target names (Toolchain.cs:262's host build)
     let targetOs = target ?? (Target.os is .windows ? "windows" : "")
     let exeName = targetExecutableName("program", for: targetOs)
-    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu)
+    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu, sanitize: sanitize)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
     let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
@@ -1673,7 +1676,8 @@ string t9KeyHead(
     through ref DCtx d,
     bool cc = true,
     string cpu = "baseline",
-    bool split = false
+    bool split = false,
+    string? sanitize = null
 ) uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
@@ -1692,6 +1696,15 @@ string t9KeyHead(
     t9Field(ref sb, as: all ? "all" : "")
     if split {
         t9Field(ref sb, as: "split")
+    }
+    if let san = sanitize {
+        if san.length > 0 {
+            t9Field(ref sb, as: $"sanitize:{san}")
+        }
+    }
+    let extra = (Env.get("BAYAN_CFLAGS_EXTRA") ?? "").trimmed()
+    if extra.length > 0 {
+        t9Field(ref sb, as: $"cflags:{extra}")
     }
     return sb.finish()
 }

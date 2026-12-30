@@ -221,10 +221,70 @@ string ccWithoutExtension(string fileName) {
     return dot < 0 ? fileName : fileName[0..dot]
 }
 
+/// Plan 020 step 11: normalizes a `--sanitize` value (comma-separated list of `address`/`asan`, `undefined`/`ubsan`,
+/// `thread`/`tsan`, `leak`/`lsan`) to Clang/GCC `-fsanitize=` names, or null when invalid.
+string? ccParseSanitize(string raw) uses alloc {
+    let trimmed = raw.trimmed()
+    return null if trimmed.length == 0
+    var parts = List<string>()
+    for token in trimmed.parts(by: ",") {
+        let k = token.trimmed()
+        if k is "address" or "asan" {
+            parts.append("address")
+        } else if k is "undefined" or "ubsan" {
+            parts.append("undefined")
+        } else if k is "thread" or "tsan" {
+            parts.append("thread")
+        } else if k is "leak" or "lsan" {
+            parts.append("leak")
+        } else {
+            return null
+        }
+    }
+    return null if parts.length == 0
+    return parts.joined(by: ",")
+}
+
+/// Plan 020 step 11: splits `raw` (from `BAYAN_CFLAGS_EXTRA`) on ASCII whitespace into extra C compiler flags.
+List<string> ccSplitExtraFlags(string raw) uses alloc {
+    var flags = List<string>()
+    let bytes = raw.bytes
+    let n = bytes.length
+    var i64 i = 0
+    while i < n {
+        while i < n && (bytes[i] == u8(32) || bytes[i] == u8(9) || bytes[i] == u8(10) || bytes[i] == u8(13)) {
+            i += 1
+        }
+        let start = i
+        while i < n && bytes[i] != u8(32) && bytes[i] != u8(9) && bytes[i] != u8(10) && bytes[i] != u8(13) {
+            i += 1
+        }
+        if i > start {
+            flags.append(raw[start..i])
+        }
+    }
+    return flags
+}
+
+/// Plan 020 step 11: reads `BAYAN_CFLAGS_EXTRA` from the environment.
+List<string> ccExtraFlags() uses alloc, env {
+    let raw = Env.get("BAYAN_CFLAGS_EXTRA") ?? ""
+    return List<string>() if raw.length == 0
+    return ccSplitExtraFlags(raw)
+}
+
 /// Toolchain.cs:285-294: the flags every build takes, then the mode's (`debug`, else `safe` or `fast`); `triple` is null for the host.
 /// A host build with `zig cc` names its CPU, `--cpu` (Q1322): `baseline`, any CPU of the host's arch, unless `native`, the build machine;
 /// told nothing, zig tunes for the build machine (CI run 47534062117: Illegal instruction on other runners). Other compilers get no flag.
-List<string> ccFlags(string mode, for string? triple, by in List<string> compiler, string cpu = "baseline") {
+/// Plan 020 step 11: `sanitize` adds `-fsanitize=<kind> -fno-omit-frame-pointer` (plus `-g` outside `debug`), and
+/// `BAYAN_CFLAGS_EXTRA` tokens are appended last so both runtime and program compiles (and their cache keys) receive them.
+List<string> ccFlags(
+    string mode,
+    for string? triple,
+    by in List<string> compiler,
+    string cpu = "baseline",
+    string? sanitize = null
+) uses alloc, env {
     var flags = ccDialectFlags(triple, by: in compiler, cpu: cpu)
     flags.append("-w")
     if mode == "debug" {
@@ -234,6 +294,18 @@ List<string> ccFlags(string mode, for string? triple, by in List<string> compile
     } else {
         flags.append("-O2")
         flags.append("-DBYN_NDEBUG")
+    }
+    if let san = sanitize {
+        if san.length > 0 {
+            flags.append($"-fsanitize={san}")
+            flags.append("-fno-omit-frame-pointer")
+            if mode != "debug" {
+                flags.append("-g")
+            }
+        }
+    }
+    for extra in ccExtraFlags() {
+        flags.append(extra)
     }
     return flags
 }
@@ -589,7 +661,7 @@ CcOptions? ccParse(in List<string> kept) uses alloc, console {
 
 /// The arguments `bayan cc` gives `compiler[0]`: `compiler[1..]`, the build's flags of `--mode` when given (`ccFlags`), else its target
 /// and C dialect flags without `-w` or optimization (`ccDialectFlags`, Q1408), then the user's arguments in order.
-List<string> ccCommandArguments(in List<string> compiler, by in CcOptions o) uses alloc {
+List<string> ccCommandArguments(in List<string> compiler, by in CcOptions o) uses alloc, env {
     var args = List<string>()
     for k in 1..compiler.length {
         args.append(compiler[k])

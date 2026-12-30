@@ -966,6 +966,8 @@ public struct Ctx {
     public Map<FuncId, i64>   generatorOf      = []
     public Map<StructId, i64> generatorStructs = []
     public Map<FuncId, i64>   generatorMembers = []
+    /// Spec 032 R1: set when `resolveCore` resolves a pointer type (`T*`), read by `bindStmt` on `unsafe` blocks.
+    public bool               unsafePointerUsed = false
 }
 
 // ── The binder's cursors ─────────────────────────────────────────────────────
@@ -1056,6 +1058,8 @@ public struct Binder {
     public i64                            statementAt    = -1
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
     public i64                            unsafeDepth    = 0
+    /// Spec 032 R1: whether each open `unsafe because` block (innermost last) contained an unsafe operation.
+    public List<bool>                     unsafeUsed     = []
     /// The `scope` blocks the statement being bound sits inside.
     public i64                            scopeDepth     = 0
     /// Whether the innermost `scope` block has `policy: .collectAll`.

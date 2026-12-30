@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1637
+cases	diag	1638
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1017
+cases	run	1020
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14897,7 +14897,7 @@ file	1219bf56ec886e43557b8eca87255f272b9277f0	tests/cases/diag/function-type-pla
 file	1aaf29c14833b7dbfd025d45628228701c1e152d	tests/cases/diag/function-type-unknown-effect.diag
 file	4029aafc9bd93a5442e9a59443a8f6cdfa74be52	tests/cases/diag/function-type-uses-fails-display.diag
 file	fcd847ae4a6c33cf200181ff13b064bb62a70340	tests/cases/diag/function-typed-parameter-particle.diag
-file	383956751be78421e18447474676eb8376ad517f	tests/cases/diag/function-value-allocates-in-arena.diag
+file	1d318d95a9ea9a05ba36c1c77d19b47bce3e86cb	tests/cases/diag/function-value-allocates-in-arena.diag
 file	3e153bd90515e5d0fe1c649a5ca2e377789bdc0e	tests/cases/diag/function-value-call.diag
 file	7b92b612389bd29dc650cfed00b3d6d9935f6e4e	tests/cases/diag/function-value-mismatch.diag
 file	7403625d54240790e67d5f816becab768884488b	tests/cases/diag/function-value-not-a-function.diag
@@ -14960,7 +14960,7 @@ file	6d8c467ea4e490992f8694684ae04c14e2eda914	tests/cases/diag/generator-yield-i
 file	a6e4b609ce61536e7a07c7ee103ce675d34671f9	tests/cases/diag/generator-yield-in-provide.diag
 file	090d79387ac0182c870d22e92f7b6fc49e73c8c3	tests/cases/diag/generator-yield-in-scope.diag
 file	8f5d86d41007271d5051d385470c17b67c3a75d2	tests/cases/diag/generator-yield-in-shield.diag
-file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/generator-yield-in-unsafe.diag
+file	c0717cc8d48629b9c69cb3a08fa062ae8174740c	tests/cases/diag/generator-yield-in-unsafe.diag
 file	0931c4fbc77007636729b539b95756e1cca5b18c	tests/cases/diag/generator-yield-outside.diag
 file	51c4dd2a5245444278bd43ba26074486a5aaae41	tests/cases/diag/generic-argument-count.diag
 file	9780944e9edf66a764527c16f0f068e2620ef340	tests/cases/diag/generic-body-changes-state.diag
@@ -15306,6 +15306,7 @@ file	3a93a871d3e8431277940868d9ba67251f1eb904	tests/cases/diag/narrowing-take-so
 file	a67fe06fdc665405fda8c31632cb864d2270e53e	tests/cases/diag/narrowing-take-warning.diag
 file	790c103b5f27abbed32f4d913e82c23c4f4951e1	tests/cases/diag/narrowing-var-local.diag
 file	7b0f6441f9d2eca1d1b92bf1a3cae8429a1c0ecb	tests/cases/diag/narrowing-while-condition-take.diag
+file	54516b1e18536cf44098e0d3a7cba068cf4a13a7	tests/cases/diag/needless-unsafe.diag
 file	63ef04c7046eb63cce98a68976e4bdbd171b929b	tests/cases/diag/nested-optional.diag
 file	4ea3994fa77d45e66012d344ece5ec777f377f22	tests/cases/diag/never-returns.diag
 file	d90d9fa05c553e3c647999bfe3a47fcb08fca204	tests/cases/diag/no-constructor.diag
@@ -15415,7 +15416,7 @@ file	7a1325087beccc1375516aee2087bd6eb614ca69	tests/cases/diag/pattern-outside-c
 file	58fe8ebadb3adc19132efc8af7eb715536e30b13	tests/cases/diag/payload-needs-name.diag
 file	ce6564095b999b72057070f283c685eda3cfb985	tests/cases/diag/payload-not-in-state.diag
 file	4ac4cceb9531902b8f8e3d324af98bb87d645e28	tests/cases/diag/pointer-outside-extern.diag
-file	a1b427d3372f7265ee44742693657ce13caf4995	tests/cases/diag/pointer-outside-unsafe.diag
+file	b0079e2df5095f60b3a6f74a4aeb7eec2cb6378b	tests/cases/diag/pointer-outside-unsafe.diag
 file	d58864bb3ded3fa83140d5b2328963185933f1b5	tests/cases/diag/pointer-type-closers.diag
 file	de594fcc825cb1347f363a202dd605e0ec38de38	tests/cases/diag/positional-after-named.diag
 file	6c64846c44eaffefb94dff0130d246021408d59c	tests/cases/diag/positional-arguments.diag
@@ -28125,7 +28126,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	c37acbfd8fcda58d1a6cf21252bed2d0cb02647a	tests/cases/emit/run-c.sha256
+file	c96f1017a7365f89c7032f7b9fa78582b6f9fb58	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49986,6 +49987,7 @@ file	081eceb6bf4a63d1cbe5bf0dcbc0dc2187c1eb4f	tests/cases/run/fiber-check-cancel
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/fiber-main-evented.exitcode
 file	eecca907f42a24b675bb0407ebdd77ace90f392a	tests/cases/run/fiber-main-evented.stdout
 file	9183bf03fccab013c0805dd51f7ea97bbb86de5d	tests/cases/run/fiber-main-stack-deep.stdout
+file	c27231d82bff04e837657e01ad38e9e9353155a6	tests/cases/run/fiber-own-arena-handles.stdout
 file	2ea5e36d27a4cc49385bfe1706cb3a9845e04285	tests/cases/run/fiber-sleep.stdout
 file	dcf3f09dd062369b7f9d90f80e07d697af2c4c85	tests/cases/run/fiber-yield-interleave.stdout
 file	0586d9f1556dacb97f07f1951aec985277cf7d82	tests/cases/run/field-write-own-indirect.stdout
@@ -50639,8 +50641,10 @@ file	6588a50057fa4488ad7e0f7795fa046f7d4895ad	tests/cases/run/rest.stdout
 file	9e2ba7ec87377ea993f7cfe008c0d8c1a5a04924	tests/cases/run/result-switch-err-bind.stdout
 file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdout
 file	78b84e13ff5e56b58a2877a264ae204e725ec713	tests/cases/run/rt-internal-run-group/main.stdout
+file	a18de94cc1e8aa51c5d916c02ab65ee8a366a340	tests/cases/run/runtime-errno-and-env.stdout
 file	358891fc13d40f25a1740abb24ee257268a61963	tests/cases/run/runtime-handle-drop-borrowed.stdout
 file	805409e4340aeefd512d6b8bd57fda640c066035	tests/cases/run/runtime-handle-drop.stdout
+file	1117079bde0e59b22a5c197cb1e5d926f0779973	tests/cases/run/runtime-interior-nul.stdout
 file	50285df8f5cfc3fc190bbfd020ea269eca203235	tests/cases/run/saturating-from-int.stdout
 file	841641d5c0d439735889be6402121466b1998214	tests/cases/run/saturating-from.stdout
 file	fffbc3c80044bbc41505d9342aded4fa81bcd1ff	tests/cases/run/scope-break-continue-try.stdout

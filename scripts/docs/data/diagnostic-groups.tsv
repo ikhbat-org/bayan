@@ -128,6 +128,7 @@ group	hundred	title
 843	the C boundary	C callbacks
 844	the C boundary	`@exportC`
 880	old spelling	trust forms
+890	lints	trust and unsafe lints
 900	internal errors	internal errors
 910	target limits	target limits
 920	not supported yet	not supported yet

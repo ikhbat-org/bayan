@@ -1,0 +1,23 @@
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  8 │     unsafe because "nothing here" {
+    │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`, pointer type or
+    │                                     `.pointer`/`.value` inside
+    │
+  help: remove the `unsafe` block and keep its body
+
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  12 │     unsafe because "safe print only" {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`, pointer type or
+     │                                        `.pointer`/`.value` inside
+     │
+  help: remove the `unsafe` block and keep its body
+
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  17 │     unsafe because "outer wrapper" {
+     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`, pointer type or
+     │                                      `.pointer`/`.value` inside
+     │
+  help: remove the `unsafe` block and keep its body

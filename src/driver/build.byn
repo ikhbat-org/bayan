@@ -44,6 +44,8 @@ struct T5Options {
     bool         allowHoles    = false
     /// `--count-lint <name>` (`bayan check` only, decision 033 P3): print how often the style lint fires, whatever its severity.
     string?      countLint     = null
+    /// `--sanitize [address|undefined|thread|leak,...]` (plan 020 step 11): pass `-fsanitize=…` to the C compiler.
+    string?      sanitize      = null
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -77,6 +79,7 @@ T5Options? t5ParseBuildOptions(
     var split = false
     var allowHoles = false
     var string? countLint = null
+    var string? sanitize = null
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
@@ -159,6 +162,22 @@ T5Options? t5ParseBuildOptions(
         } else if a == "--package" && i + 1 < args.length {
             i += 1
             package = args[i]
+        } else if a == "--sanitize" {
+            if i + 1 < args.length && !args[i + 1].startsWith("-") && ccParseSanitize(args[i + 1]) is not null {
+                i += 1
+                sanitize = ccParseSanitize(args[i])
+            } else {
+                sanitize = "address,undefined"
+            }
+        } else if a.startsWith("--sanitize=") {
+            let parsed = ccParseSanitize(a[11..a.length])
+            if parsed is null {
+                Io.stderr.write(
+                    $"bayan: unknown sanitizer `{a[11..a.length]}` (expected address, undefined, thread or leak)\n",
+                )
+                return null
+            }
+            sanitize = parsed
         } else {
             if path is not null || a.startsWith("-") {
                 Io.stderr.write($"bayan: unexpected argument `{a}`\n")
@@ -224,6 +243,7 @@ T5Options? t5ParseBuildOptions(
         split: split,
         allowHoles: allowHoles,
         countLint: countLint,
+        sanitize: sanitize,
     }
 }
 
@@ -562,7 +582,16 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     let depKey = deps
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
     return none if o.linkObjects.length > 0
-    let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d, cpu: o.cpu, split: o.split)
+    let head = t9KeyHead(
+        command,
+        by: o.mode,
+        for: target,
+        as: o.all,
+        through: ref d,
+        cpu: o.cpu,
+        split: o.split,
+        sanitize: o.sanitize,
+    )
     return none if head == ""
     let isProjectDir = t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn"))
     if let package = o.package {
@@ -737,6 +766,22 @@ string t5ProgramName(string? target) uses alloc {
 string t5HostTarget() uses alloc => targetHost() ?? "host"
 
 /// CliApp.cs:458 `Build`. `kept` is the command and its arguments.
+/// Plan 015: byte slice inside a pre-arena `StrBuf` so strings leave a frontend `Arena` with zero dangling pointers.
+struct T15Span {
+    i64 start = 0
+    i64 len   = 0
+}
+
+T15Span t15Save(ref StrBuf pool, string text) uses alloc {
+    let start = pool.length
+    pool.append(text)
+    return T15Span { start: start, len: text.length }
+}
+
+string t15Read(string blob, at T15Span span) => blob[span.start..span.start + span.len]
+
+string? t15ReadOpt(string blob, at T15Span span, bool present) => present ? t15Read(blob, at: span) : null
+
 i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
@@ -755,6 +800,9 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
+    // Plan 015 LOW (assessed & closed): `--emit-c` intentionally stays in `General` outside the frontend `Arena`.
+    // No C compiler child runs after `--emit-c`, and `Arena` never shrinks grown buffers, so an arena here only raises
+    // peak RSS (~689 MB in `General` vs ~1,038 MB in an arena on the stage-2 driver).
     if o.emitC {
         var reported = List<semantics.T26Reported>()
         var ok = false
@@ -897,7 +945,15 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     let name = nameBuf.finish()
     let native = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: o.target, through: ref d, cpu: o.cpu)
+    let built = t9Build(
+        source,
+        by: o.mode,
+        to: output,
+        for: o.target,
+        through: ref d,
+        cpu: o.cpu,
+        sanitize: o.sanitize,
+    )
     done(ref progress)
     let nativeTime = Io.monotonicNanos() - native
     unless built.result.succeeded {
@@ -1005,7 +1061,17 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
-            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false, cpu: o.cpu, split: o.split)
+            let head = t9KeyHead(
+                "run",
+                by: o.mode,
+                for: host,
+                as: o.all,
+                through: ref d,
+                cc: false,
+                cpu: o.cpu,
+                split: o.split,
+                sanitize: o.sanitize,
+            )
             if head != "" && deps.key is not null {
                 // Spec §19.2: the dependencies' commits and trees are part of the key.
                 let depKey = deps.key ?? ""
@@ -1097,7 +1163,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         output = outputBuf.finish()
     }
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
+    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu, sanitize: o.sanitize)
     done(ref progress)
     unless built.result.succeeded {
         t5ReportToolchain(built.result, by: o.json, for: symbols)
