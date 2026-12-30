@@ -126,3 +126,7 @@ Antigravity auto-discovers `.agents/plugins/` per workspace, so `bayan-mcp` and 
   peak RSS. The release memory gate (`scripts/release/memory-gate.sh`) runs it.
 - `bayan test --package tools/mcp/src tools/mcp/src/server` runs the test blocks for the framing, `_meta`, paths and diagnostic lines.
 - `BAYAN_MCP` points the scripts at a built server; `BAYAN_EXE` names the compiler.
+
+### Compiler memory report
+
+Weekly report-only peak RSS measurements of the selfhost build of `src/driver`, cold `bayan check src/driver`, and any optional bootstrap stages (`SELFHOST_RSS_STAGES`) run via `BAYAN_EXE=... bash scripts/release/selfhost-rss.sh --report` (one `<name> <exit> <peakKB>` line per measurement, no baseline gate). Always offload to `wp1` via `scripts/hosts/run.sh --host wp1 script scripts/release/selfhost-rss.sh --report`; never run on the working machine.

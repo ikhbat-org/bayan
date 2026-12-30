@@ -6,8 +6,8 @@ Keep under 5 KB, rules only (reasons/history go to linked docs).
 
 Search large docs (`docs/bayan-spec.md` ~360 KB, `work/todo.md`) with `semble` (`content: "docs"`) or `rg`; read only relevant sections.
 
-- Source of truth: `docs/bayan-spec.md` (Appendix A lists settled decisions; do not re-propose them). Spec gaps go to `docs/bayan-questions.md` with the most conservative option implemented meanwhile (answered: `docs/decisions/2026-11-14-004-answered-questions.md`).
-- Plans & layout: `docs/bayan-milestones.md`, `docs/bayan-roadmap.md`, `docs/decisions/`, `docs/bayan-library-tiers.md`, `docs/bayan-contributing.md`, `docs/bayan-dev-process.md`.
+- Source of truth: `docs/bayan-spec.md` (Appendix A lists settled decisions; do not re-propose them). Spec gaps go to `docs/bayan-questions.md` with the most conservative option implemented meanwhile (answered: `docs/decisions/2026-11-14-004-answered-questions.md`). Items tagged `(not in 0.x)` or spec-only in docs are not implemented; do not use them.
+- Plans & layout: `docs/bayan-milestones.md`, `docs/bayan-roadmap.md`, `docs/decisions/`, `docs/bayan-library-tiers.md`, `docs/bayan-contributing.md`, `docs/bayan-dev-process.md`. `docs/export/` is generated—never hand-edit it; regenerate instead.
 - Traps to know first: `docs/lessons/for-ai.md` (short, read whole; additions follow its capped rules).
 
 ## Code
@@ -15,6 +15,8 @@ Search large docs (`docs/bayan-spec.md` ~360 KB, `work/todo.md`) with `semble` (
 - Self-hosted compiler in `src/` (driver, lexer, parser, semantics, emitter, sabk), built from C seed `bootstrap/bayan.c` with C11 or zig. No parser generators. C# compiler is gone (tag `csharp-final`); `dotnet` runs only in weekly ddc and the VS extension build.
 - Lexer operates on UTF-8 bytes; tokens are structs; positions are byte offsets (`TextSpan`).
 - Omit redundant `in` parameter modifier in new code (spec §10).
+- Formatting & fixes: `bayan format [--check] [--input-forms] <path>` rewrites input forms and `package.byn` style; `bayan fix [<path>...]` applies style-lint fixes without formatting.
+- JSON output: `--diagnostics json` on `check`/`build`/`run`/`test`/`dist`; `--json` on `test` (JSON report) and `lex`.
 - Diagnostics `BYN####`: first digit 0 project, 1 syntax, 2 names/types, 3 values, 4 control flow/failure, 5 naming, 6 effects/concurrency, 7 states/contracts, 8 trust/C, 9 compiler/target; `x8xx` old spelling, `x9xx` lint. Allocate IDs with `alloc-id.sh diag --group NNN`.
 - Before writing a walk, watcher, cache, child-process capture, or input recursion, read *Rules* in `docs/memory-leaks.md` (its *Release gate* must pass before any release).
 - Scripts: search existing scripts first (`semble`) and extend with a flag. New scripts are parameterized Bayān programs in `tools/<area>/` printing counts and exceptions only (failed case names, first differing line); full logs go to `tmp/`.
