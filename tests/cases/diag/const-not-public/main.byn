@@ -1,0 +1,9 @@
+// Harf B5a (decision 037, Q520, Q1316): unmarked and `private` module constants remain refused from other modules.
+import limits
+
+void main() {
+    let a = limits.maxGuests
+    let b = limits.secret
+    let c = limits.hidden
+    print($"{a} {b} {c}")
+}

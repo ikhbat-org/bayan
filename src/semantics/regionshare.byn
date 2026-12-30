@@ -446,6 +446,7 @@ bool t25ChangesReceiver(BuiltinMember member) =>
     or .listSort
     or .listClear
     or .listTake
+    or .listRemoveFirst
     or .listRemoveLast
     or .listRemoveRange
     or .listRemoveThrough

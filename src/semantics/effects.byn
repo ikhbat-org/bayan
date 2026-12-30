@@ -1242,7 +1242,7 @@ List<string> t23Builtin(BuiltinFunction f) {
 }
 
 List<string> t23Member(BuiltinMember m) {
-    return ["console"] if m == .ioWrite
+    return ["console"] if m is .ioWrite or .ioFlush
     return ["console", "alloc"] if m == .ioReadAll
     return ["alloc"] if m is .spanCopy
         or .stringCopy

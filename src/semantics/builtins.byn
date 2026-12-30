@@ -2558,6 +2558,12 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     returns: prim(.void),
                     mutating: true,
                 }
+                case "removeFirst": return BuiltinMethod {
+                    member: .listRemoveFirst,
+                    parameters: List<BuiltinParameter>(),
+                    returns: e,
+                    mutating: true,
+                }
                 case "removeLast": return BuiltinMethod {
                     member: .listRemoveLast,
                     parameters: List<BuiltinParameter>(),
@@ -2716,11 +2722,18 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                         }
                     }
                 case .ioStream:
-                    return BuiltinMethod {
-                        member: .ioWrite,
-                        parameters: t9One("text", as: prim(.string)),
-                        returns: prim(.void),
-                    } if name == "write"
+                    switch name {
+                        case "write": return BuiltinMethod {
+                            member: .ioWrite,
+                            parameters: t9One("text", as: prim(.string)),
+                            returns: prim(.void),
+                        }
+                        case "flush": return BuiltinMethod {
+                            member: .ioFlush,
+                            parameters: List<BuiltinParameter>(),
+                            returns: prim(.void),
+                        }
+                    }
                 // The binder wraps the result in `Result<string, IoError>`; it binds `readAllBytes()` as the builtin `Io.stdin.readAllBytes`, which fails.
                 case .ioInput:
                     return BuiltinMethod {
@@ -2767,8 +2780,8 @@ List<string> t9Candidates() => [
     "length", "bytes", "isEmpty", "runeCount", "isAscii", "runes", "utf16", "lines", "value",
     "copy", "startsWith", "endsWith", "contains", "position", "lastPosition", "count", "trimmed", "equals",
     "lowercased", "uppercased", "replaced", "repeated", "padded", "parts", "skip", "takeLast", "joined",
-    "span", "mutableSpan", "clear", "removeLast", "replace", "sort", "tryGet", "slot", "remove",
-    "reset", "append", "appendRepeated", "insert", "finish", "view", "take", "write", "readAll",
+    "span", "mutableSpan", "clear", "removeFirst", "removeLast", "replace", "sort", "tryGet", "slot", "remove",
+    "reset", "append", "appendRepeated", "insert", "finish", "view", "take", "write", "flush", "readAll",
     "readAllBytes", "name", "ordinal", "exitCode", "stdout", "stderr", "message", "radix", "debug",
     "width", "fill", "align", "digits",
 ]

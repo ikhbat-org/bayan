@@ -284,7 +284,7 @@ public struct GlobalStatement {
     public Stmt      statement
     public string?   doc       = null
     public List<AttributeSyntax> attributes = []
-    /// `public` or `private` on an enum's constant (Q1370); none elsewhere.
+    /// `public` or `private` on a module or enum constant (Q520, Q1316, Q1370); none elsewhere.
     public Modifiers modifiers = 0
 }
 

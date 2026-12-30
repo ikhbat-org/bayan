@@ -1,0 +1,32 @@
+// Harf B3: `Io.stdout.flush()` (and `Io.stderr.flush()`) flushes buffered output synchronously,
+// including inside `provide io: Io.Hosted(…)` and from fibers during `Io.turn()`.
+
+struct NoopHost : IHost {
+    void wake() {}
+}
+
+void fiberWriter() uses console {
+    Io.stdout.write("fiber-1 ")
+    Io.stdout.flush()
+    print("fiber-2")
+    Io.stdout.flush()
+}
+
+void main() {
+    Io.stdout.write("direct ")
+    Io.stdout.flush()
+    let stream = Io.stdout
+    stream.write("via-var\n")
+    stream.flush()
+    Io.stderr.flush()
+
+    provide io: Io.Hosted(by: Owned(NoopHost {})) {
+        scope {
+            spawn fiberWriter()
+            Io.turn()
+            Io.stdout.write("hosted-after-turn\n")
+            Io.stdout.flush()
+        }
+    }
+    print("done")
+}

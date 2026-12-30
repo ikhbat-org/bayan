@@ -1,0 +1,29 @@
+// Harf B5b: `List.removeFirst()` removes and returns the first element, shifting the rest left by one,
+// and panics on an empty list (matching `List.removeLast()`).
+
+void main() {
+    var List<i64> xs = [10, 20, 30]
+    let a = xs.removeFirst()
+    print($"{a} len={xs.length} rest={xs[0]},{xs[1]}")
+    let b = xs.removeFirst()
+    print($"{b} len={xs.length} rest={xs[0]}")
+    let c = xs.removeFirst()
+    print($"{c} len={xs.length} empty={xs.isEmpty}")
+
+    // Owning elements transfer ownership cleanly without leaking or double-freeing.
+    var List<Owned<i64>> owned = [Owned(100), Owned(200), Owned(300)]
+    let firstOwned = owned.removeFirst()
+    let _ = owned.removeFirst()
+    print($"owned={firstOwned.value} remaining={owned.length}:{owned[0].value}")
+
+    // Discarded nested owning elements are dropped cleanly.
+    var List<List<i64>> nested = [[1, 2], [3, 4]]
+    let _ = nested.removeFirst()
+    print($"nested={nested.length}:{nested[0][0]},{nested[0][1]}")
+
+    assertPanics(() => {
+        var List<i64> empty = []
+        let _ = empty.removeFirst()
+    }, with: "removeFirst on an empty list")
+    print("empty-panic ok")
+}

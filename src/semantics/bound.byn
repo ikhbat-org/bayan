@@ -148,6 +148,7 @@ public enum BuiltinMember {
     listMutableSpan
     arrayMutableSpan
     listClear
+    listRemoveFirst
     listRemoveLast
     listRemoveRange
     listRemoveThrough
@@ -188,6 +189,7 @@ public enum BuiltinMember {
     resultError
     ownedValue
     ioWrite
+    ioFlush
     ioReadAll
     enumName
     enumOrdinal

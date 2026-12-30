@@ -1191,6 +1191,7 @@ bool ldFreshMember(semantics.BuiltinMember m) =>
     or .listCopy
     or .mapCopy
     or .spanCopy
+    or .listRemoveFirst
     or .listRemoveLast
 
 /// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,

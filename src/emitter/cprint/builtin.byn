@@ -345,6 +345,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
             }
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len = 0)"
+        case .listRemoveFirst:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let et = cType(ref cc, from: ref c, for: bType)
+            let name = $"bynh_shift_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {et} {name}({lt}* l, const char* file, int line)",
+                as: $"{{\n    if (l->len == 0) byn_panic(\"removeFirst on an empty list\", file, line);\n    {et} first = l->ptr[0];\n    if (l->len > 1) memmove(l->ptr, l->ptr + 1, (size_t)(l->len - 1) * sizeof(*l->ptr));\n    l->len--;\n    return first;\n}}\n",
+            )
+            return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {loc(in c, by: in f, at: syntax)})"
         case .listRemoveLast:
             let lt = cType(ref cc, from: ref c, for: rt)
             let et = cType(ref cc, from: ref c, for: bType)
@@ -553,6 +564,14 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         case .ioWrite:
             return $"byn_io_write({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
+        case .ioFlush:
+            let name = helper(
+                ref cc,
+                for: "bynh_io_flush",
+                from: "static void bynh_io_flush(int32_t fd)",
+                as: "{\n    if (fd == 1) byn_stdout_flush();\n    else byn_io_write(fd, BYN_STR(\"\", 0));\n}\n",
+            )
+            return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .ioReadAll:
             let res = cType(ref cc, from: ref c, for: bType)
             let name = helper(
