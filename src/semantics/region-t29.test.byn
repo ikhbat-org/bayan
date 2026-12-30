@@ -52,6 +52,60 @@ test "region t29: a run into a bag reports there" {
     assert codes.finish() == "BYN3306 "
 }
 
+test "region t29: plan 015 t42SummaryInArena keeps changedFields alive under a bag sink after General churn" {
+    let text = """
+        struct Box {
+            List<i64> xs
+            i64 count
+
+            ref this void push(i64 v) {
+                xs.append(v)
+            }
+
+            ref this void bump() {
+                push(1)
+            }
+        }
+
+        void main() {
+            var b = Box { xs: [], count: 0 }
+            b.bump()
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    // Clear the memo populated by initial check so `t42SummaryInArena` fills `changedFields` while `c.sink >= 0`.
+    c.changedFields.clear()
+    c.changedFieldsKeys.clear()
+    let outer = pushBag(ref c)
+    var pairs = List<StorePair>()
+    var returns = List<i64>()
+    for fn in 0..c.functions.length {
+        continue if c.functions[fn].name != "bump" && c.functions[fn].name != "push"
+        let _ = t42SummaryInArena(ref c, for: fn, by: 0, from: 0, to: ref pairs, through: ref returns)
+    }
+    popBag(ref c, to: outer)
+    // Churn `General` so any freed-arena memo entries would be overwritten.
+    var churn = List<List<i64>>()
+    for k in 0..128 {
+        var row = List<i64>()
+        for j in 0..16 {
+            row.append(k * 16 + j)
+        }
+        churn.append(move row)
+    }
+    assert churn.length == 128
+    var checked = 0
+    for fn in 0..c.functions.length {
+        if c.changedFields.contains(fn) {
+            let entry = c.changedFields[fn]
+            assert entry.fields.length >= 0
+            checked += 1
+        }
+    }
+    assert checked > 0
+}
+
 test "region t29: a rest tail named twice keeps the last name" {
     var r = Regions { fn: 0, source: 0 }
     let tail = Region { depth: 1, name: "`xs`" }

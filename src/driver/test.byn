@@ -284,6 +284,40 @@ string? t11GoldenUnsupported(in T11Options o) {
     return null
 }
 
+/// Plan 015: test-block metadata copied out of the frontend `Arena` before `t9Build` runs.
+struct T15TestMeta {
+    T15Span title
+    T15Span file
+    i64     line        = 0
+    T15Span moduleName
+    bool    serial      = false
+    bool    doctest     = false
+    T15Span doctestFile
+}
+
+/// Plan 015: skipped-target test metadata copied out of the frontend `Arena`.
+struct T15OtherTestMeta {
+    T15Span title
+    T15Span file
+    i64     line = 0
+}
+
+/// Plan 015: `CoverageCounter` metadata copied out of the frontend `Arena`.
+struct T15CounterMeta {
+    i64     id
+    T15Span kind
+    T15Span file
+    i64     line        = 0
+    i64     column      = 0
+    bool    hasFunction = false
+    T15Span function    = {}
+    bool    hasVariant  = false
+    T15Span variant     = {}
+    bool    hasOrigin   = false
+    T15Span origin      = {}
+    bool?   outcome     = null
+}
+
 /// CliApp.cs:639 `Test`. `kept` is the command and its arguments.
 i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let args = t2Rest(kept)
@@ -347,120 +381,245 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
-    var reported = List<semantics.T26Reported>()
-    var ok = false
-    var compiled = t5Compile(
-        in o5,
-        by: in symbolsErr,
-        to: ref reported,
-        through: ref ok,
-        includeTests: true,
-        ascii: d.styleErr.ascii,
-        width: d.styleErr.width,
-        isTty: d.stderrTty,
-        deps: in deps.graph,
-        // spec §20 doctests; not under `--mutate`, whose runs read only exit codes and so cannot check `// prints:`
-        doctests: !o.mutate,
-    )
-    unless ok {
-        return exitFailure
+    // Plan 015 LOW: run the frontend compile, lower and C emit in an `Arena` that ends before `t9Build` starts.
+    if o.mutate {
+        return mutateCommand(in o, by: in o5, through: in deps, for: in symbolsErr, with: ref d)
     }
-    if o.run is not null && !o.mutate {
-        Io.stderr.write("bayan: unexpected argument `--run`\n")
-        return exitUsage
-    }
-    if o.mutate && o.coverage {
-        Io.stderr.write("bayan: unexpected argument `--coverage`\n")
-        return exitUsage
-    }
-    return mutateTests(in o, through: ref compiled, by: ref d) if o.mutate
-    var summary = true
-    if let manifest = compiled.manifest {
-        summary = manifest.summary
-    }
-    let probes = o.coverage || o.mode == "debug" && summary
     let host = t5HostTarget()
-    var map = T11CoverageMap {}
-    var l = T11LCtx {}
-    if probes {
-        let none = List<string>()
-        map = emitter.instrument(ref compiled, for: in none)
-        l.covering = true
-        l.coverage.count = map.probes.count
-        l.coverage.statements = map.probes.statements.take()
-        l.coverage.branches = map.probes.branches.take()
-        l.coverage.errors = map.probes.errors.take()
-    }
-    compiled.verifyOwnership = t5VerifyOwnership()
-    let program = emitter.lower(ref compiled, to: ref l)
-    let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
-    var string? output = null
-    if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
-        output = Path.combine(
-            dir,
-            targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-test", for: host),
-        )
-    }
-    let entry = t11EntryModule(ref compiled, for: o.path)
-    var selected = List<i64>()
-    for i in 0..program.tests.length {
-        selected.append(i)
-    }
-    if let wanted = o.only {
-        var any = false
-        for t in program.tests {
-            if t11Matches(compiled.tests[t].title, by: in wanted) {
-                any = true
-            }
-        }
-        unless any {
-            var quoted = List<string>()
-            for s in wanted {
-                quoted.append($"`{s}`")
-            }
-            Io.stderr.write($"bayan: no test name contains {t5Join(in quoted)}\n")
-            return exitUsage
-        }
-    }
-    if o.changed {
-        let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
-        var kept2 = List<i64>()
-        for i in selected {
-            if changed.all
-                    || changed.directories.contains(
-                        t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))
-                    ) {
-                kept2.append(i)
-            }
-        }
-        selected = move kept2
-    }
-    let unchanged = program.tests.length - selected.length
-    if let only = o.only {
-        var kept3 = List<i64>()
-        for i in selected {
-            if t11Matches(compiled.tests[program.tests[i]].title, by: in only) {
-                kept3.append(i)
-            }
-        }
-        selected = move kept3
-    }
-    // §20: a `@nightly` block runs only with `--nightly`; the others are counted as skipped
+    var sourceBuf = StrBuf()
+    var pool = StrBuf()
+    var hasOutput = false
+    var outputSpan = T15Span {}
+    var hasManifest = false
+    var packageSpan = T15Span {}
+    var displayRootSpan = T15Span {}
+    var i64? minLines = null
+    var i64? minBranches = null
+    var i64? minErrorPaths = null
+    var ownLimit = false
+    var probes = false
+    var i64 totalTests = 0
+    var i64 unchanged = 0
     var i64 nightlySkipped = 0
-    unless o.nightly {
-        var kept4 = List<i64>()
-        for i in selected {
-            if compiled.tests[program.tests[i]].nightly {
-                nightlySkipped += 1
-            } else {
-                kept4.append(i)
+    var i64 modules = 0
+    var selected = List<i64>()
+    var selectedMeta = List<T15TestMeta>()
+    var otherMeta = List<T15OtherTestMeta>()
+    var counterMeta = List<T15CounterMeta>()
+    {
+        using let frontend = Arena()
+        provide allocator: frontend {
+            var reported = List<semantics.T26Reported>()
+            var ok = false
+            var compiled = t5Compile(
+                in o5,
+                by: in symbolsErr,
+                to: ref reported,
+                through: ref ok,
+                includeTests: true,
+                ascii: d.styleErr.ascii,
+                width: d.styleErr.width,
+                isTty: d.stderrTty,
+                deps: in deps.graph,
+                // spec §20 doctests; not under `--mutate`, whose runs read only exit codes and so cannot check `// prints:`
+                doctests: true,
+            )
+            unless ok {
+                return exitFailure
+            }
+            if o.run is not null {
+                Io.stderr.write("bayan: unexpected argument `--run`\n")
+                return exitUsage
+            }
+            var summary = true
+            if let manifest = compiled.manifest {
+                summary = manifest.summary
+                hasManifest = true
+                packageSpan = t15Save(ref pool, compiled.packageName)
+                displayRootSpan = t15Save(ref pool, compiled.displayRoot)
+                minLines = manifest.minLines
+                minBranches = manifest.minBranches
+                minErrorPaths = manifest.minErrorPaths
+            }
+            ownLimit = testOwnLimit(in compiled.manifest)
+            probes = o.coverage || o.mode == "debug" && summary
+            var map = T11CoverageMap {}
+            var l = T11LCtx {}
+            if probes {
+                let none = List<string>()
+                map = emitter.instrument(ref compiled, for: in none)
+                l.covering = true
+                l.coverage.count = map.probes.count
+                l.coverage.statements = map.probes.statements.take()
+                l.coverage.branches = map.probes.branches.take()
+                l.coverage.errors = map.probes.errors.take()
+            }
+            compiled.verifyOwnership = t5VerifyOwnership()
+            let program = emitter.lower(ref compiled, to: ref l)
+            let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
+            sourceBuf.append(source)
+            if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
+                hasOutput = true
+                outputSpan = t15Save(
+                    ref pool,
+                    Path.combine(
+                        dir,
+                        targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-test", for: host),
+                    ),
+                )
+            }
+            let entry = t11EntryModule(ref compiled, for: o.path)
+            var sel = List<i64>()
+            for i in 0..program.tests.length {
+                sel.append(i)
+            }
+            if let wanted = o.only {
+                var any = false
+                for t in program.tests {
+                    if t11Matches(compiled.tests[t].title, by: in wanted) {
+                        any = true
+                    }
+                }
+                unless any {
+                    var quoted = List<string>()
+                    for s in wanted {
+                        quoted.append($"`{s}`")
+                    }
+                    Io.stderr.write($"bayan: no test name contains {t5Join(in quoted)}\n")
+                    return exitUsage
+                }
+            }
+            if o.changed {
+                let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
+                var kept2 = List<i64>()
+                for i in sel {
+                    if changed.all
+                            || changed.directories.contains(
+                                t11RealOr(moduleOf(in compiled, for: program.tests[i], by: entry))
+                            ) {
+                        kept2.append(i)
+                    }
+                }
+                sel = move kept2
+            }
+            totalTests = program.tests.length
+            unchanged = totalTests - sel.length
+            if let only = o.only {
+                var kept3 = List<i64>()
+                for i in sel {
+                    if t11Matches(compiled.tests[program.tests[i]].title, by: in only) {
+                        kept3.append(i)
+                    }
+                }
+                sel = move kept3
+            }
+            // §20: a `@nightly` block runs only with `--nightly`; the others are counted as skipped
+            unless o.nightly {
+                var kept4 = List<i64>()
+                for i in sel {
+                    if compiled.tests[program.tests[i]].nightly {
+                        nightlySkipped += 1
+                    } else {
+                        kept4.append(i)
+                    }
+                }
+                sel = move kept4
+                // Q1330: a selection the caller named must not report success with nothing run.
+                if o.only is not null && sel.length == 0 && nightlySkipped > 0 {
+                    Io.stderr.write("bayan: `--only` selects only `@nightly` tests; run them with `--nightly`\n")
+                    return exitUsage
+                }
+            }
+            var Map<string, bool> moduleSet = []
+            for i in sel {
+                let t = program.tests[i]
+                let modPath = moduleOf(in compiled, for: t, by: entry)
+                moduleSet[modPath] = true
+                var file = ""
+                var i64 line = 0
+                let f = compiled.tests[t].file
+                if f != -1 {
+                    file = compiled.files[f].path
+                    line = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
+                }
+                selected.append(i)
+                selectedMeta.append(
+                    T15TestMeta {
+                        title: t15Save(ref pool, compiled.tests[t].title),
+                        file: t15Save(ref pool, file),
+                        line: line,
+                        moduleName: t15Save(ref pool, Path.fileName(modPath)),
+                        serial: compiled.tests[t].serial,
+                        doctest: compiled.tests[t].doctest,
+                        doctestFile: t15Save(ref pool, f == -1 ? "" : Path.fileName(compiled.files[f].path)),
+                    },
+                )
+            }
+            for (_, _) in moduleSet {
+                modules += 1
+            }
+            for t in program.otherTargets {
+                var otherFile = ""
+                var i64 otherLine = 0
+                let f = compiled.tests[t].file
+                if f != -1 {
+                    otherFile = compiled.files[f].path
+                    otherLine = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
+                }
+                otherMeta.append(
+                    T15OtherTestMeta {
+                        title: t15Save(ref pool, compiled.tests[t].title),
+                        file: t15Save(ref pool, otherFile),
+                        line: otherLine,
+                    },
+                )
+            }
+            if probes {
+                for cnt in map.counters {
+                    var cm = T15CounterMeta {
+                        id: cnt.id,
+                        kind: t15Save(ref pool, cnt.kind),
+                        file: t15Save(ref pool, cnt.file),
+                        line: cnt.line,
+                        column: cnt.column,
+                        outcome: cnt.outcome,
+                    }
+                    if let fnName = cnt.function {
+                        cm.hasFunction = true
+                        cm.function = t15Save(ref pool, fnName)
+                    }
+                    if let vName = cnt.variant {
+                        cm.hasVariant = true
+                        cm.variant = t15Save(ref pool, vName)
+                    }
+                    if let oName = cnt.origin {
+                        cm.hasOrigin = true
+                        cm.origin = t15Save(ref pool, oName)
+                    }
+                    counterMeta.append(cm)
+                }
             }
         }
-        selected = move kept4
-        // Q1330: a selection the caller named must not report success with nothing run.
-        if o.only is not null && selected.length == 0 && nightlySkipped > 0 {
-            Io.stderr.write("bayan: `--only` selects only `@nightly` tests; run them with `--nightly`\n")
-            return exitUsage
+    }
+    let source = sourceBuf.finish()
+    let blob = pool.finish()
+    let output = t15ReadOpt(blob, at: outputSpan, hasOutput)
+    var map = T11CoverageMap {}
+    if probes {
+        for cm in counterMeta {
+            map.counters.append(
+                emitter.CoverageCounter {
+                    id: cm.id,
+                    kind: t15Read(blob, at: cm.kind),
+                    file: t15Read(blob, at: cm.file),
+                    line: cm.line,
+                    column: cm.column,
+                    function: t15ReadOpt(blob, at: cm.function, cm.hasFunction),
+                    variant: t15ReadOpt(blob, at: cm.variant, cm.hasVariant),
+                    origin: t15ReadOpt(blob, at: cm.origin, cm.hasOrigin),
+                    outcome: cm.outcome,
+                },
+            )
         }
     }
     let built = Io.monotonicNanos()
@@ -476,7 +635,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var string? coverageDir = null
     var string? coveragePrefix = null
     var Map<i64, u64> hits = []
-    let partial = selected.length < program.tests.length
+    let partial = selected.length < totalTests
     var unknown = partial
     if probes {
         let temp = Path.combine(t9TempPath(), $"bayan-coverage-{t9Unique(ref d)}")
@@ -491,14 +650,6 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     let count = selected.length
     let human = !o.testJson
     let symbols = semantics.t26Symbols(d.styleOut.ascii)
-    var Map<string, bool> moduleSet = []
-    for i in selected {
-        moduleSet[moduleOf(in compiled, for: program.tests[i], by: entry)] = true
-    }
-    var i64 modules = 0
-    for (_, _) in moduleSet {
-        modules += 1
-    }
     if human {
         let tests = count == 1 ? $"{count} test" : $"{count} tests"
         let mods = modules == 1 ? $"{modules} module" : $"{modules} modules"
@@ -510,8 +661,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             skips = $"{skips}{skips.length > 0 ? "; " : ""}{nightlySkipped} nightly skipped, run them with --nightly"
         }
         // Spec 031 R14: a test in a `comptime if` branch this target does not take was checked, not built.
-        if program.otherTargets.length > 0 {
-            skips = $"{skips}{skips.length > 0 ? "; " : ""}{program.otherTargets.length} for other targets skipped"
+        if otherMeta.length > 0 {
+            skips = $"{skips}{skips.length > 0 ? "; " : ""}{otherMeta.length} for other targets skipped"
         }
         print($"running {tests} in {mods}{skips.length > 0 ? $" ({skips})" : ""}")
     }
@@ -529,15 +680,15 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var string? poolDir = null
     var poolFailure = ""
     if workers > 0 {
-        let pool = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
+        let poolPath = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
         var titles = List<string>()
         var serial = List<bool>()
-        for i in selected {
-            titles.append(compiled.tests[program.tests[i]].title)
-            serial.append(compiled.tests[program.tests[i]].serial)
+        for idx in 0..selected.length {
+            titles.append(t15Read(blob, at: selectedMeta[idx].title))
+            serial.append(selectedMeta[idx].serial)
         }
         poolFailure = testPoolRun(
-            pool,
+            poolPath,
             by: Rt.Internal.executablePath() ?? "",
             for: executable,
             through: coveragePrefix,
@@ -547,20 +698,21 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             to: workers,
             watched: d.stderrTty && !(o.json || o.testJson),
             runId: runId,
-            ownLimit: testOwnLimit(in compiled.manifest),
+            ownLimit: ownLimit,
         )
-        poolDir = pool
+        poolDir = poolPath
     }
-    for i in selected {
-        let t = program.tests[i]
-        let title = compiled.tests[t].title
+    for idx in 0..selected.length {
+        let i = selected[idx]
+        let meta = selectedMeta[idx]
+        let title = t15Read(blob, at: meta.title)
         var progress = Progress {}
         var outcome = T11Outcome {}
-        if let pool = poolDir {
+        if let poolPath = poolDir {
             outcome = poolFailure.length > 0 ? T11Outcome {
                 exitCode: 1,
                 stdout: poolFailure,
-            } : testPoolOutcome(pool, at: i, as: workers)
+            } : testPoolOutcome(poolPath, at: i, as: workers)
         } else {
             progress = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: $"testing {title}")
             outcome = runTest(
@@ -569,13 +721,12 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 by: coveragePrefix,
                 for: timeout,
                 runId: runId,
-                ownLimit: testOwnLimit(in compiled.manifest),
+                ownLimit: ownLimit,
             )
         }
         done(ref progress)
-        if compiled.tests[t].doctest {
-            let df = compiled.tests[t].file
-            outcome = doctestOutcome(outcome, for: df == -1 ? "" : Path.fileName(compiled.files[df].path))
+        if meta.doctest {
+            outcome = doctestOutcome(outcome, for: t15Read(blob, at: meta.doctestFile))
         }
         if let prefix = coveragePrefix {
             // coverage-exempt: Q1219 an unreadable counter file
@@ -607,14 +758,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         if outcome.timedOut {
             details = $"timed out after {(timeout + 500) / 1000} s{captured.length > 0 ? $"\n{captured}" : ""}"
         }
-        var file = ""
-        var i64 line = 0
-        let f = compiled.tests[t].file
-        // coverage-exempt: Q1219 every test has a location
-        if f != -1 {
-            file = compiled.files[f].path
-            line = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
-        }
+        let file = t15Read(blob, at: meta.file)
+        let line = meta.line
         results.append(
             TestResult {
                 name: title,
@@ -625,7 +770,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 output: status == .passed ? "" : details,
             },
         )
-        let module = Path.fileName(moduleOf(in compiled, for: t, by: entry))
+        let module = t15Read(blob, at: meta.moduleName)
         let name = visible(title)
         if status == .passed {
             unless o.verbose {
@@ -676,31 +821,24 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             }
         }
     }
-    if let pool = poolDir {
-        deleteWorkDir(pool)
+    if let poolPath = poolDir {
+        deleteWorkDir(poolPath)
     }
     testRunEnd(runId, kept: keptDirs)
     let totalNanos = Io.monotonicNanos() - total
     var report = TestReport {
-        package: compiled.manifest is not null ? compiled.packageName : null,
+        package: hasManifest ? t15Read(blob, at: packageSpan) : null,
         mode: o.mode,
         target: host,
         elapsedNanos: totalNanos,
         skipped: unchanged + nightlySkipped,
     }
-    for t in program.otherTargets {
-        var otherFile = ""
-        var i64 otherLine = 0
-        let f = compiled.tests[t].file
-        if f != -1 {
-            otherFile = compiled.files[f].path
-            otherLine = t11Line(in compiled.files[f].text, at: compiled.tests[t].span.start)
-        }
+    for om in otherMeta {
         report.otherTargets.append(
             TestResult {
-                name: compiled.tests[t].title,
-                file: otherFile,
-                line: otherLine,
+                name: t15Read(blob, at: om.title),
+                file: t15Read(blob, at: om.file),
+                line: om.line,
                 status: .pending,
                 elapsedNanos: 0,
                 output: "",
@@ -743,8 +881,9 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     if o.testJson {
         Io.stdout.write(json)
     }
-    if compiled.manifest is not null {
-        let testDir = Path.combine(Path.combine(compiled.displayRoot, "out"), "test")
+    let string? displayRoot = hasManifest ? t15Read(blob, at: displayRootSpan) : null
+    if let dr = displayRoot {
+        let testDir = Path.combine(Path.combine(dr, "out"), "test")
         // `Directory.CreateDirectory` and `Toolchain.ReplaceFile` throw, uncaught, on an IO error.
         // coverage-exempt: Q1219 through `t11ReplaceText(resultsPath` IO failures the C# lets escape
         Io.createDirectory(testDir) catch { panic($"cannot create the directory {testDir}") }
@@ -752,9 +891,12 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         t11ReplaceText(resultsPath, from: json, through: ref d) catch { panic($"cannot write {resultsPath}") }
     }
     let gated = probes
-        && writeCoverage(
+        && writeCoverageMeta(
             in o,
-            by: in compiled,
+            displayRoot: displayRoot,
+            minLines: minLines,
+            minBranches: minBranches,
+            minErrorPaths: minErrorPaths,
             from: in map,
             through: in hits,
             for: unknown,
@@ -1020,6 +1162,46 @@ bool writeCoverage(
     at i64 totalNanos,
     bool quiet = false
 ) uses alloc, console, fs {
+    let string? displayRoot = compiled.manifest is not null ? compiled.displayRoot : null
+    var i64? minLines = null
+    var i64? minBranches = null
+    var i64? minErrorPaths = null
+    if let m = compiled.manifest {
+        minLines = m.minLines
+        minBranches = m.minBranches
+        minErrorPaths = m.minErrorPaths
+    }
+    return writeCoverageMeta(
+        in o,
+        displayRoot: displayRoot,
+        minLines: minLines,
+        minBranches: minBranches,
+        minErrorPaths: minErrorPaths,
+        from: in map,
+        through: in hits,
+        for: unknown,
+        as: partial,
+        to: buildNanos,
+        at: totalNanos,
+        quiet: quiet,
+    )
+}
+
+bool writeCoverageMeta(
+    in T11Options o,
+    string? displayRoot,
+    i64? minLines,
+    i64? minBranches,
+    i64? minErrorPaths,
+    from in emitter.CoverageMap map,
+    through in Map<i64,
+    u64> hits,
+    for bool unknown,
+    as bool partial,
+    to i64 buildNanos,
+    at i64 totalNanos,
+    bool quiet = false
+) uses alloc, console, fs {
     let report = qualityCoverage(
         "bayan test --coverage",
         by: in map,
@@ -1041,7 +1223,7 @@ bool writeCoverage(
         Io.stdout.write(qualityCoverageSummary(in report))
     }
     let full = Path.fullPath(o.path)
-    let root = compiled.manifest is not null ? compiled.displayRoot : Path.directoryName(full) ?? ""
+    let root = displayRoot ?? Path.directoryName(full) ?? ""
     let dir = Path.combine(Path.combine(root, "out"), "test")
     // `Directory.CreateDirectory` and `File.WriteAllText` throw, uncaught, on an IO error.
     // coverage-exempt: Q1219 through `qualityJson(in report)` IO failures the C# lets escape
@@ -1062,8 +1244,8 @@ bool writeCoverage(
         Io.writeFile(listing, qualityListing(in f, from: in lines).bytes) catch { panic($"cannot write {listing}") }
     }
     return false if partial
-    if let m = compiled.manifest {
-        return reportGates(in gatesCoverage(in report, by: m.minLines, for: m.minBranches, through: m.minErrorPaths))
+    if displayRoot is not null {
+        return reportGates(in gatesCoverage(in report, by: minLines, for: minBranches, through: minErrorPaths))
     }
     return false
 }

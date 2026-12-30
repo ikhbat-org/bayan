@@ -737,6 +737,22 @@ string t5ProgramName(string? target) uses alloc {
 string t5HostTarget() uses alloc => targetHost() ?? "host"
 
 /// CliApp.cs:458 `Build`. `kept` is the command and its arguments.
+/// Plan 015: byte slice inside a pre-arena `StrBuf` so strings leave a frontend `Arena` with zero dangling pointers.
+struct T15Span {
+    i64 start = 0
+    i64 len   = 0
+}
+
+T15Span t15Save(ref StrBuf pool, string text) uses alloc {
+    let start = pool.length
+    pool.append(text)
+    return T15Span { start: start, len: text.length }
+}
+
+string t15Read(string blob, at T15Span span) => blob[span.start..span.start + span.len]
+
+string? t15ReadOpt(string blob, at T15Span span, bool present) => present ? t15Read(blob, at: span) : null
+
 i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
@@ -755,6 +771,9 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
+    // Plan 015 LOW (assessed & closed): `--emit-c` intentionally stays in `General` outside the frontend `Arena`.
+    // No C compiler child runs after `--emit-c`, and `Arena` never shrinks grown buffers, so an arena here only raises
+    // peak RSS (~689 MB in `General` vs ~1,038 MB in an arena on the stage-2 driver).
     if o.emitC {
         var reported = List<semantics.T26Reported>()
         var ok = false
