@@ -207,14 +207,20 @@ public struct Parser {
         return saved
     }
 
+    /// Reports BYN1305 once at `tokenIndex` and jumps to EOF so enclosing parse/scan loops unwind cleanly.
+    void reportDepthExceeded(ref this, at i64 tokenIndex) {
+        if !depthExceeded {
+            depthExceeded = true
+            let idx = tokenIndex < count - 1 ? tokenIndex : count - 1
+            let _ = report(.nestingTooDeep, at: spanOf(lexed.tokens[idx]))
+        }
+        pos = count - 1
+    }
+
     /// Enters one recursive parsing level; returns false after reporting BYN1305 and jumping to EOF if the cap is reached.
     bool enterDepth(ref this) {
         if parseDepth >= maxParseDepth {
-            if !depthExceeded {
-                depthExceeded = true
-                let _ = report(.nestingTooDeep, at: spanOf(current()))
-            }
-            pos = count - 1
+            reportDepthExceeded(at: pos)
             return false
         }
         parseDepth += 1
