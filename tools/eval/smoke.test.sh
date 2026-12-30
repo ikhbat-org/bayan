@@ -5,10 +5,18 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-bayan="${BAYAN_EXE:-$root/tmp/bayan}"
 work="$root/tmp/eval-smoke"
 rm -rf "$work"
 mkdir -p "$work/corpus/lib/demo" "$work/corpus/src/internal" "$work/corpus/evals/llm/tasks/t1"
+bayan="${BAYAN_EXE:-}"
+if [ -z "$bayan" ] && [ -x "$root/tmp/hosts-build/bayan-stage1" ]; then
+  bayan="$root/tmp/hosts-build/bayan-stage1"
+elif [ -z "$bayan" ] && [ -x "$root/tmp/bayan" ]; then
+  bayan="$root/tmp/bayan"
+elif [ -z "$bayan" ]; then
+  bayan="$work/bayan"
+  cc -std=c11 -O2 -DBYN_NDEBUG -fwrapv -ffp-contract=off -w "$root/bootstrap/bayan.c" "$root/bootstrap/bayan-rt.c" -lm -o "$bayan"
+fi
 
 # 1. Unit tests inside both Bayan tools
 "$bayan" test "$root/tools/eval/bayan-extract.byn"
