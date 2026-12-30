@@ -1,7 +1,8 @@
 # Spec 032 R12 — Checker Exemption Audit
 
 Date: 2026-12-30
-Status: completed (0.5.10 Wave 2.4; throwaway edits tested on `wp1`, never merged)
+Status: done (0.5.10 Wave 2.4; throwaway edits tested on `wp1`, never merged)
+Release: 0.5.10
 Base commit: `ed98f45651` (`feat/wave-24-safety-small-wins`)
 Corpus: `src/driver` (full compiler package, `--package src`), `lib/std/{collections,encoding,fs,json,path,regex,text,time}`, and 989 single-file `tests/cases/run/*.byn` cases (excluding Windows/macOS-only files; 28 `.test.byn` files have no `main` under plain `bayan check`, forming the baseline).
 Sources: `docs/specs/032-safe-c-borrowings/032-spec.md` (R12), `docs/design/2026-12-13-safe-c-study.md` (shortlist #4), `docs/bayan-spec.md` (§4.4, §9.3–§9.4, §13.2, §14).
