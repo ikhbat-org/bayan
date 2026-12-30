@@ -40,6 +40,8 @@ struct T11Options {
     /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
     List<string>  deps        = []
     List<string>  unpinned    = []
+    /// `--sanitize [address|undefined|thread|leak,...]` (plan 020 step 11).
+    string?       sanitize    = null
 }
 
 /// CliApp.cs:168 `ParseBuildOptions` as `Test` calls it (CliApp.cs:641: `allowOutput: false, allowTestJson: true, allowVerbose:
@@ -60,6 +62,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var string? baseRef = null
     var string? run = null
     var string? package = null
+    var string? sanitize = null
     var i64? jobs = null
     var only = List<string>()
     var programArgs = List<string>()
@@ -140,6 +143,22 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         } else if a == "--package" && i + 1 < args.length {
             i += 1
             package = args[i]
+        } else if a == "--sanitize" {
+            if i + 1 < args.length && !args[i + 1].startsWith("-") && ccParseSanitize(args[i + 1]) is not null {
+                i += 1
+                sanitize = ccParseSanitize(args[i])
+            } else {
+                sanitize = "address,undefined"
+            }
+        } else if a.startsWith("--sanitize=") {
+            let parsed = ccParseSanitize(a[11..a.length])
+            if parsed is null {
+                Io.stderr.write(
+                    $"bayan: unknown sanitizer `{a[11..a.length]}` (expected address, undefined, thread or leak)\n",
+                )
+                return null
+            }
+            sanitize = parsed
         } else {
             if path is not null || a.startsWith("-") {
                 Io.stderr.write($"bayan: unexpected argument `{a}`\n")
@@ -186,6 +205,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         noCache: noCache,
         deps: move deps,
         unpinned: move unpinned,
+        sanitize: sanitize,
     }
 }
 
@@ -204,6 +224,7 @@ T5Options t11T5(in T11Options o) uses alloc =>
         package: o.package,
         deps: t11Copy(in o.deps),
         unpinned: t11Copy(in o.unpinned),
+        sanitize: o.sanitize,
     }
 
 /// A copy of `xs`.
@@ -624,7 +645,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     }
     let built = Io.monotonicNanos()
     var building = start(in d.styleErr, by: d.stderrTty, through: o.json || o.testJson, for: "building")
-    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
+    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu, sanitize: o.sanitize)
     done(ref building)
     unless native.result.succeeded {
         t5ReportToolchain(native.result, by: o.json || o.testJson, for: symbolsErr)

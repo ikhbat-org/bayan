@@ -347,7 +347,7 @@ i32 mutateCommand(
     }
     let built = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
+    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu, sanitize: o.sanitize)
     done(ref progress)
     unless native.result.succeeded {
         t5ReportToolchain(native.result, by: o.json, for: t19Symbols(in d.styleErr))

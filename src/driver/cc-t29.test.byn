@@ -91,6 +91,31 @@ test "driver t29: ccFlags gives zig cc -mcpu=baseline for the host by default, -
         ccFlags("safe", for: null, by: in cc, cpu: "native").joined(by: " "),
         as: "-std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG",
     )
+    // Plan 020 step 11: `--sanitize` parsing, flag emission, and `BAYAN_CFLAGS_EXTRA` splitting.
+    assert (ccParseSanitize("address,undefined") ?? "") == "address,undefined"
+    assert (ccParseSanitize("asan, ubsan") ?? "") == "address,undefined"
+    assert (ccParseSanitize("tsan") ?? "") == "thread"
+    assert (ccParseSanitize("lsan") ?? "") == "leak"
+    assert ccParseSanitize("bogus") is null
+    assert ccParseSanitize("") is null
+    t29Same(
+        ccFlags("safe", for: null, by: in cc, sanitize: "address,undefined").joined(by: " "),
+        as: "-std=c11 -fwrapv -ffp-contract=off -w -O2 -DBYN_NDEBUG -fsanitize=address,undefined -fno-omit-frame-pointer -g",
+    )
+    t29Same(
+        ccFlags("debug", for: null, by: in cc, sanitize: "address").joined(by: " "),
+        as: "-std=c11 -fwrapv -ffp-contract=off -w -O0 -g -DBYN_DEBUG -fsanitize=address -fno-omit-frame-pointer",
+    )
+    t29Same(
+        ccSplitExtraFlags("  -DTEST=1\t-fno-strict-aliasing \n -O1 ").joined(by: "|"),
+        as: "-DTEST=1|-fno-strict-aliasing|-O1",
+    )
+    // Cache key isolation: adding `--sanitize` changes `t9Key`.
+    let plainFlags = ccFlags("safe", for: null, by: in cc)
+    let sanFlags = ccFlags("safe", for: null, by: in cc, sanitize: "address,undefined")
+    let kPlain = t9Key("safe", for: null, by: in cc, as: "id", through: in plainFlags, from: "int main(){return 0;}")
+    let kSan = t9Key("safe", for: null, by: in cc, as: "id", through: in sanFlags, from: "int main(){return 0;}")
+    assert kPlain != kSan
 }
 
 test "driver t29: ZigOrCc refuses, fails to write, rejects a source and builds one" {
