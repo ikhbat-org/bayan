@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1008
+cases	run	1010
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50179,6 +50179,7 @@ file	699a86d71773653c0c546af21ea251aa71c486c5	tests/cases/run/io-hosted-compute.
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-hosted-turn-outside-panics.exitcode
 file	97cfb4616d184b4bd9d34d56bb22e6677c570a3a	tests/cases/run/io-hosted-turn-outside-panics.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/io-hosted-turn-outside-panics.stdout
+file	5e394f99c444c69819758ed6af2e5b5e827ea517	tests/cases/run/io-hosted-windows.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/io-invalid-utf8.exitcode
 file	dc9cf4c68e9f4c22a15b7a045cd27bf63773c141	tests/cases/run/io-invalid-utf8.stderr
 file	e392a0aabcd1bb1e5e9b4bf57a21f7b3fadd1059	tests/cases/run/io-invalid-utf8.stdout
@@ -50678,6 +50679,7 @@ file	db1db29158774c3048622ad9042995219534c7b9	tests/cases/run/signals-drop-resto
 file	4db08921fce23505cc677186e41d795c8e96124d	tests/cases/run/signals-drop-restores.stdout
 file	e2418d89738ed185fbabb31b1ca1245b0d7c0eb1	tests/cases/run/signals-resize.stdout
 file	83406d2799cfb8d14a508fbbb00bd2ebee160ac5	tests/cases/run/signals-stop-resume.stdout
+file	554fcb0625ab1b82001cac051759f4058ea3fbe5	tests/cases/run/signals-windows.stdout
 file	00750edc07d6415dcc07ae0351e9397b0222b7ba	tests/cases/run/simulated-all-parked.test.exitcode
 file	d0286d0fa1b79282087cc1d15cabe576dd0590fb	tests/cases/run/simulated-all-parked.test.stdout
 file	645b6ecc3caaf0ad4058b21d8feac1d80249918e	tests/cases/run/simulated-async-mutex-fifo.test.stdout

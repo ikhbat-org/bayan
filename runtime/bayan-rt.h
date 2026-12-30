@@ -123,10 +123,11 @@ extern void (*byn_on_panic)(byn_panic_info);
 void byn_process_cleanup_set(void (*f)(void));
 /* Runs the cleanup hook if one is set and it has not run yet. */
 void byn_process_cleanup_run(void);
-/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+/* `Signals` (§13.11): `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
  * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
  * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
- * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+ * panics under Io.Blocking with none pending. Windows: CTRL_C/CTRL_BREAK map to interrupt and CLOSE/LOGOFF/SHUTDOWN
+ * map to terminate; other cases are accepted and never fire, and stopNow does nothing. */
 typedef int32_t byn_builtin_Signal;
 typedef struct byn_sigrecv byn_sigrecv;
 uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);

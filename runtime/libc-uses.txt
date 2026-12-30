@@ -20,9 +20,11 @@ CreatePipe
 CreateProcessW
 CreateSymbolicLinkW
 CreateThread
+DeleteCriticalSection
 DeleteFiber
 DeleteFileW
 DeviceIoControl
+EnterCriticalSection
 FindClose
 FindFirstFileW
 FindNextFileW
@@ -56,6 +58,8 @@ GetStdHandle
 GetSystemDirectoryW
 GetSystemTimeAsFileTime
 GetSystemTimePreciseAsFileTime
+InitializeConditionVariable
+InitializeCriticalSection
 InitializeSRWLock
 InterlockedCompareExchange64
 InterlockedCompareExchangePointer
@@ -67,6 +71,7 @@ InterlockedIncrement
 InterlockedIncrement64
 IsThreadAFiber
 K32GetProcessMemoryInfo
+LeaveCriticalSection
 LoadLibraryExW
 LocalFree
 MoveFileExW
@@ -90,6 +95,7 @@ SetHandleInformation
 SetInformationJobObject
 SetLastError
 Sleep
+SleepConditionVariableCS
 SleepConditionVariableSRW
 SwitchToFiber
 SwitchToThread

@@ -350,10 +350,12 @@ void byn_process_cleanup_run(void) {
 }
 
 #if defined(_WIN32)
-/* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) runs the cleanup, then the default
- * handler ends the process. */
+static bool byn_win_signal_deliver(DWORD type);
+static void byn_console_ctrl_install(void);
+/* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) goes to an open SignalReceiver
+ * claiming it (§13.11, Q1406); otherwise it runs the cleanup, then the default handler ends the process. */
 static BOOL WINAPI byn_console_ctrl(DWORD type) {
-    (void)type;
+    if (byn_win_signal_deliver(type)) return TRUE;
     byn_process_cleanup_run();
     return FALSE;
 }
@@ -361,34 +363,10 @@ static BOOL WINAPI byn_console_ctrl(DWORD type) {
 static void byn_forward_install(void);
 #endif
 
-#if defined(_WIN32)
-/* §13.11 on Windows: not built yet (Q1406); `stopNow` does nothing there by design. */
-uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
-    (void)cases;
-    (void)capacity;
-    *out = NULL;
-    byn_panic("`Signals.open` is not built on Windows yet", file, line);
-    return 0;
-}
-int64_t byn_sigrecv_take(byn_sigrecv* r) {
-    (void)r;
-    return -1;
-}
-int64_t byn_sigrecv_receive(byn_sigrecv* r) {
-    (void)r;
-    return -1;
-}
-void byn_sigrecv_close(byn_sigrecv* r) {
-    (void)r;
-}
-void byn_signals_stop_now(void) {
-}
-#endif
-
 void byn_process_cleanup_set(void (*f)(void)) {
     byn_process_cleanup = f;
 #if defined(_WIN32)
-    SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+    byn_console_ctrl_install();
 #elif !defined(__wasi__)
     byn_forward_install();
 #endif
@@ -10517,6 +10495,7 @@ static byn_sched_state* byn_sched_state_now(void) {
 #define BYN_PARK_PROVIDE 9 /* the end of a `provide io:` block, waiting for the block's other fibers (T95) */
 #define BYN_PARK_POST 10 /* byn_sched_await_post: a wake message from another worker (spec 027 P1) */
 #define BYN_PARK_LOCK 11 /* byn_async_mutex_lock: its turn at an AsyncMutex (spec 027 P14); chan_wait is its node */
+#define BYN_PARK_SIGNAL 12 /* SignalReceiver.receive on Windows (Q1406) */
 
 static int64_t byn_sched_now(void) {
     byn_sched_state* st = byn_sched_state_now();
@@ -10533,6 +10512,9 @@ static void byn_loop_unpark(byn_fiber* f);
 static void byn_stdin_unpark(byn_fiber* f);
 static void byn_stdin_release(void);
 static void byn_async_mutex_unpark(byn_fiber* f);
+#ifdef _WIN32
+static void byn_sigrecv_unpark(byn_fiber* f);
+#endif
 
 /* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
  * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
@@ -11381,9 +11363,17 @@ static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
 #define BYN_LOOP_KEY_IO 3
 /* The stdin reader thread finished a read (T105; no OVERLAPPED). */
 #define BYN_LOOP_KEY_STDIN 4
+/* A Windows console signal arrived for an open SignalReceiver (Q1406; no OVERLAPPED). */
+#define BYN_LOOP_KEY_SIGNAL 5
+/* Io.Hosted helper thread control wake (Q1403; no OVERLAPPED). */
+#define BYN_LOOP_KEY_HOSTED_CTL 6
+/* A failed overlapped I/O packet re-posted by the Io.Hosted helper (err stored in byn_loop_io.err). */
+#define BYN_LOOP_KEY_IO_ERR 7
 
 static void byn_stdin_win_dispatch(void);
 static bool byn_stdin_win_busy(void);
+static void byn_sigrecv_win_dispatch(void);
+static _Thread_local int64_t byn_loop_signal_waiters;
 
 /* A pending overlapped operation on a handle, on its caller's stack: the OVERLAPPED, the handle, where the
  * BYN_WAIT_* result goes, whether its packet has been dequeued, and that packet's outcome (ok, err, bytes moved). f is
@@ -11437,7 +11427,7 @@ void byn_sched_wake(void) {
 }
 
 static bool byn_loop_busy(void) {
-    return byn_loop_nios > 0 || byn_loop_child_waiters > 0 || byn_stdin_win_busy();
+    return byn_loop_nios > 0 || byn_loop_child_waiters > 0 || byn_stdin_win_busy() || byn_loop_signal_waiters > 0;
 }
 
 /* The BYN_WAIT_* bits of a finished zero-byte read: data, end of stream, or an error. */
@@ -11450,8 +11440,12 @@ static int byn_loop_io_result(BOOL ok, DWORD err) {
 /* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
  * released, a wake does nothing more. */
 static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err, DWORD bytes) {
-    if (key == BYN_LOOP_KEY_IO) {
+    if (key == BYN_LOOP_KEY_IO || key == BYN_LOOP_KEY_IO_ERR) {
         byn_loop_io* w = (byn_loop_io*)ov;
+        if (key == BYN_LOOP_KEY_IO_ERR) {
+            ok = FALSE;
+            err = w->err;
+        }
         for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
             if (*p == w) {
                 *p = w->next;
@@ -11481,6 +11475,8 @@ static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err,
         }
     } else if (key == BYN_LOOP_KEY_STDIN) {
         byn_stdin_win_dispatch();
+    } else if (key == BYN_LOOP_KEY_SIGNAL) {
+        byn_sigrecv_win_dispatch();
     }
 }
 
@@ -11710,6 +11706,238 @@ static void byn_loop_unpark(byn_fiber* f) {
             break;
         }
     }
+}
+
+/* ── Signals on Windows (§13.11, Q1406) ─────────────────────────────────── */
+/* Console events map CTRL_C_EVENT / CTRL_BREAK_EVENT -> Signal.interrupt (3) and
+ * CTRL_CLOSE_EVENT / CTRL_LOGOFF_EVENT / CTRL_SHUTDOWN_EVENT -> Signal.terminate (4).
+ * Other cases (including resize = 0) are accepted and exclusively claimed across open
+ * receivers, even though Windows console events do not raise them. */
+struct byn_sigrecv {
+    uint32_t claimed; /* bit k: this receiver owns case k (0..6) */
+    HANDLE iocp;      /* owning worker thread's completion port */
+    int8_t* ring;     /* ring buffer of pending Signal ordinals (0..6) */
+    int64_t cap;
+    int64_t head;
+    int64_t len;
+    byn_fiber* waiter; /* parked fiber waiting in receive(), or NULL */
+    bool closed;
+    struct byn_sigrecv* wait_next; /* link in thread-local byn_sig_waiters while parked */
+};
+
+static byn_lock byn_signal_lock = BYN_LOCK_INIT;
+static byn_sigrecv* byn_signal_owner[7];
+static bool byn_console_ctrl_installed;
+static _Thread_local byn_sigrecv* byn_sig_waiters;
+
+static void byn_console_ctrl_install(void) {
+    byn_lock_take(&byn_signal_lock);
+    if (!byn_console_ctrl_installed) {
+        SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+        byn_console_ctrl_installed = true;
+    }
+    byn_lock_give(&byn_signal_lock);
+}
+
+static int byn_win_signal_case(DWORD type) {
+    switch (type) {
+    case CTRL_C_EVENT:
+    case CTRL_BREAK_EVENT:
+        return 3; /* Signal.interrupt */
+    case CTRL_CLOSE_EVENT:
+    case CTRL_LOGOFF_EVENT:
+    case CTRL_SHUTDOWN_EVENT:
+        return 4; /* Signal.terminate */
+    default:
+        return -1;
+    }
+}
+
+static bool byn_win_signal_deliver(DWORD type) {
+    int k = byn_win_signal_case(type);
+    if (k < 0) return false;
+    HANDLE wake_iocp = NULL;
+    byn_lock_take(&byn_signal_lock);
+    byn_sigrecv* r = byn_signal_owner[k];
+    if (!r || r->closed) {
+        byn_lock_give(&byn_signal_lock);
+        return false;
+    }
+    if (r->len == r->cap) {
+        /* Drop oldest when full. */
+        r->head = (r->head + 1) % r->cap;
+        r->len--;
+    }
+    r->ring[(r->head + r->len) % r->cap] = (int8_t)k;
+    r->len++;
+    wake_iocp = r->iocp;
+    byn_lock_give(&byn_signal_lock);
+    if (wake_iocp) PostQueuedCompletionStatus(wake_iocp, 0, BYN_LOOP_KEY_SIGNAL, NULL);
+    return true;
+}
+
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
+    if (capacity < 1) byn_panic("a signal receiver's capacity must be at least 1", file, line);
+    *out = NULL;
+    uint32_t want = cases & 0x7Fu;
+    HANDLE port = byn_loop_port();
+    int64_t cap = capacity > 65536 ? 65536 : capacity;
+    byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
+    if (!r) byn_panic("out of memory", NULL, 0);
+    r->ring = (int8_t*)malloc((size_t)cap);
+    if (!r->ring) {
+        free(r);
+        byn_panic("out of memory", NULL, 0);
+    }
+    r->cap = cap;
+    r->claimed = want;
+    r->iocp = port;
+
+    byn_lock_take(&byn_signal_lock);
+    for (int k = 0; k < 7; k++) {
+        if ((want & (1u << k)) && byn_signal_owner[k]) {
+            byn_lock_give(&byn_signal_lock);
+            free(r->ring);
+            free(r);
+            return BYN_IO_ALREADY_EXISTS;
+        }
+    }
+    for (int k = 0; k < 7; k++) {
+        if (want & (1u << k)) byn_signal_owner[k] = r;
+    }
+    if (!byn_console_ctrl_installed) {
+        SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+        byn_console_ctrl_installed = true;
+    }
+    byn_lock_give(&byn_signal_lock);
+    *out = r;
+    return 0;
+}
+
+int64_t byn_sigrecv_take(byn_sigrecv* r) {
+    if (!r) return -1;
+    byn_lock_take(&byn_signal_lock);
+    int64_t k = -1;
+    if (r->len > 0) {
+        k = (int64_t)r->ring[r->head];
+        r->head = (r->head + 1) % r->cap;
+        r->len--;
+    }
+    byn_lock_give(&byn_signal_lock);
+    return k;
+}
+
+static void byn_sigrecv_waiter_unlink(byn_sigrecv* r) {
+    for (byn_sigrecv** p = &byn_sig_waiters; *p; p = &(*p)->wait_next) {
+        if (*p == r) {
+            *p = r->wait_next;
+            r->wait_next = NULL;
+            byn_loop_signal_waiters--;
+            return;
+        }
+    }
+}
+
+static void byn_sigrecv_win_dispatch(void) {
+    byn_fiber* to_wake[8];
+    for (;;) {
+        int nwake = 0;
+        byn_lock_take(&byn_signal_lock);
+        byn_sigrecv** p = &byn_sig_waiters;
+        while (*p && nwake < 8) {
+            byn_sigrecv* r = *p;
+            if (r->len > 0 || r->closed) {
+                *p = r->wait_next;
+                r->wait_next = NULL;
+                byn_loop_signal_waiters--;
+                if (r->waiter) {
+                    to_wake[nwake++] = r->waiter;
+                    r->waiter = NULL;
+                }
+            } else {
+                p = &r->wait_next;
+            }
+        }
+        byn_lock_give(&byn_signal_lock);
+        for (int i = 0; i < nwake; i++) {
+            if (to_wake[i]->parked == BYN_PARK_SIGNAL) byn_sched_push(to_wake[i]);
+        }
+        if (nwake < 8) break;
+    }
+}
+
+static void byn_sigrecv_unpark(byn_fiber* f) {
+    for (byn_sigrecv** p = &byn_sig_waiters; *p; p = &(*p)->wait_next) {
+        byn_sigrecv* r = *p;
+        if (r->waiter == f) {
+            *p = r->wait_next;
+            r->wait_next = NULL;
+            byn_loop_signal_waiters--;
+            byn_lock_take(&byn_signal_lock);
+            if (r->waiter == f) r->waiter = NULL;
+            byn_lock_give(&byn_signal_lock);
+            return;
+        }
+    }
+}
+
+int64_t byn_sigrecv_receive(byn_sigrecv* r) {
+    if (!r) return -1;
+    for (;;) {
+        int64_t k = byn_sigrecv_take(r);
+        if (k >= 0) return k;
+        if (byn_sched_state_now()->kind == BYN_IO_BLOCKING) {
+            byn_fiber* f = byn_fiber_self();
+            f->waits_on = "SignalReceiver.receive";
+            byn_sched_deadlock(f);
+        }
+        byn_sched_check("signal wait outside a scheduled fiber");
+        byn_fiber* f = byn_fiber_self();
+        if (f->cancel) return -2;
+        HANDLE port = byn_loop_port();
+        byn_lock_take(&byn_signal_lock);
+        if (r->len > 0) {
+            k = (int64_t)r->ring[r->head];
+            r->head = (r->head + 1) % r->cap;
+            r->len--;
+            byn_lock_give(&byn_signal_lock);
+            return k;
+        }
+        r->iocp = port;
+        r->waiter = f;
+        byn_lock_give(&byn_signal_lock);
+
+        r->wait_next = byn_sig_waiters;
+        byn_sig_waiters = r;
+        byn_loop_signal_waiters++;
+
+        uint32_t st = byn_sched_park_on(BYN_PARK_SIGNAL, "SignalReceiver.receive");
+        byn_sigrecv_waiter_unlink(r);
+        byn_lock_take(&byn_signal_lock);
+        if (r->waiter == f) r->waiter = NULL;
+        byn_lock_give(&byn_signal_lock);
+        if (st != 0) return -2;
+    }
+}
+
+void byn_sigrecv_close(byn_sigrecv* r) {
+    if (!r) return;
+    byn_sigrecv_waiter_unlink(r);
+    byn_lock_take(&byn_signal_lock);
+    for (int k = 0; k < 7; k++) {
+        if ((r->claimed & (1u << k)) && byn_signal_owner[k] == r) {
+            byn_signal_owner[k] = NULL;
+        }
+    }
+    r->closed = true;
+    r->waiter = NULL;
+    byn_lock_give(&byn_signal_lock);
+    free(r->ring);
+    free(r);
+}
+
+void byn_signals_stop_now(void) {
+    /* No SIGSTOP on Windows; a no-op by design (§13.11). */
 }
 #endif
 
@@ -12557,25 +12785,162 @@ void byn_io_turn(void) {
     byn_fiber_switch(st->home);
 }
 #else
+/* Windows Io.Hosted helper thread (spec §18.1 rules 23-24, Q1403): waits on the owning thread's IOCP
+ * up to the earliest timer deadline. Any non-control packet dequeued by the helper is re-posted to the
+ * IOCP (preserving failed overlapped I/O errors via BYN_LOOP_KEY_IO_ERR) before calling h->wake(h->host),
+ * so byn_io_turn() -> byn_loop_poll(0) processes every real I/O, child, stdin, worker, and signal packet. */
 typedef struct byn_hosted {
-    int unused;
+    void* host;
+    void (*wake)(void*);
+    void (*drop)(void*);
+    HANDLE thread;
+    HANDLE iocp;
+    CRITICAL_SECTION lock;
+    CONDITION_VARIABLE cond;
+    CONDITION_VARIABLE idle_cond;
+    bool armed;
+    bool waiting; /* helper is inside GetQueuedCompletionStatus */
+    bool stop;
+    int64_t deadline;
 } byn_hosted;
 
+static DWORD WINAPI byn_hosted_main(void* p) {
+    byn_hosted* h = p;
+    EnterCriticalSection(&h->lock);
+    for (;;) {
+        while (!h->armed && !h->stop) SleepConditionVariableCS(&h->cond, &h->lock, INFINITE);
+        if (h->stop) break;
+        DWORD timeout = INFINITE;
+        if (h->deadline != INT64_MAX) {
+            int64_t d = h->deadline - byn_io_monotonic_nanos();
+            int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0);
+            timeout = ms >= (int64_t)INFINITE ? INFINITE - 1 : (DWORD)ms;
+        }
+        h->waiting = true;
+        LeaveCriticalSection(&h->lock);
+
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        OVERLAPPED* ov = NULL;
+        BOOL ok = GetQueuedCompletionStatus(h->iocp, &bytes, &key, &ov, timeout);
+        DWORD err = ok ? 0 : GetLastError();
+
+        bool real_packet = false;
+        if (ok || ov) {
+            if (key != BYN_LOOP_KEY_HOSTED_CTL) {
+                real_packet = true;
+                if (!ok && key == BYN_LOOP_KEY_IO && ov) {
+                    ((byn_loop_io*)ov)->err = err;
+                    PostQueuedCompletionStatus(h->iocp, bytes, BYN_LOOP_KEY_IO_ERR, ov);
+                } else {
+                    PostQueuedCompletionStatus(h->iocp, bytes, key, ov);
+                }
+            }
+        }
+
+        EnterCriticalSection(&h->lock);
+        h->waiting = false;
+        WakeAllConditionVariable(&h->idle_cond);
+        if (h->stop) break;
+        if (!h->armed) continue; /* disarmed while waiting (Io.turn() started) */
+        if (!real_packet && (ok || ov)) continue; /* control packet while still armed: re-read deadline */
+        if (!real_packet && !ok && !ov && err != WAIT_TIMEOUT) continue;
+        h->armed = false;
+        LeaveCriticalSection(&h->lock);
+        h->wake(h->host); /* a completion packet is queued, or a timer is due */
+        EnterCriticalSection(&h->lock);
+    }
+    h->waiting = false;
+    WakeAllConditionVariable(&h->idle_cond);
+    LeaveCriticalSection(&h->lock);
+    return 0;
+}
+
+/* Arms the helper with the earliest deadline (owning thread, outside a turn). */
+static void byn_io_hosted_arm(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    int64_t next = byn_sched_next_wake(st);
+    EnterCriticalSection(&h->lock);
+    h->deadline = next == INT64_MAX ? INT64_MAX : byn_io_monotonic_nanos() + (next - byn_sched_now());
+    h->armed = true;
+    if (h->waiting) PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+    WakeConditionVariable(&h->cond);
+    LeaveCriticalSection(&h->lock);
+}
+
+/* Disarms the helper and waits until it leaves GetQueuedCompletionStatus so Io.turn() owns the IOCP. */
+static void byn_io_hosted_disarm(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    EnterCriticalSection(&h->lock);
+    h->armed = false;
+    if (h->waiting) {
+        PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+        while (h->waiting) SleepConditionVariableCS(&h->idle_cond, &h->lock, INFINITE);
+    }
+    LeaveCriticalSection(&h->lock);
+}
+
 static void byn_io_hosted_start(byn_sched_state* st) {
-    (void)st;
-    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+    if (!byn_hosted_next) byn_panic("`provide io: Io.Hosted(…)` without its host", NULL, 0);
+    byn_hosted* h = calloc(1, sizeof *h);
+    if (!h) byn_panic("out of memory", NULL, 0);
+    h->host = byn_hosted_next;
+    h->wake = byn_hosted_next_wake;
+    h->drop = byn_hosted_next_drop;
+    byn_hosted_next = NULL;
+    h->iocp = byn_loop_port();
+    InitializeCriticalSection(&h->lock);
+    InitializeConditionVariable(&h->cond);
+    InitializeConditionVariable(&h->idle_cond);
+    st->hosted = h;
+    h->thread = CreateThread(NULL, 0, byn_hosted_main, h, 0, NULL);
+    if (!h->thread) {
+        st->hosted = NULL;
+        DeleteCriticalSection(&h->lock);
+        free(h);
+        byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
+    }
+    byn_io_hosted_arm(st);
 }
 
 static void byn_io_hosted_stop(byn_sched_state* st) {
-    (void)st;
+    byn_hosted* h = st->hosted;
+    st->hosted = NULL;
+    EnterCriticalSection(&h->lock);
+    h->stop = true;
+    h->armed = false;
+    if (h->waiting) PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+    WakeConditionVariable(&h->cond);
+    LeaveCriticalSection(&h->lock);
+    WaitForSingleObject(h->thread, INFINITE);
+    CloseHandle(h->thread);
+    DeleteCriticalSection(&h->lock);
+    if (h->drop) h->drop(h->host);
+    free(h);
 }
 
 static void byn_io_hosted_turn_end(byn_sched_state* st) {
-    (void)st;
+    st->turning = false;
+    if (st->head) st->hosted->wake(st->hosted->host); /* fibers still ready: another turn (rule 23) */
+    byn_io_hosted_arm(st);
+    byn_fiber_switch(st->turn_caller);
 }
 
 void byn_io_turn(void) {
-    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+    byn_sched_state* st = byn_sched_state_now();
+    if (st->kind != BYN_IO_HOSTED || !st->hosted) byn_panic("`Io.turn()` outside a `provide io: Io.Hosted(…)` block", NULL, 0);
+    byn_fiber* self = byn_fiber_self();
+    if (st->turning || self == st->home || self->sched != st)
+        byn_panic("`Io.turn()` from a fiber that a turn runs", NULL, 0);
+    byn_io_hosted_disarm(st);
+    byn_loop_poll(0); /* ready I/O, child exits, stdin, signals, and worker wakes */
+    byn_worker_drain(); /* messages from .compute workers (Harf B6) */
+    for (byn_sched_state* a = st; a; a = a->outer)
+        if (a == st || byn_sched_shares_clock(a, st)) byn_sched_fire(a);
+    st->turn_caller = self;
+    st->turn_left = BYN_IO_TURN_BUDGET;
+    st->turning = true;
+    byn_fiber_switch(st->home);
 }
 #endif
 
@@ -14279,6 +14644,11 @@ static void byn_sched_unpark(byn_fiber* f) {
     case BYN_PARK_LOCK:
         byn_async_mutex_unpark(f);
         break;
+#ifdef _WIN32
+    case BYN_PARK_SIGNAL:
+        byn_sigrecv_unpark(f);
+        break;
+#endif
     default:
         return; /* running or already ready */
     }
