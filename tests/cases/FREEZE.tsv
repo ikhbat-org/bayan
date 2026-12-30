@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4566
-cases	diag	1627
+cases	diag	1628
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1010
+cases	run	1013
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -14601,6 +14601,7 @@ file	ed0bc35023d4daf713c2277aa4d2a62fb8159a4a	tests/cases/diag/conformance-witne
 file	1c4f3dd89601325b66f67999304e0a515d883d88	tests/cases/diag/conformance-witness-becomes.diag
 file	00015a8bcfd16dba86d0d9cc395b35dac9aa935c	tests/cases/diag/conformance-witness-state-dyn.diag
 file	00015a8bcfd16dba86d0d9cc395b35dac9aa935c	tests/cases/diag/conformance-witness-state-generic.diag
+file	343042bb5bd9f1a2b4ee01cc070dffd233c9b37c	tests/cases/diag/const-not-public/main.diag
 file	874db9adcb2974faa3f83a8ca3cd1c20f00e1278	tests/cases/diag/constant-out-of-int-range.diag
 file	c180051a45c82e008c741ea16b878e60366dcd06	tests/cases/diag/constant-overflow.diag
 file	d7c80cfd726cff1b3db3f6a7dd930d8413dbff47	tests/cases/diag/constraint-member.diag
@@ -28115,7 +28116,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	a63dd91b47dc2be6fc8ae73e987633e454bcd1a6	tests/cases/emit/run-c.sha256
+file	a4d5adb70a52eabd21423b6dc9375357f5e62fa2	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50214,6 +50215,7 @@ file	395527df662d5fdf4b00c5f1cd9b8d7ac048e127	tests/cases/run/io-stdin-flush.std
 file	20ccc7dfae08287ff75bfac5d5f06fed6bd2c3fc	tests/cases/run/io-stdin-invalid-utf8.stdout
 file	a3b1d27689db6686fd1b0dc3cb63291381a5ee3f	tests/cases/run/io-stdin-read.stdout
 file	86ec0f85ad25b45b7f169e2355e3027641a95823	tests/cases/run/io-stdin.stdout
+file	957496f46dbb3b0b4989b300c31ac1ac627eb52e	tests/cases/run/io-stdout-flush.stdout
 file	9390f772cb9a5b99e2c04a999f140cbc67553e1e	tests/cases/run/io-stdout-stderr.stderr
 file	b7bb35467b77581c02e308952dc05e2a234e4d92	tests/cases/run/io-stdout-stderr.stdout
 file	6fb6094d56088c368f0b07ec14ba90d4cbb3b209	tests/cases/run/iter-view-block-lifetime.stdout
@@ -50336,6 +50338,7 @@ file	e7b7f3ddb4ae43a877488ce2bdfc258ed7491977	tests/cases/run/list-query.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-at-panics.exitcode
 file	d02e036b5902a4db72ec8f43fbecd579fdc81345	tests/cases/run/list-remove-at-panics.stderr
 file	ad92772070bbf0f76b7adc2daf81cab4153436c5	tests/cases/run/list-remove-at-panics.stdout
+file	6ed281543dee2ad9f03a5003a485cd945e55264a	tests/cases/run/list-remove-first.stdout
 file	f4211f011fce094e657c9f149df306e25d57e7fb	tests/cases/run/list-remove-forms.stdout
 file	6999788683e7c359897be49ce1d156ed10d362f6	tests/cases/run/list-remove-owned.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-range-panics.exitcode
@@ -50592,6 +50595,7 @@ file	bc96c5621426d4a135313ef530a3564e15431f2c	tests/cases/run/property-requires-
 file	9290688fa7995d643a841e69083fc3f1316a0ef8	tests/cases/run/provide-alloc.stdout
 file	8a7c7997a028e6e70608e36515be98432c8b548e	tests/cases/run/provide-io-outer-deadline.stdout
 file	da386bf67821f2e64bb6d83ccac28cb65e948ccf	tests/cases/run/provide-io-spawn-outer.stdout
+file	ed6892e09bc949ccf883c1a7282a7c4cd55472ba	tests/cases/run/public-const/main.stdout
 file	649642ab9ba1734620cce1452bf762078f943afa	tests/cases/run/radix-hole-once.stdout
 file	5b366e494ad1988f2c827479d10f71d04838566b	tests/cases/run/range-binds-looser-than-arithmetic.stdout
 file	4cc014ec3b882d454abc1b83663ea2c16d664770	tests/cases/run/raw-string-closing-line.stdout

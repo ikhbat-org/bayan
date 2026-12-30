@@ -4892,6 +4892,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                 let changes = m is .listAdd
                     or .mapIndexSet
                     or .mapSlot
+                    or .listRemoveFirst
                     or .listRemoveLast
                     or .mapRemove
                     or .mapClear

@@ -73,6 +73,7 @@ bool t5Mutating(semantics.BuiltinMember m) {
     switch m {
         case .listAdd
             or .listClear
+            or .listRemoveFirst
             or .listRemoveLast
             or .listRemoveRange
             or .listRemoveThrough

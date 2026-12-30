@@ -1,0 +1,6 @@
+10 len=2 rest=20,30
+20 len=1 rest=30
+30 len=0 empty=true
+owned=100 remaining=1:300
+nested=1:3,4
+empty-panic ok

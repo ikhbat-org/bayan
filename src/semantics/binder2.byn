@@ -2544,6 +2544,7 @@ bool isFreshValue(in Ctx c, for BExpr e) {
             or .listCopy
             or .mapCopy
             or .spanCopy
+            or .listRemoveFirst
             or .listRemoveLast,
         .conversion                    => isFreshValue(in c, for: c.bConversions[i].operand),
         .tryExpr                       => isFreshValue(in c, for: c.bTries[i].operand),

@@ -374,6 +374,18 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         decl = Decl.functionDecl(Owned(move d))
     } else if structName is not null {
         decl = parseFieldOrProperty(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
+    } else if kind == .constKeyword && topLevel && modifiers != modifierNone {
+        rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
+        let statement = parseLocal(ref p, from: p.current().start)
+        decl = Decl.globalStatement(
+            Owned(GlobalStatement {
+                span: p.spanFrom(start),
+                statement: move statement,
+                doc: doc,
+                attributes: move attributes,
+                modifiers: modifiers,
+            }),
+        )
     } else if modifiers != modifierNone {
         let _ = p.report(
             .expected,
