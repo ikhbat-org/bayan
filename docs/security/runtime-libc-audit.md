@@ -56,7 +56,7 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 - **`waitpid` / `WaitForSingleObject` / `GetExitCodeProcess`:** retries only `EINTR` and routes all wait outcomes through the L031 status mapper (`runtime/tests/wait-status.c`).
 - **`clock_gettime` / `QueryPerformanceCounter`:** checked at every call site (`byn_io_monotonic_nanos`, `byn_uptime_os`, `byn_time_now`, `byn_handler_ms`).
 
-## 6. Complete `runtime/libc-uses.txt` Audit (296 symbols)
+## 6. Complete `runtime/libc-uses.txt` Audit (300 symbols)
 
 | Symbol | Platform | Return check / protocol | Locations |
 |---|---|---|---|
@@ -74,7 +74,8 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `CreateEventW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:13772,13833` |
 | `CreateFiberEx` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:10145`, `bayan-rt.h:1059` |
 | `CreateFileA` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:13187` |
-| `CreateFileW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:5632,6054,6075 (+3)` |
+| `CreateFileMappingW` | Windows | checked at call site (mapped to `IoError` in `byn_io_map`) | `bayan-rt.c:7680` |
+| `CreateFileW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:5632,6054,6075 (+5)` |
 | `CreateIoCompletionPort` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:11428,11543,12074 (+1)` |
 | `CreateJobObjectW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8153,13158` |
 | `CreateNamedPipeA` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:13182` |
@@ -124,7 +125,6 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `InitializeCriticalSection` | Windows | cannot fail: initializes critical section (void) | `bayan-rt.c:12901` |
 | `InitializeSRWLock` | Windows | cannot fail: initializes SRW lock (void) | `bayan-rt.c:140` |
 | `InterlockedCompareExchange64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:117,16757` |
-| `InterlockedCompareExchangePointer` | Windows | compiler/Win32 macro: unused directly on non-Win32; retained in libc-uses.txt | macro/conditional |
 | `InterlockedDecrement64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:15216` |
 | `InterlockedExchange` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:11622` |
 | `InterlockedExchange64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:118,120,16757` |
@@ -136,6 +136,7 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `LeaveCriticalSection` | Windows | cannot fail: releases critical section (void) | `bayan-rt.c:12829,12858,12864 (+3)` |
 | `LoadLibraryExW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:4933,9749` |
 | `LocalFree` | Windows | cannot fail: frees CommandLineToArgvW buffer | `bayan-rt.c:5351` |
+| `MapViewOfFile` | Windows | checked at call site (mapped to `IoError` in `byn_io_map`) | `bayan-rt.c:7686` |
 | `MoveFileExW` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:6158,6168,6195 (+1)`, `bayan-rt.h:898,902` |
 | `MultiByteToWideChar` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:5387,5390,5617 (+1)` |
 | `OpenProcess` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:11596` |
@@ -164,6 +165,7 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `TerminateJobObject` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8205,8263,13457 (+1)`, `bayan-rt.h:1287,1314` |
 | `TerminateProcess` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8205,13227` |
 | `TryAcquireSRWLockExclusive` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:139` |
+| `UnmapViewOfFile` | Windows | teardown on valid mapped view in `byn_mapped_file_drop` | `bayan-rt.c:7752` |
 | `UnregisterWaitEx` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:11474,11713` |
 | `WaitForMultipleObjects` | Windows | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:13794` |
 | `WaitForSingleObject` | Windows | checked: L031 unified status mapper; failed wait/query maps to `IoError`, never exit 0 or 259 | `bayan-rt.c:8206,8244,8259 (+9)`, `bayan-rt.h:654` |
@@ -248,6 +250,7 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `getrandom` | Linux | checked: retries `EINTR`, panics on error | `bayan-rt.c:4940` |
 | `getrlimit` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:10217,10320` |
 | `getxattr` | macOS | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:72,7170,7176` |
+| `ioctl` | Linux | checked at call site (`FS_IOC_GETFLAGS` in `byn_fs_case_rule`; `ENOTTY`/`EOPNOTSUPP`/`ENOSYS`/`EINVAL` -> `unknown`) | `bayan-rt.c:6340` |
 | `kill` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:7838,7951,7955 (+22)`, `bayan-rt.h:1323,1326` |
 | `listxattr` | macOS | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:74,7172,7178` |
 | `longjmp` | C11 (all) | cannot fail: noreturn non-local jump | `bayan-rt.c:490,496,504` |
@@ -270,6 +273,7 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `nanosleep` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8563,8572,8761` |
 | `open` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:355,587,3560 (+33)`, `bayan-rt.h:127,534` |
 | `opendir` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:5868,6891` |
+| `pathconf` | macOS | checked at call site (`_PC_CASE_SENSITIVE` in `byn_fs_case_rule`; `errno = 0` before call) | `bayan-rt.c:6321` |
 | `pause` | POSIX | cannot fail: blocks until signal | `bayan-rt.c:411` |
 | `pipe` | POSIX | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8188,8415,8416 (+45)`, `bayan-rt.h:1215,1217` |
 | `pipe2` | Linux | checked at call site (mapped to `IoError`, `bool`, or panic) | `bayan-rt.c:8416,8435` |

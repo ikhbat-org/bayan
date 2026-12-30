@@ -1,0 +1,13 @@
+// Float F3: `{x, digits: n}` with `n > 15` (spec §6.6: no language upper cap on `digits:`), including `digits: 1100`
+// past the last exact binary64 place and `width:` padding past 500 fractional digits.
+void main() uses console, alloc {
+    print($"{0.1, digits: 20}")
+    print($"{0.5, digits: 20}")
+    print($"{0.125, digits: 50}")
+    let wide = $"{0.25, digits: 60, width: 70}"
+    print($"wide: len={wide.length} starts={wide.startsWith("        0.25000")} ends={wide.endsWith("00000")}")
+    let big = $"{0.5, digits: 1100}"
+    print($"big: len={big.length} starts={big.startsWith("0.5000000000")} ends={big.endsWith("0000000000")}")
+    let bigPadded = $"{0.5, digits: 600, width: 610}"
+    print($"bigPadded: len={bigPadded.length} starts={bigPadded.startsWith("        0.50000")} ends={bigPadded.endsWith("00000")}")
+}

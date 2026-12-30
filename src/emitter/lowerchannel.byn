@@ -46,7 +46,7 @@ void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local)
         inner = c.untrustedTypes[i64(inner & 0xFFFFFFFF)]
     }
     if l.fiberScopes.length > 0 && semantics.kindOf(inner) == .builtin
-            && semantics.builtinKindOf(i64(inner & 0xFFFFFFFF)) is .file or .arena {
+            && semantics.builtinKindOf(i64(inner & 0xFFFFFFFF)) is .file or .mappedFile or .arena {
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
         at = depth - 2 if at == depth
     }

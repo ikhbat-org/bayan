@@ -12,6 +12,7 @@ CreateDirectoryW
 CreateEventW
 CreateFiberEx
 CreateFileA
+CreateFileMappingW
 CreateFileW
 CreateIoCompletionPort
 CreateJobObjectW
@@ -62,7 +63,6 @@ InitializeConditionVariable
 InitializeCriticalSection
 InitializeSRWLock
 InterlockedCompareExchange64
-InterlockedCompareExchangePointer
 InterlockedDecrement64
 InterlockedExchange
 InterlockedExchange64
@@ -74,6 +74,7 @@ K32GetProcessMemoryInfo
 LeaveCriticalSection
 LoadLibraryExW
 LocalFree
+MapViewOfFile
 MoveFileExW
 MultiByteToWideChar
 OpenProcess
@@ -102,6 +103,7 @@ SwitchToThread
 TerminateJobObject
 TerminateProcess
 TryAcquireSRWLockExclusive
+UnmapViewOfFile
 UnregisterWaitEx
 WaitForMultipleObjects
 WaitForSingleObject
@@ -186,6 +188,7 @@ getppid
 getrandom
 getrlimit
 getxattr
+ioctl
 kill
 listxattr
 longjmp
@@ -208,6 +211,7 @@ munmap
 nanosleep
 open
 opendir
+pathconf
 pause
 pipe
 pipe2

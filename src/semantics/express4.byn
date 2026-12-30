@@ -1146,15 +1146,15 @@ BFormatSpec bindFormatSpec(ref Binder b, through ref Ctx c, for in List<parser.A
                     at: valueSpan,
                     by: (bigText(v), "a format spec's `width` (0 to 1024)", "", "", ""),
                 )
-            } else if name == "digits" && (bigCmp(v, as: bigZero()) < 0 || bigCmp(v, as: bigFromI64(15)) > 0) {
+            } else if name == "digits" && (bigCmp(v, as: bigZero()) < 0 || bigCmp(v, as: bigFromI64(2147483647)) > 0) {
                 report(
                     ref b,
                     through: ref c,
                     for: .literalOutOfRange,
                     at: valueSpan,
-                    by: (bigText(v), "a format spec's `digits` (0 to 15)", "", "", ""),
+                    by: (bigText(v), "a format spec's `digits` (0 or more)", "", "", ""),
                 )
-            } else if name == "digits" && !isFloat(type) && !t35TakesFormatSpec(ref c, for: type) {
+            } else if name == "digits" && !isFloat(type) && !isDecimal(type) && !t35TakesFormatSpec(ref c, for: type) {
                 report(
                     ref b,
                     through: ref c,

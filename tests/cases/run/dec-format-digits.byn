@@ -1,0 +1,10 @@
+// Q1378: `{d, digits: n}` for `dec`: rounding (ties away from zero, never `-0`), zero-padding when scale < digits,
+// `digits: 30` past scale 28, and `width:` right-alignment by default.
+void main() uses console, alloc {
+    print($"{1.5dec, digits: 0} {-1.5dec, digits: 0} {0dec, digits: 0}")
+    print($"{2.345dec, digits: 2} {-2.345dec, digits: 2} {-0.001dec, digits: 2}")
+    print($"{1.5dec, digits: 4} {42dec, digits: 3}")
+    let long = $"{1.5dec, digits: 30}"
+    print($"{long} {long.length}")
+    print($"[{1.5dec, digits: 2, width: 8}] [{1.5dec, digits: 2, width: 8, align: .start}]")
+}

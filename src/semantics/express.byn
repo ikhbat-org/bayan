@@ -2051,6 +2051,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "Panic"
             or "WorkerCount"
             or "FileKind"
+            or "CaseRule"
             or "Os"
             or "Arch" {
         var path = List<TextSpan>()

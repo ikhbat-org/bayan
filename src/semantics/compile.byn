@@ -3968,6 +3968,7 @@ bool t11IsCoreTypeName(ref Ctx c, for string text) {
         or "ChildReader"
         or "ChildChunk"
         or "File"
+        or "MappedFile"
         or "SignalReceiver"
         or "Task"
         or "Channel"

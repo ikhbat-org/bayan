@@ -235,6 +235,10 @@ public enum BuiltinFunction {
     ioOpenUntrusted
     fileReadAll
     fileReadAllBytes
+    /// `Fs.swap`, `Fs.caseRule`, and `Io.map`.
+    fsSwap
+    fsCaseRule
+    ioMap
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

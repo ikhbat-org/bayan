@@ -1,0 +1,16 @@
+// §9.4 rule 8: `MappedFile.bytes` borrows the `MappedFile`; moving it while `bytes` is live or returning `bytes`
+// outliving the `MappedFile` is rejected.
+void dropMap(move MappedFile m) {
+}
+
+ReadOnlySpan<u8> escapeBytes(string path) uses fs, alloc fails IoError {
+    let mf = try Io.map(path)
+    return mf.bytes
+}
+
+void moveWhileBorrowed(string path) uses fs, console, alloc fails IoError {
+    let mf = try Io.map(path)
+    let bytes = mf.bytes
+    dropMap(move mf)
+    print($"{bytes.length}")
+}

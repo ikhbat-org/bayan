@@ -1,0 +1,47 @@
+// `Io.map(path)` returns a unique `MappedFile` with `.size` and borrowed `.bytes: ReadOnlySpan<u8>`. Empty files map
+// with size 0; missing paths fail `notFound`, directories `isDirectory`, and interior NULs `invalidInput`.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "io-map.tmp"
+    try Io.createDirectory(dir)
+    let dataPath = $"{dir}/hello.txt"
+    let emptyPath = $"{dir}/empty.txt"
+    try Io.writeFile(dataPath, "Salam, Bayan!\n".bytes)
+    try Io.writeFile(emptyPath, "".bytes)
+
+    {
+        let MappedFile mf = try Io.map(dataPath)
+        let bytes = mf.bytes
+        print($"size: {mf.size} len: {bytes.length}")
+        var matches = bytes.length == 14
+        let expected = "Salam, Bayan!\n".bytes
+        for i in 0..bytes.length {
+            if bytes[i] != expected[i] {
+                matches = false
+            }
+        }
+        print($"matches: {matches}")
+    }
+
+    {
+        let empty = try Io.map(emptyPath)
+        print($"empty: size={empty.size} len={empty.bytes.length}")
+    }
+
+    print($"missing: {mapError($"{dir}/missing.txt")}")
+    print($"dir: {mapError(dir)}")
+    print($"nul: {mapError("bad\0path")}")
+
+    try Io.remove(dataPath)
+    try Io.remove(emptyPath)
+    try Io.removeDirectory(dir)
+}
+
+string mapError(string path) uses fs, alloc {
+    let _ = Io.map(path) catch switch {
+        .notFound => return "notFound",
+        .isDirectory => return "isDirectory",
+        .invalidInput => return "invalidInput",
+        _ => return "other",
+    }
+    return "ok"
+}

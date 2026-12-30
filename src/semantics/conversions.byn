@@ -248,6 +248,7 @@ bool isUniqueHandle(ref Ctx c, for Type t) {
         or .childStdin
         or .childReader
         or .file
+        or .mappedFile
         or .signalReceiver
         or .cancelSource
         or .arena if kindOf(t) == .builtin

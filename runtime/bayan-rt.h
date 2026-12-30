@@ -903,6 +903,13 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
  * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A rename onto the same file succeeds everywhere (Q1423).
  * A system or file system without that step is `unsupported`; there is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.swap(path, with: other)`: atomically exchanges the entries at `path` and `other` in one step (macOS
+ * renameatx_np RENAME_SWAP, Linux renameat2 RENAME_EXCHANGE). Both must exist on the same device; a system or file
+ * system without that step is `unsupported`. */
+uint32_t byn_fs_swap(byn_str path, byn_str other);
+/* `Fs.caseRule(of: dir)`: whether names in `dir` compare case-sensitively (`CaseRule`'s ordinal). */
+enum { BYN_CASE_SENSITIVE = 0, BYN_CASE_INSENSITIVE = 1, BYN_CASE_UNKNOWN = 2 };
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
  * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
  * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
@@ -1019,6 +1026,15 @@ uint32_t byn_file_sync(byn_file* f);
 uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
 /* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
 void byn_file_drop(byn_file* f);
+
+/* `MappedFile` (`Io.map`): a read-only memory mapping of a file on the runtime heap, freed by byn_mapped_file_drop.
+ * An empty file maps nothing (`ptr == NULL, len == 0`). A path holding NUL fails BYN_IO_INVALID_INPUT, a directory
+ * BYN_IO_IS_DIRECTORY. */
+typedef struct byn_mapped_file byn_mapped_file;
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out);
+byn_str byn_mapped_file_bytes(byn_mapped_file* m);
+int64_t byn_mapped_file_size(byn_mapped_file* m);
+void byn_mapped_file_drop(byn_mapped_file* m);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
@@ -1738,6 +1754,9 @@ byn_decimal byn_decimal_ceiling(byn_decimal d);
 bool byn_decimal_parse(byn_str s, byn_decimal* out);
 /* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
 void byn_w_decimal(byn_writer* w, byn_decimal d);
+/* `{d, digits: n}` (Q1378): rounded to `digits` fractional digits (nearest, ties away from zero) when `d`'s scale is
+ * larger, then zero-padded to `digits` fractional digits; never prints `-0`. */
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits);
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
 
