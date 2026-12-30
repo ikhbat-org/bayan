@@ -66,7 +66,7 @@ grep -qx '  excluded run/leak-shape-map (too slow under Fil-C: 2,000-iteration l
 grep -q 'golden 0 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0$' <<<"$out"; check "a .filc-slow case is in no total and is not built" $?
 [ $rc = 0 ]; check "a .filc-slow case does not fail the gate" $?
 out=$(FAKE_GOLDEN='passed run/leak-shape-ok
-failed run/leak-shape-map' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/leak-shape-map 2>&1); rc=$?
+failed run/leak-shape-map' FAKE_RC=1 BAYAN_EXE="$tmp/driver" FILC_CC="$tmp/cc" bash "$root/scripts/hardening/filc.sh" --only run/leak-shape-m 2>&1); rc=$?
 grep -q 'golden 1 passed, 0 failed;' <<<"$out"; check "a marked .filc-slow case the runner ran is not counted, whatever its result" $?
 grep -qE 'golden (failed|timed out) run/leak-shape-map' <<<"$out"; [ $? != 0 ]; check "a marked .filc-slow case the runner ran is not reported as a golden failure" $?
 grep -qE 'finding run/leak-shape-map|unbuilt run/leak-shape-map' <<<"$out"; [ $? != 0 ]; check "a marked .filc-slow case is no finding or unbuilt case" $?
