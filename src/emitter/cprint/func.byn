@@ -892,9 +892,12 @@ List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
         )
         return r
     }
-    let lines = semantics.kindOf(type) == .array
-        ? diffArray(ref cc, from: ref c, for: type)
-        : diffFields(ref cc, from: ref c, for: type)
+    var lines = ""
+    if semantics.kindOf(type) == .array {
+        lines = diffArray(ref cc, from: ref c, for: type)
+    } else {
+        lines = diffFields(ref cc, from: ref c, for: type)
+    }
     r.append("byn_writer dl = byn_strbuf_grow(&byn_general), dr = byn_strbuf_grow(&byn_general);")
     r.append("byn_writer fl = byn_strbuf_grow(&byn_general), fr = byn_strbuf_grow(&byn_general);")
     r.append(debug(ref cc, from: ref c, for: type, at: "dlv", to: "&dl"))
