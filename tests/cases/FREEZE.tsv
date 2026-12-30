@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	948
-cases	run	1007
+cases	run	1008
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50175,6 +50175,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-evented-workers
 file	d1c84eaaa5408e6591e579e5c44443754d2199e5	tests/cases/run/io-evented-workers-dynamic-trap.stderr
 file	f8f87923b5809b1171d78aaa3d358203db84ba6f	tests/cases/run/io-evented-workers-dynamic-trap.stdout
 file	5f045f1238f7022a7e971f5d514939302fd56b37	tests/cases/run/io-hosted-child-wake.stdout
+file	699a86d71773653c0c546af21ea251aa71c486c5	tests/cases/run/io-hosted-compute.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/io-hosted-turn-outside-panics.exitcode
 file	97cfb4616d184b4bd9d34d56bb22e6677c570a3a	tests/cases/run/io-hosted-turn-outside-panics.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/io-hosted-turn-outside-panics.stdout
