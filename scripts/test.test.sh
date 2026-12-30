@@ -574,4 +574,16 @@ logs="$(sed -n 's#.*log: \(.*\)/driver\.log.*#\1#p' <<<"$out" | head -n 1)"; cas
 grep -q '^result cache: key unavailable: building src/driver failed; log: ' <<<"$out" || fail "record with no driver does not say why: $out"
 rm -f "$tmp/nodriver"
 
+# Plan 062 item 1.1: the unstubbed bayan part sets BAYAN_VERIFY_OWNERSHIP=1 on every src/, lib/std/, and fuzz test block.
+printf '#!/bin/sh\necho "verify=${BAYAN_VERIFY_OWNERSHIP:-} $*" >> "%s/bayan-verify.calls"\nexit 0\n' "$tmp" > "$tmp/bayan-verify"
+chmod +x "$tmp/bayan-verify"
+rm -f "$tmp/bayan-verify.calls"
+rc=0; out="$(TEST_SH_NO_ZIG=1 BAYAN_EXE="$tmp/bayan-verify" env -u TEST_SH_BAYAN -u BAYAN_VERIFY_OWNERSHIP "$BASH" "$s" --only bayan 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "unstubbed bayan part with verify stub exited $rc: $out"
+[ -s "$tmp/bayan-verify.calls" ] || fail "unstubbed bayan part recorded no driver calls"
+grep -q '^verify=1 test --package src src/' "$tmp/bayan-verify.calls" || fail "bayan part missing BAYAN_VERIFY_OWNERSHIP=1 for src/: $(cat "$tmp/bayan-verify.calls")"
+grep -q '^verify=1 test lib/std/' "$tmp/bayan-verify.calls" || fail "bayan part missing BAYAN_VERIFY_OWNERSHIP=1 for lib/std/: $(cat "$tmp/bayan-verify.calls")"
+grep -q '^verify=1 test tools/fuzz/region-gen\.byn$' "$tmp/bayan-verify.calls" || fail "bayan part missing BAYAN_VERIFY_OWNERSHIP=1 for region-gen.byn: $(cat "$tmp/bayan-verify.calls")"
+! grep -qv '^verify=1 ' "$tmp/bayan-verify.calls" || fail "bayan part called driver without BAYAN_VERIFY_OWNERSHIP=1: $(cat "$tmp/bayan-verify.calls")"
+
 echo "test.test: all passed"
