@@ -383,6 +383,7 @@ string? qExecute(QOptions opt, to ref string err) uses alloc, clock, env, fs, ra
 }
 
 string? qExecuteWithCode(QOptions opt, to ref string err, by ref i32 exitCode) uses alloc, clock, env, fs, random {
+    err = ""
     exitCode = exitOk
     let full = Path.fullPath(opt.path)
     let isDir = t5DirectoryExists(full)

@@ -322,7 +322,7 @@ void cleanupDir(string dir) uses alloc, process {
     var args = List<string>()
     args.append("-rf")
     args.append(dir)
-    let _ = Io.run("rm", args.span) catch {}
+    let _ = Io.run("rm", args.span) catch return
 }
 
 i32 runExtract(ExtractConfig cfg) uses alloc, clock, console, env, fs, process, random {
@@ -530,7 +530,7 @@ i32 main(ReadOnlySpan<string> argv) uses alloc, clock, console, env, fs, process
 }
 
 test "decontamination fences exclude evals/llm, heldout, globs, and markers" {
-    var cfg = ExtractConfig {
+    let cfg = ExtractConfig {
         heldoutDir: "/repo/private/tasks",
         heldoutMarker: "BAYAN-HELDOUT-MARKER-99",
         excludeGlobs: ["*secret*.byn", "generated/*"],
