@@ -2,6 +2,8 @@
 // methods change through each other, which no golden case reaches. The expected text is the output of the self-hosted code
 // at the commit that added the test.
 
+import lexer
+
 /// The return type of the function `name` in `c`.
 Type t29s0ReturnOf(in Ctx c, by string name) {
     for f in c.functions {
