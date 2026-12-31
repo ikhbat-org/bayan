@@ -1,0 +1,11 @@
+// Spec 027 P12 (T242, T285): the counterpart of `mutex-guard-ref-return`: a guard of a mutex the function made itself
+// is freed with it, so returning the guard is BYN3306.
+MutexGuard<i64> lockLocal() uses alloc {
+    let Mutex<i64> m = Mutex(5)
+    return m.lock()
+}
+
+void main() uses alloc {
+    let g = lockLocal()
+    g.value += 1
+}

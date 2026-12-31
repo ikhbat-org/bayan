@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1644
+cases	diag	1646
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -15238,10 +15238,12 @@ file	b85ea01c76314f4eec03f6c8dd7744dd90cb3690	tests/cases/diag/mutex-guard-defer
 file	526788aec0d73adaa102a0458449e49b5e641eb6	tests/cases/diag/mutex-guard-escapes.diag
 file	d6ca4133c61792adec8b931bd75964fcdaf006a3	tests/cases/diag/mutex-guard-in-generic.diag
 file	a34dfa6f0c86f11b2799525e0797bf2baf02a319	tests/cases/diag/mutex-guard-indirect-suspend.diag
+file	e79959a5482684d698a2d967dd930f51b1a6bd68	tests/cases/diag/mutex-guard-local-return.diag
 file	40153ab7ba8e5d888f12cb7fb5a642aea5613ef4	tests/cases/diag/mutex-guard-loop-jump.diag
 file	ab567145a5b29567843508b4526bcc48be958d8d	tests/cases/diag/mutex-guard-param-move.diag
 file	ab567145a5b29567843508b4526bcc48be958d8d	tests/cases/diag/mutex-guard-param-ref.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-param-unlocked.diag
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/mutex-guard-ref-return.diag
 file	d0e6c6831deb5dc2a59cf472c994a4ef4e4f3163	tests/cases/diag/mutex-guard-used-after-unlock.diag
 file	6ec521df446ed2d65737cc88269113930c2729e3	tests/cases/diag/namespace-struct-builtin.diag
 file	8a441ca2e429abaff71b7333b6df7cec0bdf9dd6	tests/cases/diag/namespace-struct-construct.diag
