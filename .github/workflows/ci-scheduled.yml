@@ -1,0 +1,59 @@
+# Scheduled full CI (spec 039, T34): ci.yml runs only on pull requests and by hand, so this dispatches it nightly on `dev`
+# (when dev has moved since the last night's dispatch) and weekly on `main`, whose golden-timings caches every pull request
+# can read (they expire after 7 days unused). The schedule fires only from the default branch (main). The crons are clear of
+# llm-eval 02:30, bench 03:00, laws 04:00, ddc 05:00 (Mondays) and result-cache 19:00 UTC.
+name: ci-scheduled
+
+on:
+  schedule:
+    - cron: '0 22 * * *'
+    - cron: '0 12 * * 6'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: ci-scheduled-${{ github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Run ci on main
+        if: github.event.schedule == '0 12 * * 6'
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: Restore the last state
+        if: github.event.schedule != '0 12 * * 6'
+        uses: actions/cache/restore@v5
+        with:
+          path: tmp/ci-scheduled-state
+          key: ci-scheduled-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ci-scheduled-state-
+      # A run by hand always dispatches; only the schedule skips an unmoved dev.
+      - name: Run ci on dev
+        id: dev
+        if: github.event.schedule != '0 12 * * 6'
+        shell: bash
+        run: |
+          sha=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/dev | cut -f1)
+          [ -n "$sha" ] || { echo "cannot read dev's tip" >&2; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -f tmp/ci-scheduled-state/sha.txt ] && [ "$(cat tmp/ci-scheduled-state/sha.txt)" = "$sha" ]; then
+            echo "no new commits: dev is still at $sha"
+            exit 0
+          fi
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref dev
+          mkdir -p tmp/ci-scheduled-state
+          echo "$sha" > tmp/ci-scheduled-state/sha.txt
+          echo "dispatched=1" >> "$GITHUB_OUTPUT"
+      - name: Save the state
+        if: steps.dev.outputs.dispatched == '1'
+        uses: actions/cache/save@v5
+        with:
+          path: tmp/ci-scheduled-state
+          key: ci-scheduled-state-${{ github.run_id }}-${{ github.run_attempt }}
