@@ -416,7 +416,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     t5DepPrint(in deps)
     // Plan 015 LOW: run the frontend compile, lower and C emit in an `Arena` that ends before `t9Build` starts.
     if o.mutate {
-        return mutateCommand(in o, by: in o5, through: in deps, for: in symbolsErr, with: ref d, linkLines: linkLines)
+        return mutateCommand(in o, by: in o5, from: in deps, for: in symbolsErr, with: ref d, linkLines: linkLines)
     }
     let host = t5HostTarget()
     var sourceBuf = StrBuf()
