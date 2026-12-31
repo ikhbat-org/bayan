@@ -12549,7 +12549,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	1b2b2d5fe7ba57629d23fc9df8970fd149402571	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-271/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-272/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-272/expected.stderr
-file	168b986794b29efb34249d1b547a15088627026c	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-272/expected.stdout
+file	b5fdab94d52ee70b0ac3ec4f16d7e4e3086d7f9e	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-272/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-273/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-273/expected.stderr
 file	7dfaa8431ecccf78e32b2ddbef7eec0368b30cc6	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-273/expected.stdout
@@ -12732,7 +12732,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	7378b2d607459ba65976e7e35dfdcb2d4bb46214	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-326/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-327/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-327/expected.stderr
-file	a52ad842855e111d17b0a86611def3401897e61c	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-327/expected.stdout
+file	53a24b2f66babf0bcb4281f0830c1c408f16ccee	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-327/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-328/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-328/expected.stderr
 file	a7cc1382f26e7a7e32cd0511f87d101e83fdc443	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-328/expected.stdout
@@ -16414,7 +16414,7 @@ file	1084233e68a0f251dff2ddc18696d100e8c54652	tests/cases/emit-c/SelfhostDefault
 file	b9dcf114769bc54a25d4bc649fc469a04662aa8b	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-copies.byn --coverage/expected.c
 file	4910853e1ef8c3358d3fdbf8f3552568c7afdfd5	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-copy-default.byn --coverage/expected.c
 file	90fc24f85ac3a25076e93c6b618cdc3cdeaf5f51	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-from-invalid.byn --coverage/expected.c
-file	bf9feba8d89e993edf3892575080c2092656d4f4	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-from.byn --coverage/expected.c
+file	60ebbe10550411d422d54e08f7b48a9ebbd9b661	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-from.byn --coverage/expected.c
 file	2bf74e24b2464b129211e21ad7e93f30a1e03688	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-lowercase-unicode.byn --coverage/expected.c
 file	805c2dcc8a7985a7721496626c7a763cdb35464c	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-of-bytes.byn --coverage/expected.c
 file	5b213af861fc9d3150cc34a9e0e5a19600821390	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-string-padded-too-long.byn --coverage/expected.c
@@ -16469,7 +16469,7 @@ file	dbd26f3b2f56288ad195308cca00b2518eb22f87	tests/cases/emit-c/SelfhostDefault
 file	3bfc77b0f1eb1455292eeb6e2595e23943b727fe	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-unique-return.byn --coverage/expected.c
 file	7cb7d38ec50f7c121fc661e4f40e0e8db7283f5e	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-untrusted-clean-facts.byn --coverage/expected.c
 file	89f86d5989fe78c85693522edb66d28e5a561bb4	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-untrusted-trust.byn --coverage/expected.c
-file	a6a99879f470d938f219037e591720ddd12f6e00	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-utf8-decode.byn --coverage/expected.c
+file	21596c18f4e84a6520cd5714e2f6b22a4668b734	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-utf8-decode.byn --coverage/expected.c
 file	b0d8b90480b15de43f6d558769308f0765b631e5	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-validation-error-composed.byn --coverage/expected.c
 file	4633f540c0147cf4c0646805e4afd240774d5c61	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-validation-error-partial.byn --coverage/expected.c
 file	af16713377cb123dfb894380fa239420a7f376f1	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-validation-violations.byn --coverage/expected.c
@@ -16779,7 +16779,7 @@ file	d3bee45b6c3ddb6fe0b72e9b888641a2ee5b7544	tests/cases/emit-c/SelfhostDefault
 file	03a23d39c7f3b22ec74c1d1e04d0a94eb93bad32	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-copies.byn --mutate/expected.c
 file	27ad8b20a555763b5b8089bc420b25e2dd1e4aa7	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-copy-default.byn --mutate/expected.c
 file	4c316b1723b9464a9631251014dca0e97353463c	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-from-invalid.byn --mutate/expected.c
-file	845e067af113b47baa85bb395ccd8e28a0d55be9	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-from.byn --mutate/expected.c
+file	e1bcbfd2168b65b53d8fb3caa3d55ab1759f995e	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-from.byn --mutate/expected.c
 file	84f80580f6d83d1de71a285a019a63cbdc52e1a0	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-lowercase-unicode.byn --mutate/expected.c
 file	5b9ba081e2c4583af35edc7433e029d3e4e35bd4	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-of-bytes.byn --mutate/expected.c
 file	6000caae00fbda6f757dc892cbc2b68d7b022e4b	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-string-padded-too-long.byn --mutate/expected.c
@@ -16834,7 +16834,7 @@ file	825d0fe6faac54b614b5f28d916863cd373a8dba	tests/cases/emit-c/SelfhostDefault
 file	e18c8362180d20772c790fca8282ae90ba90b2a3	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-unique-return.byn --mutate/expected.c
 file	6eebbf1efa30bc85e65450a2202c312eb17ea7c1	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-untrusted-clean-facts.byn --mutate/expected.c
 file	7f506e0bced01393db6af1394ce1c843a4894e42	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-untrusted-trust.byn --mutate/expected.c
-file	51663f876c19ad816df23de7140ae43cedf8b116	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-utf8-decode.byn --mutate/expected.c
+file	cae3c98e86fa408b5c912f58b25c3f50f372dcb7	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-utf8-decode.byn --mutate/expected.c
 file	96a7b27552398114b7463d6008b11113db4692ac	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-validation-error-composed.byn --mutate/expected.c
 file	70acec5ddb3dac0367a1132e85c068c324a465b8	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-validation-error-partial.byn --mutate/expected.c
 file	1404111323554df804dfd755f56483e2bd437e96	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-validation-violations.byn --mutate/expected.c
@@ -23444,7 +23444,7 @@ file	1b5bd0024c3a2ec92aab3e8ea6cbd8be77d6db7f	tests/cases/emit-c/SelfhostEmitter
 file	0e1f8dd36379b1a913a03096a2ea96c10a747b86	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-copies.byn/expected.c
 file	ae42df2344575daa2f13c8893d62506b0effee1c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-copy-default.byn/expected.c
 file	1b2b2d5fe7ba57629d23fc9df8970fd149402571	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-from-invalid.byn/expected.c
-file	168b986794b29efb34249d1b547a15088627026c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-from.byn/expected.c
+file	b5fdab94d52ee70b0ac3ec4f16d7e4e3086d7f9e	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-from.byn/expected.c
 file	7dfaa8431ecccf78e32b2ddbef7eec0368b30cc6	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-lowercase-unicode.byn/expected.c
 file	9220ce181863e67e11bd7d5475f7c275e9192694	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-of-bytes.byn/expected.c
 file	9a2aaf5e446d392eaf224168da010188f41a086e	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_string-padded-too-long.byn/expected.c
@@ -23502,7 +23502,7 @@ file	4bde0d45f0846d6f120f11d09ad3470c09be1f44	tests/cases/emit-c/SelfhostEmitter
 file	9a6747bfdcbed4a65ab2c74827568b076e44d01c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_unique-return.byn/expected.c
 file	48e4e0c8cac33e4f527324db69b59e7866646dc2	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_untrusted-clean-facts.byn/expected.c
 file	7378b2d607459ba65976e7e35dfdcb2d4bb46214	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_untrusted-trust.byn/expected.c
-file	a52ad842855e111d17b0a86611def3401897e61c	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_utf8-decode.byn/expected.c
+file	53a24b2f66babf0bcb4281f0830c1c408f16ccee	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_utf8-decode.byn/expected.c
 file	a7cc1382f26e7a7e32cd0511f87d101e83fdc443	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_validation-error-composed.byn/expected.c
 file	30a7faf7512f344c0d0959128ca4e6c76cc775a6	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_validation-error-partial.byn/expected.c
 file	638a7e3a383c3e804f67f2fd4e24d492802b1b21	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_validation-violations.byn/expected.c
