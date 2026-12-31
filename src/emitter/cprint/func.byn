@@ -873,8 +873,8 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
 
 /// Spec 029 T16: the panic of a failed `assert a == b` whose sides qualify for a diff (R11): each side's one-line view
 /// (a string itself, a struct's debug view) and its lines (a string itself, a struct one `field: value` per line, R13)
-/// go to `byn_panic_with_diff` with the power-assert text in `wb` and the two source labels. The view and line texts
-/// grow from the general allocator; the panic ends the program, so they are not handed back.
+/// go to `byn_panic_with_diff` (or `byn_panic_with_diff_bufs`, which releases the temporary view/line writers before
+/// raising the panic so `assertPanics` catches do not leak them) with the power-assert text in `wb` and source labels.
 List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BStmt s) uses alloc {
     let i = s & 0xFFFFFFFF
     let span = t.writes[i].span
@@ -898,14 +898,14 @@ List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
     } else {
         lines = diffFields(ref cc, from: ref c, for: type)
     }
-    r.append("byn_writer dl = byn_strbuf_grow(&byn_general), dr = byn_strbuf_grow(&byn_general);")
-    r.append("byn_writer fl = byn_strbuf_grow(&byn_general), fr = byn_strbuf_grow(&byn_general);")
+    r.append("byn_writer dl = byn_strbuf_temp(&byn_general), dr = byn_strbuf_temp(&byn_general);")
+    r.append("byn_writer fl = byn_strbuf_temp(&byn_general), fr = byn_strbuf_temp(&byn_general);")
     r.append(debug(ref cc, from: ref c, for: type, at: "dlv", to: "&dl"))
     r.append(debug(ref cc, from: ref c, for: type, at: "drv", to: "&dr"))
     r.append($"{lines}(&fl, dlv);")
     r.append($"{lines}(&fr, drv);")
     r.append(
-        $"byn_panic_with_diff((byn_str){{wb, wv.len}}, byn_strbuf_str(dl), byn_strbuf_str(dr), byn_strbuf_str(fl), byn_strbuf_str(fr), {labels}, {loc(in c, by: in f, at: span)});",
+        $"byn_panic_with_diff_bufs((byn_str){{wb, wv.len}}, &dl, &dr, &fl, &fr, {labels}, {loc(in c, by: in f, at: span)});",
     )
     return r
 }

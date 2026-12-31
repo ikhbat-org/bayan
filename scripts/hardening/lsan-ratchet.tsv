@@ -14,6 +14,8 @@
 # channel-try-send-list, fs-extended-attributes (in part), mutex-move-out, switch-not-null-let (in part), task-move-list. Text a function
 # returns on one path and a literal on another: errors-case-name, fs-extended-attributes, fs-info, fs-links, switch-not-null-let. A local
 # given to a builtin (Q1443): fs-entries-hidden-flag, fs-info, fs-links (its 1025 bytes are the viewed `StrBuf` of `longLink`, Q1380).
+# Cases of 2026-12-31, added for release 0.5.10: unowned `string` text only (spec 033): fiber-own-arena-handles, file-append,
+# for-range-local, fs-rename-same-file, io-map.
 # error-payload-shared (release 0.5.9): lists held by copied error values, left allocated because another name may hold them
 # (before, they were freed under it, a use after free); docs/memory-leaks.md, *Known gaps*, spec 036 R3.
 # skip memory-set-limit-off
@@ -62,7 +64,10 @@ error-payload-shared	10400
 errors-case-name	16
 errors-except-narrowing	32
 errors-extensible-fallback	16
+fiber-own-arena-handles	12
+file-append	32
 float-try-parse	250
+for-range-local	288
 for-temp-list-kept-items	176
 format-into-both-forms	17
 format-spec-struct	17
@@ -76,6 +81,7 @@ fs-extended-attributes	157
 fs-info	208
 fs-links	1076
 fs-real-path	106
+fs-rename-same-file	72
 generics-functions	16
 generics-types	48
 hex-decode	8
@@ -87,6 +93,7 @@ int-try-parse	2
 interpolation-expression	80
 io-create-directory	1
 io-list-dir	15
+io-map	64
 io-run	600014
 io-run-directory	50
 io-run-env	36
