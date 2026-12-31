@@ -1886,7 +1886,11 @@ void goldenJobs(
             var failed = List<bool>()
             var ms = List<i64>()
             var builds = List<i64>()
-            let past = goldenHistoryOf(history ?? "")
+            var Map<string, bool> wanted = []
+            for c in cases {
+                wanted[goldenHistoryKey(c.kind, for: c.name, at: c.input)] = true
+            }
+            let past = goldenHistoryOfFor(history ?? "", for: wanted)
             for c in cases {
                 var f = false
                 var i64 m = -1
@@ -1943,7 +1947,6 @@ void goldenJobs(
     }
     for p in 0..cases.length {
         let i = order[p]
-        let name = $"{cases[i].kind}/{cases[i].name}"
         // the read is freed once its text is copied out (2026-11-20: 15 MB in the runner for the 3,395 results of shard 1/12)
         var copy = StrBuf()
         {
@@ -1955,6 +1958,7 @@ void goldenJobs(
         let text = copy.finish()
         let at = goldenOffset(text, for: "\n")
         if at < 0 {
+            let name = $"{cases[i].kind}/{cases[i].name}"
             var k = n <= 1 ? 0 : n
             if n > 1 {
                 let claim = (Io.readText(Path.combine(dir, $"claim-{p}")) catch "").trimmed(from: .end)
@@ -2010,15 +2014,54 @@ string goldenHistoryKey(string kind, for string name, at string input) uses allo
 Map<string, GoldenPast> goldenHistoryParse(string text) uses alloc {
     var Map<string, GoldenPast> past = []
     for line in text.parts(by: "\n") {
-        var fields = List<string>()
-        for f in line.parts(by: "\t") {
-            fields.append(f)
+        let t1 = goldenOffset(line, for: "\t")
+        continue if t1 < 0
+        let r1 = line[t1 + 1..line.length]
+        let t2 = goldenOffset(r1, for: "\t")
+        continue if t2 < 0
+        let r2 = r1[t2 + 1..r1.length]
+        let t3 = goldenOffset(r2, for: "\t")
+        continue if t3 < 0
+        let r3 = r2[t3 + 1..r2.length]
+        let t4 = goldenOffset(r3, for: "\t")
+        continue if t4 < 0
+        let r4 = r3[t4 + 1..r3.length]
+        continue if goldenOffset(r4, for: "\t") >= 0
+        let key = line[0..t1 + 1 + t2]
+        let status = r2[0..t3]
+        past[key] = GoldenPast {
+            failed: status == "failed" || status == "timed out",
+            ms: t9Digits(r3[0..t4], until: 9223372036854775807) ?? -1,
+            buildMs: t9Digits(r4, until: 9223372036854775807) ?? -1,
         }
-        continue if fields.length != 5
-        past[$"{fields[0]}\t{fields[1]}"] = GoldenPast {
-            failed: fields[2] == "failed" || fields[2] == "timed out",
-            ms: t9Digits(fields[3], until: 9223372036854775807) ?? -1,
-            buildMs: t9Digits(fields[4], until: 9223372036854775807) ?? -1,
+    }
+    return past
+}
+
+/// Parses run history `text` (`goldenHistoryOf`) keeping only keys in `wanted`, so a shard does not hold the full 41k-case map.
+Map<string, GoldenPast> goldenHistoryParseFor(string text, for Map<string, bool> wanted) uses alloc {
+    var Map<string, GoldenPast> past = []
+    for line in text.parts(by: "\n") {
+        let t1 = goldenOffset(line, for: "\t")
+        continue if t1 < 0
+        let r1 = line[t1 + 1..line.length]
+        let t2 = goldenOffset(r1, for: "\t")
+        continue if t2 < 0
+        let r2 = r1[t2 + 1..r1.length]
+        let t3 = goldenOffset(r2, for: "\t")
+        continue if t3 < 0
+        let r3 = r2[t3 + 1..r2.length]
+        let t4 = goldenOffset(r3, for: "\t")
+        continue if t4 < 0
+        let r4 = r3[t4 + 1..r3.length]
+        continue if goldenOffset(r4, for: "\t") >= 0
+        let key = line[0..t1 + 1 + t2]
+        continue if !wanted.contains(key)
+        let status = r2[0..t3]
+        past[key] = GoldenPast {
+            failed: status == "failed" || status == "timed out",
+            ms: t9Digits(r3[0..t4], until: 9223372036854775807) ?? -1,
+            buildMs: t9Digits(r4, until: 9223372036854775807) ?? -1,
         }
     }
     return past
@@ -2035,6 +2078,16 @@ Map<string, GoldenPast> goldenHistoryOf(string path) uses alloc, fs {
     return goldenHistoryParse(text)
 }
 
+/// Like `goldenHistoryOf`, keeping only entries whose key is in `wanted`.
+Map<string, GoldenPast> goldenHistoryOfFor(string path, for Map<string, bool> wanted) uses alloc, fs {
+    if path == "" {
+        var Map<string, GoldenPast> empty = []
+        return empty
+    }
+    let text = Io.readText(path) catch ""
+    return goldenHistoryParseFor(text, for: wanted)
+}
+
 /// Rewrites the run history at `path` (`goldenHistoryOf`): a line per case of `cases`, its status in `results` from `base` on, its wall
 /// time `ms` (-1 keeps the one recorded) and the longer of its recorded build and `built` (its key's, `goldenHistoryKey`); then the lines
 /// of cases this run did not run, up to `goldenHistoryMax` lines in all. Written beside and renamed into place, so a reader never sees half.
@@ -2049,58 +2102,93 @@ void goldenHistoryWrite(
         uses alloc, clock, fs {
     using let arena = Arena()
     provide allocator: arena {
-        let text = Io.readText(path) catch ""
-        let past = goldenHistoryParse(text)
-        var Map<string, bool> seen = []
-        var kept = StrBuf()
-        var i64 count = 0
+        var Map<string, bool> wanted = []
         for i in 0..cases.length {
-            let key = goldenHistoryKey(cases[i].kind, for: cases[i].name, at: cases[i].input)
-            continue if seen.contains(key) || count >= goldenHistoryMax
-            seen[key] = true
-            var old = GoldenPast {}
-            if let q = past.tryGet(at: key) {
-                old = q
-            }
-            let m = ms[i] >= 0 ? ms[i] : old.ms
-            let fresh = built.tryGet(at: key) ?? -1
-            let b = fresh > old.buildMs ? fresh : old.buildMs
-            kept.append($"{key}\t{results[base + i].status}\t{m < 0 ? "-" : $"{m}"}\t{b < 0 ? "-" : $"{b}"}\n")
-            count += 1
+            wanted[goldenHistoryKey(cases[i].kind, for: cases[i].name, at: cases[i].input)] = true
         }
-        for line in text.parts(by: "\n") {
-            break if count >= goldenHistoryMax
-            var i64 fields = 0
-            var name = ""
-            var input = ""
-            for f in line.parts(by: "\t") {
-                if fields == 0 {
-                    name = f
-                } else if fields == 1 {
-                    input = f
-                }
-                fields += 1
-            }
-            continue if fields != 5
-            let key = $"{name}\t{input}"
-            continue if seen.contains(key)
-            seen[key] = true
-            kept.append($"{line}\n")
-            count += 1
-        }
+        let text = Io.readText(path) catch ""
+        let past = goldenHistoryParseFor(text, for: wanted)
         Io.createDirectory(Path.directoryName(path) ?? ".") catch return
         let pid = Rt.Internal.processId()
         let stamp = Io.monotonicNanos()
         var stage = ""
+        var ok = false
         for nonce in 0..64 {
             let candidate = $"{path}.{pid}.{stamp}.{nonce}.tmp"
-            if Rt.Internal.createExclusive(candidate) {
-                stage = candidate
-                break
+            let opened = Io.create(candidate, replacing: false) catch continue
+            stage = candidate
+            ok = true
+            var Map<string, bool> seen = []
+            var buf = StrBuf()
+            var i64 count = 0
+            for i in 0..cases.length {
+                let key = goldenHistoryKey(cases[i].kind, for: cases[i].name, at: cases[i].input)
+                continue if seen.contains(key) || count >= goldenHistoryMax
+                seen[key] = true
+                var old = GoldenPast {}
+                if let q = past.tryGet(at: key) {
+                    old = q
+                }
+                let m = ms[i] >= 0 ? ms[i] : old.ms
+                let fresh = built.tryGet(at: key) ?? -1
+                let b = fresh > old.buildMs ? fresh : old.buildMs
+                buf.append(key)
+                buf.append("\t")
+                buf.append(results[base + i].status)
+                buf.append("\t")
+                buf.append(m < 0 ? "-" : $"{m}")
+                buf.append("\t")
+                buf.append(b < 0 ? "-" : $"{b}")
+                buf.append("\n")
+                count += 1
+                if buf.length >= 65536 {
+                    opened.write(buf.view.bytes) catch {
+                        ok = false
+                        break
+                    }
+                    buf.clear()
+                }
             }
+            if ok {
+                for line in text.parts(by: "\n") {
+                    break if count >= goldenHistoryMax
+                    let t1 = goldenOffset(line, for: "\t")
+                    continue if t1 < 0
+                    let r1 = line[t1 + 1..line.length]
+                    let t2 = goldenOffset(r1, for: "\t")
+                    continue if t2 < 0
+                    let r2 = r1[t2 + 1..r1.length]
+                    let t3 = goldenOffset(r2, for: "\t")
+                    continue if t3 < 0
+                    let r3 = r2[t3 + 1..r2.length]
+                    let t4 = goldenOffset(r3, for: "\t")
+                    continue if t4 < 0
+                    let r4 = r3[t4 + 1..r3.length]
+                    continue if goldenOffset(r4, for: "\t") >= 0
+                    let key = line[0..t1 + 1 + t2]
+                    continue if seen.contains(key)
+                    seen[key] = true
+                    buf.append(line)
+                    buf.append("\n")
+                    count += 1
+                    if buf.length >= 65536 {
+                        opened.write(buf.view.bytes) catch {
+                            ok = false
+                            break
+                        }
+                        buf.clear()
+                    }
+                }
+            }
+            if ok && buf.length > 0 {
+                opened.write(buf.view.bytes) catch {
+                    ok = false
+                }
+            }
+            break
         }
         return if stage == ""
-        if goldenWrote(stage, as: kept.finish()) {
+        if ok {
             Fs.rename(stage, to: path) catch {
                 Io.remove(stage) catch {}
             }
