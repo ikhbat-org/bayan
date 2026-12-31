@@ -11665,6 +11665,8 @@ typedef struct byn_loop_child {
     byn_fiber* f;
 } byn_loop_child;
 
+static HANDLE byn_loop_main_iocp;
+static volatile LONG byn_loop_main_claimed;
 static _Thread_local HANDLE byn_loop_iocp;
 static _Thread_local byn_loop_io* byn_loop_ios;
 static _Thread_local int64_t byn_loop_nios;
@@ -11673,9 +11675,27 @@ static _Thread_local int64_t byn_loop_nchildren;
 static _Thread_local int64_t byn_loop_childcap;
 static _Thread_local int64_t byn_loop_child_waiters;
 
+/* The primary loop's completion port, shared so another thread's byn_sched_wake() reaches it. */
+static HANDLE byn_loop_main_port(void) {
+    HANDLE p = (HANDLE)InterlockedCompareExchangePointer((PVOID volatile*)&byn_loop_main_iocp, NULL, NULL);
+    if (p) return p;
+    HANDLE fresh = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!fresh) byn_panic("cannot create the completion port", NULL, 0);
+    HANDLE prev = (HANDLE)InterlockedCompareExchangePointer((PVOID volatile*)&byn_loop_main_iocp, fresh, NULL);
+    if (prev) {
+        CloseHandle(fresh);
+        return prev;
+    }
+    return fresh;
+}
+
 /* The thread's completion port, created on first use; worker threads close theirs on join. */
 static HANDLE byn_loop_port(void) {
     if (byn_loop_iocp) return byn_loop_iocp;
+    if ((!byn_worker_now || !byn_worker_now->own) && InterlockedCompareExchange(&byn_loop_main_claimed, 1, 0) == 0) {
+        byn_loop_iocp = byn_loop_main_port();
+        return byn_loop_iocp;
+    }
     HANDLE p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
     if (!p) byn_panic("cannot create the completion port", NULL, 0);
     byn_loop_iocp = p;
@@ -11683,7 +11703,7 @@ static HANDLE byn_loop_port(void) {
 }
 
 void byn_sched_wake(void) {
-    if (!PostQueuedCompletionStatus(byn_loop_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
+    if (!PostQueuedCompletionStatus(byn_loop_main_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
 }
 
 static bool byn_loop_busy(void) {
