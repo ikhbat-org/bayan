@@ -18,7 +18,7 @@ ref="${PINNED_BAYAN_REF:-dev}"
 # PINNED_BAYAN_REF is used as given
 if [ -z "${PINNED_BAYAN_REF:-}" ] && ! git rev-parse -q --verify "dev^{commit}" > /dev/null; then ref=origin/dev; fi
 sha="$(git rev-parse -q --verify "$ref^{commit}")" || { echo "pinned-bayan: no commit for '$ref'" >&2; exit 1; }
-main="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"  # shared by every worktree of the repo
+main="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"  # shared by every worktree of the repo
 pdir="${BAYAN_PINNED_CACHE:-$main/.cache/bayan}"
 # the key: the blob hashes of the three seed files at the commit, hashed together; the commit itself is not part of it
 seed=""

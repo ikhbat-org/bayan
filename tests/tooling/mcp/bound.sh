@@ -10,6 +10,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 bound=8192 growth=1024
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) bound=16384 ;; esac
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/mcp-bound.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $1" >&2; exit 1; }

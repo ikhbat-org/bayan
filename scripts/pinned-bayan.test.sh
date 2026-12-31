@@ -4,7 +4,7 @@
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 script="$root/scripts/pinned-bayan.sh"
 exe=bayan; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=bayan.exe ;; esac
 mkdir -p "$root/tmp"; tmp="$(mktemp -d "$root/tmp/pinned-bayan-test.XXXXXX")"
@@ -27,7 +27,7 @@ echo "FAIL: pinned-bayan.sh called dotnet" >&2; exit 97
 STUB
 chmod +x "$tmp/aux/cc" "$tmp/aux/dotnet"
 export AUX="$tmp/aux" EXE="$exe" PATH="$tmp/aux:$PATH"
-unset PINNED_BAYAN PINNED_BAYAN_REF BAYAN_PINNED_CACHE
+unset CC PINNED_BAYAN PINNED_BAYAN_REF BAYAN_PINNED_CACHE
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com  # CI runners have no git identity
 
 r="$tmp/repo"; mkdir -p "$r/bootstrap"; cd "$r"

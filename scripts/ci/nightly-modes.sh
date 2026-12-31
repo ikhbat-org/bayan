@@ -326,7 +326,11 @@ program_case() {
   m=$(mode_of "$src")
   src=$(program "$d" "$src" "$name") || { echo "cannot copy to $d/src"; return; }
   if [ "$mode" = mutate ]; then
-    files=$(find "$(dirname "$src")" -name '*.byn' | LC_ALL=C sort | paste -sd, -)
+    if [ -n "$x" ]; then
+      files=$(find "$(dirname "$src")" -name '*.byn' | LC_ALL=C sort | cygpath -m -f - | paste -sd, -)
+    else
+      files=$(find "$(dirname "$src")" -name '*.byn' | LC_ALL=C sort | paste -sd, -)
+    fi
     flags=(--schemata-files "$files"); runs=(- 0 x1)
   fi
   p=$(package_dir "$src")
