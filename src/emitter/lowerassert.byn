@@ -923,6 +923,9 @@ public BExpr lowerSwitchExpr(ref Ctx c, through ref LCtx l, for BExpr e) uses al
     let si = i64(e & 0xFFFFFFFF)
     let span = c.bSwitchExprs[si].span
     let type = c.bSwitchExprs[si].type
+    if ldDetached(ref c, for: type) && ldOptionalChainNoStore(ref c, for: e) {
+        ldMarkTemporary(ref c, through: ref l, for: c.bSwitchExprs[si].value)
+    }
     var value = lowerExpr(ref c, through: ref l, for: c.bSwitchExprs[si].value)
     return value if isNeverExpr(value)
     unless isRepeatable(c, through: l, for: value) {

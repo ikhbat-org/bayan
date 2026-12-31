@@ -873,8 +873,46 @@ void ldMarkTemporary(
                     l.scopeTempCalls[core] = true if keepForBlock
                     l.verifyHeld[left] = true if l.verifyOwnership
                     l.verifyHeld[right] = true if l.verifyOwnership
+                    return
+                }
+                // Release 0.5.10: `base?.member ?? fallback`: release any temporary subject of an optional chain arm.
+                if ldIsOptionalChain(c, for: left) {
+                    ldMarkTemporary(
+                        ref c,
+                        through: ref l,
+                        for: left,
+                        keepForBlock: keepForBlock,
+                        readOnly: readOnly,
+                        blockRead: blockRead,
+                    )
+                }
+                if ldIsOptionalChain(c, for: right) {
+                    ldMarkTemporary(
+                        ref c,
+                        through: ref l,
+                        for: right,
+                        keepForBlock: keepForBlock,
+                        readOnly: readOnly,
+                        blockRead: blockRead,
+                    )
                 }
                 return
+            case .switchExpr:
+                // Release 0.5.10: optional chain `base?.member`: its subject is only borrowed (`isOptionalChain`), so
+                // release a temporary subject when the chain does not store a view of it elsewhere.
+                return if !ldOptionalChainNoStore(ref c, for: core)
+                let armVal = ldStrip(in c, for: c.bSwitchExprs[i].arms[0].value)
+                if ldIsOptionalChain(c, for: armVal) {
+                    ldMarkTemporary(
+                        ref c,
+                        through: ref l,
+                        for: armVal,
+                        keepForBlock: keepForBlock,
+                        readOnly: readOnly,
+                        blockRead: blockRead,
+                    )
+                }
+                core = c.bSwitchExprs[i].value
             case .collection:
                 // Release 0.5.6/0.5.8: a list or map literal of plain items is a new buffer nothing else holds;
                 // one with owning items is owned when every owning item is itself fresh (`ldFreshComposite`).
@@ -1047,6 +1085,7 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                 or .stringCount
                 or .stringEquals
                 or .mapContains
+                or .mapRemove
                 or .strBufAppend
                 or .strBufAppendRepeated
                 or .strBufInsert
@@ -1150,6 +1189,15 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
         ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
         return
     }
+    // Release 0.5.10: `let s = make()?.coupon?.code` and `let s = make()?.coupon?.code ?? "miss"` borrow the optional
+    // chain's temporary subject for the binding's block when the binding only reads it (`l.borrowCandidates`).
+    if semantics.boundKind(core) == .switchExpr && ldIsOptionalChain(c, for: core)
+            || semantics.boundKind(core) == .coalesce
+                && (ldIsOptionalChain(c, for: ldStrip(in c, for: c.bCoalesces[i].left))
+                    || ldIsOptionalChain(c, for: ldStrip(in c, for: c.bCoalesces[i].right))) {
+        ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
+        return
+    }
     return if semantics.boundKind(core) != .call
     let fn = c.bCalls[i].function
     return if c.functions[fn].builtin != .none || (c.functions[fn].modifiers & 128) != 0
@@ -1216,7 +1264,85 @@ bool ldFreshCall(Ctx c, for BExpr e) {
 bool ldReadsText(Ctx c, for BExpr e) =>
     !ltree.isLowered(e)
         && semantics.boundKind(e) == .call
-        && c.functions[c.bCalls[i64(e & 0xFFFFFFFF)].function].builtin is .ioReadText or .fsReadLink or .fsRealPath
+        && c.functions[c.bCalls[i64(e & 0xFFFFFFFF)].function].builtin is .ioReadText
+            or .fsReadLink
+            or .fsRealPath
+            or .utf8Decode
+
+/// Release 0.5.10: whether `e` is an optional-chain `BSwitchExpr` (`base?.member`), whose `arms[0]` binds a borrowed
+/// subject (`isOptionalChain`).
+bool ldIsOptionalChain(Ctx c, for BExpr e) {
+    return false if e == -1 || ltree.isLowered(e) || semantics.boundKind(e) != .switchExpr
+    let si = i64(e & 0xFFFFFFFF)
+    return false if c.bSwitchExprs[si].arms.length == 0
+    let pat = c.bSwitchExprs[si].arms[0].pattern
+    return false if pat == -1 || ltree.isLowered(pat) || semantics.boundKind(pat) != .propertyPattern
+    let local = c.bPropertyPatterns[i64(pat & 0xFFFFFFFF)].designation
+    return local != -1 && c.locals[local].isOptionalChain
+}
+
+/// Whether bound subtree `n` references `local`.
+bool ldContainsLocal(Ctx c, at BNode n, for LocalId local) uses alloc {
+    return false if n == -1 || ltree.isLowered(n)
+    return c.bLocals[i64(n & 0xFFFFFFFF)].local == local if semantics.boundKind(n) == .local
+    for child in semantics.children(in c, for: n) {
+        return true if ldContainsLocal(c, at: child, for: local)
+    }
+    return false
+}
+
+/// Whether bound subtree `n` may store `local` (or a view of it) into another place via a call, lambda, or assignment.
+bool ldSubtreeStoresLocal(ref Ctx c, at BNode n, for LocalId local) uses alloc {
+    return false if n == -1 || ltree.isLowered(n)
+    let i = i64(n & 0xFFFFFFFF)
+    switch semantics.boundKind(n) {
+        case .lambda or .assign or .blockExpr:
+            return ldContainsLocal(c, at: n, for: local)
+        case .call:
+            let fn = c.bCalls[i].function
+            let foreign = (c.functions[fn].modifiers & 128) != 0
+            if c.bCalls[i].receiver != -1 && ldContainsLocal(c, at: c.bCalls[i].receiver, for: local) {
+                return true if foreign || ldCallStores(ref c, for: n, at: -1)
+            }
+            for k in 0..c.bCalls[i].arguments.length {
+                if ldContainsLocal(c, at: c.bCalls[i].arguments[k], for: local) {
+                    return true if foreign || ldCallStores(ref c, for: n, at: k)
+                }
+            }
+        case .builtinCall:
+            if ldContainsLocal(c, at: n, for: local) {
+                let m = c.bBuiltinCalls[i].member
+                if !(m is .stringLength or .stringIsEmpty or .stringRuneCount or .stringIsAscii
+                        or .stringStartsWith or .stringEndsWith or .stringContains or .stringPosition
+                        or .stringLastPosition or .stringCount or .stringEquals or .stringBytes
+                        or .spanLength or .spanIsEmpty or .listLength or .listIsEmpty or .listAsSpan
+                        or .mapLength or .mapContains or .mapIndex or .mapTryGet
+                        or .arrayLength or .arrayAsSpan or .strBufLength or .resultIsOk
+                        or .resultValue or .resultError or .ownedValue or .mappedFileBytes) {
+                    return true
+                }
+            }
+        case .switchExpr:
+            if ldIsOptionalChain(c, for: n) && ldContainsLocal(c, at: c.bSwitchExprs[i].value, for: local) {
+                let pat = c.bSwitchExprs[i].arms[0].pattern
+                let inner = c.bPropertyPatterns[i64(pat & 0xFFFFFFFF)].designation
+                return true if ldSubtreeStoresLocal(ref c, at: c.bSwitchExprs[i].arms[0].value, for: inner)
+            }
+        default: break
+    }
+    for child in semantics.children(in c, for: n) {
+        return true if ldSubtreeStoresLocal(ref c, at: child, for: local)
+    }
+    return false
+}
+
+/// Release 0.5.10: whether optional chain `e` (`base?.member`) cannot store a view of its subject elsewhere.
+bool ldOptionalChainNoStore(ref Ctx c, for BExpr e) uses alloc {
+    return false if !ldIsOptionalChain(c, for: e)
+    let si = i64(e & 0xFFFFFFFF)
+    let local = c.bPropertyPatterns[i64(c.bSwitchExprs[si].arms[0].pattern & 0xFFFFFFFF)].designation
+    return !ldSubtreeStoresLocal(ref c, at: c.bSwitchExprs[si].arms[0].value, for: local)
+}
 
 /// Release 0.5.8: whether `e` is a composite rvalue whose every owning part is fresh (a fresh call, fresh builtin
 /// member, interpolation, `move` of a local, or nested fresh composite), so owning it as a temporary cannot double free.

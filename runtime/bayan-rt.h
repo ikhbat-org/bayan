@@ -1706,6 +1706,11 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+/* Like byn_panic_with_diff for struct/array sides built in temporary writers: formats the diff, releases all four
+   writers before raising the panic (so `assertPanics` catches do not leak them), then panics. */
+BYN_NORETURN void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view,
+                                           byn_writer* left, byn_writer* right, byn_str left_label, byn_str right_label,
+                                           const char* file, int line);
 
 
 /* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */

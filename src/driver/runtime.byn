@@ -1708,6 +1708,11 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+/* Like byn_panic_with_diff for struct/array sides built in temporary writers: formats the diff, releases all four
+   writers before raising the panic (so `assertPanics` catches do not leak them), then panics. */
+BYN_NORETURN void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view,
+                                           byn_writer* left, byn_writer* right, byn_str left_label, byn_str right_label,
+                                           const char* file, int line);
 
 
 /* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
@@ -18100,21 +18105,40 @@ static bool byn_diff_wanted(byn_str side, bool backslash) {
     return cols > 80;
 }
 
-void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
-                         byn_str left_label, byn_str right_label, const char* file, int line) {
-    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
-    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
-    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) byn_panic_str(message, file, line);
+static byn_diff_text byn_diff_format_panic(byn_str message, byn_str left_view, byn_str right_view, byn_str left,
+                                           byn_str right, byn_str left_label, byn_str right_label, bool backslash) {
+    byn_diff_text t = {NULL, 0, 0};
+    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) return t;
     byn_str d = byn_diff_run(left, right, left_label, right_label, backslash);
     if (d.len == 0) {
         byn_assert_diff_free(d);
-        byn_panic_str(message, file, line);
+        return t;
     }
-    byn_diff_text t = {NULL, 0, 0};
     byn_diff_put(&t, message.ptr, message.len);
     byn_diff_puts(&t, "\n");
     byn_diff_put(&t, d.ptr, d.len);
     byn_assert_diff_free(d);
+    return t;
+}
+
+void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                         byn_str left_label, byn_str right_label, const char* file, int line) {
+    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
+    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
+    byn_diff_text t = byn_diff_format_panic(message, left_view, right_view, left, right, left_label, right_label, backslash);
+    if (!t.buf) byn_panic_str(message, file, line);
+    byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
+}
+
+void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view, byn_writer* left,
+                              byn_writer* right, byn_str left_label, byn_str right_label, const char* file, int line) {
+    byn_diff_text t = byn_diff_format_panic(message, byn_strbuf_text(*left_view), byn_strbuf_text(*right_view),
+                                            byn_strbuf_text(*left), byn_strbuf_text(*right), left_label, right_label, false);
+    byn_strbuf_release(left_view);
+    byn_strbuf_release(right_view);
+    byn_strbuf_release(left);
+    byn_strbuf_release(right);
+    if (!t.buf) byn_panic_str(message, file, line);
     byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
 }
 
