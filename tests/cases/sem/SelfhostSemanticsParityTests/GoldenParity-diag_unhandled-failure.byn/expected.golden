@@ -1,3 +1,10 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+
+  1 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
 error BYN4300: `parse` can fail; handle the error or pass it on
 
   10 │ let n = parse("1")

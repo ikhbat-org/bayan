@@ -1,3 +1,17 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+
+  2 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
+warning BYN2912: `Span` is the name of a core type; in this module it hides `core.Span`
+
+  10 │ struct Span {
+     │        ^^^^
+     │
+  help: use `core.Span` in this module to name the core type, or rename this declaration
+
 error BYN4304: `catch` needs a call that can fail
 
   38 │ i64 viaSwitch(i64 n) => n switch {

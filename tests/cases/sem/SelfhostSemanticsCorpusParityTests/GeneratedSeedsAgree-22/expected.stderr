@@ -1,3 +1,10 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  --> tmp/semantics-corpus/parity/seeds/valid-seed-002/main.byn:43:13
+
+  43 │ union error ParseError {
+     │             ^^^^^^^^^^
+     │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
 note BYN1911: an early exit in a block can be a postfix guard
   --> tmp/semantics-corpus/parity/seeds/valid-seed-002/main.byn:49:5
 

@@ -1,4 +1,8 @@
 == diags.diag/line-join-quiet
+BYN2912 2:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
+BYN2912 10:8 `Span` is the name of a core type; in this module it hides `core.Span`
+  help use `core.Span` in this module to name the core type, or rename this declaration
 BYN4304 38:25 `catch` needs a call that can fail
 returns requires
 store requires -3 -4 236..295

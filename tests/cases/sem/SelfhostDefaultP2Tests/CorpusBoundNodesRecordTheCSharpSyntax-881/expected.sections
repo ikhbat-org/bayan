@@ -2,9 +2,11 @@
 127..131 memberExpr
 127..131 memberExpr
 127..131 memberExpr
+127..128 nameExpr
 145..201 blockStmt
 151..175 localDecl
 159..175 structLiteralExpr
+172..173 literalExpr integer
 180..199 exprStmt
 180..199 callExpr
 186..198 interpolatedExpr
