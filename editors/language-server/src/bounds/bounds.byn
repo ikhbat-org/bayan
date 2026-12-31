@@ -652,14 +652,11 @@ test "1,000 edits to one open document do not grow the resident set" {
         if i == 100 {
             before = residentKb()
         }
-        // As `run` handles a didChange: in its own arena.
-        using let arena = Arena()
-        provide allocator: arena {
-            if i % 2 == 0 {
-                ws.apply(at: at, from: 0, by: 0, to: 0, through: 0, as: "x".utf16.copy().span)
-            } else {
-                ws.apply(at: at, from: 0, by: 0, to: 0, through: 1, as: "".utf16.copy().span)
-            }
+        // `ws.apply` builds the new text in its own scratch arena.
+        if i % 2 == 0 {
+            ws.apply(at: at, from: 0, by: 0, to: 0, through: 0, as: "x".utf16.copy().span)
+        } else {
+            ws.apply(at: at, from: 0, by: 0, to: 0, through: 1, as: "".utf16.copy().span)
         }
         ws.set(at, to: i32(i + 2))
         assert(ws.symbolsNamed("f").length > 0)

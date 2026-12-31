@@ -71,7 +71,8 @@ public struct Server {
         if method == "exit" {
             return shutdown ? 0 : 1
         }
-        let msg = read ?? return -1
+        return -1 if read is null
+        let msg = move read
         if !isRequest {
             let failed = notify(method, at: p, for: msg)
             if failed is not null {

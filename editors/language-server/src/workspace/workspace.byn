@@ -1081,41 +1081,51 @@ public struct Workspace {
     /// entered `maxDirs` directories. Each directory's listing, entry paths and link checks are dropped with its own arena; only the
     /// directories still to enter are copied out, into the walk's arena.
     void walk(ref this, string root) uses alloc, console, fs {
+        let outer = allocator
         using let pending = Arena()
+        var stack = List<string>()
         provide allocator: pending {
-            var stack = List<string>()
             stack.append(root.copy())
-            while stack.length > 0 && !limitReached {
-                let dir = stack.removeLast()
-                using let scratch = Arena()
-                provide allocator: scratch {
-                    let fd = folded(dir)
-                    if !dirs.contains(fd) && dirs.length >= maxDirs {
-                        if !dirsLogged {
-                            Io.stderr.write($"bayan-lsp: the folder walk stopped after {maxDirs} directories; later directories are not indexed\n")
-                        }
-                        dirsLogged = true
-                        return
+        }
+        while stack.length > 0 && !limitReached {
+            let dir = stack.removeLast()
+            var files = List<string>()
+            var stop = false
+            using let scratch = Arena()
+            provide allocator: scratch {
+                let fd = folded(dir)
+                if !dirs.contains(fd) && dirs.length >= maxDirs {
+                    if !dirsLogged {
+                        Io.stderr.write($"bayan-lsp: the folder walk stopped after {maxDirs} directories; later directories are not indexed\n")
                     }
+                    dirsLogged = true
+                    stop = true
+                } else {
                     if !dirs.contains(fd) {
                         dirs[fd.copy(to: dirsArena)] = true
                     }
-                    let names = Io.listDir(dir) catch { continue }
+                    let names = Io.listDir(dir) catch List<string>()
                     var subs = List<string>()
                     for name in names {
                         let entry = Path.combine(dir, name)
                         if Fs.fileExists(entry) {
                             continue if !isBynName(name, as: caseless) || isLink(entry)
-                            return if loadFromDisk(entry) || limitReached
+                            files.append(entry.copy(to: outer))
                         } else {
                             subs.append(entry)
                         }
                     }
                     for sub in subs {
                         continue if isSkippedDirectory(Path.fileName(sub), atRoot: isRoot(fd)) || isLink(sub)
-                        stack.append(sub.copy(to: pending))
+                        provide allocator: pending {
+                            stack.append(sub.copy(to: pending))
+                        }
                     }
                 }
+            }
+            return if stop
+            for entry in files {
+                return if loadFromDisk(entry) || limitReached
             }
         }
     }
