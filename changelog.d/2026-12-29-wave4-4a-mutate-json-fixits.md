@@ -1,4 +1,0 @@
-section: Added
-
-- `bayan test --mutate --json`: prints one structured JSON mutation report (`summary`, `surviving` with byte/line spans and `suggestedCase`, and structured `warnings` such as `markedMutantKilled`) to stdout, writes `out/test/results.json` alongside `out/test/bayan-quality.json` inside packages, preserves default text output without `--json`, and preserves non-zero exit codes on `minMutation` threshold misses (Spec 040 R1).
-- Deterministic call-site wrong-label replacement fix-its (`src/semantics/calls.byn`): passing a wrong particle or own-name label in an unambiguous positional slot now emits structured `mismatch` (`kind: "label"`, `expected`, `actual`) and a machine-applicable `fixes` replacement span (`BYN2501`), and omitted-label `BYN5104` diagnostics also carry `mismatch` (`kind: "label"`) in `--diagnostics json` (Spec 040 R2).

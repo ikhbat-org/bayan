@@ -1,4 +1,0 @@
-- **Library `dyn ref` borrow summaries (`fix/dyn-ref-lib-borrows`):**
-  - Narrowed the conservative library-mode fallback in `src/semantics/region2.byn` (`interfaceOpenToConsumers`, wired into `bodiesOf` and `interfaceStoresThrough`) so `dyn ref` calls in library packages use conformer summaries when the interface is non-public or when compiling with `includeTests: true` (`bayan test`).
-  - Public interfaces in non-test library builds remain conservative for downstream conformers.
-  - Added unit coverage in `src/semantics/region2-t29.test.byn` and regenerated `bootstrap/bayan.c`. Unblocks Lawh's `0.5.9` upgrade.
