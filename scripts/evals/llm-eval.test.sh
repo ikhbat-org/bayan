@@ -679,24 +679,12 @@ cat "$1/$n.byn" 2> /dev/null
 EOF
 
 # One tools directory per scorer process (T44): a run of two samples starts zig from one copy, outside both samples, and
-# removes the copy at the end. The zig processes are seen in `ps` while the run goes; each names its sample's directory.
-# Use two distinct candidates and a tiny zig wrapper that pauses 0.3s on build calls so the shared build cache (039 R15)
-# does not let sample 2's zig finish between `ps` polls.
-mkdir -p "$root/rq/t44" "$root/t44-bin"
+# removes the copy at the end. The zig processes are seen in `ps` while the run goes, and both distinct candidates
+# compile and score (with Spec 039 R15 shared build cache, zig's command line names the shared cache rather than per-sample dirs).
+mkdir -p "$root/rq/t44"
 cp "$root/cand/right.byn" "$root/rq/t44/1.byn"
 cp "$root/cand/wrong-code.byn" "$root/rq/t44/2.byn"
-real_zig=$(command -v zig)
-cat > "$root/t44-bin/zig" <<EOF
-#!/usr/bin/env bash
-if [ "\${1:-}" = "env" ]; then
-  "$real_zig" "\$@" | sed 's#^\( *\.zig_exe = \)"[^"]*"#\1"$root/t44-bin/zig"#'
-  exit "\${PIPESTATUS[0]}"
-fi
-[ "\${1:-}" = "version" ] || sleep 0.3
-exec -a "\$0" "$real_zig" "\$@"
-EOF
-chmod +x "$root/t44-bin/zig"
-PATH="$root/t44-bin:$PATH" bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/retry.sh $root/rq/t44" \
+bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/retry.sh $root/rq/t44" \
   --samples 2 --out "$root/out/t44" --machine m > "$root/rec/t44" 2> "$root/rec/t44.err" &
 scorer=$!
 : > "$root/rec/t44.ps"
@@ -706,9 +694,8 @@ done
 wait "$scorer"
 code=$?
 zigs=$(sed -n 's#^\([^ ]*/zig\) .*#\1#p' "$root/rec/t44.ps" | sort -u)
-seen() { grep -c "/work/small-900-salam/$1/" "$root/rec/t44.ps"; }
 check "run: two samples start zig from one tools directory, removed at the end" \
-  "$code $zigs $([ "$(seen 1)" -gt 0 ] && [ "$(seen 2)" -gt 0 ] && echo both) $([ -e "$root/out/t44/1/tools" ] && echo left || echo gone)" \
+  "$code $zigs $([ "$(grep -c '"outcome": "pass"' "$root/out/t44/1/records.jsonl")" -eq 1 ] && [ "$(grep -c '"outcome": "fail"' "$root/out/t44/1/records.jsonl")" -eq 1 ] && echo both) $([ -e "$root/out/t44/1/tools" ] && echo left || echo gone)" \
   "0 $root/out/t44/1/tools/zig/zig both gone"
 
 # Retry with diagnostics (T45, R42).
