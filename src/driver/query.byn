@@ -1542,7 +1542,7 @@ i64 qEnsureFuncNode(
     at Map<i64, i64> funcMap,
     as QTypeMaps maps,
     to ref List<QFuncNode> nodes,
-    through ref Map<i64, i64> idToNode
+    with ref Map<i64, i64> idToNode
 ) uses alloc {
     let canon = qCanonicalFunc(c, for: fn)
     if let existing = idToNode.tryGet(at: canon) {
@@ -1661,7 +1661,7 @@ QIndex qBuildIndex(ref semantics.Ctx c, from List<QFileInfo> files, at string di
                 at: funcMap,
                 as: maps,
                 to: ref funcNodes,
-                through: ref funcIdToNode,
+                with: ref funcIdToNode,
             )
         }
     }
@@ -1677,7 +1677,7 @@ QIndex qBuildIndex(ref semantics.Ctx c, from List<QFileInfo> files, at string di
             at: funcMap,
             as: maps,
             to: ref funcNodes,
-            through: ref funcIdToNode,
+            with: ref funcIdToNode,
         )
         let calleeNode = qEnsureFuncNode(
             c,
@@ -1687,7 +1687,7 @@ QIndex qBuildIndex(ref semantics.Ctx c, from List<QFileInfo> files, at string di
             at: funcMap,
             as: maps,
             to: ref funcNodes,
-            through: ref funcIdToNode,
+            with: ref funcIdToNode,
         )
         edges.append(QIndexEdge {
             callerNode: callerNode,

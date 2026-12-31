@@ -329,7 +329,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
             let t = expand(ref c, through: in r, for: found)
             return construct(ref c, through: in r, for: in n, by: t, at: name)
         }
-        if let coreType = resolveCoreType(ref c, through: in r, for: in n, at: name, by: text, qualified: false) {
+        if let coreType = resolveCoreType(ref c, with: in r, for: in n, at: name, by: text, qualified: false) {
             return coreType
         }
         if text == "decimal" {
@@ -417,7 +417,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
         }
         // Q1313: `core.T` resolves directly against core types, bypassing own-module shadowing and imports.
         if head == "core" {
-            if let coreType = resolveCoreType(ref c, through: in r, for: in n, at: name, by: last, qualified: true) {
+            if let coreType = resolveCoreType(ref c, with: in r, for: in n, at: name, by: last, qualified: true) {
                 return coreType
             }
             let coreMod = t9Module(ref c)
@@ -510,7 +510,7 @@ Type resolveNamed(ref Ctx c, through in TypeResolver r, for in parser.NamedType 
 /// or null if `text` is not one. Shared by bare `T` (after own-module `lookup`) and explicit `core.T` (Q1313).
 Type? resolveCoreType(
     ref Ctx c,
-    through in TypeResolver r,
+    with in TypeResolver r,
     for in parser.NamedType n,
     at TextSpan name,
     by string text,

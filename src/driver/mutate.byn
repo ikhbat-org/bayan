@@ -117,7 +117,7 @@ struct T15FileMeta {
 i32 mutateCommand(
     in T11Options o,
     by in T5Options o5,
-    through in T5Deps deps,
+    from in T5Deps deps,
     for in semantics.T26Symbols symbolsErr,
     with ref DCtx d,
     string linkLines = ""
@@ -1026,7 +1026,7 @@ MutationResult mutationRun(
             executable,
             by: in site,
             for: in ran,
-            through: in reach,
+            with: in reach,
             as: in time,
             to: ref processes,
             runId: runId,
@@ -1189,7 +1189,7 @@ MutantResult t13Mutant(
     string executable,
     by in emitter.SchemaSite site,
     for in List<i64> tests,
-    through in Map<i64,
+    with in Map<i64,
     Map<i64,
     bool>> reach,
     as in Map<i64,

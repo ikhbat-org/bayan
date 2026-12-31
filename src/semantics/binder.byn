@@ -1648,7 +1648,7 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
             switch g.value.statement {
                 case .localDecl(let decl):
                     if c.consts[k].isAtomicVar {
-                        t15BindModuleAtomic(ref b, through: ref c, for: k, by: in decl.value)
+                        t15BindModuleAtomic(ref b, with: ref c, for: k, by: in decl.value)
                     } else {
                         t15BindConstant(ref b, through: ref c, for: k, by: in decl.value)
                     }
@@ -1664,7 +1664,7 @@ void bindModuleConstant(ref Binder b, through ref Ctx c, for ConstId k) {
 }
 
 /// Spec §4.2 (027 T263): binds module-level `var Atomic<T> name = Atomic(<const>)` or inferred `var name = Atomic(<const>)`.
-void t15BindModuleAtomic(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl) {
+void t15BindModuleAtomic(ref Binder b, with ref Ctx c, for ConstId k, by in parser.LocalDecl decl) {
     var Type declared = -1
     if decl.type is not .none {
         declared = resolveType(ref b, through: ref c, for: in decl.type)

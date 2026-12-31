@@ -2026,7 +2026,7 @@ List<BExpr> t21BindArgumentList(
             }
             if positional >= ps.length {
                 if fn != -1 && c.functions[fn].isVariadic {
-                    result.append(t20BindVariadicArgument(ref b, through: ref c, for: args[ai], as: name))
+                    result.append(t20BindVariadicArgument(ref b, with: ref c, for: args[ai], as: name))
                     positional += 1
                     continue
                 }
@@ -2715,7 +2715,7 @@ void checkCFunctionFieldValue(ref Binder b, through ref Ctx c, for FieldId f, fr
 /// (integers, floats, `bool`, `cstr`, pointers to C pointees, nullable pointers, key types, `null`, `@cLayout` structs);
 /// C default argument promotions (`f32`/`c_float` -> `double`, sub-`int` integers and `bool` -> `int`) are emitted at
 /// the C call site.
-BExpr t20BindVariadicArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, as string callee) {
+BExpr t20BindVariadicArgument(ref Binder b, with ref Ctx c, for parser.Argument arg, as string callee) {
     if arg.modifier is .refKeyword or .outKeyword {
         let mod = arg.modifier == .refKeyword ? "ref" : "out"
         report(
