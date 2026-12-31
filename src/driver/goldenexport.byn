@@ -715,12 +715,20 @@ void goldenCliZigCache(ref Map<string, string?> env, from string? set) uses allo
     env["ZIG_GLOBAL_CACHE_DIR"] = value != "" ? value : Path.combine(Path.fullPath("tmp"), "zig-global")
 }
 
+/// Removes test timing (timings.byn) from a cli case's env: under it a build compiles and links in two compiler calls, and a
+/// cli case asserts the argv, files and exit code of the one call. The case runner starts such a child with `goldenChildUntimed`.
+void goldenCliUntimed(ref Map<string, string?> env) uses alloc {
+    env["BAYAN_TEST_TIMINGS"] = null
+    env["BAYAN_TEST_TIMINGS_STEP"] = null
+}
+
 /// SelfhostDefaultT9Tests.cs:834-842 `Bayan`'s env for the step case `dir` run in `cwd`: the cache below it, BAYAN_CC unset, then the case's `env`.
 Map<string, string?> goldenCliT9Env(string dir, for string scratch, at string cwd) uses alloc, env, fs {
     var env = goldenEnv()
     for name in ["NO_COLOR", "FORCE_COLOR", "COLORTERM", "BAYAN_THEME", "COLORFGBG"] {
         env[name] = null
     }
+    goldenCliUntimed(ref env)
     env["GIT_CEILING_DIRECTORIES"] = Path.directoryName(scratch) ?? scratch
     env["BAYAN_CACHE"] = Path.combine(cwd, "cache")
     env["BAYAN_CC"] = null
@@ -886,7 +894,7 @@ string goldenCliT9Replay(string dir, from string cases, by string exe, at string
         }
         let env = goldenCliT9Env(steps[k], for: scratch, at: scratch)
         let none = List<u8>()
-        let _ = goldenChild(
+        let _ = goldenChildUntimed(
             exe,
             by: in args,
             at: scratch,
@@ -1826,7 +1834,8 @@ string? goldenCli(string input, by string exe, i64 deadline = 0) uses alloc, clo
     if report != "" {
         Io.remove(report) catch {}
     }
-    let o = goldenChild(exe, by: in args, at: cwd, from: in stdin, through: ref failure, deadline: deadline, env: env)
+    goldenCliUntimed(ref env)
+    let o = goldenChildUntimed(exe, by: in args, at: cwd, from: in stdin, through: ref failure, deadline: deadline, env: env)
     return $"{dir}\n{failure}" if failure != ""
     // what the run printed, the scratch directory read back as the placeholder the C# masked it to
     var tag = "<repo>"
