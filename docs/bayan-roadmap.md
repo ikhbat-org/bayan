@@ -2,7 +2,7 @@
 
 Version: 0.5.10-dev (matches `bayan --version`)
 
-State of `dev` at fa3a268a64, 2026-12-29. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
+State of `dev` at 3c7dc2468a, 2026-12-31. This file is kept live: it is updated whenever an order or state below changes, and checked at every release (`docs/RELEASING.md`, Cutting a release; `scripts/release/cut.sh` refuses a roadmap dated before the previous release). Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
 Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` you download (`CHANGELOG.md`, 0.3.0). Release 0.4.0 completes the .NET exit (spec 019): the compiler, its tests and the language server are Bayān, built from `bootstrap/bayan.c` with a C compiler, and the C# compiler is archived as the tag `csharp-final`. The next goals are spec 023 (catch-up), sabk and the tooling ports.
 
@@ -29,6 +29,7 @@ Bayān compiles itself. Release 0.3.0 made the self-hosted compiler the `bayan` 
 | 0.5.6 | 2026-12-17 | `v0.5.6` | cut from `dev` at 0c8cae5a7f: the per-program memory ceiling (plan 036), BYN1844 for `X is { } k`, list, map, `Owned<dyn I>` and spawn-handle leak fixes, BYN3206; tagged | `CHANGELOG.md` `[0.5.6]` |
 | 0.5.7 | 2026-12-18 | `v0.5.7` | cut from `dev` at 7576e68f9d (decision 032): §18.1 callbacks with state, `p.value`, `File`, `Fs.entries`, `std.regex` flags and Unicode classes, `List` queries, `Test.skip`, closures on owned `dyn` function types; `bayan cc` phase A, the per-module C cache, the fiber test runner and Q1379 moved to 0.5.8 | `CHANGELOG.md` `[0.5.7]` |
 | 0.5.8 | 2026-12-23 | `v0.5.8` | tagged prerelease: ownership and leak fixes, `with` and `into` particles, typed holes, `bayan cc` phase A, the per-module C cache (`--split-c`), and the fiber test runner | `CHANGELOG.md` `[0.5.8]` |
+| 0.5.9 | 2026-12-30 | `v0.5.9` | tagged prerelease: Wave 1–3.2 compiler/tooling/FFI/ownership work and memory-gate hardening | `CHANGELOG.md` `[0.5.9]` |
 
 ### 0.1.0: the C# compiler (M0 — Skeleton to M12 — CLI completeness and machine-readable output)
 
