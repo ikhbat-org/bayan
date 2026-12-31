@@ -1,3 +1,11 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  --> tmp/t26-tests/cli/diag_non-exhaustive-catch.byn/non-exhaustive-catch.byn:1:13
+
+  1 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
 error BYN4100: `switch` does not handle every `ParseError`
   --> tmp/t26-tests/cli/diag_non-exhaustive-catch.byn/non-exhaustive-catch.byn:13:26
 
@@ -6,5 +14,5 @@ error BYN4100: `switch` does not handle every `ParseError`
      │
   help: add the missing arms, or `_ => …` for the rest
 
-✗ build failed: 1 error, 0 warnings
+✗ build failed: 1 error, 1 warning
   explain: bayan explain BYN4100

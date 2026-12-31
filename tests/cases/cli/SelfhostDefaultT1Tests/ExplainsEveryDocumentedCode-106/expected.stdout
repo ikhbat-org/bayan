@@ -7,7 +7,8 @@
 **Example.**
 
 ```
-let x = a?.b
+let xs = [1, 2]
+let ok = xs is [1, 2]
 ```
 
 **Fix.** Rewrite without the feature; the help line suggests an alternative when one exists.

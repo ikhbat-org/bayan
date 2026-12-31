@@ -1,0 +1,12 @@
+// Q1313: declaring a type named after a core type warns BYN2912; an unknown `core.Name` reports BYN2011 without `import core`.
+struct Symbol {
+    i32 id
+}
+
+void takeBad(core.NoSuchType x) {
+}
+
+void main() {
+    let s = Symbol { id: 1 }
+    print($"{s.id}")
+}

@@ -1,6 +1,6 @@
 == expr
 a1: => collection:Map<string, i64> locals=0
-a2: assign(local t#0:Map<string, i64> collection:Map<string, i64>) assign(builtinCall m61:i64(local t#0:Map<string, i64> literal "a":string="a") literal 0:1:i64=0:1) assign(builtinCall m61:i64(local t#0:Map<string, i64> literal "b":string="b") call h:i64) => local t#0:Map<string, i64> locals=1
+a2: assign(local t#0:Map<string, i64> collection:Map<string, i64>) assign(builtinCall m62:i64(local t#0:Map<string, i64> literal "a":string="a") literal 0:1:i64=0:1) assign(builtinCall m62:i64(local t#0:Map<string, i64> literal "b":string="b") call h:i64) => local t#0:Map<string, i64> locals=1
 a3: => defaultValue:Span<i64> locals=0
 a4: assign(local t#0:i64[2] collection:i64[2](literal 0:1:i64=0:1 call h:i64)) => conversion:Span<i64>(local t#0:i64[2]) locals=1
 a5: assign(local t#0:i64[3] local arr#-:i64[3]) assign(local t#1:i64[4] collection:i64[4](indexUnchecked:i64(local t#0:i64[3] literal 0:0:i64=0:0) indexUnchecked:i64(local t#0:i64[3] literal 0:1:i64=0:1) indexUnchecked:i64(local t#0:i64[3] literal 0:2:i64=0:2) literal 0:1:i64=0:1)) => conversion:Span<i64>(local t#1:i64[4]) locals=2

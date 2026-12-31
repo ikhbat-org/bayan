@@ -1,0 +1,7 @@
+dist
+<repo>/tmp/bayan-cc/dist-link/tally
+--allow-dirty
+--link-object
+<repo>/tmp/bayan-cc/dist-link/glue.o
+--link-object
+<repo>/tmp/bayan-cc/dist-link/libmore.a

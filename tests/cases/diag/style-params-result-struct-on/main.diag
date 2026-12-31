@@ -1,3 +1,11 @@
+warning BYN2912: `StrBuf` is the name of a core type; in this module it hides `core.StrBuf`
+  --> main.byn:4:8
+
+  4 │ struct StrBuf {
+    │        ^^^^^^
+    │
+  help: use `core.StrBuf` in this module to name the core type, or rename this declaration
+
 warning BYN2931: `split` is written back through `ref`/`out`; return a value or a result struct
   --> main.byn:13:6
 

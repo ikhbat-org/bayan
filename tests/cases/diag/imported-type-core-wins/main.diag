@@ -1,3 +1,11 @@
+warning BYN2912: `List` is the name of a core type; in this module it hides `core.List`
+  --> lists/lists.byn:1:15
+
+  1 │ public struct List {
+    │               ^^^^
+    │
+  help: use `core.List` in this module to name the core type, or rename this declaration
+
 error BYN2703: `List` takes 1 type argument(s), not 0
   --> main.byn:6:11
 

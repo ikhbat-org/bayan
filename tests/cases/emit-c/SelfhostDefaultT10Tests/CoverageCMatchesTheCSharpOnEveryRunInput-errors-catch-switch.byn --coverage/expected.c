@@ -298,7 +298,7 @@ byn_err byn_main__check(int64_t p_n) {
 void byn_main__report(int64_t p_n) {
     byn_err t0 = {0};
     byn_err t1 = {0};
-    byn_err l3_e = {0};
+    byn_err l2_e = {0};
 #line 41 "errors-catch-switch.byn"
     (void)byn_cov[29]++;
 #line 41 "errors-catch-switch.byn"
@@ -315,9 +315,9 @@ void byn_main__report(int64_t p_n) {
             goto switch_end_1;
         }
 #line 43 "errors-catch-switch.byn"
-        if (((bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(21) }))) && ((l3_e = t1), true))) {
+        if (((bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t1, ((byn_err){ .code = UINT32_C(21) }))) && ((l2_e = t1), true))) {
 #line 43 "errors-catch-switch.byn"
-            (void)byn_print(((byn_builtin_Stream)0), ((bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(20) })) ? (byn_cov[30]++, true) : (byn_cov[31]++, false)) ? BYN_STR("invalid", 7) : BYN_STR("\077", 1)));
+            (void)byn_print(((byn_builtin_Stream)0), ((bynh_eq_err(l2_e, ((byn_err){ .code = UINT32_C(20) })) ? (byn_cov[30]++, true) : (byn_cov[31]++, false)) ? BYN_STR("invalid", 7) : BYN_STR("\077", 1)));
 #line 43 "errors-catch-switch.byn"
             goto switch_end_1;
         }

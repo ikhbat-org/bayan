@@ -145,6 +145,8 @@ public enum BuiltinKind {
     /// §13.11: the `Signals` statics (`open`, `stopNow`) and the receiver `open` returns.
     signals
     signalReceiver
+    /// `Io.map`'s read-only mapped file handle.
+    mappedFile
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -267,6 +269,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 28: return .file
         case 29: return .signals
         case 30: return .signalReceiver
+        case 31: return .mappedFile
         default: return .path
     }
 }
@@ -1081,6 +1084,7 @@ string builtinName(BuiltinKind k) {
         case .file: return "File"
         case .signals: return "Signals"
         case .signalReceiver: return "SignalReceiver"
+        case .mappedFile: return "MappedFile"
         default: return "Path"
     }
 }

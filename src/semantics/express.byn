@@ -29,7 +29,7 @@ BExpr asValue(ref Binder b, through ref Ctx c, for BExpr bound, from in parser.E
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in e)
         case .moduleRef:
             let m = c.bModuleRefs[boundIndex(bound)].module
-            let modName = c.modules[m].name
+            let modName = m == t9Module(ref c) ? "core" : c.modules[m].name
             report(ref b, through: ref c, for: .notAValue, at: span, by: (modName, "module", "", "", ""))
             return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: span }), from: in e)
         case .variantGroup:
@@ -320,7 +320,8 @@ BExpr convert(
                 by: $"it is borrowed as `{typeDisplay(ref c, by: target)}`",
             )
         }
-        // `Seconds` to `Duration?` scales to the inner unit first, then lifts (spec 028 R13).
+        // `Seconds` to `Duration?` scales to the inner unit first, then lifts (spec 028 R13);
+        // `Owned<S>` to `Owned<dyn I>?` boxes as `Owned<dyn I>` first, then lifts.
         var operand = value
         let liftedTo = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
         if kind == .toOptional && isFinerUnit(ref c, for: liftedTo, as: vt) {
@@ -329,6 +330,15 @@ BExpr convert(
                 for: addConversion(
                     ref c,
                     from: BConversion { span: at, operand: value, type: liftedTo, kind: .toFinerUnit },
+                ),
+                from: value,
+            )
+        } else if kind == .toOptional && implicit(ref c, from: vt, to: liftedTo) == .toOwnedDyn {
+            operand = t17SameSyntax(
+                ref c,
+                for: addConversion(
+                    ref c,
+                    from: BConversion { span: at, operand: value, type: liftedTo, kind: .toOwnedDyn },
                 ),
                 from: value,
             )
@@ -2000,6 +2010,14 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             at: syntax,
         )
     }
+    // Q1313: `core` names the built-in core module when not shadowed by a local, member, module decl or import.
+    if name == "core" {
+        return recordSyntaxNode(
+            ref c,
+            for: addModuleRef(ref c, from: BModuleRef { span: n.span, module: t9Module(ref c) }),
+            at: syntax,
+        )
+    }
 
     if let builtin = find(ref c, for: name) {
         return recordSyntaxNode(
@@ -2033,6 +2051,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             or "Panic"
             or "WorkerCount"
             or "FileKind"
+            or "CaseRule"
             or "Os"
             or "Arch" {
         var path = List<TextSpan>()

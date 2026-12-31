@@ -38,5 +38,7 @@
     "StringBytes",
     "StringIsEmpty"
   ],
-  "diagnostics": []
+  "diagnostics": [
+    "BYN2912"
+  ]
 }

@@ -1,3 +1,11 @@
+warning BYN2912: `File` is the name of a core type; in this module it hides `core.File`
+  --> <repo>/tests/cases/diag/unique-const.byn:1:15
+
+  1 │ struct unique File {
+    │               ^^^^
+    │
+  help: use `core.File` in this module to name the core type, or rename this declaration
+
 error BYN3225: a `unique` type cannot be `const`
   --> <repo>/tests/cases/diag/unique-const.byn:9:1
 

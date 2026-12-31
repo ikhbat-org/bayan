@@ -532,6 +532,7 @@ public string call(
             or .ioCreateFile
             or .ioAppend
             or .ioOpenUntrusted
+            or .ioMap
             or .fileSize
             or .fileRead
             or .fileWrite
@@ -899,6 +900,11 @@ public string call(
         case .fsClone:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_clone({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsSwap:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_swap({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsCaseRule:
+            return $"byn_fs_case_rule({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         case .fsCopy:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_copy({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"

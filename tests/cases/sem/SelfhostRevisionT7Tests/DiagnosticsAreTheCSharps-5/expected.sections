@@ -1,6 +1,4 @@
 == diags.kinds
-BYN1501 30:6 unknown attribute `allow`
-  help use one of `@blocking`, `@cName`, `@cases`, `@discardable`, `@exitCode`, `@exportC`, `@link`, `@nightly`, `@pairwise`, `@positional`, `@sealed`, `@sendable` or `@serial`
 BYN2002 15:23 `lines` is declared twice
   label already declared on line 12
 BYN2011 27:12 unknown type `Missing`

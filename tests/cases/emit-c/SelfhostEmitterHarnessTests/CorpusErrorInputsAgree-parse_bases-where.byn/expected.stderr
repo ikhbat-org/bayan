@@ -30,6 +30,14 @@ error BYN2011: unknown type `IOrder`
   7 │ struct Wrapper<T> : IShape, m.IDescribe where T : IShape, IOrder<T> {
     │                                                           ^^^^^^
 
+warning BYN2912: `Stream` is the name of a core type; in this module it hides `core.Stream`
+  --> input.byn:11:8
+
+  11 │ struct Stream : IEnumerator {
+     │        ^^^^^^
+     │
+  help: use `core.Stream` in this module to name the core type, or rename this declaration
+
 error BYN2714: `Stream` does not provide `moveNext` required by `IEnumerator`
   --> input.byn:11:17
 
@@ -157,5 +165,5 @@ warning BYN7901: this `expects` reads only `s`; a type with `requires` checks it
   help: declare a type with `requires` for `s`
 … and 3 more errors (use --all to show them)
 
-✗ build failed: 23 errors, 1 warning
+✗ build failed: 23 errors, 2 warnings
   explain: bayan explain BYN2011

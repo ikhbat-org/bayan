@@ -1,0 +1,15 @@
+// Q1313: an own-module declaration named `Symbol` wins inside its module while `core.Symbol` still names the core type.
+struct Symbol {
+    i32 id
+}
+
+i32 idOf(Symbol s) => s.id
+
+void main() {
+    let local = Symbol { id: 3 }
+    let core.Symbol lit = "alpha"
+    let interned = core.Symbol.intern("beta")
+    var core.List<i64> nums = core.List<i64>()
+    nums.append(10)
+    print($"{idOf(local)} {lit.text} {interned.text} {nums.length}")
+}

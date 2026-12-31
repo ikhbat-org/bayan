@@ -769,6 +769,105 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
         return
     }
 
+    if semantics.kindOf(iterableType) == .range {
+        let elemType = c.rangeTypes[i64(iterableType & 0xFFFFFFFF)]
+        let layout = semantics.rangeLayout(ref c, by: iterableType)
+        let rangeLocal = newTemp(ref c, through: ref l, for: layout)
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: rangeLocal), as: iterable)
+        let startExpr = semantics.addTupleElement(
+            ref c,
+            from: T3BTupleElement {
+                span: span,
+                receiver: localExpr(ref c, at: span, for: rangeLocal),
+                index: 0,
+                type: elemType,
+            },
+        )
+        let endExpr = semantics.addTupleElement(
+            ref c,
+            from: T3BTupleElement {
+                span: span,
+                receiver: localExpr(ref c, at: span, for: rangeLocal),
+                index: 1,
+                type: elemType,
+            },
+        )
+        let inclExpr = semantics.addTupleElement(
+            ref c,
+            from: T3BTupleElement {
+                span: span,
+                receiver: localExpr(ref c, at: span, for: rangeLocal),
+                index: 2,
+                type: semantics.prim(.bool),
+            },
+        )
+        let i = newTemp(ref c, through: ref l, for: elemType)
+        let endLocal = newTemp(ref c, through: ref l, for: elemType)
+        let inclLocal = newTemp(ref c, through: ref l, for: semantics.prim(.bool))
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: i), as: startExpr)
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: endLocal), as: endExpr)
+        emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: inclLocal), as: inclExpr)
+        let labels = enterLoop(ref l, for: forTarget)
+        captureBegin(ref l)
+        let le = semantics.addBinary(
+            ref c,
+            from: BBinary {
+                span: span,
+                op: .le,
+                left: localExpr(ref c, at: span, for: i),
+                right: localExpr(ref c, at: span, for: endLocal),
+                type: semantics.prim(.bool),
+            },
+        )
+        let lt = semantics.addBinary(
+            ref c,
+            from: BBinary {
+                span: span,
+                op: .lt,
+                left: localExpr(ref c, at: span, for: i),
+                right: localExpr(ref c, at: span, for: endLocal),
+                type: semantics.prim(.bool),
+            },
+        )
+        let inclInRange = andExpr(ref c, through: in l, for: localExpr(ref c, at: span, for: inclLocal), by: le)
+        let notIncl = notExpr(ref c, through: in l, for: localExpr(ref c, at: span, for: inclLocal))
+        let exclInRange = andExpr(ref c, through: in l, for: notIncl, by: lt)
+        let inRange = orExpr(ref c, through: in l, for: inclInRange, by: exclInRange)
+        t3GotoIfNot(ref c, through: ref l, at: span, for: inRange, to: labels.brk)
+        let iCurrent = localExpr(ref c, at: span, for: i)
+        let converted = forItem(ref c, through: ref l, for: s, at: iCurrent)
+        emitAssign(ref c, through: ref l, to: variable, as: converted)
+        lowerStatement(ref c, through: ref l, for: forBody)
+        t3Label(ref l, at: span, for: labels.cont)
+        let same = semantics.addBinary(
+            ref c,
+            from: BBinary {
+                span: span,
+                op: .eq,
+                left: localExpr(ref c, at: span, for: i),
+                right: localExpr(ref c, at: span, for: endLocal),
+                type: semantics.prim(.bool),
+            },
+        )
+        let doneIncl = andExpr(ref c, through: in l, for: localExpr(ref c, at: span, for: inclLocal), by: same)
+        t3GotoIf(ref c, through: ref l, at: span, for: doneIncl, to: labels.brk)
+        let stepTarget = localExpr(ref c, at: span, for: i)
+        let stepLeft = localExpr(ref c, at: span, for: i)
+        let stepOne = oneLiteral(ref c, at: span, for: elemType)
+        let step = semantics.addBinary(
+            ref c,
+            from: BBinary { span: span, op: .addWrap, left: stepLeft, right: stepOne, type: elemType },
+        )
+        emit(
+            ref l,
+            for: semantics.addAssign(ref c, from: BAssign { span: span, target: stepTarget, value: step, op: null }),
+        )
+        let body = captureEnd(ref l)
+        t3Loop(ref c, through: ref l, at: span, for: move body)
+        t3Label(ref l, at: span, for: labels.brk)
+        return
+    }
+
     // Spans and lists are small headers: iterate over a copy. Arrays are iterated in place.
     let sequence = semantics.kindOf(iterableType) == .array
         && isLvalue(c, through: l, for: iterable) ? lowerStable(

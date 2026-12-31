@@ -270,7 +270,7 @@ void byn_main__main(void) {
     bynt_main__Digits l0_d = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
-    byn_err l4_e = {0};
+    byn_err l3_e = {0};
 #line 51 "dyn-ref-fails.byn"
     l0_d = ((bynt_main__Digits){(byn_mutant_is(13) ? INT64_C(11) : (byn_mutant_is(14) ? INT64_C(9) : INT64_C(10)))});
 #line 52 "dyn-ref-fails.byn"
@@ -304,14 +304,14 @@ void byn_main__main(void) {
 #line 55 "dyn-ref-fails.byn"
         t2 = t1;
 #line 56 "dyn-ref-fails.byn"
-        if (((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(21) }))) && ((l4_e = t2), true))) {
+        if (((bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(20) })) || bynh_eq_err(t2, ((byn_err){ .code = UINT32_C(21) }))) && ((l3_e = t2), true))) {
 #line 56 "dyn-ref-fails.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 56};
                 byn_writer* w = &wv;
                 byn_w_str(w, BYN_STR("run failed with ", 16));
-                byn_w_str(w, ((byn_mutant_is(18) ? (!bynh_eq_err(l4_e, ((byn_err){ .code = UINT32_C(20) }))) : bynh_eq_err(l4_e, ((byn_err){ .code = UINT32_C(20) }))) ? BYN_STR("empty", 5) : BYN_STR("notDigit", 8)));
+                byn_w_str(w, ((byn_mutant_is(18) ? (!bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(20) }))) : bynh_eq_err(l3_e, ((byn_err){ .code = UINT32_C(20) }))) ? BYN_STR("empty", 5) : BYN_STR("notDigit", 8)));
                 byn_w_println(w);
             }
 #line 56 "dyn-ref-fails.byn"

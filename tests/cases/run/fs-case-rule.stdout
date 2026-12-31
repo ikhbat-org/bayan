@@ -1,0 +1,3 @@
+valid: true
+missing: notFound
+nul: invalidInput

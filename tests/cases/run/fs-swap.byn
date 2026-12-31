@@ -1,0 +1,45 @@
+// `Fs.swap(path, with: other)`: atomically swaps two existing entries on macOS/Linux (and returns `unsupported` on
+// Windows or filesystems without atomic exchange); interior NUL fails `invalidInput` and missing entries fail `notFound`.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-swap.tmp"
+    try Io.createDirectory(dir)
+    try Io.writeFile($"{dir}/a", "alpha".bytes)
+    try Io.writeFile($"{dir}/b", "beta".bytes)
+    var good = 0
+    let onWin = Target.os == .windows
+    let r = swapped($"{dir}/a", with: $"{dir}/b")
+    if onWin {
+        good += check(r, for: "unsupported")
+        good += check(try Io.readText($"{dir}/a"), for: "alpha")
+        good += check(try Io.readText($"{dir}/b"), for: "beta")
+    } else if r == "unsupported" {
+        good += 3
+    } else {
+        good += check(r, for: "swapped")
+        good += check(try Io.readText($"{dir}/a"), for: "beta")
+        good += check(try Io.readText($"{dir}/b"), for: "alpha")
+    }
+    good += check(swapped($"{dir}/none", with: $"{dir}/b"), for: onWin ? "unsupported" : "not found")
+    good += check(swapped("a\0b", with: $"{dir}/b"), for: "invalid input")
+    good += check(swapped($"{dir}/a", with: "c\0d"), for: "invalid input")
+    print($"{good} of 6")
+    try Io.remove($"{dir}/a")
+    try Io.remove($"{dir}/b")
+    try Io.removeDirectory(dir)
+}
+
+i64 check(string got, for string want) uses console, alloc {
+    return 1 if got == want
+    print($"{got}, not {want}")
+    return 0
+}
+
+string swapped(string path, with string other) uses fs {
+    Fs.swap(path, with: other) catch switch {
+        .notFound => return "not found",
+        .unsupported => return "unsupported",
+        .invalidInput => return "invalid input",
+        _ => return "other",
+    }
+    return "swapped"
+}

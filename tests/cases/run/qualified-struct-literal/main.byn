@@ -1,0 +1,14 @@
+import geo
+
+void main() {
+    let p = geo.Spot { x: 3, y: 4 }
+    let b = geo.Box<i64> { value: 42 }
+    let o = geo.Order.paid { id: 7, amount: 93 }
+    let g = geo.BoxOrder<i64>.open { id: 1, item: 5 }
+    let s = g.id + g.item
+    var flagText = "off"
+    if geo.flag {
+        flagText = "on"
+    }
+    print($"{p.x + p.y} {b.value} {o.summary()} {s} {flagText}")
+}

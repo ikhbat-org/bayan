@@ -1,0 +1,23 @@
+// `Fs.caseRule(of: dir)` returns a `CaseRule` (`.sensitive`, `.insensitive`, or `.unknown`), failing `notFound` for a
+// missing directory and `invalidInput` for interior NUL.
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-case-rule.tmp"
+    try Io.createDirectory(dir)
+    let CaseRule rule = try Fs.caseRule(of: dir)
+    let valid = rule == CaseRule.sensitive || rule == CaseRule.insensitive || rule == CaseRule.unknown
+    print($"valid: {valid}")
+    let missing = checkRule($"{dir}/does-not-exist")
+    let nul = checkRule("bad\0dir")
+    print($"missing: {missing}")
+    print($"nul: {nul}")
+    try Io.removeDirectory(dir)
+}
+
+string checkRule(string dir) uses fs {
+    let _ = Fs.caseRule(of: dir) catch switch {
+        .notFound => return "notFound",
+        .invalidInput => return "invalidInput",
+        _ => return "other",
+    }
+    return "ok"
+}

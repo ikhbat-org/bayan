@@ -1,0 +1,4 @@
+test
+<repo>/tmp/bayan-cc/test-noobj/main.byn
+--link-object
+glue.c

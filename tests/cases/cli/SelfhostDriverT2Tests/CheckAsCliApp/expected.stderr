@@ -1,0 +1,7 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  --> <repo>/tmp/t2/diag/valid-naming/valid-naming.byn:1:13
+
+  1 │ union error ParseError { empty }
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration

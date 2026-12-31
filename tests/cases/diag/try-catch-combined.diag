@@ -1,0 +1,18 @@
+error BYN4304: `catch` needs a call that can fail
+
+  13 │ i64 a() fails E => try f() catch ok()
+     │                    ^^^^^^^
+
+error BYN4304: `try` needs a call that can fail
+
+  15 │ i64 b() fails E => try (f() catch ok())
+     │                        ^^^^^^^^^^^^^^^^
+
+error BYN4305: `try` covers `(f() catch g())`, which cannot fail
+
+  17 │ i64 c() fails E => try (f() catch g())
+     │                        ^^^^^^^^^^^^^^^ cannot fail
+     │
+  help: write `try` on the part that fails: `try g()`
+     │ 17 │ i64 c() fails E => (f() catch try g())
+     │    │                    ++++++++++++++

@@ -809,7 +809,7 @@ string withoutCommas(ref Parser p, from i64 start, until i64 end, by in List<Tok
     return $"{text.finish()}"
 }
 
-/// `type Name = T`, or `type distinct Name = T`; `distinct type` is the input form (BYN1822).
+/// `type Name = T`, `type Name<T> = ...`, or `type distinct Name = T`; `distinct type` is the input form (BYN1822).
 TypeAliasDecl parseTypeAlias(ref Parser p, at i64 start, by Modifiers modifiers) {
     let first = p.advance()
     let isDistinct = first.kind == .distinctKeyword || p.kind() == .distinctKeyword
@@ -820,6 +820,7 @@ TypeAliasDecl parseTypeAlias(ref Parser p, at i64 start, by Modifiers modifiers)
         let _ = p.advance()
     }
     let name = expectName(ref p)
+    let typeParams = parseTypeParams(ref p)
     let _ = p.expect(.equals)
     let parsed = parseType(ref p, fatArrow: true, lists: true)
     let target = parseRefinement(ref p, from: move parsed)
@@ -829,6 +830,7 @@ TypeAliasDecl parseTypeAlias(ref Parser p, at i64 start, by Modifiers modifiers)
         span: p.spanFrom(start),
         modifiers: modifiers,
         name: name,
+        typeParams: move typeParams,
         target: move target,
         distinct: isDistinct,
         requiresClauses: move rules,

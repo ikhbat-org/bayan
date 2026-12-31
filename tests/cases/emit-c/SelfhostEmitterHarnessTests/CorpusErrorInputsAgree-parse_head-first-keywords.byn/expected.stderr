@@ -4,5 +4,13 @@ error BYN0203: the program has no entry point
   1 │ struct unique File {
     │ ^
 
-✗ build failed: 1 error, 0 warnings
+warning BYN2912: `File` is the name of a core type; in this module it hides `core.File`
+  --> input.byn:1:15
+
+  1 │ struct unique File {
+    │               ^^^^
+    │
+  help: use `core.File` in this module to name the core type, or rename this declaration
+
+✗ build failed: 1 error, 1 warning
   explain: bayan explain BYN0203

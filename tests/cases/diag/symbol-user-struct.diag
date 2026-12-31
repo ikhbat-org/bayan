@@ -1,9 +1,6 @@
-error BYN2021: `id` is not a member of `Symbol`
+warning BYN2912: `Symbol` is the name of a core type; in this module it hides `core.Symbol`
 
-  6 │ i32 idOf(Symbol s) => s.id
-    │                         ^^
-
-error BYN2207: `Symbol` is not a struct
-
-  9 │     let s = Symbol { id: 3 }
-    │             ^^^^^^^^^^^^^^^^
+  2 │ struct Symbol {
+    │        ^^^^^^
+    │
+  help: use `core.Symbol` in this module to name the core type, or rename this declaration

@@ -1,3 +1,10 @@
+warning BYN2912: `File` is the name of a core type; in this module it hides `core.File`
+
+  1 │ struct unique File {
+    │               ^^^^
+    │
+  help: use `core.File` in this module to name the core type, or rename this declaration
+
 error BYN3225: a `unique` type cannot be `const`
 
   9 │ const shared = File { fd: 0 }

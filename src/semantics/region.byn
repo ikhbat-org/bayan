@@ -1860,7 +1860,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         return lent(receiver, for: buffer, at: span.end) if buffer != -1
     }
     switch member {
-        case .listAsSpan or .arrayAsSpan or .strBufAsString or .listMutableSpan or .arrayMutableSpan:
+        case .listAsSpan or .arrayAsSpan or .strBufAsString or .listMutableSpan or .arrayMutableSpan or .mappedFileBytes:
             r.viewBases[e] = t37CopyBorrow(in receiver) if member != .strBufAsString
             var view = lendBorrow(ref r, through: ref c, for: receiverExpr, by: in receiver, at: span.end)
             if member is .listMutableSpan or .arrayMutableSpan {

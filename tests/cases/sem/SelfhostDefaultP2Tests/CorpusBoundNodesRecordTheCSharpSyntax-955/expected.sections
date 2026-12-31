@@ -4,3 +4,10 @@
 43..47 literalExpr nullKeyword
 48..64 localDecl
 56..59 memberExpr
+56..57 nameExpr
+56..57 -
+56..59 -
+56..59 memberExpr
+56..57 -
+56..59 -
+56..59 -

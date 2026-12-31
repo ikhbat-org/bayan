@@ -944,6 +944,9 @@ Type instantiateType(ref Ctx c, for Type template, by in List<Type> args, from F
             })
             let instance = structTypeOf(id)
             c.instanceKeys[key] = instance
+            if c.distinct.contains(s) {
+                c.distinct[id] = 1
+            }
             let parameters = copyIds(in c.structs[s].typeParams)
             if check {
                 t13CheckConstraintsAt(ref c, from: site, at: span, for: in parameters, by: instance)

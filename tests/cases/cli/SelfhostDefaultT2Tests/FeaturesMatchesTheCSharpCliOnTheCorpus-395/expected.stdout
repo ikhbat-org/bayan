@@ -6,5 +6,7 @@
     "TypeAliasDecl"
   ],
   "builtins": [],
-  "diagnostics": []
+  "diagnostics": [
+    "BYN2912"
+  ]
 }

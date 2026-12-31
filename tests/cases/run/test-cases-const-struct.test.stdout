@@ -1,0 +1,5 @@
+running 2 tests in 1 module
+  ◆ run_test-cases-const-struct.test: discount (total: Money { cents: 100 }, percent: 10, expected: Money { cents: 90 })
+  ◆ run_test-cases-const-struct.test: discount (total: Money { cents: 200 }, percent: 25, expected: Money { cents: 150 })
+
+◆ 2 passed · Ts

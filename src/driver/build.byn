@@ -38,7 +38,7 @@ struct T5Options {
     /// `--split-c` or `BAYAN_SPLIT_C=1` (design 2026-12-19-per-module-c-cache, not in `usageText`): one C unit per module,
     /// each object cached under `objects/`.
     bool         split         = false
-    /// `--link-object <file>` (`build` only, spec 034 B5), repeatable: object files and static libraries the link takes, as given.
+    /// `--link-object <file>` (`build`, `run`, `test`, `dist` and `bundle`, spec 034 B5 / Q1419), repeatable: object files and static libraries the link takes, as given.
     List<string> linkObjects   = []
     /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2365) are the only errors.
     bool         allowHoles    = false
@@ -137,7 +137,7 @@ T5Options? t5ParseBuildOptions(
                 Io.stderr.write($"bayan: unknown target `{args[i]}` (expected host, {t5Join(in targetNames())})\n")
                 return null
             }
-        } else if a == "--link-object" && allowOutput && i + 1 < args.length {
+        } else if a == "--link-object" && i + 1 < args.length {
             i += 1
             linkObjects.append(args[i])
         } else if a == "--schemata-files" && allowOutput && i + 1 < args.length {
@@ -1041,6 +1041,8 @@ string t5Phase(string name, by string value) uses alloc {
 i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
     o.split = o.split || (Env.get("BAYAN_SPLIT_C") ?? "") == "1"
+    // Spec 034 B5 / Q1419: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in o.linkObjects) ?? return exitUsage
     let host = t5HostTarget()
     let deps = t5Deps(
         o.path,
@@ -1058,7 +1060,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     let project = t5ProjectKey(in o, by: "run", for: host, through: ref d, deps: deps.key ?? "?")
     var key = project.key
     var List<u8>? script = null
-    if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
+    if key == "" && (o.package is null) && !o.json && o.linkObjects.length == 0 && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
             let head = t9KeyHead(
@@ -1154,7 +1156,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
                 outputBuf.append(Path.combine(dir, progName))
                 hasOutput = true
             }
-            sourceBuf.append(source)
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
         }
     }
     let source = sourceBuf.finish()

@@ -41,6 +41,8 @@ struct T11Options {
     /// `--dep` and `--dep-unpinned` (spec §19.2), as given.
     List<string>  deps        = []
     List<string>  unpinned    = []
+    /// `--link-object <file>` (spec 034 B5 / Q1419), repeatable: object files and static libraries the link takes, as given.
+    List<string>  linkObjects = []
     /// `--sanitize [address|undefined|thread|leak,...]` (plan 020 step 11).
     string?       sanitize    = null
 }
@@ -69,6 +71,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
+    var linkObjects = List<string>()
     var i64 i = 0
     while i < args.length {
         let a = args[i]
@@ -144,6 +147,9 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         } else if a == "--package" && i + 1 < args.length {
             i += 1
             package = args[i]
+        } else if a == "--link-object" && i + 1 < args.length {
+            i += 1
+            linkObjects.append(args[i])
         } else if a == "--sanitize" {
             if i + 1 < args.length && !args[i + 1].startsWith("-") && ccParseSanitize(args[i + 1]) is not null {
                 i += 1
@@ -206,6 +212,7 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
         noCache: noCache,
         deps: move deps,
         unpinned: move unpinned,
+        linkObjects: move linkObjects,
         sanitize: sanitize,
     }
 }
@@ -225,6 +232,7 @@ T5Options t11T5(in T11Options o) uses alloc =>
         package: o.package,
         deps: t11Copy(in o.deps),
         unpinned: t11Copy(in o.unpinned),
+        linkObjects: t11Copy(in o.linkObjects),
         sanitize: o.sanitize,
     }
 
@@ -302,6 +310,7 @@ string? t11GoldenUnsupported(in T11Options o) {
     return "-v" if o.verbose
     return "--all" if o.all
     return "--diagnostics" if o.json
+    return "--link-object" if o.linkObjects.length > 0
     return "--" if o.programArgs.length > 0
     return null
 }
@@ -387,6 +396,8 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         }
         return t11Golden(in o, by: ref d)
     }
+    // Spec 034 B5 / Q1419: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in o.linkObjects) ?? return exitUsage
     if let warning = testJobsWarning(in o) {
         Io.stderr.write(warning)
     }
@@ -405,7 +416,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     t5DepPrint(in deps)
     // Plan 015 LOW: run the frontend compile, lower and C emit in an `Arena` that ends before `t9Build` starts.
     if o.mutate {
-        return mutateCommand(in o, by: in o5, through: in deps, for: in symbolsErr, with: ref d)
+        return mutateCommand(in o, by: in o5, through: in deps, for: in symbolsErr, with: ref d, linkLines: linkLines)
     }
     let host = t5HostTarget()
     var sourceBuf = StrBuf()
@@ -479,7 +490,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
             compiled.verifyOwnership = t5VerifyOwnership()
             let program = emitter.lower(ref compiled, to: ref l)
             let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
-            sourceBuf.append(source)
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
             if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
                 hasOutput = true
                 outputSpan = t15Save(

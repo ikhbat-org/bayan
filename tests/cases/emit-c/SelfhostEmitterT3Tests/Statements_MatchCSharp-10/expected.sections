@@ -172,7 +172,7 @@ fn places locals=10 ctx=0 panic=0
     assign - d3 conv15(t):dyn ref readonly IS
     assign - t call mkCs(-; ):Ci[2]
     assign - d4 conv15(idx(t, k, end=0):Ci):dyn ref readonly IS
-    assign - t bc47(cs; ):Ci
+    assign - t bc48(cs; ):Ci
     assign - d5 conv15(t):dyn ref readonly IS
 fn main locals=0 ctx=0 panic=0
   block

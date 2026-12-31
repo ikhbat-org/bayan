@@ -55,6 +55,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    return ({span}){{(uint8_t*)s.ptr, s.len}};\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .mappedFileBytes:
+            let span = cType(ref cc, from: ref c, for: bType)
+            let name = helper(
+                ref cc,
+                for: "bynh_mapped_file_bytes",
+                from: $"static {span} bynh_mapped_file_bytes(byn_mapped_file* m)",
+                as: $"{{\n    byn_str s = byn_mapped_file_bytes(m);\n    return ({span}){{(uint8_t*)s.ptr, s.len}};\n}}\n",
+            )
+            return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .mappedFileSize:
+            return $"byn_mapped_file_size({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .stringCopy:
             return $"byn_str_copy({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {args.length > 0 ? $"byn_arena_alloc({arg})" : "byn_context"})"
         case .stringStartsWith:
@@ -759,6 +770,7 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
             default: {}
         }
     }
+    return $"byn_addw_u32({l}, {r})" if type == semantics.prim(.char) && op == .addWrap
     return type == semantics.prim(.f32) ? $"fmodf({l}, {r})" : $"fmod({l}, {r})" if semantics.isFloat(type)
         && op == .rem
     let ordering = op is .lt or .gt or .le or .ge

@@ -21,7 +21,6 @@ retired BYN5004 ParticleRequired A second unlabeled parameter is labeled by its 
 retired BYN5006 ParameterNeedsParticle A parameter without a particle is labeled by its own name since 0.5.9 (Q1312, docs/diagnostics/BYN5006.md); the descriptor stays.
 reserved BYN3116 RefThisOnOperator Not reported yet: operator declarations are spec-only (spec §2); the code is reserved for when they arrive (docs/diagnostics/BYN3116.md).
 plan BYN6805 ProvideAllocatorForm Error: `provide allocator:` is an input form; write `provide alloc:`. Spec §7.7, §21.5; revision 0028.
-plan BYN2912 ShadowsCoreType Warning: `{0}` is the name of a core type; in this module it hides `core.{0}`. Spec §3.3, §19.1; revision 0028.
 plan BYN2913 ShadowsImportedType Warning: `{0}` hides `{1}.{0}` (from `import {2}`). Spec §19.1; revision 0028.
 plan BYN6006 ParameterEffectNotDeclared Error: `{0}` takes a function that uses `{1}`; declare `uses {1}`. Spec §14; revision 0028.
 plan BYN6414 ThreadLocalBorrowAcrossSuspend Error: the borrow of `@threadLocal` `{0}` is held across `{1}`, which suspends. Spec 027 phase 2 (R18b).

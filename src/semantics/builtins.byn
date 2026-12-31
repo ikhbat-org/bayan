@@ -79,6 +79,9 @@ const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,
 /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
 const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
 
+/// `Fs.caseRule`: whether names in a directory compare case-sensitively.
+const string caseRuleSource = "public enum CaseRule {\n    sensitive,\n    insensitive,\n    unknown,\n}"
+
 /// `Fs.info` (docs/design/2026-12-24-std-file-system.md): what a path is, and its facts.
 const string fileKindSource = "public enum FileKind {\n    file,\n    directory,\n    symlink,\n    fifo,\n    socket,\n    characterDevice,\n    blockDevice,\n    other,\n}"
 
@@ -977,6 +980,36 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.clone",
     )
     t9Fails(ref c, for: clone, by: ioError)
+    let swap = t9Make(
+        ref c,
+        by: m,
+        for: "swap",
+        as: .fsSwap,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "with", to: prim(.string)),
+        at: "Fs.swap",
+    )
+    t9Fails(ref c, for: swap, by: ioError)
+    let caseRule = enumTypeOf(t9Enum(ref c, from: caseRuleSource, by: m))
+    let fsCaseRule = t9Make(
+        ref c,
+        by: m,
+        for: "caseRule",
+        as: .fsCaseRule,
+        to: caseRule,
+        from: t9One("of", as: prim(.string)),
+        at: "Fs.caseRule",
+    )
+    t9Fails(ref c, for: fsCaseRule, by: ioError)
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "map",
+        as: .ioMap,
+        to: builtinType(.mappedFile),
+        from: t9One("path", as: prim(.string)),
+        at: ioError,
+    )
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
@@ -1961,7 +1994,9 @@ FuncId findFs(ref Ctx c, for string name) {
             or "setExtendedAttribute"
             or "extendedAttributes"
             or "removeExtendedAttribute"
-            or "clone": return t9Function(ref c, for: $"Fs.{name}")
+            or "clone"
+            or "swap"
+            or "caseRule": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }
@@ -2221,6 +2256,7 @@ FuncId findIo(ref Ctx c, for string name) {
             or "start"
             or "open"
             or "create"
+            or "map"
             or "Evented"
             or "Blocking"
             or "Simulated"
@@ -2349,6 +2385,14 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                         case "fill": return t9Property(.formatSpecFill, as: prim(.char))
                         case "align": return t9Property(.formatSpecAlign, as: prim(.i32))
                         case "digits": return t9Property(.formatSpecDigits, as: prim(.i64))
+                    }
+                case .mappedFile:
+                    switch name {
+                        case "bytes": return t9Property(
+                            .mappedFileBytes,
+                            as: internSpan(ref c, by: prim(.u8), readOnly: true),
+                        )
+                        case "size": return t9Property(.mappedFileSize, as: prim(.i64))
                     }
                 default: return null
             }

@@ -35,6 +35,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var json = false
     var depFlags = List<string>()
     var unpinned = List<string>()
+    var linkObjects = List<string>()
     let args = t2Rest(kept)
     var i64 i = 0
     while i < args.length {
@@ -54,6 +55,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a == "--cpu" && i + 1 < args.length {
             i += 1
             cpu = args[i]
+        } else if a == "--link-object" && i + 1 < args.length {
+            i += 1
+            linkObjects.append(args[i])
         } else if a == "--force" {
             force = true
         } else if a == "--allow-dirty" {
@@ -64,7 +68,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a.startsWith("-") || path is not null {
             Io.stderr.write($"bayan: unexpected argument `{a}`\n")
             Io.stderr.write(
-                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--force] [--allow-dirty]\n",
+                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--link-object <file>] [--force] [--allow-dirty]\n",
             )
             return exitUsage
         } else {
@@ -86,8 +90,10 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         Io.stderr.write($"bayan: unknown cpu `{cpu}` (expected baseline or native)\n")
         return exitUsage
     }
+    // Spec 034 B5 / Q1419: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in linkObjects) ?? return exitUsage
 
-    let o = T5Options { path: dir, mode: mode, json: json }
+    let o = T5Options { path: dir, mode: mode, json: json, linkObjects: move linkObjects }
     let symbols = t19Symbols(in d.styleErr)
     let deps = t5Deps(dir, by: in depFlags, through: in unpinned, for: "dist", as: t5T26(in o), to: in symbols)
     return deps.exit if deps.exit >= 0
@@ -189,7 +195,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 return exitUsage
             }
 
-            cSourceBuf.append(t5EmitC(ref compiled, by: distMode))
+            t9AppendSource(ref cSourceBuf, from: t5EmitC(ref compiled, by: distMode), by: linkLines)
             nameSpan = t15Save(ref pool, text: compiled.packageName)
             programSpan = t15Save(ref pool, text: semantics.programName(ref compiled, for: dir))
             rootSpan = t15Save(ref pool, text: root)

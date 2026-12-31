@@ -905,6 +905,14 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest);
  * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A rename onto the same file succeeds everywhere (Q1423).
  * A system or file system without that step is `unsupported`; there is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.swap(path, with: other)`: atomically exchanges the entries at `path` and `other` in one step (macOS
+ * renameatx_np RENAME_SWAP, Linux renameat2 RENAME_EXCHANGE). Both must exist on the same device; a system or file
+ * system without that step is `unsupported`. */
+uint32_t byn_fs_swap(byn_str path, byn_str other);
+/* `Fs.caseRule(of: dir)`: whether names in `dir` compare case-sensitively (`CaseRule`'s ordinal). */
+typedef int32_t byn_builtin_CaseRule;
+enum { BYN_CASE_SENSITIVE = 0, BYN_CASE_INSENSITIVE = 1, BYN_CASE_UNKNOWN = 2 };
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
  * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
  * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
@@ -1021,6 +1029,15 @@ uint32_t byn_file_sync(byn_file* f);
 uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
 /* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
 void byn_file_drop(byn_file* f);
+
+/* `MappedFile` (`Io.map`): a read-only memory mapping of a file on the runtime heap, freed by byn_mapped_file_drop.
+ * An empty file maps nothing (`ptr == NULL, len == 0`). A path holding NUL fails BYN_IO_INVALID_INPUT, a directory
+ * BYN_IO_IS_DIRECTORY. */
+typedef struct byn_mapped_file byn_mapped_file;
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out);
+byn_str byn_mapped_file_bytes(byn_mapped_file* m);
+int64_t byn_mapped_file_size(byn_mapped_file* m);
+void byn_mapped_file_drop(byn_mapped_file* m);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
@@ -1740,6 +1757,9 @@ byn_decimal byn_decimal_ceiling(byn_decimal d);
 bool byn_decimal_parse(byn_str s, byn_decimal* out);
 /* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
 void byn_w_decimal(byn_writer* w, byn_decimal d);
+/* `{d, digits: n}` (Q1378): rounded to `digits` fractional digits (nearest, ties away from zero) when `d`'s scale is
+ * larger, then zero-padded to `digits` fractional digits; never prints `-0`. */
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits);
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
 
@@ -1853,16 +1873,27 @@ const string runtimeSource = """/* Bayan runtime implementation. See bayan-rt.h.
 #include <signal.h>
 #include <spawn.h>
 #include <sys/file.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#include <linux/fs.h>
+#include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/random.h>
 #include <sys/syscall.h>
 #include <sys/vfs.h>
 #include <sys/xattr.h>
+#ifdef FS_IOC_GETFLAGS
+#define BYN_FS_IOC_GETFLAGS FS_IOC_GETFLAGS
+#else
+#define BYN_FS_IOC_GETFLAGS ((unsigned long)((2u << 30) | ((unsigned long)'f' << 8) | 1u | ((unsigned long)sizeof(long) << 16)))
+#endif
+#ifndef FS_CASEFOLD_FL
+#define FS_CASEFOLD_FL 0x40000000
+#endif
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
@@ -1876,8 +1907,14 @@ int flock(int fd, int op);
 #define _SC_NPROCESSORS_ONLN 58
 #endif
 #ifdef __APPLE__
+#ifndef _PC_CASE_SENSITIVE
+#define _PC_CASE_SENSITIVE 11
+#endif
 /* In <sys/stdio.h>, hidden the same way. */
 int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigned int flags);
+#ifndef RENAME_SWAP
+#define RENAME_SWAP 0x00000002
+#endif
 #ifndef RENAME_EXCL
 #define RENAME_EXCL 0x00000004
 #endif
@@ -4024,6 +4061,7 @@ static void byn_fp_w_fixed(byn_writer* w, bool neg, const uint8_t* dig, int nd, 
 /* The value rounded to `digits` fractional digits, written fixed. exact forces the decimal-buffer path (the tests'
  * fast-vs-exact differential). Go's ftoa 'f': the fast path when the estimated significant digits are at most 18. */
 static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_t digits, bool exact) {
+    if (digits < 0) digits = 0;
     const byn_fp_kind* k = single ? &byn_fp_f32 : &byn_fp_f64;
     byn_fp_parts f;
     byn_fp_split(bits, k, &f);
@@ -4032,22 +4070,25 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
         return;
     }
     /* An upper bound on the significant digits: the integer digits plus `digits`. At most 0 means the value is below
-     * half a unit in the last place: all zeros. */
-    int64_t sig = f.exp >= 0 ? 1 + byn_fp_log10_pow2(1 + f.exp) + digits : 1 + digits - byn_fp_log10_pow2(-f.exp);
-    if (!exact && sig <= 18) {
-        uint8_t dig[20];
-        int nd = 0, dp = 0;
-        if (sig > 0) {
-            int s = 64 - byn_fp_len64(f.mant), p;
-            uint64_t d = byn_fp_fixed_width(f.mant << s, f.exp - s - k->mant_bits, (int)sig, (int)digits, true, &p);
-            if (d != 0) {
-                nd = byn_fp_num_digits(d);
-                byn_fp_put_digits(dig, d, nd);
-                dp = nd - p;
+     * half a unit in the last place: all zeros. Past 1100 fractional digits every binary float is exact, so skipping
+     * `sig` and `cut` avoids int64/int32 overflow for very large `digits`. */
+    if (digits <= 1100) {
+        int64_t sig = f.exp >= 0 ? 1 + byn_fp_log10_pow2(1 + f.exp) + digits : 1 + digits - byn_fp_log10_pow2(-f.exp);
+        if (!exact && sig <= 18) {
+            uint8_t dig[20];
+            int nd = 0, dp = 0;
+            if (sig > 0) {
+                int s = 64 - byn_fp_len64(f.mant), p;
+                uint64_t d = byn_fp_fixed_width(f.mant << s, f.exp - s - k->mant_bits, (int)sig, (int)digits, true, &p);
+                if (d != 0) {
+                    nd = byn_fp_num_digits(d);
+                    byn_fp_put_digits(dig, d, nd);
+                    dp = nd - p;
+                }
             }
+            byn_fp_w_fixed(w, f.neg, dig, nd, dp, digits);
+            return;
         }
-        byn_fp_w_fixed(w, f.neg, dig, nd, dp, digits);
-        return;
     }
     byn_fp_dec a;
     a.neg = f.neg;
@@ -4055,8 +4096,10 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
     byn_fp_dec_assign(&a, f.mant);
     byn_fp_dec_shift(&a, f.exp - k->mant_bits);
     /* Every digit of the exact value is at a fractional place <= 1074 (f32: 149): a larger `digits` rounds nothing. */
-    int64_t cut = (int64_t)a.dp + digits;
-    if (cut < a.nd) byn_fp_dec_round(&a, (int)cut, byn_fp_digits_ties_even);
+    if (digits <= 1100) {
+        int64_t cut = (int64_t)a.dp + digits;
+        if (cut < a.nd) byn_fp_dec_round(&a, (int)cut, byn_fp_digits_ties_even);
+    }
     byn_fp_w_fixed(w, f.neg, a.d, a.nd, a.dp, digits);
 }
 
@@ -8065,6 +8108,107 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
 #endif
 }
 
+uint32_t byn_fs_swap(byn_str path, byn_str other) {
+    if (byn_has_nul(path) || byn_has_nul(other)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    return BYN_IO_UNSUPPORTED;
+#else
+    char* a = byn_cstr(path);
+    char* b = byn_cstr(other);
+    int rc = -1;
+    int e = ENOTSUP;
+#ifdef __APPLE__
+    rc = renameatx_np(AT_FDCWD, a, AT_FDCWD, b, RENAME_SWAP);
+    e = rc == 0 ? 0 : errno;
+#elif defined(__linux__) && defined(SYS_renameat2)
+    /* RENAME_EXCHANGE = 2u. */
+    rc = (int)syscall(SYS_renameat2, AT_FDCWD, a, AT_FDCWD, b, 2u);
+    e = rc == 0 ? 0 : errno;
+    if (e == EINVAL || e == ENOSYS) e = ENOTSUP;
+#endif
+    free(a);
+    free(b);
+    if (rc == 0) return 0;
+    if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out) {
+    if (byn_has_nul(dir)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(dir.ptr, dir.len);
+    HANDLE h = CreateFileW(
+        w,
+        FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        NULL,
+        OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS,
+        NULL
+    );
+    DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(e);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    /* FileCaseSensitiveInfo = 23, FILE_CS_FLAG_CASE_SENSITIVE_DIR = 0x1 (Windows 10 1803+). */
+    struct { ULONG Flags; } info = {0};
+    if (GetFileInformationByHandleEx(h, (FILE_INFO_BY_HANDLE_CLASS)23, &info, (DWORD)sizeof(info))) {
+        rule = (info.Flags & 0x1u) ? BYN_CASE_SENSITIVE : BYN_CASE_INSENSITIVE;
+    }
+    CloseHandle(h);
+    if (out) *out = rule;
+    return 0;
+#elif defined(__APPLE__)
+    char* c = byn_cstr(dir);
+    struct stat st;
+    if (stat(c, &st) != 0) {
+        int e = errno;
+        free(c);
+        return byn_io_error(e);
+    }
+    errno = 0;
+    long v = pathconf(c, _PC_CASE_SENSITIVE);
+    int e = errno;
+    free(c);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    if (v > 0) rule = BYN_CASE_SENSITIVE;
+    else if (v == 0) rule = BYN_CASE_INSENSITIVE;
+    else if (e != 0 && e != EINVAL && e != ENOTSUP && e != EOPNOTSUPP) return byn_io_error(e);
+    if (out) *out = rule;
+    return 0;
+#elif defined(__linux__)
+    char* c = byn_cstr(dir);
+    int fd;
+    do fd = open(c, O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return byn_io_error(e);
+    int flags = 0;
+    int rc = ioctl(fd, BYN_FS_IOC_GETFLAGS, &flags);
+    e = rc == 0 ? 0 : errno;
+    close(fd);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    if (rc == 0) {
+        rule = (flags & FS_CASEFOLD_FL) ? BYN_CASE_INSENSITIVE : BYN_CASE_SENSITIVE;
+    } else if (e != ENOTTY && e != EOPNOTSUPP && e != ENOSYS && e != EINVAL) {
+        return byn_io_error(e);
+    }
+    if (out) *out = rule;
+    return 0;
+#else
+    char* c = byn_cstr(dir);
+    struct stat st;
+    int rc = stat(c, &st);
+    int e = rc == 0 ? 0 : errno;
+    free(c);
+    if (rc != 0) return byn_io_error(e);
+    if (out) *out = BYN_CASE_UNKNOWN;
+    return 0;
+#endif
+}
+
 uint32_t byn_fs_clone(byn_str path, byn_str dest) {
     if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
 #ifdef __APPLE__
@@ -9348,6 +9492,131 @@ void byn_file_drop(byn_file* f) {
     close(f->fd);
 #endif
     free(f);
+}
+
+/* ── MappedFile (Io.map) ─────────────────────────────────────────────────── */
+
+struct byn_mapped_file {
+    void* ptr;
+    int64_t len;
+#ifdef _WIN32
+    HANDLE file;
+    HANDLE mapping;
+#endif
+};
+
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    HANDLE fh = CreateFileW(
+        w,
+        GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        NULL,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+    DWORD e = fh == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    DWORD attrs = fh == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
+    free(w);
+    if (fh == INVALID_HANDLE_VALUE) {
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) return BYN_IO_IS_DIRECTORY;
+        return byn_win_error(e);
+    }
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(fh, &sz)) {
+        e = GetLastError();
+        CloseHandle(fh);
+        return byn_win_error(e);
+    }
+    void* p = NULL;
+    HANDLE mh = NULL;
+    if (sz.QuadPart == 0) {
+        CloseHandle(fh);
+        fh = INVALID_HANDLE_VALUE;
+    } else {
+        mh = CreateFileMappingW(fh, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (!mh) {
+            e = GetLastError();
+            CloseHandle(fh);
+            return byn_win_error(e);
+        }
+        p = MapViewOfFile(mh, FILE_MAP_READ, 0, 0, 0);
+        if (!p) {
+            e = GetLastError();
+            CloseHandle(mh);
+            CloseHandle(fh);
+            return byn_win_error(e);
+        }
+    }
+    byn_mapped_file* m = (byn_mapped_file*)malloc(sizeof(byn_mapped_file));
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->ptr = p;
+    m->len = (int64_t)sz.QuadPart;
+    m->file = fh;
+    m->mapping = mh;
+#else
+    char* c = byn_cstr(path);
+    int fd;
+    do fd = open(c, O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
+    struct stat st;
+    int rc;
+    do rc = fstat(fd, &st);
+    while (rc != 0 && errno == EINTR);
+    if (rc != 0 || S_ISDIR(st.st_mode)) {
+        uint32_t r = rc != 0 ? byn_io_error(errno) : BYN_IO_IS_DIRECTORY;
+        close(fd);
+        return r;
+    }
+    if (st.st_size < 0 || (uint64_t)st.st_size > (uint64_t)SIZE_MAX) {
+        close(fd);
+        return BYN_IO_INVALID_INPUT;
+    }
+    void* p = NULL;
+    if (st.st_size > 0) {
+        p = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (p == MAP_FAILED) {
+            e = errno;
+            close(fd);
+            return byn_io_error(e);
+        }
+    }
+    close(fd);
+    byn_mapped_file* m = (byn_mapped_file*)malloc(sizeof(byn_mapped_file));
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->ptr = p;
+    m->len = (int64_t)st.st_size;
+#endif
+    if (out) *out = m;
+    else byn_mapped_file_drop(m);
+    return 0;
+}
+
+byn_str byn_mapped_file_bytes(byn_mapped_file* m) {
+    if (!m || !m->ptr || m->len <= 0) return (byn_str){NULL, 0};
+    return (byn_str){(const uint8_t*)m->ptr, m->len};
+}
+
+int64_t byn_mapped_file_size(byn_mapped_file* m) {
+    return m ? m->len : 0;
+}
+
+void byn_mapped_file_drop(byn_mapped_file* m) {
+    if (!m) return;
+#ifdef _WIN32
+    if (m->ptr) UnmapViewOfFile(m->ptr);
+    if (m->mapping) CloseHandle(m->mapping);
+    if (m->file != INVALID_HANDLE_VALUE) CloseHandle(m->file);
+#else
+    if (m->ptr && m->len > 0) munmap(m->ptr, (size_t)m->len);
+#endif
+    free(m);
 }
 
 bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
@@ -18308,6 +18577,21 @@ void byn_w_decimal(byn_writer* w, byn_decimal d) {
     if (k == scale) buf[--n] = '0';
     if (byn_dec_negative(d)) buf[--n] = '-';
     byn_w_bytes(w, buf + n, (int64_t)sizeof buf - n);
+}
+
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits) {
+    if (digits < 0) digits = 0;
+    int scale = byn_dec_scale(d);
+    if (scale > digits) {
+        d = byn_decimal_rounded(d, digits, NULL, 0);
+        scale = byn_dec_scale(d);
+    }
+    if (d.lo == 0 && d.hi == 0) d.flags &= ~BYN_DEC_SIGN;
+    byn_w_decimal(w, d);
+    if (digits > scale) {
+        if (scale == 0) byn_w_bytes(w, (const uint8_t*)".", 1);
+        byn_fp_w_zeros(w, digits - scale);
+    }
 }
 
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {

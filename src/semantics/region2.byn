@@ -1158,14 +1158,22 @@ bool argSpanPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
     let i = boundIndex(e)
     var viewed = e
     if boundKind(e) == .builtinCall
-            && (c.bBuiltinCalls[i].member is .listAsSpan or .arrayAsSpan or .listMutableSpan or .arrayMutableSpan) {
+            && (c.bBuiltinCalls[i].member is .listAsSpan
+                or .arrayAsSpan
+                or .listMutableSpan
+                or .arrayMutableSpan
+                or .mappedFileBytes) {
         viewed = c.bBuiltinCalls[i].receiver
     } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan) {
         viewed = c.bConversions[i].operand
     }
     return false if !argPath(ref c, for: viewed, to: ref path)
-    let k = kindOf(exprType(c, for: viewed))
-    path.append(k == .list ? argPathElement : k == .span ? argPathHandle : argPathFixed)
+    let viewedType = exprType(c, for: viewed)
+    let k = kindOf(viewedType)
+    path.append(
+        k == .list || viewedType == builtinType(.mappedFile) ? argPathElement
+            : k == .span ? argPathHandle : argPathFixed,
+    )
     return true
 }
 
@@ -1240,6 +1248,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 or .arrayAsSpan
                 or .listMutableSpan
                 or .arrayMutableSpan
+                or .mappedFileBytes
             return false
         case .conversion:
             let kind = c.bConversions[i].kind
@@ -1781,6 +1790,8 @@ public bool t41BuiltinFresh(BuiltinFunction builtin) =>
     or .ioCreateFile
     or .ioAppend
     or .ioOpenUntrusted
+    or .ioMap
+    or .fsCaseRule
     or .fileSize
     or .fileRead
     or .fileReadAll
@@ -4755,6 +4766,7 @@ FieldId t41LocalField(Ctx c, for BExpr e) {
                 or .arrayAsSpan
                 or .listMutableSpan
                 or .arrayMutableSpan
+                or .mappedFileBytes
             return -1
         default:
             return -1
@@ -5743,7 +5755,7 @@ bool holdsFile(in Ctx c, for Type type, at i64 depth) {
     return false if depth >= 8
     let i = typeIndex(type)
     switch kindOf(type) {
-        case .builtin: return builtinKindOf(i) == .file
+        case .builtin: return builtinKindOf(i) is .file or .mappedFile
         case .list: return holdsFile(in c, for: c.listTypes[i], at: depth + 1)
         case .map:
             return holdsFile(in c, for: c.mapTypes[i].key, at: depth + 1)
@@ -7038,6 +7050,7 @@ public i64 t68Shape(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 or .childStdin
                 or .childReader
                 or .file
+                or .mappedFile
                 or .signalReceiver
                 or .uptime
                 or .symbol ? 0 : -1
@@ -7111,7 +7124,7 @@ public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
         case .builtin:
             let bk = builtinKindOf(i)
             return bk != .cancelSource && bk != .child && bk != .childStdin && bk != .childReader && bk != .file
-                && bk != .signalReceiver && bk != .uptime && bk != .symbol
+                && bk != .mappedFile && bk != .signalReceiver && bk != .uptime && bk != .symbol
         case .handle:
             let hk = c.handleTypes[i].kind
             if hk is .scopedKey or .permanentKey or .unregisterKey or .reserved or .registration or .mutexGuard or .asyncMutexGuard {

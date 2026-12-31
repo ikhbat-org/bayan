@@ -28,6 +28,10 @@ string fileCall(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTre
         let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
         return $"byn_file_append({path}, {outArg})"
     }
+    if builtin == .ioMap {
+        let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+        return $"byn_io_map({path}, {outArg})"
+    }
     let receiver = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].receiver)
     switch builtin {
         case .fileSize: return $"byn_file_size({receiver}, {outArg})"

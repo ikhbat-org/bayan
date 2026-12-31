@@ -1,2 +1,4 @@
 == diags.diag/assert-fails-other-set
+BYN2912 1:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
 BYN4103 14:20 `DbError` cannot match `ParseError`

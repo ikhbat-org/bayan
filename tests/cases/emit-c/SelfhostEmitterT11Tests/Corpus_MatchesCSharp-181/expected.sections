@@ -10,5 +10,5 @@
 8 byn_mul_i64(l0_n, INT64_C(10), byn_file_0, 22)
 9 bynh_eq_err(p_e, ((byn_err){ .code = UINT32_C(20) }))
 10 (l1_s.len == 0)
-11 bynh_eq_err(l8_e, ((byn_err){ .code = UINT32_C(21) }))
+11 bynh_eq_err(l7_e, ((byn_err){ .code = UINT32_C(21) }))
 count 12

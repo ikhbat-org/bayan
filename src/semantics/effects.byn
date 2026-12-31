@@ -1203,6 +1203,8 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .fsSetExtendedAttribute
         or .fsRemoveExtendedAttribute
         or .fsClone
+        or .fsSwap
+        or .fsCaseRule
         or .fsCopy
         or .fsModified
         or .fsFileSize
@@ -1213,6 +1215,7 @@ List<string> t23Builtin(BuiltinFunction f) {
     return ["process", "alloc"] if f is .ioRun or .ioRunBatch
     // docs/design/2026-12-17-std-file-handle.md: the handle is on the runtime heap, as a `Child` is.
     return ["fs", "alloc"] if f is .ioOpen or .ioCreate or .ioCreateFile or .ioAppend or .ioOpenUntrusted
+        or .ioMap
         or .fileReadAll or .fileReadAllBytes
     // §13.11: the receiver is on the runtime heap; `receive` parks on its pipe.
     return ["process", "alloc"] if f == .signalsOpen

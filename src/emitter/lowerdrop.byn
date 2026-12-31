@@ -450,7 +450,7 @@ bool ldHoldsFile(Ctx c, for Type type, at i64 depth) {
     return false if depth >= 8
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
-        case .builtin: return semantics.builtinKindOf(i) == .file
+        case .builtin: return semantics.builtinKindOf(i) is .file or .mappedFile
         case .list: return ldHoldsFile(c, for: c.listTypes[i], at: depth + 1)
         case .map:
             return ldHoldsFile(c, for: c.mapTypes[i].key, at: depth + 1)
@@ -699,7 +699,10 @@ void ldMarkIterable(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
         let kind = semantics.boundKind(e)
         if kind == .slice
                 || (kind == .builtinCall
-                    && (c.bBuiltinCalls[i64(e & 0xFFFFFFFF)].member is .stringBytes or .listAsSpan or .arrayAsSpan)) {
+                    && (c.bBuiltinCalls[i64(e & 0xFFFFFFFF)].member is .stringBytes
+                        or .listAsSpan
+                        or .arrayAsSpan
+                        or .mappedFileBytes)) {
             ldMarkTemporary(ref c, through: ref l, for: e)
         }
         return
@@ -816,7 +819,8 @@ void ldMarkTemporary(
                     or .resultError
                     or .listAsSpan
                     or .stringBytes
-                    or .arrayAsSpan)
+                    or .arrayAsSpan
+                    or .mappedFileBytes)
                 core = c.bBuiltinCalls[i].receiver
             case .conditional:
                 // Release 0.5.8 (G5), 0.5.9 for every type: the arm that ran may have made its value; the other arm's
@@ -1065,6 +1069,8 @@ bool ldBorrowReadOnly(ref Ctx c, by BNode parent, for BNode n) uses alloc {
                         or .fsSetExtendedAttribute
                         or .fsRemoveExtendedAttribute
                         or .fsClone
+                        or .fsSwap
+                        or .fsCaseRule
                         or .pathIsRooted)
             }
             return false if (c.functions[fn].modifiers & 128) != 0
@@ -1131,7 +1137,10 @@ void ldMarkBoundCall(ref Ctx c, through ref LCtx l, for LocalId local, from BExp
     // Release 0.5.9: `let w = make().span`, `let b = $"...".bytes`, and `let s = make()[1..4]` borrow their owner the same way.
     if semantics.boundKind(core) == .slice
             || (semantics.boundKind(core) == .builtinCall
-                && (c.bBuiltinCalls[i].member is .listAsSpan or .stringBytes or .arrayAsSpan)) {
+                && (c.bBuiltinCalls[i].member is .listAsSpan
+                    or .stringBytes
+                    or .arrayAsSpan
+                    or .mappedFileBytes)) {
         ldMarkTemporary(ref c, through: ref l, for: core, keepForBlock: true)
         return
     }
@@ -1752,7 +1761,8 @@ BExpr ldHoldFile(
     return value if !l.filesOn || isNeverExpr(value)
     return value if ldNamed(ref c, for: source) || l.heldExprs.contains(ldStrip(in c, for: source))
     let type = t2Type(in c, through: in l, for: value)
-    let file = semantics.kindOf(type) == .builtin && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) == .file
+    let file = semantics.kindOf(type) == .builtin
+        && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) is .file or .mappedFile
     return value if !file && !(holders && ldHoldsFile(c, for: type, at: 0))
     var LocalId temp = -1
     if !ltree.isLowered(value) && semantics.boundKind(value) == .local {

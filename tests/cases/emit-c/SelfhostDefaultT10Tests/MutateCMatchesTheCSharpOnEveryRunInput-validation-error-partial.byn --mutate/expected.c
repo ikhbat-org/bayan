@@ -267,9 +267,9 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
 byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+    byn_err l2_e = {0};
     byn_err l3_e = {0};
-    byn_err l4_e = {0};
-    byn_err t5 = {0};
+    byn_err t4 = {0};
 #line 18 "validation-error-partial.byn"
     t0 = byn_main__register(p_name, p_city);
 #line 18 "validation-error-partial.byn"
@@ -277,18 +277,18 @@ byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
 #line 18 "validation-error-partial.byn"
         t1 = t0;
 #line 19 "validation-error-partial.byn"
-        if (((t1.code == ((byn_err){ .code = UINT32_C(20) }).code) && ((l3_e = t1), true))) {
+        if (((t1.code == ((byn_err){ .code = UINT32_C(20) }).code) && ((l2_e = t1), true))) {
 #line 19 "validation-error-partial.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("signup rejected", 15));
 #line 19 "validation-error-partial.byn"
             goto switch_end_1;
         }
 #line 20 "validation-error-partial.byn"
-        if (((t1.code == ((byn_err){ .code = UINT32_C(21) }).code) && ((l4_e = t1), true))) {
+        if (((t1.code == ((byn_err){ .code = UINT32_C(21) }).code) && ((l3_e = t1), true))) {
 #line 20 "validation-error-partial.byn"
-            t5 = l4_e;
+            t4 = l3_e;
 #line 20 "validation-error-partial.byn"
-            return t5;
+            return t4;
 #line 20 "validation-error-partial.byn"
             goto switch_end_1;
         }

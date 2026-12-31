@@ -420,6 +420,7 @@ enum SemaCode {
     stateUnreachable           // spec 040 R3
     stateDeadSink              // spec 040 R3
     needlessUnsafe             // spec 032 R1 (warning in x9xx per spec 038)
+    shadowsCoreType            // Q1313: user type declaration hides a `core` type
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -826,6 +827,7 @@ string codeText(SemaCode code) => code switch {
     .stateUnreachable            => "BYN7902",
     .stateDeadSink               => "BYN7903",
     .needlessUnsafe              => "BYN8901",
+    .shadowsCoreType             => "BYN2912",
 }
 
 /// The message template, in `string.Format` syntax (`{{`/`}}` unescape; `{0}`-`{4}` substitute).
@@ -1232,6 +1234,7 @@ string messageFormat(SemaCode code) => code switch {
     .stateUnreachable => "state `.{0}` of `{1}` is unreachable from any entry state",
     .stateDeadSink => "state `.{0}` of `{1}` has no outgoing transitions and no read-only observers",
     .needlessUnsafe => "this `unsafe` block contains no unsafe operation",
+    .shadowsCoreType => "`{0}` is the name of a core type; in this module it hides `core.{0}`",
 }
 
 /// `Warning(...)` in C#; every other descriptor is an error.
@@ -1252,7 +1255,8 @@ bool isWarning(SemaCode code) => code switch {
         or .stringRebuiltInLoop
         or .stateUnreachable
         or .stateDeadSink
-        or .needlessUnsafe => true,
+        or .needlessUnsafe
+        or .shadowsCoreType => true,
     _ => false,
 }
 

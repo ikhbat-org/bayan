@@ -70,7 +70,7 @@ test "calls t29: `Log` and `StrBuf` calls on module types of those names" {
     let text = "struct Log {\n    i64 n\n}\n\nstruct StrBuf {\n    i64 n\n}\n\nvoid main() {\n    Log.debug(\"x\")\n    StrBuf.over(1)\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2021 77+5 `debug` is not a member of `Log`;BYN2021 99+4 `over` is not a member of `StrBuf`;",
+        as: "BYN2912 33+6 `StrBuf` is the name of a core type; in this module it hides `core.StrBuf`;BYN2021 77+5 `debug` is not a member of `Log`;BYN2021 99+4 `over` is not a member of `StrBuf`;",
     )
 }
 

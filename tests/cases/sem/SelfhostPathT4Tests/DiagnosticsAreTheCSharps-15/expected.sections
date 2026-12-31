@@ -1,3 +1,5 @@
 == diags.shadowed-names
+BYN2912 1:8 `StrBuf` is the name of a core type; in this module it hides `core.StrBuf`
+  help use `core.StrBuf` in this module to name the core type, or rename this declaration
 BYN2021 10:20 `over` is not a member of `StrBuf`
 BYN2021 11:17 `debug` is not a member of `Log`

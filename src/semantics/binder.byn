@@ -1433,8 +1433,14 @@ BExpr t15BindCaseValue(ref Binder b, through ref Ctx c, for in parser.Expr arg, 
     }
 }
 
-/// §20 `@cases(constList)`: `values[i]` of element `element.itemIndex` of the `const` list declared at `element.declIndex`.
+/// §20 `@cases(constList)` (Q1329): `values[i]` of element `element.itemIndex` of the `const` list declared at
+/// `element.declIndex` in `element.file`, bound in that file's context so cross-file imports and types resolve.
 BExpr t15BindListValue(ref Binder b, through ref Ctx c, for in SyntaxRef element, at i64 i, to Type type) {
+    let savedFile = b.file
+    b.file = element.file
+    defer {
+        b.file = savedFile
+    }
     switch c.files[element.file].unit.members[element.declIndex] {
         case .globalStatement(let g):
             switch g.value.statement {
@@ -1769,7 +1775,13 @@ void t15BindConstant(ref Binder b, through ref Ctx c, for ConstId k, by in parse
     c.consts[k].bound = value
 }
 
+/// Whether top-level declaration `declIndex` in `file` is referenced by any `@cases(constList)` test (Q1329).
+bool t15IsCasesList(in Ctx c, from FileId file, at i64 declIndex) {
+    return c.testCaseLists.contains(declKey(file, at: declIndex))
+}
+
 /// A module-level `const T[N]` whose elements are literal numbers, `bool`s, `char`s or `string`s becomes static data (BYN2317 otherwise).
+/// In test files or lists referenced by `@cases` (Q1329), non-primitive constant lists/arrays are allowed without becoming static data.
 void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in parser.LocalDecl decl, as BExpr value) {
     c.consts[k].bound = value
     return if isError(exprType(in c, for: value))
@@ -1780,7 +1792,9 @@ void t15BindStaticArray(ref Binder b, through ref Ctx c, for ConstId k, by in pa
     if kindOf(type) == .array {
         element = c.arrayTypes[typeIndex(type)].element
     }
+    let inCases = c.files[b.file].isTestFile || t15IsCasesList(in c, from: b.file, at: c.consts[k].declIndex)
     if !(isNumeric(element) || element == prim(.bool) || element == prim(.char) || element == prim(.string)) {
+        return if inCases && boundKind(value) == .collection
         let span = decl.type is not .none ? typeSyntaxSpan(in decl.type) : parser.exprSpan(in decl.init)
         report(ref b, through: ref c, for: .invalidConstArray, at: span, by: (name, "", "", "", ""), help: help)
         return
