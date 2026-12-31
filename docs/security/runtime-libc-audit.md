@@ -124,7 +124,9 @@ Every runtime entry point that hands a `byn_str` to libc or OS APIs rejects embe
 | `InitializeConditionVariable` | Windows | cannot fail: initializes condvar (void) | `bayan-rt.c:12902,12903` |
 | `InitializeCriticalSection` | Windows | cannot fail: initializes critical section (void) | `bayan-rt.c:12901` |
 | `InitializeSRWLock` | Windows | cannot fail: initializes SRW lock (void) | `bayan-rt.c:140` |
+| `InterlockedCompareExchange` | Windows | cannot fail: atomic Win32 intrinsic (main IOCP port claim) | `bayan-rt.c:11695` |
 | `InterlockedCompareExchange64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:117,16757` |
+| `InterlockedCompareExchangePointer` | Windows | cannot fail: atomic Win32 intrinsic (main IOCP port init) | `bayan-rt.c:11680,11684` |
 | `InterlockedDecrement64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:15216` |
 | `InterlockedExchange` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:11622` |
 | `InterlockedExchange64` | Windows | cannot fail: atomic Win32 intrinsic | `bayan-rt.c:118,120,16757` |
