@@ -1537,7 +1537,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
                     solvedTurnsTotal += turnsUsed
                 }
             }
-            counted.passedAny = true if passedRetry
+            counted.passedAny = true if (isOracle ? passedRetry : scored.passed)
         }
         counts.append(counted)
     }
@@ -1618,7 +1618,7 @@ void run(string tasksDir, by RunOptions o, to string outDir) fails EvalError {
         m.append(JsonMember { key: "machine", value: .text(value: o.machine ?? "") })
     }
     m.append(JsonMember { key: "speed", value: .object(members: move speed) })
-    if isOracle || effectiveMaxTurns > 1 || o.guardrails || errorHistogram.length > 0 {
+    if isOracle || effectiveMaxTurns > 1 || o.guardrails {
         m.append(JsonMember { key: "mode", value: .text(value: o.mode) })
         m.append(JsonMember { key: "surface", value: .text(value: o.surface) })
         m.append(JsonMember { key: "maxTurns", value: number(effectiveMaxTurns) })
