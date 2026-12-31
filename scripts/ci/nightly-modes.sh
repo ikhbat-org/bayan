@@ -85,6 +85,81 @@ echo $$ > "$lock/pid"
 trap 'rm -rf "$lock"' EXIT
 trap 'exit 130' INT TERM
 rm -rf "$out"; mkdir -p "$out/result" || exit 2
+if [ -n "$x" ]; then
+  cat > "$out/win-run.ps1" <<'WINPS1'
+$ErrorActionPreference = 'Stop'
+$bin = [string]$args[0]
+$wd = [string]$args[1]
+$codeFile = [string]$args[2]
+$markFile = [string]$args[3]
+$what = [string]$args[4]
+$secs = [int]$args[5]
+[string[]]$rest = if ($args.Count -gt 6) { @($args[6..($args.Count - 1)] | ForEach-Object { [string]$_ }) } else { @() }
+
+function Quote-Arg([string]$a) {
+    if ($null -eq $a -or $a.Length -eq 0) { return '""' }
+    if ($a -notmatch '[\s"]') { return $a }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append('"')
+    $slashes = 0
+    for ($i = 0; $i -lt $a.Length; $i++) {
+        $ch = $a[$i]
+        if ($ch -eq '\') {
+            $slashes++
+        } elseif ($ch -eq '"') {
+            [void]$sb.Append('\', $slashes * 2 + 1)
+            [void]$sb.Append('"')
+            $slashes = 0
+        } else {
+            if ($slashes -gt 0) { [void]$sb.Append('\', $slashes); $slashes = 0 }
+            [void]$sb.Append($ch)
+        }
+    }
+    if ($slashes -gt 0) { [void]$sb.Append('\', $slashes * 2) }
+    [void]$sb.Append('"')
+    return $sb.ToString()
+}
+
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = $bin
+$psi.WorkingDirectory = $wd
+$psi.UseShellExecute = $false
+if ($rest.Count -gt 0) {
+    $psi.Arguments = ($rest | ForEach-Object { Quote-Arg $_ }) -join ' '
+}
+
+$p = New-Object System.Diagnostics.Process
+$p.StartInfo = $psi
+if (-not $p.Start()) {
+    [System.IO.File]::WriteAllText($codeFile, "127`n")
+    exit 0
+}
+
+$ms = [int][Math]::Min([long]$secs * 1000L, [long][int]::MaxValue)
+if (-not $p.WaitForExit($ms)) {
+    try {
+        $tk = New-Object System.Diagnostics.ProcessStartInfo
+        $tk.FileName = 'taskkill.exe'
+        $tk.Arguments = "/T /F /PID $($p.Id)"
+        $tk.UseShellExecute = $false
+        $tk.RedirectStandardOutput = $true
+        $tk.RedirectStandardError = $true
+        $kp = [System.Diagnostics.Process]::Start($tk)
+        if ($kp) { [void]$kp.WaitForExit(5000); $kp.Dispose() }
+    } catch {}
+    try { if (-not $p.HasExited) { $p.Kill() } } catch {}
+    try { [void]$p.WaitForExit(5000) } catch {}
+    [System.IO.File]::WriteAllText($markFile, "$what timed out after $secs s`n")
+    [System.IO.File]::WriteAllText($codeFile, "137`n")
+    $p.Dispose()
+    exit 0
+}
+$ec = $p.ExitCode
+$p.Dispose()
+[System.IO.File]::WriteAllText($codeFile, "$ec`n")
+exit 0
+WINPS1
+fi
 # the time limits in seconds: a program run (120 s scaled, rounded up; TestTime.cs: 1 when unset or not positive), a driver run
 run_s=$(awk -v f="${BAYAN_TEST_TIME_SCALE:-1}" 'BEGIN { f += 0; if (f <= 0) f = 1; s = 120 * f; c = int(s); if (c < s) c++; print c }')
 case ${BAYAN_CC_TIMEOUT_S:-} in (''|*[!0-9]*|0) driver_s=600 ;; (*) driver_s=$BAYAN_CC_TIMEOUT_S ;; esac
@@ -127,6 +202,16 @@ run() {
     while IFS= read -r l || [ -n "$l" ]; do a+=("${l%$'\r'}"); done < "$argf"
   fi
   [ -n "$stdin" ] && [ -f "$stdin" ] || stdin=/dev/null
+  local win_wait=0 wbin wwork wcode wmark wps
+  if [ -n "$x" ] && [ "$(LC_ALL=C head -c 2 "$bin" 2>/dev/null | tr -d '\0')" != '#!' ]; then
+    win_wait=1
+    wbin=$(cygpath -w "$bin" 2>/dev/null || printf '%s' "$bin")
+    wwork=$(cygpath -w "$work" 2>/dev/null || printf '%s' "$work")
+    wcode=$(cygpath -w "$work.rawcode" 2>/dev/null || printf '%s' "$work.rawcode")
+    wmark=$(cygpath -w "$work.timeout" 2>/dev/null || printf '%s' "$work.timeout")
+    wps=$(cygpath -w "$out/win-run.ps1" 2>/dev/null || printf '%s' "$out/win-run.ps1")
+    rm -f "$work.rawcode"
+  fi
   # a fixed run id: a test binary prints its Test.tempDir path (tmp/test-<runid>-<n>), so the plain and instrumented runs agree
   ( unset BAYAN_MUTANT BAYAN_COVERAGE; export BAYAN_TEST_RUN_ID=1
     case ${run_mem:-} in ('') ;; (-) unset BAYAN_MAX_MEMORY ;; (*) export BAYAN_MAX_MEMORY="$run_mem" ;; esac
@@ -138,10 +223,20 @@ run() {
     fi
     [ "$mut" = - ] || export BAYAN_MUTANT="$mut"
     [ "$cov" = - ] || export BAYAN_COVERAGE="$cov"
-    cd "$work" && exec "$bin" ${a[@]+"${a[@]}"} < "$stdin" > "$work.out" 2> "$work.err" ) &
-  watch $! "$run_s" "$work.timeout" "$(basename "$bin")"; code=$?
+    cd "$work" || exit 127
+    if [ "$win_wait" = 1 ]; then
+      exec powershell.exe -NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -File "$wps" \
+        "$wbin" "$wwork" "$wcode" "$wmark" "$(basename "$bin")" "$run_s" ${a[@]+"${a[@]}"} < "$stdin" > "$work.out" 2> "$work.err"
+    fi
+    exec "$bin" ${a[@]+"${a[@]}"} < "$stdin" > "$work.out" 2> "$work.err" ) &
+  if [ "$win_wait" = 1 ]; then
+    watch $! "$((run_s + 30))" "$work.timeout" "$(basename "$bin")"; code=$?
+    [ ! -s "$work.rawcode" ] || code=$(tr -d '\r\n' < "$work.rawcode")
+  else
+    watch $! "$run_s" "$work.timeout" "$(basename "$bin")"; code=$?
+  fi
   # PanicExit.Portable: the Windows fail-fast status is the 134 of an abort
-  case $code in (3221226505) code=134 ;; esac
+  case $code in (3221226505|-1073740791) code=134 ;; esac
   lf < "$work.out" > "$work.o"; lf < "$work.err" > "$work.e"; echo "$code" > "$work.c"
 }
 
