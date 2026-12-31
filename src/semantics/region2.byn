@@ -105,7 +105,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                         storeThrough(ref r, with: ref c, for: recv, by: memory, from: t37CopyBorrow(receiver), at: span)
                     } else if arguments.length > 0
                             && (c.functions[fn].builtin == .callbacksCall
-                                || c.functions[fn].builtin == .callbacksCallShared) {
+                            || c.functions[fn].builtin == .callbacksCallShared) {
                         storeThrough(
                             ref r,
                             with: ref c,
@@ -965,8 +965,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
                 && (isInvoke(c, for: fn)
                 ? argumentKeeper(ref c, by: receiver) is not null
                 : c.functions[fn].isMutating
-                    || c.functions[fn].builtin == .none
-                        && storesThrough(ref c, for: exprType(c, for: receiver))) {
+                || c.functions[fn].builtin == .none
+                && storesThrough(ref c, for: exprType(c, for: receiver))) {
             targets.append(regionThis)
         }
         var sources = List<i64>()
@@ -977,7 +977,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         if c.functions[fn].builtin == .none
                 && !isInvoke(c, for: fn)
                 && (c.library || (c.functions[fn].modifiers & 128) != 0)
-                && (fn < c.allocates.length && c.allocates[fn] || t41PassesAllocating(ref c, for: fn, from: arguments)) {
+                && (fn < c.allocates.length && c.allocates[fn]
+                || t41PassesAllocating(ref c, for: fn, from: arguments)) {
             sources.append(regionAmbient)
         }
         for t in targets {
@@ -1159,10 +1160,10 @@ bool argSpanPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
     var viewed = e
     if boundKind(e) == .builtinCall
             && (c.bBuiltinCalls[i].member is .listAsSpan
-                or .arrayAsSpan
-                or .listMutableSpan
-                or .arrayMutableSpan
-                or .mappedFileBytes) {
+            or .arrayAsSpan
+            or .listMutableSpan
+            or .arrayMutableSpan
+            or .mappedFileBytes) {
         viewed = c.bBuiltinCalls[i].receiver
     } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan) {
         viewed = c.bConversions[i].operand
@@ -1391,6 +1392,12 @@ bool isBroadCall(ref Ctx c, for FuncId fn, by BExpr recv) {
 /// The templates of the bodies a call of `fn` on `recv` may run, `fn`'s own first; none when one of them is not known. A
 /// method of an interface called through `dyn ref`, a type parameter or another default body may run any body a
 /// conforming type of the program gives it (and its own default body, if it has one).
+/// Whether downstream consumers outside this compilation can add conformers to `iface`.
+/// Only public interfaces in a library build (not a closed-world test run) are open.
+bool interfaceOpenToConsumers(Ctx c, for InterfaceId iface) {
+    return c.library && !c.includeTests && iface != -1 && c.interfaces[iface].access == .publicKeyword
+}
+
 List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
     let method = templateOf(ref c, for: fn) ?? fn
     return [] if isInvoke(c, for: fn) || (c.functions[fn].modifiers & 128) != 0
@@ -1402,8 +1409,8 @@ List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
         return [] if c.functions[method].body == -1 || c.functions[method].file == -1
         return [method]
     }
-    // A library may have conformers in downstream consumers not present in this compilation.
-    return [] if c.library
+    // A public interface in a library build may have conformers in downstream consumers not present here.
+    return [] if interfaceOpenToConsumers(c, for: c.functions[method].iface)
     var List<FuncId> bodies = []
     if c.functions[method].body != -1 && c.functions[method].file != -1 {
         bodies.append(method)
@@ -1927,8 +1934,10 @@ Map<LocalId, List<LocalId>> copyKeyReserved(Ctx c, for FuncId fn, from Map<Local
 void mergeKeyReserved(
     Ctx c,
     for FuncId fn,
-    to ref Map<LocalId, List<LocalId>> dst,
-    from Map<LocalId, List<LocalId>> src
+    to ref Map<LocalId,
+    List<LocalId>> dst,
+    from Map<LocalId,
+    List<LocalId>> src
 ) {
     return if src.length == 0
     var keys = copyIds(in c.functions[fn].locals)
@@ -2156,7 +2165,9 @@ void checkCallbackKeyStore(
                         // `.arm()` does not dominate `span` (e.g. runs in a later block or later in this block):
                         // fall back to `res` when `res` encloses `span`, else conservative depth 0.
                         let resDecl = r.declaredAt.tryGet(at: res) ?? -1
-                        if owner != res && r.depthOf.contains(res) && ownerEncloses(c, for: r.fn, at: resDecl, by: span) {
+                        if owner != res
+                                && r.depthOf.contains(res)
+                                && ownerEncloses(c, for: r.fn, at: resDecl, by: span) {
                             owner = res
                         } else {
                             owner = -1
@@ -3391,7 +3402,7 @@ public bool holdsWritableView(ref Ctx c, for Type t) uses alloc {
 /// True when a value of interface `iface` may hide a conformer that stores through a view (e.g. a `List<Span<string>>`
 /// field). In a library build, downstream conformers are unseen, so this is conservative. Bounded at `depth > 32`.
 bool interfaceStoresThrough(ref Ctx c, for InterfaceId iface, by ref List<Type> seen, i64 depth = 0) {
-    return true if c.library || depth > 32
+    return true if depth > 32 || interfaceOpenToConsumers(c, for: iface)
     let target = c.interfaces[iface].template != -1 ? c.interfaces[iface].template : iface
     let t = interfaceTypeOf(iface)
     return false if t37HasId(seen, for: t)
@@ -3413,7 +3424,14 @@ bool interfaceStoresThrough(ref Ctx c, for InterfaceId iface, by ref List<Type> 
 /// `holdsWritableView`; with `storing`, only a writable `dyn ref` (or `dyn ref readonly` whose interface has a
 /// view-holding conformer), a callback key, and a writable `Span<T>` whose items can hold a borrow count; with
 /// `freeing`, only a writable `Span<T>` whose items own storage counts, and nothing hidden does. Bounded at `depth > 32`.
-bool holdsView(ref Ctx c, for Type t, by ref List<Type> seen, bool freeing = false, bool storing = false, i64 depth = 0) {
+bool holdsView(
+    ref Ctx c,
+    for Type t,
+    by ref List<Type> seen,
+    bool freeing = false,
+    bool storing = false,
+    i64 depth = 0
+) {
     return !freeing if depth > 32
     let i = typeIndex(t)
     var types = List<Type>()
@@ -3969,33 +3987,33 @@ List<i64> usesAfter(
         others.append(cond) if once
     }
     if declared != -1 {
-    for spans in arms {
-        var own = -1
-        for k in 0..spans.length {
-            own = k if spans[k].start <= mutation.start && mutation.end <= spans[k].end
-        }
-        continue if own == -1
-        for k in 0..spans.length {
-            let arm = spans[k]
-            continue if k == own || arm.start < spans[own].end && spans[own].start < arm.end
-            var once = true
-            for loop in loops {
-                let around = loop.start <= mutation.start
-                    && mutation.end <= loop.end
-                    && loop.start <= arm.start
-                    && arm.end <= loop.end
-                once = once && !(around && !(loop.start <= declared && declared < loop.end))
+        for spans in arms {
+            var own = -1
+            for k in 0..spans.length {
+                own = k if spans[k].start <= mutation.start && mutation.end <= spans[k].end
             }
-            for body in defers {
-                let changes = spans[own].start <= body.start
-                    && body.end <= spans[own].end
-                    && body.start <= mutation.start
-                    && mutation.end <= body.end
-                once = once && !changes && !(arm.start <= body.start && body.end <= arm.end)
+            continue if own == -1
+            for k in 0..spans.length {
+                let arm = spans[k]
+                continue if k == own || arm.start < spans[own].end && spans[own].start < arm.end
+                var once = true
+                for loop in loops {
+                    let around = loop.start <= mutation.start
+                        && mutation.end <= loop.end
+                        && loop.start <= arm.start
+                        && arm.end <= loop.end
+                    once = once && !(around && !(loop.start <= declared && declared < loop.end))
+                }
+                for body in defers {
+                    let changes = spans[own].start <= body.start
+                        && body.end <= spans[own].end
+                        && body.start <= mutation.start
+                        && mutation.end <= body.end
+                    once = once && !changes && !(arm.start <= body.start && body.end <= arm.end)
+                }
+                others.append(arm) if once
             }
-            others.append(arm) if once
         }
-    }
     }
     var after = List<i64>()
     for use in all {
@@ -4484,7 +4502,9 @@ void checkMutations(ref Regions r, through ref Ctx c) {
                     from: created,
                 )
                 var guardUse = -1
-                if holder != -1 && useOf.contains(holder) && (end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)) {
+                if holder != -1
+                        && useOf.contains(holder)
+                        && (end < mSpan.end || end == mSpan.end && !storesAt(c, for: nodes, at: end, by: holder)) {
                     // A mutation in a postfix `if`/`unless` condition runs before the guarded statement.
                     for g in 0..guardConds.length {
                         let cond = guardConds[g]
@@ -5020,7 +5040,11 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
         case .handle:
             // A task's result may borrow what its arguments do (`s = t.join()`).
             return mayBorrow(ref c, for: c.handleTypes[i].item, by: ref seen) if c.handleTypes[i].kind == .task
-            return c.handleTypes[i].kind is .mutexGuard or .asyncMutexGuard or .scopedKey or .permanentKey or .unregisterKey
+            return c.handleTypes[i].kind is .mutexGuard
+                or .asyncMutexGuard
+                or .scopedKey
+                or .permanentKey
+                or .unregisterKey
         case .builtin:
             return t == builtinType(.strBuf) || t == builtinType(.processResult)
         case .untrusted:
@@ -7127,7 +7151,13 @@ public bool t68Writable(ref Ctx c, for Type type, at i64 depth) uses alloc {
                 && bk != .mappedFile && bk != .signalReceiver && bk != .uptime && bk != .symbol
         case .handle:
             let hk = c.handleTypes[i].kind
-            if hk is .scopedKey or .permanentKey or .unregisterKey or .reserved or .registration or .mutexGuard or .asyncMutexGuard {
+            if hk is .scopedKey
+                    or .permanentKey
+                    or .unregisterKey
+                    or .reserved
+                    or .registration
+                    or .mutexGuard
+                    or .asyncMutexGuard {
                 return true
             }
             if hk is .channel or .sender or .mutex or .asyncMutex {
