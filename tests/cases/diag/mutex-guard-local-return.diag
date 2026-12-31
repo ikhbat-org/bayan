@@ -1,0 +1,6 @@
+error BYN3306: cannot return a borrow of `m`, which is freed when `lockLocal` returns
+
+  5 │     return m.lock()
+    │            ^^^^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
