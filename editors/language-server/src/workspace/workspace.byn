@@ -1081,7 +1081,6 @@ public struct Workspace {
     /// entered `maxDirs` directories. Each directory's listing, entry paths and link checks are dropped with its own arena; only the
     /// directories still to enter are copied out, into the walk's arena.
     void walk(ref this, string root) uses alloc, console, fs {
-        let outer = allocator
         using let pending = Arena()
         var stack = List<string>()
         provide allocator: pending {
@@ -1110,7 +1109,7 @@ public struct Workspace {
                         let entry = Path.combine(dir, name)
                         if Fs.fileExists(entry) {
                             continue if !isBynName(name, as: caseless) || isLink(entry)
-                            files.append(entry.copy(to: outer))
+                            files.append(entry.copy(to: pending))
                         } else {
                             subs.append(entry)
                         }
