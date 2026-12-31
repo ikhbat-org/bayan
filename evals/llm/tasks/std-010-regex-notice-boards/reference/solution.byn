@@ -1,7 +1,7 @@
 import std.regex
 
 /// A rule that compiled: the board it sends a notice to and the pattern it looks for.
-struct Rule {
+struct NoticeRule {
     string board
     Regex  pattern
 }
@@ -36,7 +36,7 @@ void main() {
         print("cannot read input", to: .stderr)
         return
     }
-    var rules = List<Rule>()
+    var rules = List<NoticeRule>()
     var boards = List<Board>()
     var i64 unsorted = 0
     var inRules = true
@@ -63,7 +63,7 @@ void main() {
             }
             let board = text[0..space]
             let _ = boardIndex(ref boards, for: board)
-            rules.append(Rule { board: board, pattern: move pattern })
+            rules.append(NoticeRule { board: board, pattern: move pattern })
             continue
         }
         var sent = false
