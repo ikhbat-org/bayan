@@ -154,9 +154,9 @@ PKG
 
 case "$W" in /*|[A-Za-z]:*) export BAYAN_CACHE="$W/cache" ;; *) export BAYAN_CACHE="$PWD/$W/cache" ;; esac
 mkdir -p "$BAYAN_CACHE"
-clean=$(secs "$W/clean.log" "$bayan" build "$W/sh" -o "$W/sem") || { echo "bench/baseline.sh: clean build failed, see $W/clean.log" >&2; exit 1; }
+clean=$(secs "$W/clean.log" "$bayan" build "$W/sh" -o "$W/sem") || { tail -n 40 "$W/clean.log" >&2; echo "bench/baseline.sh: clean build failed, see $W/clean.log" >&2; exit 1; }
 printf '\ni32 benchTouch() {\n    return 0\n}\n' >> "$W/sh/src/app/bigint.byn"
-rebuild=$(secs "$W/rebuild.log" "$bayan" build "$W/sh" -o "$W/sem2") || { echo "bench/baseline.sh: rebuild failed, see $W/rebuild.log" >&2; exit 1; }
+rebuild=$(secs "$W/rebuild.log" "$bayan" build "$W/sh" -o "$W/sem2") || { tail -n 40 "$W/rebuild.log" >&2; echo "bench/baseline.sh: rebuild failed, see $W/rebuild.log" >&2; exit 1; }
 
 goldens="arithmetic collection-copy collection-literals"
 sizes=""
