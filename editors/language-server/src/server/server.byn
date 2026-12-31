@@ -33,41 +33,45 @@ public struct Server {
     /// Answers messages until `exit` or the end of input; returns the exit code.
     public i32 run(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
         while true {
-            // Each message is read, answered and dropped inside its own arena; what outlives it is copied into an arena of its own.
-            using let arena = Arena()
-            var i32 code = -1
-            provide allocator: arena {
-                code = step(ref rpc)
-            }
+            let code = step(ref rpc)
             return code if code >= 0
         }
     }
 
     /// Reads and answers one message; returns the exit code, or -1 to go on.
     i32 step(ref this, ref transport.Transport rpc) uses alloc, console, fs, suspend {
-        // The end of input exits 0; a read error exits 1.
-        let msg = rpc.read() ?? return (rpc.hasReadFailed ? 1 : 0)
-        let root = msg.root
-        return -1 if !(msg.kind(root) is .object)
-        let methodFound = msg.find("method", at: root) catch { return -1 }
-        let m = methodFound ?? return -1
-        return -1 if !(msg.kind(m) is .text)
-        let methodText = msg.text(m) catch switch {
-            .invalid(let message) => return unhandled(message),
-        }
-        let method = methodText ?? return -1
-        let idFound = msg.find("id", at: root) catch { return -1 }
+        // Each message is read into its own arena and dropped when `step` returns; what outlives it is copied into an arena of its own.
+        using let arena = Arena()
+        var transport.JsonDocument? read = null
+        var method = ""
         var id = transport.JsonElement.missing()
         var isRequest = false
-        if idFound is not null {
-            id = idFound
-            isRequest = msg.kind(id) is .number or .text
+        var p = transport.JsonElement.missing()
+        provide allocator: arena {
+            // The end of input exits 0; a read error exits 1.
+            let msg = rpc.read() ?? return (rpc.hasReadFailed ? 1 : 0)
+            let root = msg.root
+            return -1 if !(msg.kind(root) is .object)
+            let methodFound = msg.find("method", at: root) catch { return -1 }
+            let m = methodFound ?? return -1
+            return -1 if !(msg.kind(m) is .text)
+            let methodText = msg.text(m) catch switch {
+                .invalid(let message) => return unhandled(message),
+            }
+            method = methodText ?? return -1
+            let idFound = msg.find("id", at: root) catch { return -1 }
+            if idFound is not null {
+                id = idFound
+                isRequest = msg.kind(id) is .number or .text
+            }
+            let paramsFound = msg.find("params", at: root) catch { return -1 }
+            p = paramsFound ?? transport.JsonElement.missing()
+            read = move msg
         }
-        let paramsFound = msg.find("params", at: root) catch { return -1 }
-        let p = paramsFound ?? transport.JsonElement.missing()
         if method == "exit" {
             return shutdown ? 0 : 1
         }
+        let msg = read ?? return -1
         if !isRequest {
             let failed = notify(method, at: p, for: msg)
             if failed is not null {
@@ -267,7 +271,9 @@ public struct Server {
             }
             if it.doc is not null {
                 w.writeNumber(completionDocs.length, for: "data")
-                completionDocs.append((it.doc ?? "").copy(to: completionArena))
+                provide allocator: completionArena {
+                    completionDocs.append((it.doc ?? "").copy(to: completionArena))
+                }
             }
             w.writeString(it.sort, for: "sortText")
             w.writeEndObject()

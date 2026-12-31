@@ -851,17 +851,22 @@ public struct Workspace {
             }
         }
         using let scratch = Arena()
-        provide allocator: scratch {
-            if at >= 0 && docs[at].uri == uri {
-                var d = docs[at].copy()
+        if at >= 0 && docs[at].uri == uri {
+            var d = Document.empty()
+            provide allocator: scratch {
+                d = docs[at].copy()
                 d.isOpen = true
                 chars += d.replace(move text)
                 d.set(version)
-                invalidate()
-                put(d, at: at, as: slotKeys[at].copy())
-            } else {
-                at = add(k, from: Document.create(uri, from: move text, at: version, as: true))
             }
+            invalidate()
+            put(d, at: at, as: slotKeys[at].copy())
+        } else {
+            var d = Document.empty()
+            provide allocator: scratch {
+                d = Document.create(uri, from: move text, at: version, as: true)
+            }
+            at = add(k, from: move d)
         }
         return at
     }
@@ -869,11 +874,12 @@ public struct Workspace {
     /// `Set` on the document at `at`: the version, then one analysis.
     public void set(ref this, i64 at, to i32 version) uses alloc {
         using let scratch = Arena()
+        var d = Document.empty()
         provide allocator: scratch {
-            var d = docs[at].copy()
+            d = docs[at].copy()
             d.set(version)
-            put(d, at: at, as: slotKeys[at].copy())
         }
+        put(d, at: at, as: slotKeys[at].copy())
         invalidate()
     }
 
@@ -881,11 +887,12 @@ public struct Workspace {
     /// copies it out, so a didChange with many full changes keeps none of them in the message arena.
     public void replace(ref this, string text, at i64 at) uses alloc {
         using let scratch = Arena()
+        var d = Document.empty()
         provide allocator: scratch {
-            var d = docs[at].copy()
+            d = docs[at].copy()
             chars += d.replaceText(text)
-            put(d, at: at, as: slotKeys[at].copy())
         }
+        put(d, at: at, as: slotKeys[at].copy())
     }
 
     /// An incremental change to the document at `at`, not analysed. The new text is built in a scratch arena and `put` copies it out,
@@ -893,11 +900,12 @@ public struct Workspace {
     public void apply(ref this, at i64 at, from i32 startLine, by i32 startChar, to i32 endLine, through i32 endChar, as ReadOnlySpan<u16> text)
             uses alloc {
         using let scratch = Arena()
+        var d = Document.empty()
         provide allocator: scratch {
-            var d = docs[at].copy()
+            d = docs[at].copy()
             chars += d.apply(startLine, at: startChar, to: endLine, through: endChar, by: text)
-            put(d, at: at, as: slotKeys[at].copy())
         }
+        put(d, at: at, as: slotKeys[at].copy())
     }
 
     /// Closes a buffer; a file that still exists on disk stays indexed from its disk content.
@@ -907,11 +915,12 @@ public struct Workspace {
         return if at < 0
         docs[at].isOpen = false
         using let scratch = Arena()
+        var d = Document.empty()
         provide allocator: scratch {
-            var d = docs[at].copy()
+            d = docs[at].copy()
             d.release()
-            put(d, at: at, as: slotKeys[at].copy())
         }
+        put(d, at: at, as: slotKeys[at].copy())
         // The index refers to symbols by position, which `release` moves.
         invalidate()
         let u = parseUri(uri)
@@ -927,19 +936,20 @@ public struct Workspace {
     /// per-file limit, or over the budget. `clientUri` is the URI the new document keeps. Returns true when the file was rejected for the
     /// budget.
     public bool loadFromDisk(ref this, string path, as string? clientUri = null) uses alloc, console, fs {
-        // The file's bytes and its analysis are dropped with this arena; the document is copied out of it.
-        using let scratch = Arena()
-        var rejected = false
-        provide allocator: scratch {
-            rejected = load(path, as: clientUri)
-        }
-        return rejected
+        return load(path, as: clientUri)
     }
 
     bool load(ref this, string path, as string? clientUri) uses alloc, console, fs {
-        let full = Path.fullPath(path)
-        let uri = clientUri ?? fileUri(full)
-        let k = key(uri)
+        // The file's bytes and its analysis are dropped with this arena; the document is copied out of it.
+        using let scratch = Arena()
+        var full = ""
+        var uri = ""
+        var k = ""
+        provide allocator: scratch {
+            full = Path.fullPath(path)
+            uri = clientUri ?? fileUri(full)
+            k = key(uri)
+        }
         let at = slotOf(k)
         let known = at >= 0
         return false if known && docs[at].isOpen
@@ -952,24 +962,38 @@ public struct Workspace {
             }
             return false
         }
-        let bytes = Io.readFile(full) catch { return false }
-        if bytes.length > maxFileBytes {
+        var d = Document.empty()
+        var dropKnown = false
+        var rejected = false
+        provide allocator: scratch {
+            let bytes = Io.readFile(full) catch { return false }
+            if bytes.length > maxFileBytes {
+                dropKnown = true
+            } else {
+                let text = decodeFile(bytes.span)
+                // Watcher echo of our own state.
+                return false if known && sameUnits(docs[at].text.span, as: text.span)
+                let delta = text.length - (known ? docs[at].text.length : 0)
+                if (!known || delta > 0) && overBudget(delta, as: !known) {
+                    rejected = true
+                } else {
+                    d = Document.create(uri, from: move text, at: 0, as: false)
+                }
+            }
+        }
+        if dropKnown {
             if known {
                 removeSlot(at)
             }
             return false
         }
-        let text = decodeFile(bytes.span)
-        // Watcher echo of our own state.
-        return false if known && sameUnits(docs[at].text.span, as: text.span)
-        let delta = text.length - (known ? docs[at].text.length : 0)
-        if (!known || delta > 0) && overBudget(delta, as: !known) {
+        if rejected {
             if known {
                 removeSlot(at)
             }
             return true
         }
-        let _ = add(k, from: Document.create(uri, from: move text, at: 0, as: false))
+        let _ = add(k, from: move d)
         return false
     }
 
