@@ -2,12 +2,14 @@
 # Runs <command> [args...] in <dir>, measures max(PeakWorkingSetSize, PeakPagefileUsage / PrivateUsage) via Win32
 # GetProcessMemoryInfo (keeping the process handle open across exit so short-lived processes still report a peak),
 # writes `<exit> <peak KB>` to <result>, and exits with the child's exit code.
-param(
-    [Parameter(Mandatory=$true, Position=0)][string]$ResultPath,
-    [Parameter(Mandatory=$true, Position=1)][string]$WorkDir,
-    [Parameter(Mandatory=$true, Position=2)][string]$Command,
-    [Parameter(ValueFromRemainingArguments=$true)][string[]]$Rest
-)
+if ($args.Count -lt 3) {
+    [Console]::Error.WriteLine("usage: peak-rss.ps1 <result> <dir> <command> [args...]")
+    exit 2
+}
+$ResultPath = [string]$args[0]
+$WorkDir = [string]$args[1]
+$Command = [string]$args[2]
+[string[]]$Rest = if ($args.Count -gt 3) { @($args[3..($args.Count - 1)] | ForEach-Object { [string]$_ }) } else { @() }
 
 $ErrorActionPreference = 'Stop'
 
@@ -76,8 +78,24 @@ function Quote-Arg([string]$a) {
     return $sb.ToString()
 }
 
+$resolvedCommand = $Command
+if (-not (Test-Path -LiteralPath $resolvedCommand -PathType Leaf)) {
+    if (Test-Path -LiteralPath "$resolvedCommand.exe" -PathType Leaf) {
+        $resolvedCommand = "$resolvedCommand.exe"
+    } else {
+        $gc = Get-Command -Name $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $gc) {
+            $gc = Get-Command -Name $Command -ErrorAction SilentlyContinue | Select-Object -First 1
+        }
+        if ($gc) {
+            if ($gc.Source) { $resolvedCommand = $gc.Source }
+            elseif ($gc.Path) { $resolvedCommand = $gc.Path }
+        }
+    }
+}
+
 $psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = $Command
+$psi.FileName = $resolvedCommand
 $psi.WorkingDirectory = $WorkDir
 $psi.UseShellExecute = $false
 if ($Rest -and $Rest.Count -gt 0) {

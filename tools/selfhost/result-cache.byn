@@ -601,6 +601,8 @@ string rootDigest(string dir, by ref string why) uses alloc, fs, process {
         why = $"toolchain root {dir} cannot be resolved"
         return ""
     }
+    let topNorm = cleanPath(top)
+    let topPrefix = topNorm.endsWith("/") ? topNorm : $"{topNorm}/"
     var files = List<string>()
     var lines = List<string>()
     var pending = List<WalkDir>()
@@ -634,8 +636,9 @@ string rootDigest(string dir, by ref string why) uses alloc, fs, process {
                 }
             } else if listable(entry) {
                 let real = Fs.realPath(entry) catch ""
-                if real.startsWith($"{top}/") && real != entry {
-                    lines.append($"{rel}\tlink {real[top.length + 1..real.length]}")
+                let realNorm = cleanPath(real)
+                if realNorm.startsWith(topPrefix) && realNorm != cleanPath(entry) {
+                    lines.append($"{rel}\tlink {realNorm[topPrefix.length..realNorm.length]}")
                 } else {
                     if at.depth >= walkDepth {
                         why = $"toolchain root {dir}: deeper than {walkDepth} directories at {rel}"
@@ -670,12 +673,21 @@ string libDirOf(string env) uses alloc {
     return $"{env[open + 1..close]}"
 }
 
+/// Resolves `command` on PATH; on Windows converts MSYS POSIX paths (`/c/...`) to native Windows paths via `cygpath -w`.
+string resolveCommand(string command, to ref string why) uses alloc, process {
+    var script = "command -v \"$1\""
+    if Target.os is .windows {
+        script = "p=$(command -v \"$1\") && { command -v cygpath >/dev/null 2>&1 && cygpath -w \"$p\" || printf '%s' \"$p\"; }"
+    }
+    let List<string> probe = ["-c", script, "sh", command]
+    return output("sh", by: probe, at: ".", from: "", to: ref why)
+}
+
 /// Appends the identity of the toolchain `name`, run as `command`, to `out` (R5): its version output, the SHA-256 of its
 /// executable's content, and for each `root` row of `lists` naming it on this os, the part with no file or the digest of
 /// the directory (a directory absent on this host is skipped; none left is a key that cannot be computed).
 void toolchain(string name, as string command, from string lists, to ref List<string> result, by ref string why) uses alloc, fs, process {
-    let List<string> probe = ["-c", "command -v \"$1\"", "sh", command]
-    let exe = output("sh", by: probe, at: ".", from: "", to: ref why)
+    let exe = resolveCommand(command, to: ref why)
     if why != "" || exe == "" {
         why = $"toolchain {name}: `{command}` not found on PATH"
         return
@@ -819,9 +831,8 @@ struct Toolchains {
 
 /// Whether `command` is on PATH.
 bool onPath(string command) uses alloc, process {
-    let List<string> probe = ["-c", "command -v \"$1\"", "sh", command]
     var why = ""
-    return output("sh", by: probe, at: ".", from: "", to: ref why) != "" && why == ""
+    return resolveCommand(command, to: ref why) != "" && why == ""
 }
 
 /// The C compiler command the key names, picked as scripts/bootstrap-build.sh:24-28 picks it: `ccVar` (the `$CC` value)
@@ -848,9 +859,15 @@ List<string> fingerprint(string root, by Toolchains tools) uses alloc, env, fs, 
     return unavailable(why) if why != ""
     result.append($"osVersion: {version}")
     result.append($"arch: {Target.arch}")
-    let List<string> ncpu = ["_NPROCESSORS_ONLN"]
-    let cpus = output("getconf", by: ncpu, at: ".", from: "", to: ref why)
-    return unavailable(why) if why != ""
+    var cpus = ""
+    if Target.os is .windows {
+        let envCpus = stripped(Env.get("NUMBER_OF_PROCESSORS") ?? "")
+        cpus = envCpus == "" ? "1" : envCpus
+    } else {
+        let List<string> ncpu = ["_NPROCESSORS_ONLN"]
+        cpus = output("getconf", by: ncpu, at: ".", from: "", to: ref why)
+        return unavailable(why) if why != ""
+    }
     result.append($"cpus: {cpus}")
     let ccVar = tools.fromEnv ? (Env.get("CC") ?? "") : tools.ccVar
     let picked = pickCompiler(ccVar, for: tools.os == "" ? $"{Target.os}" : tools.os, by: tools)
@@ -896,6 +913,8 @@ void walkGroup(string top, for string rel, as bool store, to ref List<string> fi
         files.append(rel)
         return
     }
+    let topNorm = cleanPath(top)
+    let topPrefix = topNorm.endsWith("/") ? topNorm : $"{topNorm}/"
     var pending = List<WalkDir>()
     pending.append(WalkDir { rel: rel, real: start, depth: 0 })
     var i64 dirs = 0
@@ -929,8 +948,9 @@ void walkGroup(string top, for string rel, as bool store, to ref List<string> fi
                 var skip = false
                 for s in storeDirs { skip = skip || (!store && r == s) }
                 continue if skip
-                if real != entry {
-                    lines.append($"{r}\tlink {real.startsWith($"{top}/") ? real[top.length + 1..real.length] : real}")
+                let realNorm = cleanPath(real)
+                if realNorm != cleanPath(entry) {
+                    lines.append($"{r}\tlink {realNorm.startsWith(topPrefix) ? realNorm[topPrefix.length..realNorm.length] : realNorm}")
                 } else if at.depth >= walkDepth {
                     why = $"input group {rel}: deeper than {walkDepth} directories at {r}"
                     return
@@ -1225,6 +1245,93 @@ string storeDir() uses env, alloc {
     return Path.combine(Path.combine($"{Env.get("HOME") ?? "."}", ".cache"), "bayan-results")
 }
 
+/// Whether `b` is an ASCII letter (`A`–`Z` or `a`–`z`).
+bool isDriveLetter(u8 b) {
+    return (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
+}
+
+/// `path` with backslashes normalized to `/` and any leading Windows drive letter uppercased.
+string slashPath(string path) uses alloc {
+    var s = path
+    if path.contains("\\") {
+        var text = StrBuf()
+        var first = true
+        for part in path.parts(by: "\\") {
+            text.append("/") unless first
+            text.append(part)
+            first = false
+        }
+        s = text.finish()
+    }
+    if s.length >= 2 && s.bytes[0] >= 'a' && s.bytes[0] <= 'z' && s.bytes[1] == ':' {
+        let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        let i = i64(s.bytes[0] - 'a')
+        return $"{letters[i..i + 1]}{s[1..s.length]}"
+    }
+    return s
+}
+
+/// Whether `path` starts with a Windows drive root (`X:/` or `X:\`).
+bool hasDriveRoot(string path) {
+    return path.length >= 3 && isDriveLetter(path.bytes[0]) && path.bytes[1] == ':' && (path.bytes[2] == '/' || path.bytes[2] == '\\')
+}
+
+/// Whether `path` is rooted on POSIX (`/…`) or Windows (`X:/…`, `X:\…`, `/…`, `\…`).
+bool isRootedPath(string path) {
+    return true if path.startsWith("/") || path.startsWith("\\") || hasDriveRoot(path)
+    return Target.os is .windows && Path.isRooted(path)
+}
+
+/// The root prefix of a slash-normalized path (`"X:/"`, `"//server/share/"` on Windows, or `"/"`).
+string pathRoot(string s) uses alloc {
+    return $"{s[0..2]}/" if s.length >= 2 && isDriveLetter(s.bytes[0]) && s.bytes[1] == ':' && (s.length == 2 || s.bytes[2] == '/')
+    if Target.os is .windows && s.startsWith("//") && s.length > 2 && s.bytes[2] != '/' {
+        let slash1 = s.position("/", from: 2) ?? -1
+        if slash1 > 2 {
+            let slash2 = s.position("/", from: slash1 + 1) ?? -1
+            let end = slash2 >= 0 ? slash2 : s.length
+            return $"{s[0..end]}/" if end > slash1 + 1
+        }
+    }
+    return "/"
+}
+
+/// The part of a slash-normalized path after its `pathRoot` prefix.
+string pathRest(string s) uses alloc {
+    return s.length > 3 ? $"{s[3..s.length]}" : "" if s.length >= 2 && isDriveLetter(s.bytes[0]) && s.bytes[1] == ':' && (s.length == 2 || s.bytes[2] == '/')
+    if Target.os is .windows && s.startsWith("//") && s.length > 2 && s.bytes[2] != '/' {
+        let slash1 = s.position("/", from: 2) ?? -1
+        if slash1 > 2 {
+            let slash2 = s.position("/", from: slash1 + 1) ?? -1
+            let end = slash2 >= 0 ? slash2 : s.length
+            return slash2 >= 0 ? $"{s[slash2 + 1..s.length]}" : "" if end > slash1 + 1
+        }
+    }
+    return s
+}
+
+/// `path` normalized to `/` separators with trailing `/` stripped except for a root (`"/"`, `"X:/"`, or UNC root).
+string cleanPath(string path) uses alloc {
+    var s = slashPath(path)
+    let root = pathRoot(s)
+    while s.length > root.length && s.endsWith("/") {
+        s = $"{s[0..s.length - 1]}"
+    }
+    return s
+}
+
+/// `parts` joined under `root` (`"/"`, `"X:/"`, or `"//server/share/"`); no parts is `root` itself.
+string rootedUnder(string root, for List<string> parts) uses alloc {
+    return root if parts.length == 0
+    var text = StrBuf()
+    text.append(root)
+    for i in 0..parts.length {
+        text.append("/") if i > 0
+        text.append(parts[i])
+    }
+    return text.finish()
+}
+
 /// Whether `dir`, a store directory, is at or inside the checkout `root` (R21: a store never is, so it is never copied
 /// with one, never committed, never wiped by a checkout). `dir` is judged twice, both through `physicalPath`: as
 /// written, the way `open` walks it, and with its `..` removed as text first, the way `Io.createDirectory`,
@@ -1234,7 +1341,7 @@ string storeDir() uses env, alloc {
 bool insideCheckout(string root, for string dir) uses fs, alloc {
     let top = Fs.realPath(root) catch { return true }
     let cwd = Fs.realPath(".") catch { return true }
-    let raw = dir.startsWith("/") ? dir : $"{cwd}/{dir}"
+    let raw = isRootedPath(dir) ? dir : Path.combine(cwd, dir)
     var blocked = false
     let walked = within(physicalWalk(raw, to: ref blocked), at: top) || within(physicalWalk(Path.fullPath(dir), to: ref blocked), at: top)
     // a prefix that exists but cannot be resolved (EACCES, ELOOP) may lead anywhere: refused, as an unresolved root is
@@ -1245,8 +1352,10 @@ bool insideCheckout(string root, for string dir) uses fs, alloc {
 /// lstat), or it cannot be resolved and still exists (a link to nothing). A missing path is no link.
 bool isLink(string path) uses alloc, fs {
     let real = Fs.realPath(path) catch { return Fs.fileExists(path) }
-    let folder = Fs.realPath(Path.directoryName(Path.fullPath(path)) ?? "/") catch { return false }
-    return real != Path.combine(folder, Path.fileName(path))
+    let parent = Path.directoryName(Path.fullPath(path)) ?? ""
+    return false if parent == ""
+    let folder = Fs.realPath(parent) catch { return false }
+    return cleanPath(real) != cleanPath(Path.combine(folder, Path.fileName(path)))
 }
 
 /// Why the store `dir` is refused for its links, or "" (R21): every command deletes or writes below `<dir>/v1`, so
@@ -1278,9 +1387,11 @@ string physicalPath(string path) uses fs, alloc {
 /// only a missing segment (or a file where a directory is walked) is walked on as text, so a caller that must not
 /// guess, the R21 guard, can refuse instead of judging the rest by its text.
 string physicalWalk(string path, to ref bool blocked) uses fs, alloc {
+    let s = slashPath(path)
+    var root = pathRoot(s)
     var stack = List<string>()
     var missingAt = -1
-    for segment in path.parts(by: "/") {
+    for segment in pathRest(s).parts(by: "/") {
         continue if segment == "" || segment == "."
         if segment == ".." {
             if stack.length > 0 { stack.remove(at: stack.length - 1) }
@@ -1289,7 +1400,7 @@ string physicalWalk(string path, to ref bool blocked) uses fs, alloc {
         }
         stack.append($"{segment}")
         continue if missingAt >= 0
-        let found = Fs.realPath(rootedPath(stack)) catch switch {
+        let found = Fs.realPath(rootedUnder(root, for: stack)) catch switch {
             IoError.notFound or IoError.notADirectory => {
                 missingAt = stack.length
                 continue
@@ -1300,37 +1411,51 @@ string physicalWalk(string path, to ref bool blocked) uses fs, alloc {
                 continue
             },
         }
+        let norm = slashPath(found)
+        root = pathRoot(norm)
         stack = List<string>()
-        for part in found.parts(by: "/") {
+        for part in pathRest(norm).parts(by: "/") {
             if part != "" { stack.append($"{part}") }
         }
     }
-    return rootedPath(stack)
+    return rootedUnder(root, for: stack)
 }
 
 /// The absolute `path` with its directories walked as `physicalPath` walks them and its last segment kept as written:
 /// the path a call that does not follow a final symlink (lstat, readlink, unlink, symlinkat, mkdir, rename) acts on.
 string linkPath(string path) uses fs, alloc {
+    let s = slashPath(path)
+    let root = pathRoot(s)
     var parts = List<string>()
-    for segment in path.parts(by: "/") {
+    for segment in pathRest(s).parts(by: "/") {
         if segment != "" { parts.append($"{segment}") }
     }
     let last = parts.length > 0 ? parts[parts.length - 1] : ""
-    return physicalPath(path) if last == "" || last == "." || last == ".."
+    return physicalPath(s) if last == "" || last == "." || last == ".."
     parts.remove(at: parts.length - 1)
-    let dir = physicalPath(rootedPath(parts))
-    return dir == "/" ? $"/{last}" : $"{dir}/{last}"
+    let dir = physicalPath(rootedUnder(root, for: parts))
+    return dir.endsWith("/") ? $"{dir}{last}" : $"{dir}/{last}"
 }
 
-/// Whether `path` is `top` or inside it; every absolute path is inside `/`.
+/// Whether `path` is `top` or inside it; every path under a root is inside that root (`/` or `X:/`).
 bool within(string path, at string top) uses alloc {
-    return true if top == "/"
-    return path == top || path.startsWith($"{top}/")
+    let p = cleanPath(path)
+    let t = cleanPath(top)
+    return p.startsWith(t) if t.endsWith("/")
+    return p == t || p.startsWith($"{t}/")
 }
 
-/// `parts` joined under `/`; no parts is `/` itself.
+/// `parts` joined under `/`, or under `X:/` when `parts[0]` is a Windows drive prefix `X:`; no parts is `/` itself.
 string rootedPath(List<string> parts) uses alloc {
     return "/" if parts.length == 0
+    if parts[0].length == 2 && isDriveLetter(parts[0].bytes[0]) && parts[0].bytes[1] == ':' {
+        let drive = slashPath(parts[0])
+        return $"{drive}/" if parts.length == 1
+        var text = StrBuf()
+        text.append(drive)
+        for i in 1..parts.length { text.append($"/{parts[i]}") }
+        return text.finish()
+    }
     var text = StrBuf()
     for part in parts { text.append($"/{part}") }
     return text.finish()
@@ -7819,4 +7944,38 @@ test "only a drive-shaped first segment is Windows-shaped; linkat follows a syml
     let p = verifyAt(plain, at: ".")
     print(p.text)
     assert(p.text.contains("UNDECLARED: golden notes/secret.md read"))
+}
+
+test "Windows drive paths normalize, walk, and compare without corrupting roots" {
+    assert(isRootedPath("C:\\repo\\store"))
+    assert(isRootedPath("c:/repo/store"))
+    assert(isRootedPath("/repo/store"))
+    assert(isRootedPath("\\repo\\store"))
+    assert(!isRootedPath("repo/store"))
+    assert(!isRootedPath("repo\\store"))
+    assert(slashPath("c:\\a\\b") == "C:/a/b")
+    assert(cleanPath("c:\\a\\b\\") == "C:/a/b")
+    assert(cleanPath("C:\\") == "C:/")
+    assert(cleanPath("/") == "/")
+    let List<string> driveParts = ["c:", "a", "b"]
+    assert(rootedPath(driveParts) == "C:/a/b")
+    let List<string> driveOnly = ["c:"]
+    assert(rootedPath(driveOnly) == "C:/")
+    let List<string> posixParts = ["a", "b"]
+    assert(rootedPath(posixParts) == "/a/b")
+    let List<string> emptyParts = []
+    assert(rootedPath(emptyParts) == "/")
+    assert(within("C:/repo/store", at: "C:\\repo"))
+    assert(within("c:\\repo\\store", at: "C:/repo/"))
+    assert(!within("C:/repo2", at: "C:/repo"))
+    assert(within("C:/repo", at: "C:\\"))
+    assert(!within("D:/repo", at: "C:\\"))
+    var blocked = false
+    assert(physicalWalk("C:\\a\\b\\..\\c", to: ref blocked) == "C:/a/c")
+    assert(!blocked)
+    assert(physicalWalk("c:/a/b/../../../d", to: ref blocked) == "C:/d")
+    assert(physicalWalk("C:\\", to: ref blocked) == "C:/")
+    assert(linkPath("C:\\a\\b") == "C:/a/b")
+    assert(linkPath("C:\\a") == "C:/a")
+    assert(linkPath("C:\\") == "C:/")
 }

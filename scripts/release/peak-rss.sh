@@ -15,7 +15,16 @@ case "$(uname -s)" in
     wscript="$(cygpath -w "$here/peak-rss.ps1" 2>/dev/null || printf '%s' "$here/peak-rss.ps1")"
     wresult="$(cygpath -w "$result" 2>/dev/null || printf '%s' "$result")"
     wdir="$(cygpath -w "$dir" 2>/dev/null || printf '%s' "$dir")"
-    exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$wscript" "$wresult" "$wdir" "$@"
+    cmd="$1"; shift
+    rcmd="$(command -v "$cmd" 2>/dev/null || printf '%s' "$cmd")"
+    case "$rcmd" in
+      */*)
+        case "$rcmd" in *.exe|*.EXE|*.cmd|*.CMD|*.bat|*.BAT) ;; *) [ -f "$rcmd.exe" ] && rcmd="$rcmd.exe" ;; esac
+        wcmd="$(cygpath -w "$rcmd" 2>/dev/null || printf '%s' "$rcmd")"
+        ;;
+      *) wcmd="$rcmd" ;;
+    esac
+    exec powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$wscript" "$wresult" "$wdir" "$wcmd" "$@"
     ;;
 esac
 pidf="$result.pid"; exitf="$result.exit"

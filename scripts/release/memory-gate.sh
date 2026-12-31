@@ -75,8 +75,15 @@ case "$(uname -s)" in
      done ;;
 esac
 run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks
-# The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed.
-grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass")
+# The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed
+# on Unix; on Windows `-2` has `os: macos linux` (symlinks), so it reports 1 passed and 1 pending (skipped).
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if ! grep -qE '(^|[^0-9])2 passed' "$log" && ! { grep -qE '(^|[^0-9])1 passed' "$log" && grep -qE '(^|[^0-9])1 (pending|skipped)' "$log"; }; then
+      failed+=("the T12 inputs-hash cases did not pass")
+    fi ;;
+  *) grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass") ;;
+esac
 run bash scripts/pinned-bayan.test.sh
 run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
 # The four result-store bound blocks of spec 020 run on every host: fewer than four passing means one did not run.
