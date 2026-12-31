@@ -23,6 +23,7 @@ run FAKE_ISSUES='3\tsomething else\n12\tresult-cache-nightly is failing\n'
 grep -q '^issue comment 12 --body .*https://example.test/run/7' "$t/log" || fail "no comment on issue 12 with the run URL: $(cat "$t/log")"
 grep -q 'record verify-golden' "$t/log" || fail "the comment does not name the failed jobs"
 ! grep -q 'issue create' "$t/log" || fail "opened a new issue though one was open"
+grep -qF -- '--search result-cache-nightly is failing in:title' "$t/log" || fail "missing --search title filter: $(cat "$t/log")"
 
 run FAKE_ISSUES='3\tresult-cache-nightly is failing again\n'
 [ $rc = 0 ] || fail "no-issue case exited $rc: $(cat "$t/out")"
