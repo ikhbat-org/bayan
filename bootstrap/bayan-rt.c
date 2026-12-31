@@ -44,7 +44,13 @@
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#if defined(__has_include)
+#if __has_include(<linux/fs.h>)
 #include <linux/fs.h>
+#endif
+#else
+#include <linux/fs.h>
+#endif
 #include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/random.h>
