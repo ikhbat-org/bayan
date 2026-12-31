@@ -1879,7 +1879,9 @@ const string runtimeSource = """/* Bayan runtime implementation. See bayan-rt.h.
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#ifndef __FILC__
 #include <linux/fs.h>
+#endif
 #include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/random.h>
