@@ -276,6 +276,8 @@ byn_err byn_main__main(void) {
     }
 #line 13 "string-from.byn"
     (void)byn_print(((byn_builtin_Stream)0), t2);
+#line 13 "string-from.byn"
+    byn_str_release(&t2);
 #line 14 "string-from.byn"
     (void)byn_cov[10]++;
 #line 14 "string-from.byn"
@@ -398,7 +400,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 402 "main.c"
+#line 404 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
