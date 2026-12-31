@@ -680,11 +680,23 @@ EOF
 
 # One tools directory per scorer process (T44): a run of two samples starts zig from one copy, outside both samples, and
 # removes the copy at the end. The zig processes are seen in `ps` while the run goes; each names its sample's directory.
-# Use two distinct candidates so the shared build cache (039 R15) does not skip zig on the second sample.
-mkdir -p "$root/rq/t44"
+# Use two distinct candidates and a tiny zig wrapper that pauses 0.3s on build calls so the shared build cache (039 R15)
+# does not let sample 2's zig finish between `ps` polls.
+mkdir -p "$root/rq/t44" "$root/t44-bin"
 cp "$root/cand/right.byn" "$root/rq/t44/1.byn"
 cp "$root/cand/wrong-code.byn" "$root/rq/t44/2.byn"
-bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/retry.sh $root/rq/t44" \
+real_zig=$(command -v zig)
+cat > "$root/t44-bin/zig" <<EOF
+#!/usr/bin/env bash
+if [ "\${1:-}" = "env" ]; then
+  "$real_zig" "\$@" | sed 's#^\( *\.zig_exe = \)"[^"]*"#\1"$root/t44-bin/zig"#'
+  exit "\${PIPESTATUS[0]}"
+fi
+[ "\${1:-}" = "version" ] || sleep 0.3
+exec -a "\$0" "$real_zig" "\$@"
+EOF
+chmod +x "$root/t44-bin/zig"
+PATH="$root/t44-bin:$PATH" bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/retry.sh $root/rq/t44" \
   --samples 2 --out "$root/out/t44" --machine m > "$root/rec/t44" 2> "$root/rec/t44.err" &
 scorer=$!
 : > "$root/rec/t44.ps"
