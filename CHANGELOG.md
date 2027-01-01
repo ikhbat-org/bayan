@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [0.5.11] - 2027-01-01
+
+Bayān 0.5.11 is a patch release fixing a `BYN3305` borrow-checker regression on `Callbacks.call`, two high-severity runtime bugs, and whole-compiler `emitter` golden timeouts.
+
+### Highlights
+- **Borrow checker (`BYN3305`):** Fixed a false-positive `BYN3305` error when calling `Callbacks.call` / `Callbacks.callShared` with a lambda that captures a plain-value `ReadOnlySpan` and passes it to the callback target without storing it, while preserving escape checks for writable `Span` and borrow-carrying element types such as `ReadOnlySpan<string>`.
+- **Runtime hardening:** Fixed panic shield unwinding in `byn_panic_catch` / `byn_panic_resume` (saving and unwinding active shields before `longjmp` and clearing panic state on catch return) and race-free `.compute` idle-worker deadlock detection (`remote_resident` atomic tracking on `byn_worker_set`).
+- **Compiler goldens (`T6.4`):** Built whole-compiler `emitter` golden programs with `--mode fast --split-c`, eliminating single-TU `-O2` OOMs under 12 GB while preserving `-O2` runtime speed.
+
+### Before you upgrade
+Nothing.
+
+### Known limits
+No new limits beyond 0.5.10.
+
+### Fixed
+- Fixed a false-positive `BYN3305` error when calling `Callbacks.call` / `Callbacks.callShared` with a lambda that captures a `Span` / `ReadOnlySpan` and passes it to a method on the callback target without storing it; `t41Stores` now inspects the lambda's actual capture-to-parameter stores and excludes non-storable `Span` arguments from the generic builtin fallback.
+- Fixed runtime panic shield unwinding (`byn_panic_catch` / `byn_panic_resume` now save and unwind the active shield stack before `longjmp` and clear panic state on catch return) and race-free `.compute` idle-worker deadlock detection (`remote_resident` atomic tracking on `byn_worker_set`).
+- Built whole-compiler `emitter` golden programs with `--mode fast --split-c` (Spec 039 `T6.4`), eliminating single-TU `-O2` OOMs under 12 GB while keeping `-O2` execution speed (`SitesJsonMatchesTheCSharpOnEveryRunInput-sites json` passes in 67s).
+- `BYN6206` now names both `out` and `ref` parameters, `byn_scope_cancel_child` drains the calling worker's inbox when canceling a fiber on the same worker (with a `w->canceling` guard against `s->children` UAF), and `bayan build` sets `oneIoWorker` on `#!` script builds.
+- `depIsRepoRoot` now uses metadata-only `Fs.info(..., followingLinks: false)` instead of `Io.listDir` on `.git`, and the local golden cache (`golden-v2`, Spec 039 `T6.3`) now caches exported kinds.
+- Fixed nightly CI (`result-cache-nightly.yml`, `bench/baseline.sh`, `mutation.yml`), deduplicated `authors.yml` triggers, unblocked `release.yml`'s `docs` job from waiting on non-Linux builds, fixed `interrupt` and `result-canary` test flakes, and added a coverage-drop check to `scripts/selfhost/land.sh`.
+
+### Revisions
+- none
+
+### Status changes
+- none
+
 ## [0.5.10] - 2026-12-31
 
 Bayan 0.5.10 refines `dyn ref` borrow checking, adds optional chaining, `extern "C"` variadics, module-level `var Atomic<T>`, Win32 hosted runtime parity, `bayan-mcp` code-graph tools, and closes compiler/runtime memory leaks across the release gate.
