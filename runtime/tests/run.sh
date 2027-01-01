@@ -896,6 +896,20 @@ check owned-box "fixed requests 1
 ok
 "
 
+# text-owned.c (spec 033): a Text's copy, borrow and release, each release through the allocator that made it.
+check text-owned "copy ok
+borrow ok
+release ok
+second release ok
+empty ok
+arena ok
+other context ok
+second owner ok
+use of moved ok
+own record gone ok
+ok
+"
+
 # callbacks-registry.c (callbacks task 6, §18.1 rules 6, 9, 10, 13, 14): every state transition, generation advance, stale
 # release a no-op, draining and tombstone; then the three panics of rule 13, each on stderr with nothing on stdout.
 # callbacks-key-32.c is built with BYN_CB_NARROW_KEYS (the 16 + 16 layout, §18.1 rule 12): retirement at the maximum

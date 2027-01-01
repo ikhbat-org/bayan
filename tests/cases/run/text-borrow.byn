@@ -1,0 +1,32 @@
+// Spec 033 R3: a `Text` is accepted wherever a `string` is expected, as a borrow, with no conversion written.
+void greet(string name) {
+    print($"hello {name}")
+}
+
+string orNone(string? name) => name ?? "none"
+
+void main() {
+    let line = "  Amina Yusuf  "
+    let t = Text("Zaynab")
+    greet("literal")
+    greet(line.trimmed()[0..5])
+    greet(t)
+    greet(Text("temporary"))
+
+    print(t)
+    print($"hole [{t}]")
+    switch t {
+        case "Amina": print("switch wrong")
+        case "Zaynab": print("switch matched")
+        default: print("switch missed")
+    }
+    for r in t.runes {
+        print($"rune {r}")
+    }
+
+    let string view = t
+    print($"view {view} {view.length}")
+    let string? maybe = t
+    print($"optional {orNone(maybe)} {orNone(t)} {orNone(null)}")
+    print($"still owned {t}")
+}

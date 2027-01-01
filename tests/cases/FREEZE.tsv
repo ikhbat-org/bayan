@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1676
+cases	diag	1682
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	950
-cases	run	1041
+cases	run	1047
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15934,6 +15934,12 @@ file	5ab4403c3f37d746460ab80ab282ac97bbf0b3cc	tests/cases/diag/task-switch-move-
 file	6811a3ab89ac94d0b8ef2c4ccecccda0d059dfce	tests/cases/diag/ternary-in-collection.diag
 file	2c1d780ad7828b3844e2d111099fb58899b3b1f1	tests/cases/diag/test-attribute-misplaced.test.diag
 file	4d410472c63d53afd5542aec07aecdbebafe6fcd	tests/cases/diag/test-skip-outside.test.diag
+file	5e45a5ae4a3d554498ca0bf1864699c78dca570f	tests/cases/diag/text-copy-move.diag
+file	1d0978f8c5de40b3dd08a5d16496a9113aee9678	tests/cases/diag/text-needs-copy.diag
+file	9f76dce9bb9325fd29efbdbfa22cbe522aa09f98	tests/cases/diag/text-not-allowed.diag
+file	639f2041103bfa1e90a2b432ee8e842ea2e98048	tests/cases/diag/text-std-text-name.diag
+file	18ca5a9549b25dce85062c7d7e6a5c7f1b35a330	tests/cases/diag/text-view-escapes.diag
+file	be2ed840ad558a17dcd4b043245f10216091c3b8	tests/cases/diag/text-view-of-temporary.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/this-borrow-controls.diag
 file	fd8dfd7adf079fb74375546aae2d9e048318a4a5	tests/cases/diag/this-item-replaced.diag
 file	7310cb5d97dab3dad9a337ad8f2c4bc1771eb578	tests/cases/diag/this-narrowing.diag
@@ -28191,7 +28197,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	22db51fb583266defff42abebc8c37b1f448247c	tests/cases/emit/run-c.sha256
+file	056c642dfb3a69cda2eea96a7921e4abdddc4600	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50404,8 +50410,11 @@ file	7808a66b6df34c975a616b5cfb56723e9c1087c8	tests/cases/run/leak-shape-string-
 file	fbe35bb528d0551fda31bc335b57d0ecc313bdae	tests/cases/run/leak-shape-string.stdout
 file	8b99ad96ed1e52497900d633d4994fb43be80bc7	tests/cases/run/leak-shape-switch-move-parts.stdout
 file	87383a4b4a1fab7d42e09d09936ec71e816c924f	tests/cases/run/leak-shape-temporary-views.stdout
+file	836800006b7817dbd0fc5bb49eeb3d1f670128b3	tests/cases/run/leak-shape-text-exits.stdout
 file	a9ddab9c4c1d698514e18b2c712485ad60cbe64a	tests/cases/run/leak-shape-text-holes.stdout
 file	401d0576428b8e6d5c18d8ee53f30c8b67b8f3aa	tests/cases/run/leak-shape-text-list.stdout
+file	b6b6a0552591148db4c9c96326369d85527beccc	tests/cases/run/leak-shape-text-places.stdout
+file	658ea6524248d1eda58cdf24559009a288894fdd	tests/cases/run/leak-shape-text-reassign.stdout
 file	b09565ce095e11bd21d1c76888c67132adbf0771	tests/cases/run/leak-shape-text-structs.stdout
 file	06485932f3c26c99c9418008879c44767c99834d	tests/cases/run/leak-shape-user-for.stdout
 file	33afe38760e26a6cb96c61db1f05aa1450103426	tests/cases/run/lines-trailing-cr.stdout
@@ -50937,7 +50946,10 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/test-temp-dir-outs
 file	90961e980d444d18d5384be5f09a9ee700028f5b	tests/cases/run/test-temp-dir-outside-test.stderr
 file	90be1f3056c4f471f977a28497b8d4b392c55a02	tests/cases/run/test-temp-dir-outside-test.stdout
 file	1cb1439caff1313cdcec65d59d921801ef15de5e	tests/cases/run/test-temp-dir.test.stdout
+file	4642fe70976791115cde154465c572c4ea90f511	tests/cases/run/text-arena.stdout
+file	36c21774a27efcf27c9333edabeea1abdc2b6a5a	tests/cases/run/text-borrow.stdout
 file	3ad688f186ee7ed0440ff179614224e7811ab6a1	tests/cases/run/text-list-kept.stdout
+file	05fe2596381431302523ffa25d5c7644491a2ddd	tests/cases/run/text-read-parity.stdout
 file	a6960c0c07a77e8b452485c05e45841eca3f1537	tests/cases/run/text-structs-kept.stdout
 file	3608fa8f6b077d363517ddaf690e413a9a22ba3e	tests/cases/run/time-from-nanos.stdout
 file	ccdd260b46a54dbd211f054f2d7bb3e5d3a822a6	tests/cases/run/time-now.stdout

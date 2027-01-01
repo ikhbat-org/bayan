@@ -147,6 +147,8 @@ public enum BuiltinKind {
     signalReceiver
     /// `Io.map`'s read-only mapped file handle.
     mappedFile
+    /// Spec 033: `Text`, the owned text.
+    text
 }
 
 // ── Handles ──────────────────────────────────────────────────────────────────
@@ -270,6 +272,7 @@ public BuiltinKind builtinKindOf(i64 i) {
         case 29: return .signals
         case 30: return .signalReceiver
         case 31: return .mappedFile
+        case 32: return .text
         default: return .path
     }
 }
@@ -449,6 +452,8 @@ public bool isVoid(Type t) => t == prim(.void)
 public bool isBool(Type t) => t == prim(.bool)
 
 public bool isString(Type t) => t == prim(.string)
+
+public bool isText(Type t) => t == builtinType(.text)
 
 public bool isInteger(Type t) {
     return false if kindOf(t) != .primitive
@@ -1085,6 +1090,7 @@ string builtinName(BuiltinKind k) {
         case .signals: return "Signals"
         case .signalReceiver: return "SignalReceiver"
         case .mappedFile: return "MappedFile"
+        case .text: return "Text"
         default: return "Path"
     }
 }

@@ -561,6 +561,8 @@ public string call(
             )
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({text}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
+        case .textNew:
+            return $"byn_text_copy({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, byn_context)"
         // `StrBuf.over(span)` writes into the span and spills to `context.allocator` when it is outgrown.
         case .strBufOver:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)

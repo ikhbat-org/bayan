@@ -1035,7 +1035,7 @@ BExpr bindInterpolated(ref Binder b, through ref Ctx c, for in parser.Interpolat
             case .interpolationText(let text):
                 parts.append(BInterpolationPart { text: text.value.text })
             case .interpolationHole(let hole):
-                let value = bindExpr(ref b, through: ref c, for: in hole.value.expr)
+                let value = t33Borrowed(ref c, for: bindExpr(ref b, through: ref c, for: in hole.value.expr))
                 let valueType = exprType(in c, for: value)
                 // `as: .debug` shows a struct without `formatInto` in its literal form (SPEC §6.6).
                 var debug = false

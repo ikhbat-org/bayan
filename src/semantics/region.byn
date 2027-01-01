@@ -1381,7 +1381,7 @@ void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 p
 }
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
-/// `ltree.ownsHeap`): a `List`, a `Map`, an `Owned<T>` or `Arc<T>` (its box; Q1329 (6b), Q1436), or a struct (or a typestate of one),
+/// `ltree.ownsHeap`): a `List`, a `Map`, a `Text`, an `Owned<T>` or `Arc<T>` (its box; Q1329 (6b), Q1436), or a struct (or a typestate of one),
 /// optional, tuple, fixed array or union with such a part.
 bool t25FreesStorage(Ctx c, for Type type) {
     var seen = List<Type>()
@@ -1393,6 +1393,7 @@ bool t25FreesStorageSeen(Ctx c, for Type type, by ref List<Type> seen) {
     switch kindOf(type) {
         case .list or .map: return true
         case .owned: return true
+        case .builtin: return isText(type)
         case .handle: return c.handleTypes[i].kind == .arc
         case .structType:
             return false if t37HasId(seen, for: type)
@@ -1511,7 +1512,7 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                 }
             }
             let operand = exprRegions(ref r, through: ref c, for: operandExpr)
-            if kind is .arrayToSpan or .listToSpan or .toDynRef or .closureToFunction {
+            if kind is .arrayToSpan or .listToSpan or .textToString or .toDynRef or .closureToFunction {
                 var view = lendBorrow(ref r, through: ref c, for: operandExpr, by: in operand, at: span.end)
                 if kind != .closureToFunction && writableView(c, for: c.bConversions[i].type) {
                     viewPlace(ref r, with: ref c, for: operandExpr, to: ref view, at: span)
@@ -2006,7 +2007,8 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             break
     }
     switch member {
-        case .ioReadAll or .intToString or .stringCopy or .stringLowercased or .stringUppercased
+        case .ioReadAll or .intToString or .stringCopy or .stringCopyText or .textCopy or .stringLowercased
+            or .stringUppercased
             or .stringReplaced or .stringRepeated or .stringJoined or .utf16Copy
             or .stringPadded or .bytesToString or .spanCopy or .listCopy or .mapCopy or .strBufCopy:
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.

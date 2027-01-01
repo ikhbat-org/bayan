@@ -68,6 +68,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return $"byn_mapped_file_size({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .stringCopy:
             return $"byn_str_copy({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {args.length > 0 ? $"byn_arena_alloc({arg})" : "byn_context"})"
+        case .stringCopyText:
+            return $"byn_text_copy({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, byn_context)"
+        case .textCopy:
+            return $"byn_text_copy(byn_text_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}), byn_context)"
         case .stringStartsWith:
             return $"byn_str_starts_with({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
         case .stringEndsWith:
@@ -889,6 +893,7 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
         case .toResult: return $"(({cType(ref cc, from: ref c, for: to)}){{{{0}}, {v}}})"
         case .errorToResult: return $"(({cType(ref cc, from: ref c, for: to)}){{{v}}})"
         case .listToSpan: return $"(({cType(ref cc, from: ref c, for: to)}){{{v}.ptr, {v}.len}})"
+        case .textToString: return $"byn_text_str({v})"
         case .stringToBytes: return $"(({cType(ref cc, from: ref c, for: to)}){{(uint8_t*){v}.ptr, {v}.len}})"
         case .arrayToSpan: return $"(({cType(ref cc, from: ref c, for: to)}){{{v}.v, {c.arrayTypes[i64(from & 0xFFFFFFFF)].length}}})"
         case .toDynRef:

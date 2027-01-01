@@ -1,0 +1,62 @@
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  9 │ Text borrowed(string s) => s
+    │                            ^
+    │
+  help: write `s.copy()` to own a copy
+    │ 9 │ Text borrowed(string s) => s.copy()
+    │   │                             +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  16 │     var row = Row { name: line.trimmed() }
+     │                           ^^^^^^^^^^^^^^
+     │
+  help: write `line.trimmed().copy()` to own a copy
+     │ 16 │     var row = Row { name: line.trimmed().copy() }
+     │    │                                         +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  17 │     row.name = line.trimmed()
+     │                ^^^^^^^^^^^^^^
+     │
+  help: write `line.trimmed().copy()` to own a copy
+     │ 17 │     row.name = line.trimmed().copy()
+     │    │                              +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  18 │     let Text t = "literal"
+     │                  ^^^^^^^^^
+     │
+  help: write `"literal".copy()` to own a copy
+     │ 18 │     let Text t = "literal".copy()
+     │    │                           +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  19 │     let n = size(line)
+     │                  ^^^^
+     │
+  help: write `line.copy()` to own a copy
+     │ 19 │     let n = size(line.copy())
+     │    │                      +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  21 │     xs.append(line)
+     │               ^^^^
+     │
+  help: write `line.copy()` to own a copy
+     │ 21 │     xs.append(line.copy())
+     │    │                   +++++++
+
+error BYN2308: expected `Text`, found `string`: a `string` borrows its text
+
+  23 │     let Text v = line.copy(to: arena)
+     │                  ^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `line.copy(to: arena).copy()` to own a copy
+     │ 23 │     let Text v = line.copy(to: arena).copy()
+     │    │                                      +++++++

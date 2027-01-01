@@ -315,6 +315,8 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
             || e.op == .shr ? prim(.i32) : kindOf(lt) == .optional ? c.optionalTypes[typeIndex(lt)] : lt
         right = t19Operand(ref b, through: ref c, for: in e.right, to: hint, arithmetic: arithmetic)
     }
+    left = t33Borrowed(ref c, for: left)
+    right = t33Borrowed(ref c, for: right)
     if c.typedLints.length > 0 {
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.left), by: left)
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.right), by: right)
@@ -707,6 +709,24 @@ BExpr fact(ref Ctx c, for BExpr value) {
         return t17SameSyntax(ref c, for: conv, from: value)
     }
     return value
+}
+
+/// Spec 033 R3: a `Text` read in place (a receiver, an operand, a hole, a subject) as the `string` it lends.
+BExpr t33Borrowed(ref Ctx c, for BExpr value) {
+    return value if !isText(exprType(in c, for: value))
+    return t17SameSyntax(
+        ref c,
+        for: addConversion(
+            ref c,
+            from: BConversion {
+                span: nodeSpan(in c, for: value),
+                operand: value,
+                type: prim(.string),
+                kind: .textToString,
+            },
+        ),
+        from: value,
+    )
 }
 
 bool t19IsStringLiteral(in parser.Expr e) {

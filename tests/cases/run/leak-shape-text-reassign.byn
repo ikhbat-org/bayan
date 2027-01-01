@@ -1,0 +1,67 @@
+// mode: debug
+// Spec 033 R2, L-a: assigning over a place that holds a `Text` frees the old one: a local, a struct field through
+// `ref this` (plan 034's incident shape), and a `Text` declared in a loop body. 10,000 rounds each;
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+struct Status {
+    Text line
+    i64  changes
+
+    void show(ref this, string next) {
+        line = next.copy()
+        changes += 1
+    }
+}
+
+const i64 rounds = 10000
+
+i64 shapeLocal() {
+    var Text t = "a".copy()
+    var total = 0
+    for i in 0..rounds {
+        if i % 2 == 0 {
+            t = "even round".copy()
+        } else {
+            t = "odd".copy()
+        }
+        total += t.length
+    }
+    return total
+}
+
+i64 shapeFromItself() {
+    var Text t = "abcdefgh".copy()
+    var total = 0
+    for _ in 0..rounds {
+        t = t.copy()
+        t = Text(t)
+        total += t.length
+    }
+    return total
+}
+
+i64 shapeField() {
+    var status = Status { line: Text("start"), changes: 0 }
+    var total = 0
+    for i in 0..rounds {
+        status.show($"round {i}")
+        total += status.line.length
+    }
+    return total + status.changes
+}
+
+i64 shapeLoopBody() {
+    var total = 0
+    for i in 0..rounds {
+        let t = Text("declared in the body")
+        let Text u = $"{i}".copy()
+        total += t.length + u.length
+    }
+    return total
+}
+
+void main() {
+    print($"local {shapeLocal()}")
+    print($"from itself {shapeFromItself()}")
+    print($"field {shapeField()}")
+    print($"loop body {shapeLoopBody()}")
+}

@@ -11,12 +11,13 @@ enum T7OwnLine {
 }
 
 /// CEmitter.cs:717 `OwnsStorage`: whether a place of type `t` claims storage: a List's elements, a Map's keys, a growable
-/// StrBuf's bytes or an Owned box, by value, through struct fields and tuple items (not optionals, unions or arrays).
+/// StrBuf's bytes, a Text's bytes or an Owned box, by value, through struct fields and tuple items (not optionals,
+/// unions or arrays).
 public bool ownsStorage(Ctx c, for Type t) uses alloc {
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {
         case .list or .map or .owned: return true
-        case .builtin: return semantics.builtinKindOf(i) == .strBuf
+        case .builtin: return semantics.builtinKindOf(i) is .strBuf or .text
         case .untrusted: return ownsStorage(c, for: c.untrustedTypes[i])
         case .tuple:
             for f in c.tupleTypes[i] {
@@ -40,7 +41,7 @@ public bool handsOverStorage(Ctx c, for Type t) uses alloc {
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {
         case .list or .map or .owned: return true
-        case .builtin: return semantics.builtinKindOf(i) == .strBuf
+        case .builtin: return semantics.builtinKindOf(i) is .strBuf or .text
         case .untrusted: return handsOverStorage(c, for: c.untrustedTypes[i])
         case .optional: return handsOverStorage(c, for: c.optionalTypes[i])
         case .array: return c.arrayTypes[i].length > 0 && handsOverStorage(c, for: c.arrayTypes[i].element)
@@ -146,9 +147,9 @@ void t7AppendOwnStatements(
                 to: ref sb,
             )
         case .builtin:
-            if semantics.builtinKindOf(i) == .strBuf {
+            if semantics.builtinKindOf(i) is .strBuf or .text {
                 t7EmitOwnLeaf(
-                    $"byn_strbuf_block(&{at})",
+                    semantics.isText(t) ? $"{at}.ptr" : $"byn_strbuf_block(&{at})",
                     at: $"&{at}",
                     for: semantics.typeDisplay(ref c, by: t),
                     as: line,

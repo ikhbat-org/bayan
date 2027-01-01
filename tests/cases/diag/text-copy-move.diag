@@ -1,0 +1,23 @@
+error BYN3223: implicit copy of a unique value: `Text` is unique: it owns its storage
+
+  5 │     let u = t
+    │             ^
+    │
+  help: hand the value over with `move t`; make an independent copy with `t.copy()`; pass it by
+        `ref` to share it instead
+    │ 5 │     let u = move t
+    │   │             +++++
+
+error BYN3203: `t` is used after it was moved
+
+  12 │     print($"{t}{u}")
+     │              ^ moved on line 11
+     │
+  help: assign `t` a new value before using it again, or move a `.copy()` of it instead
+
+error BYN3224: a `List<Text>` holding `Text` cannot be copied: the copy would share its storage
+
+  18 │     let ys = xs.copy()
+     │              ^^^^^^^^^
+     │
+  help: build the copy with a loop that copies each element, or share the original by `ref`

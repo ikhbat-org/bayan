@@ -2624,7 +2624,7 @@ BPattern bindPresent(
 
 BStmt bindFor(ref Binder b, through ref Ctx c, for in parser.ForStmt f, to JumpTarget target) {
     pushScope(ref b)
-    let iterable = bindExpr(ref b, through: ref c, for: in f.iterable)
+    let iterable = t33Borrowed(ref c, for: bindExpr(ref b, through: ref c, for: in f.iterable))
     endLoopNarrowings(ref b, through: ref c, for: in f.body, by: in parser.Expr.none)
     return bindForTry(ref b, through: ref c, for: in f, by: iterable, to: target) if f.tryKeyword
     var UserIteration? user = null

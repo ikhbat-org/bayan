@@ -1,5 +1,5 @@
 # 033 — Owned text: `string` borrows, `Text` owns
-Status: draft (owner 2026-12-14: `string` + `Text`)
+Status: in progress (owner 2026-12-14: `string` + `Text`; 0.6.0 stage in `./033-plan.md`, *Scope of 0.6.0*; R5, R10 and the rest of R12 later)
 Release: unscheduled (0.6 or later, after the 0.5.6 leak work: string free, memory ceiling)
 Sources: Neon ask `neon-str-1214` (neon-think1, 2026-12-14, `tmp/memsafe/neon-str.out`, not tracked);
 `docs/bayan-spec.md` §3.2, §9.3, §9.4, §16.4; Q31 in `docs/bayan-questions.md`.
@@ -80,7 +80,11 @@ problem: a signature returning `string` does not say whether the caller now owns
 
 ## Open questions
 - (plan) Name of the explicit view, if one is needed beyond R3 (`t.view`?).
+  Plan: none (settled decision 1).
 - (plan) Whether `Text` literals exist (a literal is always `string` under R1; `"x".copy()` is the
-  way to own one).
+  way to own one). Plan: no `Text` literal (settled decision 2).
 - (plan) Placement and staging of the migration: one rewrite, or per module behind an edition (§19.4).
+  Plan: staged, and the migration comes with R5 (settled decision 3); its release is the plan's question 1.
 - (plan) Interaction with `Symbol`, `Map<string, V>` keys (owned keys likely `Text`), and FFI.
+  Plan: in 0.6.0 a `Text` is refused as a `Map` key and at the C boundary (*Semantics*, "Refused by rules that exist");
+  computed `Map<string, V>` keys are 0.6.1 (*Scope of 0.6.0*). `Symbol` is not settled there.

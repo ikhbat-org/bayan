@@ -1,0 +1,69 @@
+// Spec 033 R3: a `string` read from a `Text` borrows it, as a span borrows its `List`. The view may not outlive the
+// `Text` (BYN3305 in a longer-lived field, BYN3306 returned), which may not be assigned over (BYN3323) or moved (BYN3324)
+// while the view is used. A `Text` made in an arena may not leave it. A copy of the view is accepted.
+struct Held {
+    string name
+}
+
+void stored() {
+    var h = Held { name: "" }
+    {
+        let t = Text("field")
+        h.name = t
+    }
+    print(h.name)
+}
+
+string returned() {
+    let t = Text("returned")
+    return t
+}
+
+void assigned() {
+    var t = Text("old")
+    let string s = t
+    t = Text("new")
+    print(s)
+}
+
+void moved() {
+    let t = Text("moved")
+    let string s = t
+    let u = move t
+    print($"{s}{u}")
+}
+
+void arena() {
+    var kept = Text("general")
+    {
+        using let a = Arena()
+        provide alloc: a {
+            kept = Text("arena")
+        }
+    }
+    print(kept)
+}
+
+// Accepted: no report.
+string copied() {
+    let t = Text("copied")
+    return t.trimmed().copy()
+}
+
+void finished() {
+    var t = Text("old")
+    let string s = t
+    print(s)
+    t = Text("new")
+    let u = move t
+    print(u)
+}
+
+void main() {
+    stored()
+    assigned()
+    moved()
+    arena()
+    finished()
+    print($"{returned()}{copied()}")
+}
