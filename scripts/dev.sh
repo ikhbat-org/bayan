@@ -32,12 +32,13 @@ stage1_bin() {
     return 0
   fi
 
-  # Fast path 2: bootstrap/ is clean, src/ changed -> reuse cached stage 0 via pinned-bayan.sh (~48s vs ~115s).
+  # Fast path 2: bootstrap/ is clean, src/ changed -> reuse cached stage 0 via pinned-bayan.sh (~48s vs ~115s;
+  # with BAYAN_SPLIT_C=1 default for dirty dev builds, per-module .o reuse cuts single-module edits to ~13s).
   if [ -z "$(git status --porcelain -- bootstrap 2>/dev/null)" ] && [ -x "$root/scripts/pinned-bayan.sh" ]; then
     bash "$root/scripts/hosts/env-check.sh" --zig >&2
     local s0
     s0="$(PINNED_BAYAN_REF=HEAD bash "$root/scripts/pinned-bayan.sh")"
-    if "$s0" build --mode safe --package src -o "$s1" "$root/src/driver" >"$root/tmp/bootstrap-build/stage1.log" 2>&1; then
+    if BAYAN_SPLIT_C="${BAYAN_SPLIT_C:-1}" "$s0" build --mode safe --package src -o "$s1" "$root/src/driver" >"$root/tmp/bootstrap-build/stage1.log" 2>&1; then
       [ -z "$ckey" ] || bash "$sc" put "$ckey" "$s1"
       echo "$s1"
       return 0
