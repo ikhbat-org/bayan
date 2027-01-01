@@ -150,10 +150,39 @@ List<Entry> parseEntries(ref List<string> lines) uses alloc {
     return entries
 }
 
-/// Whether `firstLine` routes to or from `repo` (matches `from → to:` or secondary `→ repo:` routes).
-bool matchesRepo(string firstLine, string repo) uses alloc {
-    if repo.isEmpty { return true }
-    if !firstLine.contains("→") { return false }
+/// Finds the byte index of the first occurrence of `needle` in `haystack`, or -1.
+i64 findByteIndex(string haystack, string needle) {
+    let hb = haystack.bytes
+    let nb = needle.bytes
+    if nb.length == 0 || nb.length > hb.length { return -1 }
+    var i64 i = 0
+    while i + nb.length <= hb.length {
+        var ok = true
+        for j in 0..nb.length {
+            if hb[i + j] != nb[j] {
+                ok = false
+                break
+            }
+        }
+        if ok { return i }
+        i += 1
+    }
+    return -1
+}
+
+/// Whether `firstLine` contains a secondary inline route marker targeting `name` (e.g. `→ bayan:`).
+bool hasSecondaryTo(string firstLine, string name) uses alloc {
+    let lowerLine = toLowerAscii(firstLine)
+    let lowerName = toLowerAscii(name)
+    return lowerLine.contains($"→ {lowerName}:")
+        || lowerLine.contains($"→ {lowerName},")
+        || lowerLine.contains($"-> {lowerName}:")
+        || lowerLine.contains($"-> {lowerName},")
+}
+
+/// Whether `firstLine` satisfies all non-empty route filters (`repo`, `fromRepo`, `toRepo`).
+bool matchesRoute(string firstLine, string repo, string fromRepo, string toRepo) uses alloc {
+    if repo.isEmpty && fromRepo.isEmpty && toRepo.isEmpty { return true }
     let bytes = firstLine.bytes
     var i64 colon = -1
     for i in 0..bytes.length {
@@ -163,12 +192,27 @@ bool matchesRepo(string firstLine, string repo) uses alloc {
         }
     }
     let head = colon >= 0 ? firstLine[0..colon] : firstLine
-    if head.contains("→") && containsWord(head, needle: repo) { return true }
-    // Also match secondary route markers like `→ bayan:` later in the same bullet.
-    let lowerLine = toLowerAscii(firstLine)
-    let lowerRepo = toLowerAscii(repo)
-    if lowerLine.contains($"→ {lowerRepo}:") || lowerLine.contains($"→ {lowerRepo},") { return true }
-    return false
+    var i64 arrowIdx = findByteIndex(head, needle: "→")
+    var i64 arrowLen = 3
+    if arrowIdx < 0 {
+        arrowIdx = findByteIndex(head, needle: "->")
+        arrowLen = 2
+    }
+    let left = arrowIdx >= 0 ? head[0..arrowIdx] : ""
+    let right = arrowIdx >= 0 ? head[arrowIdx + arrowLen..head.bytes.length] : ""
+
+    if !repo.isEmpty {
+        let inHead = arrowIdx >= 0 && containsWord(head, needle: repo)
+        if !inHead && !hasSecondaryTo(firstLine, name: repo) { return false }
+    }
+    if !fromRepo.isEmpty {
+        if arrowIdx < 0 || !containsWord(left, needle: fromRepo) { return false }
+    }
+    if !toRepo.isEmpty {
+        let inRight = arrowIdx >= 0 && containsWord(right, needle: toRepo)
+        if !inRight && !hasSecondaryTo(firstLine, name: toRepo) { return false }
+    }
+    return true
 }
 
 /// Concatenates all lines of `entry` with `\n`.
@@ -183,7 +227,7 @@ string entryText(ref List<string> lines, Entry entry) uses alloc {
 
 /// Lists the `Key:` line (if present) and matching entries.
 /// `sectionFilter`: `"active"` (open + taken), `"open"`, `"taken"`, `"done"`, or `"all"`.
-string listBoard(string text, string repo, string sectionFilter) uses alloc {
+string listBoard(string text, string repo, string fromRepo, string toRepo, string sectionFilter) uses alloc {
     var lines = splitLines(text)
     let entries = parseEntries(ref lines)
     var result = List<string>()
@@ -200,7 +244,7 @@ string listBoard(string text, string repo, string sectionFilter) uses alloc {
             || (sectionFilter == "active" && (e.section == "open" || e.section == "taken"))
             || e.section == sectionFilter
         if !secMatch { continue }
-        if !matchesRepo(lines[e.start], repo: repo) { continue }
+        if !matchesRoute(lines[e.start], repo: repo, fromRepo: fromRepo, toRepo: toRepo) { continue }
         for j in e.start..e.end {
             result.append(lines[j])
         }
@@ -383,7 +427,7 @@ string defaultDonePath(string boardPath) uses alloc {
 
 void printUsage() uses console {
     print("Usage: board <command> [options]")
-    print("  list    [--repo <name>] [--section active|open|taken|done|all] [--file <path>]")
+    print("  list    [--repo <name>] [--from <name>] [--to <name>] [--section active|open|taken|done|all] [--file <path>]")
     print("  add     --from <repo> --to <repos> --what <text> [--why <text>] [--priority <NB|blocking|FYI>] [--date <YYYY-MM-DD>] [--file <path>]")
     print("  move    --match <substring> --to <open|taken|done> [--note <text>] [--file <path>]")
     print("  archive --match <substring> [--file <path>] [--done-file <path>]")
@@ -406,12 +450,20 @@ i32 runCli(ReadOnlySpan<string> argv) uses fs, console, alloc, env {
 
     if cmd == "list" {
         var repo = ""
+        var fromRepo = ""
+        var toRepo = ""
         var section = "active"
         var i64 i = 1
         while i < argv.length {
             let a = argv[i]
             if a == "--repo" && i + 1 < argv.length {
                 repo = argv[i + 1]
+                i += 2
+            } else if a == "--from" && i + 1 < argv.length {
+                fromRepo = argv[i + 1]
+                i += 2
+            } else if a == "--to" && i + 1 < argv.length {
+                toRepo = argv[i + 1]
                 i += 2
             } else if a == "--section" && i + 1 < argv.length {
                 section = toLowerAscii(argv[i + 1])
@@ -433,7 +485,7 @@ i32 runCli(ReadOnlySpan<string> argv) uses fs, console, alloc, env {
             print($"board: cannot read '{path}'", to: .stderr)
             return 1
         }
-        let listed = listBoard(raw, repo: repo, sectionFilter: section)
+        let listed = listBoard(raw, repo: repo, fromRepo: fromRepo, toRepo: toRepo, sectionFilter: section)
         if !listed.isEmpty { print(listed[0..listed.bytes.length - 1]) }
         return 0
     }
@@ -647,7 +699,7 @@ string sampleBoard() uses alloc {
 }
 
 test "list filters by repo, preserves Key and continuations, excludes Done by default" {
-    let listed = listBoard(sampleBoard(), repo: "bayan", sectionFilter: "active")
+    let listed = listBoard(sampleBoard(), repo: "bayan", fromRepo: "", toRepo: "", sectionFilter: "active")
     assert(listed.contains("Key: B=Bayān · L=lawh"))
     assert(listed.contains("lawh → bayan: fix BYN3305"))
     assert(listed.contains("  - repro in tmp/repro"))
@@ -657,15 +709,44 @@ test "list filters by repo, preserves Key and continuations, excludes Done by de
 }
 
 test "list includes Done only when --section done or all" {
-    let doneOnly = listBoard(sampleBoard(), repo: "bayan", sectionFilter: "done")
+    let doneOnly = listBoard(sampleBoard(), repo: "bayan", fromRepo: "", toRepo: "", sectionFilter: "done")
     assert(doneOnly.contains("v0.5.10 released"))
     assert(!doneOnly.contains("fix BYN3305"))
 
-    let allLawh = listBoard(sampleBoard(), repo: "lawh", sectionFilter: "all")
+    let allLawh = listBoard(sampleBoard(), repo: "lawh", fromRepo: "", toRepo: "", sectionFilter: "all")
     assert(allLawh.contains("lawh → bayan: fix BYN3305"))
     assert(allLawh.contains("dalil → lawh: align Name header"))
     assert(allLawh.contains("v0.5.10 released"))
     assert(!allLawh.contains("bayan → midad"))
+}
+
+test "list filters by --to and --from direction and combines with --section" {
+    let toBayan = listBoard(sampleBoard(), repo: "", fromRepo: "", toRepo: "bayan", sectionFilter: "active")
+    assert(toBayan.contains("lawh → bayan: fix BYN3305"))
+    assert(!toBayan.contains("bayan → midad: 0.5.11 pin notes"))
+    assert(!toBayan.contains("dalil → lawh: align Name header"))
+
+    let fromBayan = listBoard(sampleBoard(), repo: "", fromRepo: "bayan", toRepo: "", sectionFilter: "active")
+    assert(fromBayan.contains("bayan → midad: 0.5.11 pin notes"))
+    assert(!fromBayan.contains("lawh → bayan: fix BYN3305"))
+
+    let fromLawhOpen = listBoard(sampleBoard(), repo: "", fromRepo: "LAWH", toRepo: "BAYAN", sectionFilter: "open")
+    assert(fromLawhOpen.contains("lawh → bayan: fix BYN3305"))
+    assert(!fromLawhOpen.contains("dalil → lawh: align Name header"))
+    assert(!fromLawhOpen.contains("bayan → midad"))
+
+    // Reverse direction does not match.
+    let reversed = listBoard(sampleBoard(), repo: "", fromRepo: "bayan", toRepo: "lawh", sectionFilter: "open")
+    assert(!reversed.contains("lawh → bayan: fix BYN3305"))
+
+    // Secondary inline route marker matches --to, and ASCII -> is supported.
+    let extra = "## Open\n- 2027-01-01 dalil -> lawh: split agreed. → bayan: bytesPath confirmed — FYI\n"
+    let secondaryToBayan = listBoard(extra, repo: "", fromRepo: "", toRepo: "bayan", sectionFilter: "open")
+    assert(secondaryToBayan.contains("bytesPath confirmed"))
+    let fromDalilToLawh = listBoard(extra, repo: "", fromRepo: "dalil", toRepo: "lawh", sectionFilter: "open")
+    assert(fromDalilToLawh.contains("split agreed"))
+    let notFromBayan = listBoard(extra, repo: "", fromRepo: "bayan", toRepo: "", sectionFilter: "open")
+    assert(!notFromBayan.contains("bytesPath confirmed"))
 }
 
 test "add inserts under Open with and without why" {
