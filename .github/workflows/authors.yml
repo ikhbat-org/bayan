@@ -5,6 +5,7 @@ name: authors
 # force-push is checked as fully as a normal push.
 on:
   push:
+    branches: [dev, main]
   pull_request:
 
 jobs:

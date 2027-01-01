@@ -3410,11 +3410,13 @@ void forgetForeign(ref TraceJudge judge, at string path) uses alloc {
     }
 }
 
-/// Whether `path` is exactly `<top>/tmp` or exactly the parent directory of the recorder's scratch, the two directories
-/// whose metadata-only calls are no read (020 owner picks 2026-12-03, items 2 and 3); nothing below either is.
+/// Whether `path` is exactly `<top>/tmp`, `<top>/.git`, or the parent directory of the recorder's scratch, the
+/// directories whose metadata-only calls are no read (020 owner picks 2026-12-03, items 2 and 3; `<top>/.git` for
+/// `depIsRepoRoot` in `src/semantics/deps.byn`); nothing below any of them is.
 bool metadataExcused(ref TraceJudge judge, at string path) uses alloc {
     return false if path == "" || judge.top == ""
     return true if path == Path.combine(judge.top, "tmp")
+    return true if path == Path.combine(judge.top, ".git")
     return false if judge.scratch == ""
     return path == (Path.directoryName(judge.scratch) ?? "")
 }
@@ -3528,8 +3530,9 @@ void tracedCall(string rest, at string pid, to ref TraceJudge judge, for ref Tra
         // AT_SYMLINK_NOFOLLOW look at a final symlink itself
         var own = name == "lstat" || name == "readlink" || name == "readlinkat"
         for arg in args { own = true if arg.contains("AT_SYMLINK_NOFOLLOW") }
-        // a metadata-only call (not readlink) on exactly `<top>/tmp` (scripts/test.sh:76 `mkdir -p`) or exactly the
-        // scratch's parent reads no content: no read (020 owner picks 2026-12-03, items 2 and 3)
+        // a metadata-only call (not readlink) on exactly `<top>/tmp` (scripts/test.sh:76 `mkdir -p`), `<top>/.git`
+        // (src/semantics/deps.byn `depIsRepoRoot`), or the scratch's parent reads no content: no read (020 owner picks
+        // 2026-12-03, items 2 and 3)
         return if judge.verify && name != "readlink" && name != "readlinkat" && metadataExcused(ref judge, at: path)
         // a stat (not access, not readlink) of exactly `<top>/out/test` after its `mkdir` failed with EEXIST is the
         // existence check that `mkdir` makes; nothing below it is excused (Neon 2026-12-05)
@@ -7206,6 +7209,74 @@ test "verify takes a metadata-only call on exactly tmp as no read, and still bar
     print(b.text)
     assert(b.code == 1)
     assert(outLines(b.text)[0] == "UNDECLARED: golden tmp/t13a-old read")
+}
+
+test "verify takes a metadata-only call on exactly .git as no read, and still bars its listing, a readlink of it, an open of it and a path below it" {
+    var judge = TraceJudge {
+        verify: true,
+        part: "golden",
+        top: "/t13a-top",
+        declared: List<string>(),
+        toolRoots: List<string>(),
+        volatiles: List<string>(),
+        writes: List<string>(),
+        lookups: List<string>(),
+        looked: Map<string, i64>(),
+        held: List<string>(),
+        created: Map<string, bool>(),
+        made: Map<string, bool>(),
+        unmade: Map<string, bool>(),
+        createdDirs: Map<string, bool>(),
+        foreign: Map<string, bool>(),
+        symlinks: Map<string, bool>(),
+        reads: Map<string, bool>(),
+        reported: Map<string, bool>(),
+        marked: Map<string, bool>(),
+    }
+    var state = TraceState {
+        cwd: Map<string, string>(),
+        fds: Map<string, string>(),
+        pending: Map<string, string>(),
+        opened: Map<string, string>(),
+        known: Map<string, bool>(),
+        tables: Map<string, string>(),
+        forkers: Map<string, bool>(),
+        orphans: Map<string, bool>(),
+        links: Map<string, string>(),
+    }
+    using let heads = Arena()
+    assert metadataExcused(ref judge, at: "/t13a-top/.git")
+    assert !metadataExcused(ref judge, at: "/t13a-top/.git/HEAD")
+    assert !metadataExcused(ref judge, at: "/t13a-top/sub/.git")
+    traceLine("4242  stat(\".git\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  newfstatat(AT_FDCWD, \".git\", {st_mode=S_IFDIR|0755, st_size=4096, ...}, 0) = 0", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  lstat(\".git\", {st_mode=S_IFDIR|0755, st_size=4096, ...}) = 0", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  statx(AT_FDCWD, \".git\", AT_STATX_SYNC_AS_STAT, STATX_ALL, {stx_mask=STATX_ALL, stx_mode=S_IFDIR|0755, ...}) = 0", to: ref judge, for: ref state, into: heads)
+    assert !judge.failed && judge.nRead == 0 && judge.nList == 0
+    // listing `.git` via getdents64 is still barred
+    judge.failed = false
+    traceLine("4242  openat(AT_FDCWD, \".git\", O_RDONLY|O_DIRECTORY) = 3", to: ref judge, for: ref state, into: heads)
+    traceLine("4242  getdents64(3, 0x7ffd00000000, 32768) = 48", to: ref judge, for: ref state, into: heads)
+    assert judge.failed && judge.nList == 1
+    // readlink / readlinkat of `.git` are still barred
+    judge.failed = false
+    judge.reported = Map<string, bool>()
+    traceLine("4242  readlink(\".git\", \"x\", 4096) = 1", to: ref judge, for: ref state, into: heads)
+    assert judge.failed
+    judge.failed = false
+    judge.reported = Map<string, bool>()
+    traceLine("4242  readlinkat(AT_FDCWD, \".git\", 0x7ffd00000000, 4096) = 3", to: ref judge, for: ref state, into: heads)
+    assert judge.failed
+    // opening `.git` for read is still barred
+    judge.failed = false
+    judge.reported = Map<string, bool>()
+    traceLine("4242  openat(AT_FDCWD, \".git\", O_RDONLY) = 4", to: ref judge, for: ref state, into: heads)
+    assert judge.failed
+    // stat on a path below `.git/` is still barred
+    judge.failed = false
+    judge.reported = Map<string, bool>()
+    traceLine("4242  newfstatat(AT_FDCWD, \".git/HEAD\", {st_mode=S_IFREG|0644, st_size=41, ...}, 0) = 0", to: ref judge, for: ref state, into: heads)
+    assert judge.failed
 }
 
 test "verify takes a metadata-only call on exactly the scratch's parent as no read, and still bars its listing, a readlink of it and a sibling of the scratch (020 T13a item 3)" {

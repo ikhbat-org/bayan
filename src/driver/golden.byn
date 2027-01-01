@@ -1514,7 +1514,7 @@ i32 goldenTest(
     let driver = goldenExeOf(exe, through: ref unusable)
     // the golden result cache (goldencache.byn): with `cache` (mode and cpu) and a usable driver, cases with a remembered pass do not run
     let useCache = snap == "" && driver != "" && goldenCacheWanted(noCache: false, coverage: coverage, mutate: mutate)
-    var remembered = goldenCacheStart(in cases, by: useCache ? cache : null, for: driver)
+    var remembered = goldenCacheStart(in cases, by: useCache ? cache : null, for: driver, at: root)
     var toRun = goldenCacheTodo(in cases, by: in remembered)
     let parallel = workers > 1
     if driver != ""

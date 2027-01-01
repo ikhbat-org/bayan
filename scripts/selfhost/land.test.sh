@@ -5,7 +5,7 @@
 # refuses before any merge when the base checkout's preflight.sh fails (and passes it the spec, task, branch and BAYAN_BASE), and lands a two-round reviewed branch; tests/quality-baseline.json changes only when the guard run left its coverage report
 # (tmp/guard-run/coverage/bayan-quality.json, the only place the real guard writes one; no quality-*.json): a landing with
 # none leaves the baseline alone, one fills coverage and branches, one with a higher coverage raises it (both in the tick commit),
-# a lower filtered coverage lands and leaves the recorded value unchanged, and a malformed report is refused before the merge. With csharp/tests/Bayan.Tests/BootstrapTests.cs on the base, a branch that changes src/ is refused before the merge when the base
+# a lower line or branch coverage is refused before the merge leaving the recorded value unchanged, and a malformed report is refused before the merge. With csharp/tests/Bayan.Tests/BootstrapTests.cs on the base, a branch that changes src/ is refused before the merge when the base
 # changed src/ or runtime/ after it branched (012 T6: bootstrap/ is regenerated on the branch); a regeneration with no diff lands with a `Bootstrap-unchanged: <sha>` trailer that
 # scripts/ci/bootstrap-fresh.sh accepts, one with a diff commits bootstrap/ and no trailer. `--check` runs preflight and the guard only: no review, merge or tick, and the same exits.
 set -e
@@ -69,16 +69,21 @@ rm -f $aux/guard-ran.txt; ok=$(land feat-ok); ran=$(cat $aux/guard-ran.txt 2>/de
 gargs=$(cat $aux/guard-args.txt); pargs=$(cat $aux/preflight-args.txt); cmp -s tests/quality-baseline.json $aux/baseline.json && noreport=1 || noreport=0
 # further landings on top of the first (T99 unticked first, so each tick commit is not empty), the guard run leaving a coverage report
 next() { code "$1"; review; git switch -q base
-  perl -i -pe 's/^- \[x\] T99 /- [ ] T99 /' docs/specs/010-self-hosted-semantics/010-tasks.md; git commit -qam "test: untick T99"; }
+  if grep -q '^- \[x\] T99 ' docs/specs/010-self-hosted-semantics/010-tasks.md; then
+    perl -i -pe 's/^- \[x\] T99 /- [ ] T99 /' docs/specs/010-self-hosted-semantics/010-tasks.md; git commit -qam "test: untick T99"
+  fi; }
 covrep() { printf '{"version": 1, "kind": "coverage", "files": [{"path": "y.byn", "lines": {"covered": %s, "total": 4, "missed": []}, "branches": {"covered": %s, "total": 2, "missed": []}}]}\n' "$1" "$2" > $aux/covreport; }
 # ycov: y.byn's baseline entry as `"mutation": null, "coverage": 1.0, ...` (the indent=2 layout quality-baseline writes), empty for none
 ycov() { awk '$0 == "    \"y.byn\": {" { on = 1; next } on && /^    }/ { exit } on { sub(/^ +/, ""); printf "%s%s", s, $0; s = " " }' tests/quality-baseline.json; }
 next feat-fill; covrep 3 1
 fill=$(land feat-fill); filled=$(ycov); intick=$(git log -1 --format=%s -- tests/quality-baseline.json)
 next feat-rise; covrep 4 2; rise=$(land feat-rise); rose=$(ycov)
-next feat-drop; covrep 1 2; cp tests/quality-baseline.json $aux/before-drop.json
-drop=$(land feat-drop); dropped=$(ycov)
+next feat-drop; covrep 1 2; cp tests/quality-baseline.json $aux/before-drop.json; dropbase=$(git rev-parse HEAD)
+drop=$(land feat-drop); dropped=$(ycov); drophead=$(git rev-parse HEAD); droptree=$(git status --porcelain --untracked-files=no)
 cmp -s tests/quality-baseline.json $aux/before-drop.json && dropsame=1 || dropsame=0
+next feat-brdrop; covrep 4 1; brbase=$(git rev-parse HEAD)
+brdrop=$(land feat-brdrop); brhead=$(git rev-parse HEAD); brtree=$(git status --porcelain --untracked-files=no)
+cmp -s tests/quality-baseline.json $aux/before-drop.json && brsame=1 || brsame=0
 next feat-bad; echo '{' > $aux/covreport; badbase=$(git rev-parse HEAD)
 bad=$(land feat-bad); badhead=$(git rev-parse HEAD); badtree=$(git status --porcelain --untracked-files=no)
 cmp -s tests/quality-baseline.json $aux/before-drop.json && badsame=1 || badsame=0
@@ -125,7 +130,10 @@ grep -q '^LANDED T99$' <<<"$rt" && ! grep -q Bootstrap-unchanged <<<"$rtmsg" && 
 grep -q '^LANDED T99$' <<<"$fill" && [ "$filled" = '"mutation": null, "coverage": 0.75, "branches": 0.5' ] || fail "a landing with a coverage report did not fill coverage and branches (y.byn: $filled)" "$fill"
 [ "$intick" = "chore(010): tick T99" ] || fail "the baseline change is not in the tick commit (last commit touching it: $intick)" "$fill"
 grep -q '^LANDED T99$' <<<"$rise" && [ "$rose" = '"mutation": null, "coverage": 1.0, "branches": 1.0' ] || fail "a landing with a higher coverage did not raise the baseline (y.byn: $rose)" "$rise"
-grep -q '^LANDED T99$' <<<"$drop" && [ "$dropped" = '"mutation": null, "coverage": 1.0, "branches": 1.0' ] && [ $dropsame = 1 ] || fail "a lower filtered coverage did not land leaving the recorded value unchanged (y.byn: $dropped)" "$drop"
+grep -q '^baseline: coverage score of y.byn fell from 1.0 to 0.25 ' <<<"$drop" && grep -q '^LAND REFUSED: coverage dropped below tests/quality-baseline.json' <<<"$drop" && [ "$drophead" = "$dropbase" ] && [ -z "$droptree" ] && [ "$dropped" = '"mutation": null, "coverage": 1.0, "branches": 1.0' ] && [ $dropsame = 1 ] \
+  || fail "a line coverage drop was not refused before the merge (y.byn: $dropped; head moved: $([ "$drophead" = "$dropbase" ] && echo no || echo yes))" "$drop"
+grep -q '^baseline: branches score of y.byn fell from 1.0 to 0.5 ' <<<"$brdrop" && grep -q '^LAND REFUSED: coverage dropped below tests/quality-baseline.json' <<<"$brdrop" && [ "$brhead" = "$brbase" ] && [ -z "$brtree" ] && [ $brsame = 1 ] \
+  || fail "a branch coverage drop was not refused before the merge (head moved: $([ "$brhead" = "$brbase" ] && echo no || echo yes))" "$brdrop"
 grep -q '^LAND REFUSED: quality-baseline failed on ' <<<"$bad" && [ "$badhead" = "$badbase" ] && [ -z "$badtree" ] && [ $badsame = 1 ] \
   || fail "a malformed coverage report was not refused before the merge (head moved: $([ "$badhead" = "$badbase" ] && echo no || echo yes); dirty: $badtree)" "$bad"
 echo PASS
