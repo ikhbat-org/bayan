@@ -1,0 +1,34 @@
+error BYN3308: this `string` borrows a `Text` that is dropped at the end of the statement
+
+  6 │     return Text("a")
+    │            ^^^^^^^^^
+    │
+  help: bind the `Text` to a local first, or declare what keeps it as `Text`
+
+error BYN3308: this `string` borrows a `Text` that is dropped at the end of the statement
+
+  9 │ string arrow() => Text("a")
+    │                   ^^^^^^^^^
+    │
+  help: bind the `Text` to a local first, or declare what keeps it as `Text`
+
+error BYN3308: this `string` borrows a `Text` that is dropped at the end of the statement
+
+  12 │     let string s = Text("a")
+     │                    ^^^^^^^^^
+     │
+  help: bind the `Text` to a local first, or declare what keeps it as `Text`
+
+error BYN3308: this `string` borrows a `Text` that is dropped at the end of the statement
+
+  14 │     r = Text("a")
+     │         ^^^^^^^^^
+     │
+  help: bind the `Text` to a local first, or declare what keeps it as `Text`
+
+error BYN3308: this `string` borrows a `Text` that is dropped at the end of the statement
+
+  15 │     let string m = made("a")
+     │                    ^^^^^^^^^
+     │
+  help: bind the `Text` to a local first, or declare what keeps it as `Text`

@@ -1,0 +1,29 @@
+error BYN8404: `Text` cannot cross the C boundary in a parameter of `take`
+
+  4 │     void take(Text t)
+    │               ^^^^
+    │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN8404: `Text` cannot cross the C boundary in the return type of `give`
+
+  5 │     Text give()
+    │     ^^^^
+    │
+  help: use a C type (`c_int`, `cstr`, `T*`) or a `@cLayout` struct
+
+error BYN2433: `Text` cannot be a `Map` key
+
+  9 │     let m = Map<Text, i64>()
+    │                 ^^^^
+    │
+  help: use an integer type, `rune`, `bool`, `string`, `Symbol`, a plain enum, or a tuple or struct
+        of those as the key
+
+error BYN6403: `Text` can't move to another thread: `Text` is `Text`
+
+  13 │     let ends = Channel<Text>.open(capacity: 1)
+     │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the item would cross to another fiber or
+     │                                                thread
+     │
+  help: send owned data instead (a `string`, a `List<T>`, a struct of them)

@@ -1,0 +1,6 @@
+error BYN2208: `Text` has only static members and is never constructed
+
+  11 │     let t = Text("a")
+     │             ^^^^^^^^^
+     │
+  help: call a member on the type: `Text.…`
