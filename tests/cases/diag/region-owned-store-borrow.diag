@@ -1,0 +1,24 @@
+error BYN3323: `sb` is modified while `g` still borrows it
+
+  19 │     sb.clear()
+     │     ^^^^^^^^^^ `g` is used again on line 20
+     │
+  help: finish using `g` first, or copy what it needs before changing `sb`
+
+error BYN3323: `sb` is modified while `g` still borrows it
+
+  27 │     sb.clear()
+     │     ^^^^^^^^^^ `g` is used again on line 28
+     │
+  help: finish using `g` first, or copy what it needs before changing `sb`
+
+error BYN3305: arena `arena` does not live as long as `lk`, which borrows it
+
+  11 │         this.guard.value = text
+     │                            ---- `set` stores `text` into `this` here
+     │
+  37 │             lk.set("hi".copy())
+     │             ^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

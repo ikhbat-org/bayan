@@ -323,45 +323,63 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             }
         }
         continue if root == -1 && hit.length == 0
-        for j in 0..arguments.length {
+        for j in -1..arguments.length {
+            continue if j == k || j == -1 && recv == -1
+            let argJ = j == -1 ? recv : arguments[j]
+            let ownersJ = j == -1 ? copyIds(in receiver.owners) : copyIds(in args[j].owners)
             // A by-value copy of an element (`xs[0]` as an `i64`) cannot alias what the callee changes.
             // coverage-exempt: Q746
-            let byRef = j < parameters.length && t37RefOrOut(in c, for: parameters[j])
+            let byRef = j == -1 ? mutating : j < parameters.length && t37RefOrOut(in c, for: parameters[j])
             // An `out` argument's old value is never read: what it borrows cannot alias.
-            let byOut = j < parameters.length && c.locals[parameters[j]].modifier == .outKeyword
+            let byOut = j >= 0 && j < parameters.length && c.locals[parameters[j]].modifier == .outKeyword
             var seenJ = List<Type>()
             var rootsJ = List<LocalId>()
-            t41Roots(ref r, through: ref c, for: arguments[j], to: ref rootsJ)
+            t41Roots(ref r, through: ref c, for: argJ, to: ref rootsJ)
             var same = t37HasId(rootsJ, for: root)
-            var owned = t37HasId(in args[j].owners, for: root)
+                || root != -1 && boundKind(argJ) == .thisRef && isFieldLocal(r, for: root)
+            var owned = t37HasId(in ownersJ, for: root)
             if whole {
-                same = boundKind(arguments[j]) == .thisRef
+                same = boundKind(argJ) == .thisRef
                 for rootJ in rootsJ {
                     if t37HasId(hit, for: rootJ) {
                         same = true
                     }
                 }
                 owned = false
-                for owner in args[j].owners {
+                for owner in ownersJ {
                     if t37HasId(hit, for: owner) {
                         owned = true
                     }
                 }
             }
-            // A local receiver: an argument through a field the callee leaves alone cannot alias.
-            if k == -1 && boundKind(recv) == .local {
-                let fieldJ = t41LocalField(c, for: arguments[j])
+            // A local receiver: a by-value argument through a field the callee leaves alone cannot alias.
+            if k == -1 && !byRef && boundKind(recv) == .local {
+                let fieldJ = t41LocalField(c, for: argJ)
                 continue if fieldJ != -1 && !t37HasId(receiverFields, for: fieldJ)
             }
-            continue if j == k
-                || !(same && (byRef || mayBorrow(ref c, for: exprType(in c, for: arguments[j]), by: ref seenJ))
-                    || !byOut && owned)
+            // A non-mutating receiver through a field of a whole `ref`/`out` argument that the callee leaves alone.
+            if j == -1 && !byRef && k >= 0 {
+                let writtenK = arguments[k]
+                var FieldId fieldJ = -1
+                if boundKind(writtenK) == .thisRef {
+                    fieldJ = thisFieldSymbol(in c, for: recv)
+                } else if boundKind(writtenK) == .local
+                        && rootLocal(ref c, for: recv) == c.bLocals[boundIndex(writtenK)].local {
+                    fieldJ = t41LocalField(c, for: recv)
+                }
+                if fieldJ != -1 {
+                    let paramFields = changedFields(ref r, through: ref c, for: parameterChange * (k + 1) + fn)
+                    continue if !t37HasId(paramFields, for: wholeChange) && !t37HasId(paramFields, for: fieldJ)
+                }
+            }
+            continue if !(same && (byRef || mayBorrow(ref c, for: exprType(in c, for: argJ), by: ref seenJ))
+                || !byOut && owned)
             let name = whole ? "this" : t41RootName(r, through: c, for: root)
             regionReport(
                 ref r,
                 through: ref c,
                 for: .refAndValue,
-                at: nodeSpan(in c, for: arguments[j]),
+                at: nodeSpan(in c, for: j == -1 ? arguments[k] : argJ),
                 by: (name, "", "", "", ""),
                 label: $"`{name}` is also passed by `ref`",
                 help: "copy the value into a local first, or make two calls",
@@ -671,6 +689,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     if r.contexts.length > 0
             && (allocated
             || builtin == .ioReadText
+            || builtin == .fileReadAll
             || builtin == .ioRun
             || builtin == .ioRunBatch
             || builtin == .strBufGrow
@@ -1645,9 +1664,11 @@ Borrow uncaughtBorrow(ref Ctx c, for Borrow error, from BExpr operand, by Varian
 void addLends(ref Ctx c, for FuncId fn, from BExpr recv, to ref List<StorePair> pairs) {
     if isInvoke(c, for: fn) {
         let parameters = copyIds(c.functions[fn].parameters)
+        let failing = failureType(ref c, for: fn) is not null
         for k in 0..parameters.length {
             if t37RefOrOut(c, for: parameters[k]) {
                 pairs.append(StorePair { source: k, target: regionResult, lends: true })
+                pairs.append(StorePair { source: k, target: regionError, lends: true }) if failing
             }
         }
         for target in writtenByCall(ref c, by: recv) {
@@ -2406,6 +2427,7 @@ bool allocatorRoots(ref Regions r, with ref Ctx c, for BExpr e, to ref List<Loca
     var Map<BExpr, bool> seen = []
     work.append(e)
     var i64 steps = 0
+    var complete = true
     while work.length > 0 {
         return false if steps >= 4096
         steps += 1
@@ -2439,16 +2461,24 @@ bool allocatorRoots(ref Regions r, with ref Ctx c, for BExpr e, to ref List<Loca
             case .conversion:
                 if c.bConversions[i].kind is .identity or .narrow or .toDynRef or .toOwnedDyn {
                     work.append(c.bConversions[i].operand)
+                } else {
+                    complete = false
                 }
+            case .errorExpr:
+                continue
             default:
                 var found = List<LocalId>()
                 t41Roots(ref r, through: ref c, for: cur, to: ref found)
-                for item in found {
-                    roots.append(item) if !t37HasId(roots, for: item)
+                if found.length == 0 {
+                    complete = false
+                } else {
+                    for item in found {
+                        roots.append(item) if !t37HasId(roots, for: item)
+                    }
                 }
         }
     }
-    return true
+    return complete
 }
 
 Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, by Borrow borrow) {
@@ -2461,7 +2491,7 @@ Borrow t41AllocatedFrom(ref Regions r, through ref Ctx c, for BExpr allocator, b
         regions.append(x)
     }
     if !complete {
-        let cap = Region { depth: r.depth, name: "the provided allocator" }
+        let cap = Region { depth: r.depth + 1, name: "the provided allocator" }
         if !t37HasRegion(in regions, for: in cap) {
             regions.append(cap)
         }
@@ -2927,7 +2957,10 @@ BExpr storedView(Ctx c, for BExpr e) {
             return c.bConversions[i].kind == .narrow ? storedView(c, for: c.bConversions[i].operand) : e
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
-            return m is .mapIndexSet or .mapSlot or .guardValue ? storedView(c, for: c.bBuiltinCalls[i].receiver) : e
+            if m is .mapIndexSet or .mapSlot or .ownedValue or .guardValue or .arcValue {
+                return storedView(c, for: c.bBuiltinCalls[i].receiver)
+            }
+            return e
         default:
             return e
     }
@@ -4918,7 +4951,9 @@ bool isThisRooted(in Ctx c, for BExpr e) {
             return false
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
-            return isThisRooted(in c, for: c.bBuiltinCalls[i].receiver) if m is .mapIndexSet or .mapSlot
+            if m is .mapIndexSet or .mapSlot or .ownedValue or .guardValue or .arcValue {
+                return isThisRooted(in c, for: c.bBuiltinCalls[i].receiver)
+            }
             return false
         case .conversion:
             return c.bConversions[i].kind == .narrow && isThisRooted(c, for: c.bConversions[i].operand)
@@ -5283,7 +5318,9 @@ LocalId storeRoot(in Ctx c, for BExpr e) {
             return storeRoot(in c, for: c.bIndexes[i].target)
         case .builtinCall:
             let m = c.bBuiltinCalls[i].member
-            return storeRoot(in c, for: c.bBuiltinCalls[i].receiver) if m is .mapIndexSet or .mapSlot
+            if m is .mapIndexSet or .mapSlot or .ownedValue or .guardValue or .arcValue {
+                return storeRoot(in c, for: c.bBuiltinCalls[i].receiver)
+            }
             return -1
         default:
             return -1
@@ -6389,7 +6426,12 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
         let i = boundIndex(call)
         let fn = c.bCalls[i].function
         // A `join()` that surely runs after the spawn ends its borrows there (Question 1 (b) of the T40 handoff).
-        let borrowEnd = spawnJoinEnd(ref c, for: call, from: nodes, until: end)
+        let joinSpan = spawnJoinSpan(ref c, for: call, from: nodes, until: end)
+        let borrowEnd = joinSpan.end
+        var i64 earlyExit = -1
+        if borrowEnd < end {
+            earlyExit = spawnEarlyExitBefore(in c, at: span.end, until: joinSpan.start, from: nodes, by: delayed)
+        }
         var borrows = List<SpawnBorrow>()
         let receiver = c.bCalls[i].receiver
         if receiver != -1 && c.functions[fn].moveThis is null {
@@ -6443,7 +6485,7 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     for: .borrowOutlivesSource,
                     at: span,
                     by: ("the provided allocator", c.functions[fn].name, "", "", ""),
-                    label: "allocator expression is too deeply nested to prove it outlives the task's scope",
+                    label: "cannot prove the provided allocator outlives the task's scope",
                     help: spawnBorrowHelp,
                 )
             }
@@ -6504,7 +6546,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     || r.mutations[mi].viewed && readOnly.contains(viewKey(at))
                     || shown.length == 0 && pathsApart(borrow.path, by: r.mutations[mi].path)
                 let run = runsAt(at.start, by: delayed)
-                let after = run >= span.end && run < (inLoop ? end : borrowEnd)
+                let earlyDefer = earlyExit != -1 && run != at.start && at.start < earlyExit && run >= span.end && run < end
+                let after = earlyDefer || run >= span.end && run < (inLoop ? end : borrowEnd)
                 continue if !(inLoop && loopStart <= at.start && at.start < loopEnd)
                     && !(after && !inOtherArm(c, for: nodes, from: span, to: at))
                 regionReport(
@@ -6526,7 +6569,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                 let at = store.span
                 continue if changed.contains(at.start) || borrow.exclusive || !storeReaches(store, by: borrow)
                 let run = runsAt(at.start, by: delayed)
-                let after = run >= span.end && run < (inLoop ? end : borrowEnd)
+                let earlyDefer = earlyExit != -1 && run != at.start && at.start < earlyExit && run >= span.end && run < end
+                let after = earlyDefer || run >= span.end && run < (inLoop ? end : borrowEnd)
                 continue if !(inLoop && loopStart <= at.start && at.start < loopEnd)
                     && !(after && !inOtherArm(c, for: nodes, from: span, to: at))
                 regionReport(
@@ -6550,7 +6594,8 @@ void checkSpawnBorrows(ref Regions r, through ref Ctx c) {
                     || isThisCall(c, for: node) && c.functions[c.bCalls[boundIndex(node)].function].moveThis is not null
                 continue if borrow.view && !borrow.exclusive && !movesThis && !moveAt.contains(at.start)
                 let run = runsAt(at.start, by: delayed)
-                let after = run >= span.end && run < (inLoop ? end : borrowEnd)
+                let earlyDefer = earlyExit != -1 && run != at.start && at.start < earlyExit && run >= span.end && run < end
+                let after = earlyDefer || run >= span.end && run < (inLoop ? end : borrowEnd)
                 let inOwnCall = span.start <= at.start && at.start < span.end
                 let sameLoop = inLoop && !inOwnCall && loopStart <= at.start && at.start < loopEnd
                 continue if !sameLoop && (!after || inOtherArm(c, for: nodes, from: span, to: at))
@@ -7259,8 +7304,9 @@ void stepTaskEscape(ref Regions r, through ref Ctx c, for BNode node, by ref Tas
 
 /// Where the borrows of `spawn` end: at the end of a `t.join()` on the `let` local the spawn initializes, when that
 /// call is in the same block as the local and no branch, loop, lambda or short-circuit around it can skip it; otherwise
-/// at `end`, the end of the scope body.
-i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 end) {
+/// at `end`, the end of the scope body. Returns the join call's span (`start == end` when no sure join was found).
+TextSpan spawnJoinSpan(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 end) {
+    let fallback = TextSpan.fromBounds(end, until: end)
     let spawnAt = nodeSpan(in c, for: spawn).start
     var LocalId task = -1
     var BStmt home = -1
@@ -7280,7 +7326,7 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
             home = node
         }
     }
-    return end if task == -1
+    return fallback if task == -1
     for st in c.bBlocks[boundIndex(home)].statements {
         continue if nodeSpan(in c, for: st).start <= spawnAt
         let kind = boundKind(st)
@@ -7310,11 +7356,69 @@ i64 spawnJoinEnd(ref Ctx c, for BNode spawn, from List<BNode> nodes, until i64 e
                     or .blockExpr
                 guarded = guarded || part == .binary && (c.bBinaries[boundIndex(other)].op is .logicalAnd or .logicalOr)
             }
-            return end if guarded
-            return at.end
+            return fallback if guarded
+            return at
         }
     }
-    return end
+    return fallback
+}
+
+/// Latest end offset of any control-flow exit (`return`, `fail`, `try`, escaping `break`/`continue`, or `never` call)
+/// running between `after` and `before`, outside lambdas and deferred bodies; -1 when none can skip a join at `before`.
+i64 spawnEarlyExitBefore(
+    in Ctx c,
+    at i64 after,
+    until i64 before,
+    from List<BNode> nodes,
+    by List<(TextSpan span, i64 last)> delayed
+) {
+    var lambdas = List<TextSpan>()
+    var innerTargets = List<i64>()
+    for node in nodes {
+        let k = boundKind(node)
+        let sp = nodeSpan(in c, for: node)
+        continue if sp.start < after || sp.end > before
+        if k == .lambda {
+            lambdas.append(sp)
+        } else if k is .whileStmt or .doWhile or .forStmt {
+            let i = boundIndex(node)
+            innerTargets.append(
+                k == .whileStmt ? c.bWhiles[i].target : k == .doWhile ? c.bDoWhiles[i].target : c.bFors[i].target,
+            )
+        } else if k == .switchStmt {
+            innerTargets.append(c.bSwitches[boundIndex(node)].target)
+        }
+    }
+    var i64 latest = -1
+    for node in nodes {
+        let k = boundKind(node)
+        let sp = nodeSpan(in c, for: node)
+        continue if sp.start < after || sp.end > before
+        var skip = false
+        for ls in lambdas {
+            skip = skip || ls.start <= sp.start && sp.end <= ls.end
+        }
+        for d in delayed {
+            skip = skip || d.span.start <= sp.start && sp.end <= d.span.end
+        }
+        continue if skip
+        var exits = false
+        switch k {
+            case .returnStmt or .failStmt or .tryExpr:
+                exits = true
+            case .breakStmt:
+                exits = !t37HasId(innerTargets, for: c.bBreaks[boundIndex(node)].target)
+            case .continueStmt:
+                exits = !t37HasId(innerTargets, for: c.bContinues[boundIndex(node)].target)
+            case .call:
+                exits = isNever(exprType(in c, for: node))
+            default: {}
+        }
+        if exits && sp.end > latest {
+            latest = sp.end
+        }
+    }
+    return latest
 }
 
 /// Spec 027 T68, R9: 0 when a value of `type` holds no heap buffer (relocating it is a copy), 1 when the emitter's

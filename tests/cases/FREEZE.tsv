@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1666
+cases	diag	1672
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	950
-cases	run	1038
+cases	run	1325
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15532,6 +15532,7 @@ file	4630e986a87148aee7b395fb5e7cbcf64939cbdd	tests/cases/diag/ref-this-mismatch
 file	6fba2a78d2e3356bd462cfb318a9d5882921c1d4	tests/cases/diag/ref-this-not-first.diag
 file	289485cc01a4af40c98c40eaaae9748dd3ed2073	tests/cases/diag/ref-this-store-through-later-method.diag
 file	569355d3dc62c2cdf728984159906723657a6a71	tests/cases/diag/region-alias-receiver-field-path.diag
+file	888a27738ce1148d70588a6e753d94cc8a0306d1	tests/cases/diag/region-alias-receiver-ref-arg.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-alias-receiver-setter-control.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-alias-receiver-unchanged-control.diag
 file	0609c3088e5e9192d4f246dd307dd7432af0b0ca	tests/cases/diag/region-alias-ref-this-argument.diag
@@ -15573,6 +15574,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-defer-own-
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-defer-own-mutation-control.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-defer-switch-case-control.diag
 file	02f0fd5fa1c4611074a0588ffc6345f531266d11	tests/cases/diag/region-defer-switch-case.diag
+file	59c3c8f7fafa1eb86f34d7b7e92b91cbd8465d2c	tests/cases/diag/region-file-readall-escapes-arena.diag
 file	421e18e82760688bbedadfead498ce42a3341729	tests/cases/diag/region-fixpoint-chain.diag
 file	07272fd9b1ec36a3065e1f43a65007fc4cc9c6c1	tests/cases/diag/region-fixpoint-condition.diag
 file	6ff7b609c3eeb4388c2a4102f42ca33246a58e78	tests/cases/diag/region-fixpoint-control.diag
@@ -15581,6 +15583,7 @@ file	029848512ff60707be79f98a8c092ea0fbe81f32	tests/cases/diag/region-fixpoint-l
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-fixpoint-straight-chain.diag
 file	6ccc669c9daf0d270c2d7d1d234fd60e2a3adf66	tests/cases/diag/region-fixpoint-straight.diag
 file	ea3f3da8b6507c7f124dde053f0775139fc3579d	tests/cases/diag/region-fixpoint-summary.diag
+file	b5f915fc33a2b0261b8c71252eba1aca65def027	tests/cases/diag/region-fn-value-ref-error-lends.diag
 file	86abfd08f10bde300d5410a43b20bce49de8a624	tests/cases/diag/region-index-inline.diag
 file	e45870d3a9f47dccdeedf375d4e10dee87446045	tests/cases/diag/region-index-later-mutation.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-index-list-control.diag
@@ -15649,6 +15652,7 @@ file	6914e228ce7b898fcd6e1cfc6f9b3282eee32e60	tests/cases/diag/region-move-closu
 file	f5e3fc445077f5ce3f0740f92be191100f679c79	tests/cases/diag/region-move-closure-same-signature.diag
 file	3de0c4821bfd44f80754282ceec97db1aabd140d	tests/cases/diag/region-move-closure-store.diag
 file	b030dce157877a991bd3a2930b2ca5dc06992bf2	tests/cases/diag/region-move-closure-view-returned.diag
+file	5ac286a3413cbe91f98b1dd72f15274e3f290a49	tests/cases/diag/region-owned-store-borrow.diag
 file	7862435516b3ecbf526a5873d1d8d1db8f591a6d	tests/cases/diag/region-provide-declared.diag
 file	57e2ab8275c94185963f66e19a62ece5d606d559	tests/cases/diag/region-provide-function-value.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-provide-generic-lambda-literal-control.diag
@@ -15748,6 +15752,7 @@ file	609456ab5c0426905900d571177562ebce005e7d	tests/cases/diag/spawn-borrows-nes
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-borrows-valid.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-collectall-kept-task.diag
 file	a0375fb50ff474b4b626bc27fe0d3a35a8d90a3f	tests/cases/diag/spawn-collectall-lost-failure.diag
+file	80922b9cbaf05b1a9305b9cba3054e529774ca18	tests/cases/diag/spawn-early-exit-defer-before-join.diag
 file	d40241e504ec279b07a997af112733e4fe800759	tests/cases/diag/spawn-file-temporary.diag
 file	aae94f020dc3759dce68dee13b18a4231568aeaa	tests/cases/diag/spawn-in-loop-do-while.diag
 file	c06e9519ea5fb56af6c47cc1ed9c3c4042c213ae	tests/cases/diag/spawn-in-loop-for-iterable.diag
@@ -15761,6 +15766,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/spawn-name-in-con
 file	8b963a6069e8c54162a18f0c11ab05d035f13944	tests/cases/diag/spawn-offset-other-file/main.diag
 file	a94aae86b03e1d8c094d9526ddff5748ae6746f3	tests/cases/diag/spawn-outlives-conditional-arena.diag
 file	ed627609f4dad2d3385ac5c17654ad8cb8f40f63	tests/cases/diag/spawn-outlives-deep-conditional-arena.diag
+file	7e8a106c98b1319e9d27371bc24f46e9fd068505	tests/cases/diag/spawn-outlives-nonplace-arena.diag
 file	3ba4b5c9994310d8d81722287c5861b2c3fe9210	tests/cases/diag/spawn-outlives-provided-arena.diag
 file	048177794f64d889502e9e9708aae7b840d1def5	tests/cases/diag/spawn-outside-scope.diag
 file	423c4fa460f6293f96ab83fb7669b835110e9e9f	tests/cases/diag/spawn-readonly-borrow-mutated.diag

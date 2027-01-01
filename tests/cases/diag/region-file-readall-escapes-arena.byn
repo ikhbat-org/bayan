@@ -1,0 +1,15 @@
+// Wave 2 W2-RG-H5: `Untrusted<File>.readAll()` allocates its returned text from `context.allocator`, so it cannot
+// outlive an enclosing `provide allocator:` arena.
+Untrusted<string> leakReadAll(string path) uses alloc, fs {
+    let uf = Io.openUntrusted(Untrusted(path)) catch return Untrusted("")
+    using let arena = Arena()
+    provide allocator: arena {
+        return uf.readAll() catch Untrusted("")
+    }
+}
+
+void main() uses alloc, fs, console {
+    let u = leakReadAll("a.txt")
+    let s = u.trustUnchecked() because "test output"
+    print(s)
+}
