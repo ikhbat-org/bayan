@@ -1324,7 +1324,7 @@ defer failing tx.rollback()                   // exit by failure
 defer panicking (p) log($"{p}", as: .error)   // panic in progress
 ```
 
-- A `unique` value is cleaned up exactly once when its single owner goes away; there is no `using` for disposal.
+- A `unique` value is cleaned up exactly once when its single owner goes away; `using let` / `using var` binds a scoped resource (such as `using let arena = Arena()`) whose cleanup runs at scope exit.
 - `defer stmt` runs at scope exit, always.
 - `defer failing stmt` / `defer failing (e) { … }` runs only when the function exits by failing; it is allowed only in functions that `fails`. Bare `defer failing stmt` also runs on fiber cancellation; `defer failing (e) { … }` runs only on failure, because cancellation has no error value (§13.3).
 - `defer canceling stmt` runs only when the fiber is canceled (§13.3), and is allowed in functions that do not fail; BYN4505's help for a bare `defer failing` in such a function points to it. A `defer` body that can suspend runs as an implicit `shield` (§13.4). (rev 0027)
