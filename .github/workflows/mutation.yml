@@ -44,10 +44,12 @@ jobs:
           MUTATE_EVENT: ${{ github.event_name }}
         shell: bash
         run: |
-          ref="$GITHUB_SHA"
-          if [ "$MUTATE_EVENT" = "schedule" ]; then ref=dev; fi
           git init -q .
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$ref"
+          if [ "$MUTATE_EVENT" = "schedule" ]; then
+            git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" dev
+          else
+            git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          fi
           git checkout -q --detach FETCH_HEAD
       # The stage-1 driver, the schemata builds and the golden cases all compile with zig; no runner image has it.
       - name: Install zig
@@ -103,10 +105,12 @@ jobs:
           MUTATE_EVENT: ${{ github.event_name }}
         shell: bash
         run: |
-          ref="$GITHUB_SHA"
-          if [ "$MUTATE_EVENT" = "schedule" ]; then ref=dev; fi
           git init -q .
-          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$ref"
+          if [ "$MUTATE_EVENT" = "schedule" ]; then
+            git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" dev
+          else
+            git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          fi
           git checkout -q --detach FETCH_HEAD
       # The baseline tool runs on the pinned bayan (scripts/bayan-tool.sh), built from bootstrap/bayan.c of the checked-out
       # commit by scripts/pinned-bayan.sh (spec 019 R24); `bayan run` compiles the tool with zig.
