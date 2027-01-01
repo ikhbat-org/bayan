@@ -11,7 +11,13 @@
 #include <string.h>
 #ifndef _WIN32
 #include <pthread.h>
+#include <time.h>
 #include <unistd.h>
+
+static void sleep_ms(long ms) {
+    struct timespec ts = { ms / 1000, (ms % 1000) * 1000000L };
+    nanosleep(&ts, NULL);
+}
 #endif
 
 static int failed;
@@ -148,9 +154,9 @@ static void scene_stdin_acquire(void) {
     __atomic_store_n(&stdin_holder_entered, 0, __ATOMIC_SEQ_CST);
     pthread_t t;
     pthread_create(&t, NULL, stdin_holder_thread, NULL);
-    while (!__atomic_load_n(&stdin_holder_entered, __ATOMIC_SEQ_CST)) usleep(1000);
+    while (!__atomic_load_n(&stdin_holder_entered, __ATOMIC_SEQ_CST)) sleep_ms(1);
     /* Give the holder fiber a brief moment to acquire byn_stdin_owner and park on fd 0. */
-    usleep(20000);
+    sleep_ms(20);
 
     byn_sched_spawn(scene_stdin_blocking_main, NULL);
     byn_sched_run_io(BYN_IO_BLOCKING);
