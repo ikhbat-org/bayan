@@ -15498,7 +15498,7 @@ void byn_cancel_cell_init(byn_cancel_cell* c) {
     *c = (byn_cancel_cell){0};
 }
 
-/* The cell's spin lock: held only to walk or change the list, never across a switch. */
+/* The cell's spin lock: held only to walk or change the list, never across a switch or byn_worker_drain. */
 static void byn_cell_lock(byn_cancel_cell* c) {
     while (byn_atomic_exchange(&c->lock, 1)) {
 #ifdef _WIN32
@@ -15540,41 +15540,108 @@ void byn_cancel_source_drop(byn_cancel_cell* c) {
     if (left == 0) free(c);
 }
 
-/* Cancels the scopes on c's list that this worker owns; w is this thread's worker. byn_scope_cancel neither links nor
- * unlinks scopes, so the list holds still while it is walked. */
+/* Appends s to a stack-backed array, growing on the heap if it exceeds the inline buffer. */
+static bool byn_scope_list_push(byn_scope*** list, size_t* n, size_t* cap, byn_scope** inline_buf, byn_scope* s) {
+    if (*n == *cap) {
+        if (*cap > SIZE_MAX / (2 * sizeof **list)) return false;
+        size_t next = *cap * 2;
+        byn_scope** grown = *list == inline_buf ? malloc(next * sizeof *grown) : realloc(*list, next * sizeof *grown);
+        if (!grown) return false;
+        if (*list == inline_buf) memcpy(grown, inline_buf, *n * sizeof *grown);
+        *list = grown;
+        *cap = next;
+    }
+    (*list)[(*n)++] = s;
+    return true;
+}
+
+/* Cancels the scopes on c's list that this worker owns; w is this thread's worker. Snapshots them under the cell's
+ * spin lock and cancels after unlocking, because byn_scope_cancel may call byn_worker_drain (which can re-enter a
+ * cancel cell's lock). Every collected scope belongs to a fiber on w, and neither unlocking nor byn_scope_cancel
+ * switches fibers, so the collected scopes stay alive across the loop. */
 static void byn_cancel_cell_local(byn_cancel_cell* c, byn_worker* w) {
+    byn_scope* local_buf[16];
+    byn_scope** local = local_buf;
+    size_t nlocal = 0, cap = sizeof local_buf / sizeof local_buf[0];
+    bool oom = false;
     byn_cell_lock(c);
-    for (byn_scope* s = c->scopes; s; s = s->cell_next)
-        if (s->owner->home == w) byn_scope_cancel(s);
+    for (byn_scope* s = c->scopes; s; s = s->cell_next) {
+        if (s->owner->home != w) continue;
+        if (!byn_scope_list_push(&local, &nlocal, &cap, local_buf, s)) {
+            oom = true;
+            break;
+        }
+    }
     byn_cell_unlock(c);
+    if (oom) {
+        if (local != local_buf) free(local);
+        byn_panic("out of memory", NULL, 0);
+    }
+    for (size_t i = 0; i < nlocal; i++) byn_scope_cancel(local[i]);
+    if (local != local_buf) free(local);
 }
 
 void byn_cancel_cell_cancel(byn_cancel_cell* c) {
     if (byn_atomic_exchange(&c->canceled, 1)) return;
     byn_worker* me = byn_worker_now;
+    byn_scope* local_buf[16];
+    byn_scope** local = local_buf;
+    size_t nlocal = 0, lcap = sizeof local_buf / sizeof local_buf[0];
     /* The other workers owning a scope here, each posted once; a list holds one or two scopes, so a short array. */
-    byn_worker* posted[8];
-    int nposted = 0;
+    byn_worker* posted_buf[8];
+    byn_worker** posted = posted_buf;
+    size_t nposted = 0, pcap = sizeof posted_buf / sizeof posted_buf[0];
+    const char* err = NULL;
     byn_cell_lock(c);
     for (byn_scope* s = c->scopes; s; s = s->cell_next) {
         byn_worker* home = s->owner->home;
         if (!home || home == me) { /* no home: one thread, as in phase 1 */
-            byn_scope_cancel(s);
+            if (!byn_scope_list_push(&local, &nlocal, &lcap, local_buf, s)) {
+                err = "out of memory";
+                break;
+            }
             continue;
         }
         bool seen = false;
-        for (int i = 0; i < nposted && !seen; i++) seen = posted[i] == home;
+        for (size_t i = 0; i < nposted && !seen; i++) seen = posted[i] == home;
         if (seen) continue;
         if (c->handles <= 0) {
-            byn_cell_unlock(c);
-            byn_panic("a cancel cell without a handle count crossed workers", NULL, 0);
+            err = "a cancel cell without a handle count crossed workers";
+            break;
         }
-        byn_msg* m = byn_msg_new(BYN_MSG_CANCEL_CELL, 0);
+        if (nposted == pcap) {
+            if (pcap > SIZE_MAX / (2 * sizeof *posted)) {
+                err = "out of memory";
+                break;
+            }
+            size_t next = pcap * 2;
+            byn_worker** grown = posted == posted_buf ? malloc(next * sizeof *grown) : realloc(posted, next * sizeof *grown);
+            if (!grown) {
+                err = "out of memory";
+                break;
+            }
+            if (posted == posted_buf) memcpy(grown, posted_buf, nposted * sizeof *grown);
+            posted = grown;
+            pcap = next;
+        }
+        byn_msg* m = calloc(1, sizeof *m);
+        if (!m) {
+            err = "out of memory";
+            break;
+        }
+        m->kind = BYN_MSG_CANCEL_CELL;
         m->p = byn_cancel_source_share(c);
         byn_worker_post_msg(home, m);
-        if (nposted < (int)(sizeof posted / sizeof posted[0])) posted[nposted++] = home;
+        posted[nposted++] = home;
     }
     byn_cell_unlock(c);
+    if (posted != posted_buf) free(posted);
+    if (err) {
+        if (local != local_buf) free(local);
+        byn_panic(err, NULL, 0);
+    }
+    for (size_t i = 0; i < nlocal; i++) byn_scope_cancel(local[i]);
+    if (local != local_buf) free(local);
 }
 
 bool byn_cancel_cell_is_canceled(const byn_cancel_cell* c) {

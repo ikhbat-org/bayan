@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	950
-cases	run	1037
+cases	run	1038
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49771,6 +49771,7 @@ file	436289416bd936555ea0c0b7ed27e25e27a530c2	tests/cases/run/cancel-pure-runs-t
 file	d854b315e66c26cb87816a2afb32e02b16f21fdc	tests/cases/run/cancel-source-across-workers.stdout
 file	9ecbc5ed62081e0b8106eb2a50142fa74349e068	tests/cases/run/cancel-source-after.stdout
 file	d5048114f02ad1799e7e504561b0060851ae762f	tests/cases/run/cancel-source-attached-twice.stdout
+file	19a77ab3735e5499a59eb5db2e21e5c8d04b8cfb	tests/cases/run/cancel-source-drain-reentrant.stdout
 file	bcc2537b08ca3d365bcfff2cbe5f16ec9a2f9dbd	tests/cases/run/cancel-source-outer-and-inner.stdout
 file	2895b921e102c4cd0978a157522b0d5780330801	tests/cases/run/cancel-source-returned-from-child.stdout
 file	2ed013956b5049acde9623b4e666f2b462b91032	tests/cases/run/cancel-source-two-scopes.stdout
