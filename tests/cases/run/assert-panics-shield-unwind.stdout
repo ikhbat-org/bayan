@@ -1,0 +1,3 @@
+defer ran
+inner after catch ok
+assert-panics-shield-unwind ok

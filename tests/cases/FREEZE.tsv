@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	950
-cases	run	1035
+cases	run	1037
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -49703,6 +49703,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-nested.stdo
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-or-skipped.exitcode
 file	393265a813672264fe8d14df58c9029e9cecf203	tests/cases/run/assert-or-skipped.stderr
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/assert-or-skipped.stdout
+file	3b61e9db9048421489d1a311a62081b05f5295b9	tests/cases/run/assert-panics-shield-unwind.stdout
 file	e739496c2d5c3c7bf18b7177d7efd55a0a5ff616	tests/cases/run/assert-panics.stdout
 file	b0aad4deb5bb3fb6b422e222ec14bf5e4b99babe	tests/cases/run/assert-pass.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-plain.exitcode
@@ -49832,6 +49833,9 @@ file	7f535f949138e5b1ced054b56afddf8303320f71	tests/cases/run/comptime-if-statem
 file	970706c7745ed4d3bb15acc1fbda640f4878ecbb	tests/cases/run/compute-cancel.stdout
 file	99dfa07fd63331ffbfe4c38e6d4621d2b20d0058	tests/cases/run/compute-collectall.stdout
 file	5c976bcd2659f422db8844e6006b9292abb5c6eb	tests/cases/run/compute-first-failure.stdout
+file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/compute-idle-deadlock-panic.exitcode
+file	db8c338dee0d0d84dfd33356f1d1e87918058fe0	tests/cases/run/compute-idle-deadlock-panic.stderr
+file	533eea92ce98bb3f3920393b2a10b8d2da6777ba	tests/cases/run/compute-idle-deadlock-panic.stdout
 file	3bd73033a2f550ceefcc34d2f42515941b86f209	tests/cases/run/compute-join-string.stdout
 file	e7b9f8cad9cc0a3c6f64394a777fad913f660802	tests/cases/run/compute-limit.stdout
 file	794d965a50d61f5bc0f987ba7e5d1c31a05ddc4b	tests/cases/run/compute-spawn-atomic-param.stdout
