@@ -395,8 +395,9 @@ string ldResultReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses al
     let value = c.resultTypes[i].value
     let error = c.resultTypes[i].error
     let tag = errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: error))
+    let s = c.sharedErrors.contains(type) ? "_s" : ""
     let ct = cType(ref cc, from: ref c, for: type)
-    let name = $"bynh_rel_{key(ref c, for: type)}_e{tag}"
+    let name = $"bynh_rel_{key(ref c, for: type)}_e{tag}{s}"
     let proto = $"static void {name}({ct}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()

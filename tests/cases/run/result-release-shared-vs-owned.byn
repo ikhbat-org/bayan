@@ -1,0 +1,73 @@
+// mode: debug
+// W2-EM-H1: `ldResultReleaseHelper` distinguishes shared (`_s`) and non-shared `Result` release helpers when two
+// distinct `Result` types share one C struct key and error tag (e.g. `Result<List<T>, E1>` vs
+// `Result<Untrusted<List<T>>, E1>` where only one has `.err` shared past the `Result`'s lifetime).
+union error E1 {
+    bad(List<i64> payload)
+    plain
+}
+
+List<i64> makePayload(i64 base) {
+    var xs = List<i64>()
+    xs.append(base)
+    xs.append(base + 1)
+    return xs
+}
+
+Result<List<i64>, E1> failPlain(i64 n) => E1.bad(makePayload(n))
+
+Result<Untrusted<List<i64>>, E1> failUntrusted(i64 n) => E1.bad(makePayload(n))
+
+Result<Untrusted<List<string>>, E1> failUntrustedStr(i64 n) => E1.bad(makePayload(n))
+
+Result<List<string>, E1> failPlainStr(i64 n) => E1.bad(makePayload(n))
+
+// Emitted first for `res_list_i64`: non-shared `Result<List<i64>, E1>` releases `p->err`.
+i64 nonSharedFirst(i64 n) {
+    let r = failPlain(n)
+    return r.isOk ? 0 : 1
+}
+
+// Emitted second for `res_list_i64`: `saved = r.err` marks `Result<Untrusted<List<i64>>, E1>` in `sharedErrors`,
+// so dropping `r` at block end must use `_s` and leave `saved`'s payload alive.
+i64 sharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let r = failUntrusted(n)
+        saved = r.err
+    }
+    switch saved {
+        case E1.bad(let xs):
+            return xs[0] + xs[1]
+        case E1.plain:
+            return 0
+    }
+}
+
+// Reverse emission order for `res_list_str`: shared `_s` emitted first, non-shared emitted second.
+i64 sharedStrFirst(i64 n) {
+    var saved = E1.plain
+    {
+        let r = failUntrustedStr(n)
+        saved = r.err
+    }
+    switch saved {
+        case E1.bad(let xs):
+            return xs.length
+        case E1.plain:
+            return 0
+    }
+}
+
+i64 nonSharedStrSecond(i64 n) {
+    let r = failPlainStr(n)
+    return r.isOk ? 0 : 1
+}
+
+void main() {
+    let a = nonSharedFirst(10)
+    let b = sharedSecond(20)
+    let c = sharedStrFirst(30)
+    let d = nonSharedStrSecond(40)
+    print($"{a} {b} {c} {d}")
+}

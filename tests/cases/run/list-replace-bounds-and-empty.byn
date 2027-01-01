@@ -1,0 +1,43 @@
+// W2-EM-M2: `List.replace` guards null `l->ptr` on empty lists, rejects inclusive `i64.max` before `end + 1`
+// can overflow, and validates slice bounds cleanly.
+void show(ReadOnlySpan<i64> xs) {
+    var sb = StrBuf()
+    for x in xs {
+        sb.append($" {x}")
+    }
+    print($"{xs.length}:{sb.finish()}")
+}
+
+void main() {
+    var empty = List<i64>()
+    let none = List<i64>()
+    empty.replace(at: 0..0, by: none)
+    show(empty.span)
+
+    var xs = List<i64>()
+    xs.replace(at: 0..0, by: [1])
+    show(xs.span)
+
+    xs.replace(at: 0..=0, by: [4, 5])
+    show(xs.span)
+
+    xs.replace(at: 1..2, by: xs.span)
+    show(xs.span)
+
+    let i64 maxI64 = 9223372036854775807
+    assertPanics(() => {
+        var ys = List<i64>()
+        ys.append(10)
+        ys.replace(at: 0..=maxI64, by: [1])
+    })
+    assertPanics(() => {
+        var zs = List<i64>()
+        zs.replace(at: 0..=maxI64, by: [1])
+    })
+    assertPanics(() => {
+        var ws = List<i64>()
+        ws.append(10)
+        ws.replace(at: maxI64..=maxI64, by: [1])
+    })
+    print("bounds ok")
+}
