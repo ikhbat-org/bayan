@@ -339,6 +339,8 @@ public struct KeepingLambda {
     public bool      arguments = false
     /// A lambda: it stores what it allocates from its caller's `context.allocator` there.
     public bool      ambient   = false
+    /// A `move` closure: its result views the storage of something it owns.
+    public bool      lends     = false
     /// A lambda or a function used as a value: the parameter it stores what it so allocates into; -1 for none.
     public i64       written   = -1
 }
