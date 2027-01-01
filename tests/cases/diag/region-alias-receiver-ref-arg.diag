@@ -1,0 +1,34 @@
+error BYN3326: `this.count` is passed by `ref` and again in the same call
+
+  31 │         this.bumpCount(ref this.count)
+     │                            ^^^^^^^^^^ `this.count` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3326: `s` is passed by `ref` and again in the same call
+
+  37 │     s.addItems(ref s.xs)
+     │                    ^^^^ `s` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3326: `s` is passed by `ref` and again in the same call
+
+  38 │     s.readItems(ref s.xs)
+     │                     ^^^^ `s` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3326: `s` is passed by `ref` and again in the same call
+
+  39 │     s.bumpCount(ref s.count)
+     │                     ^^^^^^^ `s` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls
+
+error BYN3326: `s` is passed by `ref` and again in the same call
+
+  40 │     s.showName(ref s.name)
+     │                    ^^^^^^ `s` is also passed by `ref`
+     │
+  help: copy the value into a local first, or make two calls

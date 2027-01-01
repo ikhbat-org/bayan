@@ -1,0 +1,31 @@
+error BYN3305: the provided allocator does not live as long as `worker`, which borrows it
+
+  12 │             let _ = spawn worker()
+     │                           ^^^^^^^^ cannot prove the provided allocator outlives the task's
+     │                                    scope
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3305: the provided allocator does not live as long as `worker`, which borrows it
+
+  20 │             let _ = spawn worker()
+     │                           ^^^^^^^^ cannot prove the provided allocator outlives the task's
+     │                                    scope
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3306: cannot return a borrow of the provided allocator, which is freed when
+`escapeCallArena` returns
+
+  27 │         return "hi".copy()
+     │                ^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3305: the provided allocator does not live as long as `kept`, which borrows it
+
+  34 │         kept = "hi".copy()
+     │                ^^^^^^^^^^^ the provided allocator is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
