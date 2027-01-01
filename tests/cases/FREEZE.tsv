@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	950
-cases	run	1038
+cases	run	1041
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -12189,7 +12189,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Te
 file	d9d6a1ffcf7ecf26561d47406b28116e237dba90	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-163/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-164/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-164/expected.stderr
-file	6819067127ecd4b2a8a74e7e0bc2839bb911f9ef	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-164/expected.stdout
+file	c32728d492bf341b499a128ef9d740c557d3b903	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-164/expected.stdout
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-165/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-165/expected.stderr
 file	be665faf18a3027fca88ae140c75d11f0dbcaa42	tests/cases/cli/SelfhostDriverT5Tests/EmitCAsCliAppOnEveryRunInput-165/expected.stdout
@@ -16315,7 +16315,7 @@ file	cc44422bf640fa1b8364bee32b06cb60247bf406	tests/cases/emit-c/SelfhostDefault
 file	2cd47a3638b7f05f19952059ea185d1878ed324b	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-remove-range-past-end.byn --coverage/expected.c
 file	1739319a22e959df089dba6ecfc7b49f8b45c911	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-remove-range.byn --coverage/expected.c
 file	89dee3f18f4540b00af90cd742b567729db700dd	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-remove-through-panics.byn --coverage/expected.c
-file	d6e340e25c7ccc7078116c7637126399490d32f2	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-replace.byn --coverage/expected.c
+file	f554520b03e501e0a0bb4fc15325eea8be224a30	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-replace.byn --coverage/expected.c
 file	356253a257825ceeabe0bfb68a0f891184dfa33d	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-sort-receiver-once.byn --coverage/expected.c
 file	3f155d34b0b00708cdae87ce85f026c496a2f9dd	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-sort.byn --coverage/expected.c
 file	0e0997c8c4f58426144c8abbd21366730243c0b5	tests/cases/emit-c/SelfhostDefaultT10Tests/CoverageCMatchesTheCSharpOnEveryRunInput-list-try-get.byn --coverage/expected.c
@@ -16680,7 +16680,7 @@ file	5b780acaa892b01c2d29e4a0ec1a56cbba27875f	tests/cases/emit-c/SelfhostDefault
 file	a39fb149900d4d284ac524d0cdec53c77c978d34	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-remove-range-past-end.byn --mutate/expected.c
 file	ec807da226fec7d2c213d35d5c89cf502d026bf2	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-remove-range.byn --mutate/expected.c
 file	e7cc69e6d4e432a50c486fd93223eed3c51f5a17	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-remove-through-panics.byn --mutate/expected.c
-file	b552f290e91190511c1f46cd8f58f420a9fab096	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-replace.byn --mutate/expected.c
+file	0970d99f1d134a35a59fb7d8084419136852e188	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-replace.byn --mutate/expected.c
 file	28547680ef2a55c51b4e3cb786b1d3ece0fccd92	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-sort-receiver-once.byn --mutate/expected.c
 file	0ff8d8a11aac3bdf9399d030341b421002cf0592	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-sort.byn --mutate/expected.c
 file	4491255b7020b123b75ac25d609b1c155b6dee1b	tests/cases/emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-list-try-get.byn --mutate/expected.c
@@ -23346,7 +23346,7 @@ file	9cad947107f7ac340ec438f3784bc11047210ebc	tests/cases/emit-c/SelfhostEmitter
 file	b7231ee4b2598d2a5b70e89f3236da0321bcc15b	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-remove-range-past-end.byn/expected.c
 file	d20d614627bea9192da2e78fe57b551baadc8112	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-remove-range.byn/expected.c
 file	d9d6a1ffcf7ecf26561d47406b28116e237dba90	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-remove-through-panics.byn/expected.c
-file	6819067127ecd4b2a8a74e7e0bc2839bb911f9ef	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-replace.byn/expected.c
+file	c32728d492bf341b499a128ef9d740c557d3b903	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-replace.byn/expected.c
 file	be665faf18a3027fca88ae140c75d11f0dbcaa42	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-sort-receiver-once.byn/expected.c
 file	06fc616aa5ae72bd510458e6f96b9624015112cd	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-sort.byn/expected.c
 file	263ce9bfad17379589c50c1236dbfbfed94cbd2e	tests/cases/emit-c/SelfhostEmitterParityTests/RunInputsEmitTheSameC-run_list-try-get.byn/expected.c
@@ -24520,7 +24520,7 @@ file	144c9146cd1644d1e083c300d7bdd2f95c166b79	tests/cases/emit-c/SelfhostEmitter
 file	5670dddf09552435ddd5a37f6283b9da11f57932	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-663/expected.sections
 file	8d2e79a305c84e85b50edabaefc192fb6afa5cef	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-664/expected.sections
 file	b3220861b400a8243fb6057fa6ce16585fdb8fce	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-665/expected.sections
-file	e4c482c8a0048c09a9770aadcb36fbc9fe080636	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-666/expected.sections
+file	2ff99948fb8de570df58f873bb7b6b6d06883dc2	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-666/expected.sections
 file	85ac1552b897b6420c9aa4a9c0604d0ea82bc30c	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-667/expected.sections
 file	2bd3868d124a2db78e2e9e9f02cc3255213d0481	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-668/expected.sections
 file	edc841c542a771f519ce058ecf723126ed130402	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-669/expected.sections
@@ -24891,7 +24891,7 @@ file	724b423bb200c3276d2d56be9a2743ee4bc1fec3	tests/cases/emit-c/SelfhostEmitter
 file	91ac240d047f5f4c5b66d08afec9fddbbd430f25	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-998/expected.sections
 file	e591645305d0088abe4280d02a1a2cc9a4492109	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp-999/expected.sections
 file	911283c7ba7617c255eb1da927eae0c18f779adb	tests/cases/emit-c/SelfhostEmitterT11Tests/Corpus_MatchesCSharp/expected.sections
-file	71a39aea529374796fab1982dfabcf6c21f8652c	tests/cases/emit-c/SelfhostEmitterT11Tests/Fixture2_MatchesCSharp-2/expected.sections
+file	556fdd1c6c37772701090d8142735c80e7efdbd4	tests/cases/emit-c/SelfhostEmitterT11Tests/Fixture2_MatchesCSharp-2/expected.sections
 file	08d24306e258fc4654d97675b668cf59776233bb	tests/cases/emit-c/SelfhostEmitterT11Tests/Fixture2_MatchesCSharp-3/expected.sections
 file	6b9f5587c1423911475a94c09d905779d25a4fe6	tests/cases/emit-c/SelfhostEmitterT11Tests/Fixture2_MatchesCSharp-4/expected.sections
 file	824b169f72c5e490149593337257421d68b32d66	tests/cases/emit-c/SelfhostEmitterT11Tests/Fixture2_MatchesCSharp/expected.sections
@@ -28171,7 +28171,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	de5f5704274aa237b21d4d7f87ad8a8511c6de19	tests/cases/emit/run-c.sha256
+file	8048f0e084bed37ed93ee55af02f257261b26d06	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49928,6 +49928,7 @@ file	93cd67d0adb76ccdb710255059b755172d14fc42	tests/cases/run/division-by-zero.s
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/run/division-by-zero.stdout
 file	6f735e3c0fe24950b1fd40b71d75d68d34e4f183	tests/cases/run/duration-pure.stdout
 file	d00491fd7e5bb6fa28c517a0bb32b8b506539d4d	tests/cases/run/dyn-call-no-store.stdout
+file	9c3210ac504750710daab13189e5d7d574b00da2	tests/cases/run/dyn-interface-atomic-param.stdout
 file	2fb73a07ec2d7b737fbb6c160ff8bc78dadb6930	tests/cases/run/dyn-ref-argument-plain-field.stdout
 file	dc0f58b713ba701b74d1944a9ec3b9b009ac994e	tests/cases/run/dyn-ref-dispatch.stdout
 file	121c0f1fff652aa19f433234bf4945c90816b10c	tests/cases/run/dyn-ref-fails.stdout
@@ -50427,6 +50428,7 @@ file	e930cb28131921655b04b1eb2ad6e6380ea9ddb2	tests/cases/run/list-remove-range.
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-remove-through-panics.exitcode
 file	e8764733f055e0a5cf0e48528937eda9c246cbbb	tests/cases/run/list-remove-through-panics.stderr
 file	06bd4de1f23ef6bc74c9c7b0294ab76e84350e47	tests/cases/run/list-remove-through-panics.stdout
+file	1a9eeab10640c9667152764b921d3fae9f0e8da8	tests/cases/run/list-replace-bounds-and-empty.stdout
 file	271aea5d855857047cc1b658b7fb767b53eccc46	tests/cases/run/list-replace.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/list-reserve-negative.exitcode
 file	6497c97e6d6935b6d229924c4a7598a799117606	tests/cases/run/list-reserve-negative.stderr
@@ -50704,6 +50706,7 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/requires.exitcode
 file	ba8fd92887eacb3efa931efbf957ae83f9060f94	tests/cases/run/requires.stderr
 file	8eb2b089bcedbed5a7015aade2e8ce550f86df20	tests/cases/run/requires.stdout
 file	6588a50057fa4488ad7e0f7795fa046f7d4895ad	tests/cases/run/rest.stdout
+file	461889418601f1d03ec79d2f9e8e2443cc7dcdab	tests/cases/run/result-release-shared-vs-owned.stdout
 file	9e2ba7ec87377ea993f7cfe008c0d8c1a5a04924	tests/cases/run/result-switch-err-bind.stdout
 file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdout
 file	78b84e13ff5e56b58a2877a264ae204e725ec713	tests/cases/run/rt-internal-run-group/main.stdout
