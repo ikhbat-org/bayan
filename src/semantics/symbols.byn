@@ -239,6 +239,8 @@ public enum BuiltinFunction {
     fsSwap
     fsCaseRule
     ioMap
+    /// Spec 033: `Text(x)`.
+    textNew
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────

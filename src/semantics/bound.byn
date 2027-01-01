@@ -241,6 +241,10 @@ public enum BuiltinMember {
     pointerValue
     /// The text of an interpolation's own buffer (`strBufTemp`), which nothing else can view: `strBufAsString` without the mark.
     strBufTempText
+    /// Spec 033: `s.copy()` where a `Text` is expected.
+    stringCopyText
+    /// Spec 033: `t.copy()` on a `Text`.
+    textCopy
 }
 
 /// C# `ConversionKind`, in C# order.
@@ -274,6 +278,8 @@ public enum ConversionKind {
     bitcast
     /// `I.saturatingFrom(x)`: a float to integer `I`, clamped to `I`'s bounds, `nan` to `0` (revision 0028 item 6).
     saturatingCast
+    /// Spec 033: a `Text` borrowed as a `string`.
+    textToString
 }
 
 /// C# `IterationKind`.
