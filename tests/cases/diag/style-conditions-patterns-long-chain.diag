@@ -1,0 +1,35 @@
+note BYN1922: `c` is tested against constants 14 times; write one pattern
+
+  4 │     c == 0
+    │     ^^^^^^ 14 tests of `c`
+    │
+  help: write `c is 0 or 2 or 4..=6 or 8 or 10..=12 or 14 or 16 or 18 or 20..=22 or 24 or > 30`
+    │ 4 │     c is 0 or 2 or 4..=6 or 8 or 10..=12 or 14 or 16 or 18 or 20..=22 or 24 or > 30
+    │   │       +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+note BYN1922: `c` is tested against constants 2 times; write one pattern
+
+  20 │     ready || c == 1 || (c >= 4 && c <= 8) || c == 10
+     │                         ^^^^^^^^^^^^^^^^ 2 tests of `c`
+     │
+  help: write `c is 4..=8`
+     │ 20 │     ready || c == 1 || (c is 4..=8) || c == 10
+     │    │                           +++++++
+
+note BYN1922: `b` is tested against constants 3 times; write one pattern
+
+  23 │     a == 1 || a == 2 || (b == 10 || b == 20 || b == 30)
+     │                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ 3 tests of `b`
+     │
+  help: write `b is 10 or 20 or 30`
+     │ 23 │     a == 1 || a == 2 || (b is 10 or 20 or 30)
+     │    │                            ++++++++++++++
+
+note BYN1922: `a` is tested against constants 2 times; write one pattern
+
+  26 │     a == 1 || a == 2 || (b == 10 || b == 20 || (a >= 30 && a <= 40))
+     │                                                 ^^^^^^^^^^^^^^^^^^ 2 tests of `a`
+     │
+  help: write `a is 30..=40`
+     │ 26 │     a == 1 || a == 2 || (b == 10 || b == 20 || (a is 30..=40))
+     │    │                                                   ++++++++

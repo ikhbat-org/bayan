@@ -449,7 +449,8 @@ void analyzeEffects(ref Ctx c) {
                 for j in 0..members.length {
                     let member = members[j]
                     let witness = witnesses[j]
-                    // A cloned default is checked against its own interface's declaration, not here.
+                    // A cloned default is checked against its own interface's declaration, not here; an interface getter
+                    // has no `uses` clause in §3.15/§14, so it carries no BYN6005 bound and its witnesses infer (Q187).
                     continue if c.functions[witness].owner != s
                         || c.functions[witness].file == -1
                         || c.functions[member].kind == .getter

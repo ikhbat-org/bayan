@@ -1,0 +1,24 @@
+error BYN6005: `count` uses `console`, beyond the bound `pure` declared by `ILabeled.count`
+
+  13 │     i64 count() {
+     │         ^^^^^ uses `console`
+     │
+  help: declare `console` on `ILabeled.count`, or pass a function without it
+
+error BYN6003: `direct` uses `fs` but does not declare it
+
+  23 │ public string direct(FileLabel x) => x.label
+     │                                      ^^^^^^^ uses `fs`
+     │
+  help: add `fs` to the `uses` clause, or remove the call
+     │ 23 │ public string direct(FileLabel x) uses alloc, fs => x.label
+     │    │                                  +++++++++++++++
+
+error BYN6003: `direct` uses `alloc` but does not declare it
+
+  23 │ public string direct(FileLabel x) => x.label
+     │                                      ^^^^^^^ uses `alloc`
+     │
+  help: add `alloc` to the `uses` clause, or remove the call
+     │ 23 │ public string direct(FileLabel x) uses alloc, fs => x.label
+     │    │                                  +++++++++++++++
