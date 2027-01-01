@@ -13,16 +13,16 @@ Casing (SPEC §5.1): `PascalCase` types, `camelCase` everything else, `I` prefix
 
 For any new member, take the first question that answers yes.
 
-1. **Acts on `this`?** Plain verb on `ref this`: `void sort(ref this)`. The `-ed` form (`sorted`) names a changed copy or a view and never takes `ref this` (item 2). Mutating time variables follows the same rule: `x += 1w`, `x.add(1w)` on a `var`.
+1. **Acts on `this`?** Plain verb on `ref this`: `void sort(ref this)`. The `-ed` form (`sorted`) names a changed copy or a view and never takes `ref this` (item 2). Mutating time variables follows the same rule: `x += 5s`, `x.add(5s)` on a `var` (calendar units such as `1w` are planned for 0.6.9).
    - A body that modifies `this` without `ref this`: [BYN3113](diagnostics/BYN3113.md).
    - Calling a `ref this` member on a `let`: [BYN3100](diagnostics/BYN3100.md) (fix: `var`; for time values the help is planned to say "write `a + 1w`", Q1243).
    - `-ed` member that takes `ref this` (`void sorted(ref this)`): [BYN5905](diagnostics/BYN5905.md) (lint).
    - A noun on a `ref this` member: [BYN5901](diagnostics/BYN5901.md) (lint).
-2. **Returns a changed copy or a view of `this`?** `-ed` form: `trimmed`, `sorted`, `lowercased`. The `-ed` form does not require a mutating verb to exist: an immutable type (`string`) has `trimmed()` and `lowercased()` with no `trim` or `lowercase`. A mutable type with both forms keeps both (`xs.sort()` / `xs.sorted()`). A result that is not a changed copy of the receiver is a noun or a plain static verb (`join`, `split`). For `std.time` values, canonical arithmetic uses operators (`a + 1d`, `a - 1d`), while `-ed` copies (`a.added(1mo)`, `a.subtracted(1w)`) serve method chains. Strict forms returning `T?` rather than clamping or wrapping use `tryAdded` / `trySubtracted` (`a.tryAdded(1mo)`, item 4).
+2. **Returns a changed copy or a view of `this`?** `-ed` form: `trimmed`, `sorted`, `lowercased`. The `-ed` form does not require a mutating verb to exist: an immutable type (`string`) has `trimmed()` and `lowercased()` with no `trim` or `lowercase`. A mutable type with both forms keeps both (`xs.sort()` / `xs.sorted()`). A result that is not a changed copy of the receiver is a noun or a plain static verb (`join`, `split`). For `std.time` calendar values (planned, 0.6.9), canonical arithmetic uses operators (`a + 1d`, `a - 1d`), while `-ed` copies (`a.added(1mo)`, `a.subtracted(1w)`) serve method chains; strict forms returning `T?` rather than clamping or wrapping use `tryAdded` / `trySubtracted` (`a.tryAdded(1mo)`, item 4).
 3. **Boolean property, no arguments?** `is` / `has` / `can`: `isEmpty`, `hasItems`, `canRetry`. Never a `?` suffix.
    - A boolean property that modifies `this`: [BYN5003](diagnostics/BYN5003.md).
    - A `bool` property without the prefix: [BYN5902](diagnostics/BYN5902.md) (lint, fix-it).
-4. **Can fail, and callers may want `bool` or `T?`?** Write `x() fails E`; `tryX` is derived. A hand-written `tryX` must return `T?` or `bool`: [BYN5005](diagnostics/BYN5005.md). `tryX` may also be the strict form of a total `x` that clamps, wraps or traps, returning `T?` where `x` would clamp, wrap or trap (`std.time` `tryAdded`, `Time.tryFrom`).
+4. **Can fail, and callers may want `bool` or `T?`?** Write `x() fails E`; `tryX` is derived. A hand-written `tryX` must return `T?` or `bool`: [BYN5005](diagnostics/BYN5005.md). `tryX` may also be the strict form of a total `x` that clamps, wraps or traps, returning `T?` where `x` would clamp, wrap or trap (e.g. `std.time` `tryAdded`, `Time.tryFrom`, planned for 0.6.9).
 5. **Writes into the caller's buffer?** `xInto(ref dst)` taking `ref StrBuf` or `Span<T>`; the allocating `x()` is derived (`formatInto` → `format`). No dedicated code yet.
 6. **The act as a value?** `xOp` (derived; type `Op<T, E>`). Do not write it. No dedicated code yet.
 7. **A thing that performs the act?** Noun type: `Parser`, `Builder` (stateful doer), `Hasher`, `Comparer` (stateless instrument). No dedicated code yet.
@@ -36,9 +36,9 @@ Further rules that sit beside the tree:
 - **A static factory that names its result is a noun or adjective** (`Money.zero(c)`, `Outbox.empty()`), not a verb: it names the value built, not an act on `this`. No checker rejects a verb here yet; [BYN5901](diagnostics/BYN5901.md) looks only at `ref this` members.
 - **`Untrusted<T>` is a status,** the same value with a different standing (`X<T>`, §10), not a different shape.
 - **Math vocabulary is exempt** from the `-ed` rule (`abs`, `sqrt`, `floor`, `ceiling`, `pow`, `rounded`): scalars have nouns and `-ed` copies only. Tool names are full words too (`bayan format`, not `fmt`).
-- **Date queries and recurrence:** `today.next(.friday)` (strictly after, never today), `today.next(.friday, inclusive: true)` (today if it is Friday), `today.previous(.monday)`. Neither word ends in `-ed`, so BYN5905 does not apply and no exemption is needed. Recurrences use `start.series(by: 1mo, until: end)`.
-- **Unit literals:** time units live in `core` (`5s`, `250ms`, `2min`, `1h`), while calendar units require `import std.time` (`1d`, `1w`, `1mo`, `1y`). Where a unit type is expected, bare numeric literals are rejected (`0` is an error there; write `0s`).
-- **Checker scope.** The pattern rules that make derived forms work (`tryX`, `-ed`, `xInto`, particles; `BYN50xx`–`BYN52xx`) apply to all code. The naming-style rules (`BYN59xx`) apply to the public API only. A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN59xx`, or `@allow(…) because "…"` (§7).
+- **Date queries and recurrence (planned, 0.6.9):** `today.next(.friday)` (strictly after, never today), `today.next(.friday, inclusive: true)` (today if it is Friday), `today.previous(.monday)`. Neither word ends in `-ed`, so BYN5905 does not apply and no exemption is needed. Recurrences use `start.series(by: 1mo, until: end)`.
+- **Unit literals:** time units live in `core` (`ns`, `us`, `ms`, `s`, `min`, `h`, with `Duration`, `Instant`, `Uptime` — e.g. `5s`, `250ms`, `2min`, `1h`), while calendar units (`1d`, `1w`, `1mo`, `1y`) and `Date`/`Time` in `std.time` are planned (0.6.9). Where a unit type is expected, bare numeric literals are rejected (`0` is an error there; write `0s`).
+- **Checker scope.** The pattern rules that make derived forms work (`tryX`, `-ed`, `xInto`, particles; `BYN50xx`–`BYN52xx`) apply to all code. `BYN5921` (unknown word in the project dictionary) checks all struct methods and properties (public and private); the other naming-style lints (`BYN59xx`) apply to the public API only. A name forced by an outside system (a JSON field, a C symbol, a database column) uses the derivation's rename attribute (`@json(name: …)`, `@column(…)`), which exempts it from `BYN59xx`, or `@allow(…) because "…"` (§7).
 - **What names stand for (revision 0003).** On an instance member, a noun or an adjective names a result (`s.length`, `s.position("x")`, `s.isEmpty`); a verb names an act on the receiver and takes `ref this` (`buf.append(x)`); `-ed` names a changed copy (`s.trimmed()`).
 - **Assertion verbs are queries:** third-person verbs that state a fact about the receiver and return `bool`. The group is closed: `contains`, `startsWith`, `endsWith`, `matches`, `equals`. Adding one is a GRAMMAR change.
 - **Static and free functions** have no receiver, so they name acts and are verbs: `print(x)`, `copy(from:to:)`, `Utf8.decode(b)`, `Hex.encode(d)`.
@@ -48,16 +48,17 @@ Collections follow the tree: `append`, `sort`, `reverse` on `ref this`; `appende
 
 ## 2. Statement modifiers: the ḥāl rule
 
-A statement modifier is a head verb followed by a participle that describes the circumstance: `defer failing`, `defer panicking`. This is the statement case of head-first word order (§5).
+A statement modifier is a head verb followed by a participle that describes the circumstance: `defer failing`, `defer canceling`, `defer panicking`. This is the statement case of head-first word order (§5).
 
 ```csharp
 defer arena.reset()                           // every exit
-defer failing tx.rollback()                   // exit by failure
+defer failing tx.rollback()                   // exit by failure (or cancellation)
+defer canceling releasePending()              // exit by fiber/scope cancellation
 defer failing tx.rollback() unless dryRun     // `dryRun` is read when the defer is registered
 defer panicking (p) log($"{p}", as: .error)   // panic in progress
 ```
 
-`failing` and `panicking` are contextual keywords, valid only after `defer`. Future modifiers must follow the same shape: head verb, then participle. A postfix `if` or `unless` on a `defer` is evaluated once, when the `defer` is registered, and its value is captured, as for any postfix modifier (§4). To decide at exit, test inside the body: `defer { if c { … } }`.
+`failing`, `canceling`, and `panicking` are contextual keywords, valid only after `defer`. Future modifiers must follow the same shape: head verb, then participle. A postfix `if` or `unless` on a `defer` is evaluated once, when the `defer` is registered, and its value is captured, as for any postfix modifier (§4). To decide at exit, test inside the body: `defer { if c { … } }`.
 
 Enforced by:
 - `errdefer` is an input form for `defer failing`: [BYN4805](diagnostics/BYN4805.md).
@@ -102,7 +103,7 @@ Familiar alternatives are **input forms**: the editor and `bayan format` accept 
 | Booleans in the non-project spelling | The project's `style.booleans` spelling (§4) | none (`bayan format` only) |
 | `requires value…` | `requires it…` | [BYN7811](diagnostics/BYN7811.md) |
 | `case _ except .x` | `case not .x` | [BYN1413](diagnostics/BYN1413.md) |
-| `noalloc`, `nosuspend` | Removed: no `uses` clause already means pure (§9) | [BYN6801](diagnostics/BYN6801.md) |
+| `noalloc`, `nosuspend`, `suspends` | Removed: no `uses` clause already means pure (§9) | [BYN6801](diagnostics/BYN6801.md) |
 | `{ cents = 250 }` | `{ cents: 250 }` | [BYN1841](diagnostics/BYN1841.md); in `package.byn` [BYN0801](diagnostics/BYN0801.md) |
 | `"Hello " + name` (strings) | `$"Hello {name}"` | [BYN2805](diagnostics/BYN2805.md) |
 | `return .x` in a function that fails, when the return type has no case `.x` | `fail .x` | [BYN4801](diagnostics/BYN4801.md) |
@@ -110,7 +111,7 @@ Familiar alternatives are **input forms**: the editor and `bayan format` accept 
 | `requires …` on a function | `expects …` | [BYN7812](diagnostics/BYN7812.md) |
 | `trust(x, reason: "…")` | `x.trustUnchecked() because "…"` | [BYN8801](diagnostics/BYN8801.md) |
 | `context (…) { }` | `provide … { }` | [BYN6802](diagnostics/BYN6802.md) |
-| `params T[] items`, `T... items` | `rest ReadOnlySpan<T> items` | [BYN1826](diagnostics/BYN1826.md) |
+| `params T[] items`, `T... items` | `rest ReadOnlySpan<T> items` (`extern c` allows C variadic `...` since 0.5.10) | [BYN1826](diagnostics/BYN1826.md) |
 | `state x` member lines | One `states { … }` block | [BYN7802](diagnostics/BYN7802.md) |
 | `Order order is .paid` | `Order.paid order` | [BYN7801](diagnostics/BYN7801.md) |
 | Interface property `Type name { get }` | `Type name` | [BYN1825](diagnostics/BYN1825.md) |
@@ -126,7 +127,7 @@ Also rejected with a fix-it (design round 2 plan §15):
 | `catch (e) switch { … }` | `catch switch { E e => … }` | [BYN4804](diagnostics/BYN4804.md) |
 | `error set S = A \| B` | `union error S = A, B` | [BYN4803](diagnostics/BYN4803.md) |
 | `add`, `asString` | `append`, `finish` | [BYN2801](diagnostics/BYN2801.md) |
-| `toString()` | `format()`; a conversion is `string(x)` | [BYN2802](diagnostics/BYN2802.md) |
+| `toString()` | `format()`, `formatInto(ref StrBuf)`; a conversion is `string(x)` | [BYN2802](diagnostics/BYN2802.md) |
 
 A body that is not a block: [BYN1205](diagnostics/BYN1205.md). Display-only views (inferred types, expanded derived members) are language-server inlay hints, never a stored form.
 
@@ -187,7 +188,7 @@ test "bounds" (i32 input, bool valid) { … }
 - Local and loop bindings put the type first, after their keyword, like fields and parameters: `let Grams w = 0g`, `for Item item in items` (L22, 2026-12-04). `let w: Grams` and `for item: Item in items` are input forms.
 - The name-first declaration forms are input forms that `bayan format` rewrites ([BYN1821](diagnostics/BYN1821.md)): `f() -> T` → `T f()`, `f(x: T)` → `f(T x)`, field `x: T` → `T x`, payload `case(x: T)` → `case(T x)`. In a function body, `let w: Grams = 0g` → `let Grams w = 0g`, `for x: Item in xs` → `for Item x in xs`, and a typed local with no keyword (`Grams w = 0g`) → `var` or `let` (Q1383); in a struct body the same text is a field with a default.
 - A function type used as a field or parameter type is parenthesized so the name follows the closing paren: `(Line -> Money uses net) pricer`, `(Order -> bool) pred`; a single parameter type needs no inner parentheses. Without the parentheses the name would read as part of the return type or `uses` list.
-- In 0.3 a function type is a parameter type, a `type` alias target or a local's type (`let Pred f = isBig`); as a field, property, return type, constant, payload, type argument or element type it is [BYN9207](diagnostics/BYN9207.md) (SPEC §3.16).
+- As of 0.6.0, non-capturing function types are allowed in struct fields, `List<F>`, `F[N]`, and `Map<K, F>` values as well as parameter types, `type` aliases, and locals (`let Pred f = isBig`); capturing closures stored in fields or collections use `dyn (A -> B)`. Remaining unsupported function-type positions report [BYN9207](diagnostics/BYN9207.md) (SPEC §3.16).
 - Revised 2026-10-22: round 3 first put names first in every declaration; that was meant only for local bindings, so declarations returned to type-first.
 - `union error` also composes and narrows error sets; composed sets are flattened, and two components sharing a case name is an error (different instantiations of one generic set, such as `ValidationError<A>` and `ValidationError<B>`, are distinct components):
   ```csharp
@@ -312,7 +313,7 @@ xs.remove(from: 2, until: 5)
 ```
 
 - A function has at most one unlabeled parameter: the object. The receiver does not count. Every other required parameter takes a label, the particle that fits its role or else its own name, and call sites write it. Optional settings are named parameters with defaults; one may take a particle that fits its role (`log(m, as: .debug)`, `FakeClock(at: …)`), otherwise it uses its name (`void run(Path program, List<Arg> args = [])`, `timeout: 5s`).
-- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<IDisplay> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations; operator declarations; union and state payloads; laws.
+- **Exempt:** a `rest` tail (`print(rest ReadOnlySpan<IDisplay> items)`); the generated constructor of a struct marked `@positional` (every field in declaration order, revision 0008), whose components are the same kind and universally ordered (`Point(3, 4)`, not `Date`, which keeps `Date(year:month:day:)`); `extern` declarations (including `extern c` variadic `...`, 0.5.10); operator declarations; union and state payloads; laws.
 - **A particle appears at most once per signature.** Group the values in a struct or choose another particle ([BYN5102](diagnostics/BYN5102.md)).
 - Particle words are not member names (§1).
 - The particles are part of the function's name: `copy(from:to:)`.
@@ -350,14 +351,14 @@ type OrderPlaced = Event<Order.placed> uses net, alloc, suspend
 - Derived forms compute their effects: the `-ed` copy adds `alloc` for heap-owning types, the allocating form of `xInto` adds `alloc`, and `tryX` keeps `x`'s effects. `bayan expand` will show them (deferred).
 - Package capabilities are an upper bound: a package without `.net` cannot contain a function that `uses net`, even transitively.
 - Logging is ambient: `log` is allowed in pure functions and never allocates.
-- Handlers are supplied with `provide`; `context` is only the value (`context.Io`). Handler names are the effects plus `log` ([BYN6101](diagnostics/BYN6101.md) otherwise). The test runner provides `console` per test as a capture buffer.
+- Handlers are supplied with `provide`; `context` is only the value (`context.Io`). Handler names are the effects except `suspend` (which is not a `provide` handler), plus `log`, `io`, and `allocator` (`provide io:`, `provide allocator:`; [BYN6101](diagnostics/BYN6101.md) otherwise). The test runner provides `console` per test as a capture buffer.
   ```csharp
   provide net: FakeNet(label), clock: FakeClock(at: Date(year: 2026, month: 12, day: 1)) {
       try shipAll(order, by: carrier)
   }
   ```
 
-Enforced by [BYN6801](diagnostics/BYN6801.md) (`noalloc`, `nosuspend`), [BYN6003](diagnostics/BYN6003.md) (effect not declared), [BYN6001](diagnostics/BYN6001.md) (unknown effect), [BYN6004](diagnostics/BYN6004.md) (capability exceeded), [BYN6005](diagnostics/BYN6005.md) (bound exceeded) and [BYN6802](diagnostics/BYN6802.md) (`context (…) { }` block) and [BYN6101](diagnostics/BYN6101.md) (unknown handler).
+Enforced by [BYN6801](diagnostics/BYN6801.md) (`noalloc`, `nosuspend`, `suspends`), [BYN6003](diagnostics/BYN6003.md) (effect not declared), [BYN6001](diagnostics/BYN6001.md) (unknown effect), [BYN6004](diagnostics/BYN6004.md) (capability exceeded), [BYN6005](diagnostics/BYN6005.md) (bound exceeded) and [BYN6802](diagnostics/BYN6802.md) (`context (…) { }` block) and [BYN6101](diagnostics/BYN6101.md) (unknown handler).
 
 ## 10. Shapes, states and logging
 
@@ -427,14 +428,14 @@ For error doc comments: the first line of a `///` comment on an error case is it
 
 Every rule above links to the code that enforces it, at `docs/diagnostics/BYN####.md`; `bayan explain BYN####` prints the same text. Some pages are written with the compiler work and may not exist yet. Rules marked "no dedicated code yet" are guidance until a checker lands.
 
-The built-in checker (`BYN5xxx`) runs on the members of every struct. Errors (`BYN50xx`–`BYN52xx`) are pattern contracts and apply to all code; lints (`BYN59xx`) are word-class heuristics on the public API only (§1), reported as warnings that never block a build. Words outside the built-in list come from the project dictionary (§7).
+The built-in checker (`BYN5xxx`) runs on the members of every struct. Errors (`BYN50xx`–`BYN52xx`) are pattern contracts and apply to all code; `BYN5921` checks all struct methods and properties (public and private), while the other `BYN59xx` lints are word-class heuristics on the public API only (§1), reported as warnings that never block a build. Words outside the built-in list come from the project dictionary (§7).
 
 | Code | Rule | What the checker looks at |
 |---|---|---|
 | [BYN5905](diagnostics/BYN5905.md) (lint) | An `-ed` member does not take `ref this`: "`{0}` changes `this`; name it `{1}`" (tree 1, 2) | One lowercase word of five letters or more ending in `-ed`, on a `public` member that takes `ref this` and does not return `bool`. The suggested name is the plain verb: the name minus `-ed` (`sorted` → `sort`), minus `d` (`reversed` → `reverse`), with a doubled consonant undone (`trimmed` → `trim`) or `-ied` → `-y` (`copied` → `copy`). Not participles: `-eed` words (`need`, `speed`, `seed`), shorter words (`red`, `bed`, `used`), and `hundred`, `embed`, `shred`, `naked`, `wicked`, `sacred`, `kindred`. Typestate `state` names are not members and are not checked (§10). |
 | [BYN5003](diagnostics/BYN5003.md) | A boolean property does not modify `this` (tree 3) | A `ref this` member with no arguments named `is`, `has` or `can` followed by a capital. |
 | [BYN5005](diagnostics/BYN5005.md) | A hand-written `tryX` returns `T?` or `bool` (tree 4) | `tryX` on a type with an `x()` that `fails`. |
-| [BYN5104](diagnostics/BYN5104.md) | Labels: a particle or the parameter's own name (§8) | Parameter lists and call sites; `rest` tails, `@positional` constructors, `extern`, operators and payloads are exempt. |
+| [BYN5104](diagnostics/BYN5104.md) | Labels: a particle or the parameter's own name (§8) | Call sites only (`BYN5004`/`BYN5006` retired in 0.5.9); `rest` tails, `@positional` constructors, `extern`, operators and payloads are exempt. |
 | [BYN5013](diagnostics/BYN5013.md) | A level is not the act (§10) | `Log.{level}` member access. |
 | [BYN5014](diagnostics/BYN5014.md) | A particle word is not a member name, and no instance member spells a conversion with `to` or `as` (§1) | Member names equal to a particle (`at`, `by`, `from`), and instance members named `toX` or `asX` (`toList`, `asSpan`); static `fromX` factories are not checked. |
 | BYN5015 (plan) | An event or stored function field has no `on` prefix (§1) | Fields of type `Event<T>` or a function type whose name starts with `on` and a capital. |
@@ -445,13 +446,13 @@ The built-in checker (`BYN5xxx`) runs on the members of every struct. Errors (`B
 
 ## 14. Number agreement
 
-The lints below (revision 0021) are warnings that never block a build, and they apply to the public API only, like the other `BYN59xx` lints. A rename attribute exempts a name forced from outside (§1).
+The lints below (revision 0021) are warnings that never block a build, and they apply to the public API only (unlike `BYN5921`, which checks both public and private struct methods and properties). A rename attribute exempts a name forced from outside (§1).
 
 - **Collections are plural or collective.** A public field, property or parameter whose type is a collection (`List`, `Set`, `Map`, `T[]`, `var T[]`, `Span<T>`, `ReadOnlySpan<T>`, sequences; status wrappers such as `Untrusted<List<T>>` are looked through) is named with a plural or a collective noun. Anything else is named with a singular. `string`, `StrBuf` and `Range` are never collections. The last word of the name decides (`firstLine`, `lineItems`). Checked by BYN5911.
 - **Counts are singular noun + `Count`.** `lineCount`, not `linesCount`, `numLines` or `numberOfLines`. `length` stays the size name. Checked by BYN5912.
 - **A doer name needs its verb.** A public struct or interface named for a doer or tool (`CsvParser`) has a public member named for the act (`parse`, `tryParse`, `parseInto`, `parseOp`); a static or instance member counts. The doer nouns are `parser`, `builder`, `reader`, `writer`, `recorder`, `encoder`, `decoder`, `scanner`, `loader`, `scheduler`, `renderer`, `formatter`, `handler`, `hasher` and `comparer`, each mapped to its verb; `codec` maps to `encode` and `decode`, and either counts. A noun derived from a project verb by regular spelling (`upsert` → `upserter`) counts too; irregular agent nouns are not checked. Not covered: function-type aliases, stored function fields and other words ending in "-er" (`Carrier`, `Ledger`, `Pointer`, `User`). Checked by BYN5903.
 - **A tool does not change `this`.** A type named for a tool (`Hasher`, `Comparer`, `Codec`) has no `ref this` member; a type fed data step by step is a doer and is named like one. Checked by BYN5904.
-- **Dictionary keys.** `grammar` in `package.byn` has `verbs`, `nouns`, `adjectives` (for example `overdue`) and `collectives` (for example `ledger`; SPEC §19.2). A `forms` entry is read by the word's class: the `-ed` spelling for a verb, the plural for a noun. A word in both `verbs` and `nouns` with irregular forms both ways cannot be declared. A word may be in more than one list only as verb plus noun (`record`); any other overlap is a manifest error. The dictionary keys, the overlap rule (BYN0105) and BYN5921's message and help naming all three classes are in both compilers (revision 0021 Part 3).
+- **Dictionary keys.** `grammar` in `package.byn` has `verbs`, `nouns`, `adjectives` (for example `overdue`) and `collectives` (for example `ledger`; SPEC §19.2). A `forms` entry is read by the word's class: the `-ed` spelling for a verb, the plural for a noun. A word in both `verbs` and `nouns` with irregular forms both ways cannot be declared. A word may be in more than one list only as verb plus noun (`record`); any other overlap is a manifest error. The dictionary keys, the overlap rule (BYN0105) and BYN5921's message and help naming all three classes are live in the self-hosted compiler (revision 0021 Part 3; the C# compiler was retired at `csharp-final` / 0.4.0).
 
 ```csharp
 grammar: Grammar {
