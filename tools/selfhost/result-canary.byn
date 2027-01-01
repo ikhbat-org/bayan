@@ -851,10 +851,11 @@ i32 proveFinish(string root, at string store, by List<string> failures, for stri
 }
 
 /// A `prove` run's i-th canary's scratch directory, proveScratch: shared by the pass and the ordering test below,
-/// which drops its sentinel in proveScratch(0) before a refused store reaches the pass — the canary loop's `fresh`
-/// empties that scratch first, so a sentinel that survives proves the loop never ran.
-string proveScratch(i64 i) uses fs, alloc, process {
-    return canaryScratch($"prove{i}")
+/// which drops its sentinel in proveScratch(0, tag:) before a refused store reaches the pass — the canary loop's
+/// `fresh` empties that scratch first, so a sentinel that survives proves the loop never ran. A per-run `tag` keeps
+/// concurrent runs (including parallel `bayan test` workers) from colliding on the same scratch directory.
+string proveScratch(i64 i, string tag = "") uses fs, alloc, process {
+    return canaryScratch(tag == "" ? $"prove{i}" : $"prove-{tag}-{i}")
 }
 
 /// `prove [store dir]` (T12, R12, R19): the host's verdict first, then the pass. The pass judges the store before it
@@ -873,13 +874,13 @@ i32 proveCommand(string root, at string store) uses alloc, clock, console, env, 
 /// The body of a `prove` run once the host's verdict `host` is known (`reason` its line when the verdict is not
 /// "run"): the store is judged first and a refusal prints its one line and exits 2 before any canary is built or run,
 /// then a host that cannot record is stopped, then the canary pass and the marker.
-i32 provePass(string root, at string store, as string host, for string reason) uses alloc, clock, console, env, fs, process, random {
+i32 provePass(string root, at string store, as string host, for string reason, string scratchTag = "") uses alloc, clock, console, env, fs, process, random {
     var failures = List<string>()
-    return provePassBy(root, at: store, as: host, for: reason, to: ref failures)
+    return provePassBy(root, at: store, as: host, for: reason, to: ref failures, scratchTag: scratchTag)
 }
 
 /// provePass with the canary failure lines it judged left in `failures`, so a test judges the exit against the same run.
-i32 provePassBy(string root, at string store, as string host, for string reason, to ref List<string> failures) uses alloc, clock, console, env, fs, process, random {
+i32 provePassBy(string root, at string store, as string host, for string reason, to ref List<string> failures, string scratchTag = "") uses alloc, clock, console, env, fs, process, random {
     let refused = storeRefusal(root, at: store)
     if refused != "" {
         print($"prove: {refused}")
@@ -888,9 +889,10 @@ i32 provePassBy(string root, at string store, as string host, for string reason,
     if host != "run" {
         return proveStopped(root, at: store, as: reason)
     }
+    let tag = scratchTag == "" ? $"{Instant.now().nanos}-{Io.randomU64()}" : scratchTag
     for i in 0..canaryCount {
         let kind = canaryKinds[i]
-        let dir = proveScratch(i)
+        let dir = proveScratch(i, tag: tag)
         let failed = canaryOne(kind, at: dir)
         if failed == "" {
             print($"proved {kind}")
@@ -1181,6 +1183,7 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
         print(message)
         return
     }
+    let smokeTag = $"smoke-{Instant.now().nanos}-{Io.randomU64()}"
     for i in 0..canaryCount {
         let kind = canaryKinds[i]
         if kind == "zig-static child" && Target.os is not .linux {
@@ -1194,7 +1197,7 @@ test "every probe runs to exit 0 with the argv the recorder passes it, off Linux
                 continue
             }
         }
-        let dir = canaryScratch($"smoke{i}")
+        let dir = canaryScratch($"{smokeTag}-{i}")
         place(kind, at: dir)
         var why = ""
         let probe = canaryBuild(dir, from: probeFile(kind), as: "probe", to: ref why)
@@ -1566,9 +1569,10 @@ test "prove refuses a store before it builds or runs a canary (R21)" {
     let repo = canaryScratch("order-repo")
     let store = Path.combine(repo, "store")
     fresh(store)
-    let scratch = proveScratch(0)
+    let tag = $"order-{Instant.now().nanos}-{Io.randomU64()}"
+    let scratch = proveScratch(0, tag: tag)
     write(scratch, for: "sentinel", as: "the canary loop never ran; its fresh() would have removed this\n")
-    let stopped = provePass(repo, at: store, as: "run", for: "")
+    let stopped = provePass(repo, at: store, as: "run", for: "", scratchTag: tag)
     print($"provePass exit {stopped} against a store inside {repo}")
     assert(stopped == 2)
     assert(Fs.fileExists(Path.combine(scratch, "sentinel")))
