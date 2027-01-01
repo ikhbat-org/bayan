@@ -987,6 +987,7 @@ if [ $windows = 1 ]; then skip worker-inbox.c "POSIX only (worker threads beyond
 else
     check worker-inbox "wake home:1 woken:1 status:0 delivered:1 dropped:1
 ended dropped:1 unknown dropped:1 drops:2 delivered:0 woken:1
+self-cancel canceled:1 done:1
 stop threads:0
 ok
 "

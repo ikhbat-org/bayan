@@ -128,3 +128,24 @@ test "driver t29: build --coverage --counters exits 3 when a gate of the manifes
     t29Same($"{buildCommand(["build", "--coverage", "--counters", prefix, project], by: ref d)}", as: "3")
     deleteWorkDir(project)
 }
+
+test "driver t221: bayan build on a #! script starts one I/O worker" {
+    let dir = t29BuildDir("script-workers")
+    goldenWrite(
+        dir,
+        for: "script.byn",
+        as: "#!/usr/bin/env bayan\ni64 square(i64 x) => x * x\nvoid main() {\n    scope(workers: .compute) {\n        let t = spawn square(7)\n        print($\"square: {t.join()}\")\n    }\n}\n",
+    )
+    let file = Path.combine(dir, "script.byn")
+    let exe = Path.combine(dir, "script-prog")
+    var d = newDCtx()
+    t29Same($"{buildCommand(["build", "--mode", "debug", "-o", exe, file], by: ref d)}", as: "0")
+    var env = Map<string, string?>()
+    env["BAYAN_RT_TRACE_WORKERS"] = "1"
+    let string[0] none = []
+    let ran = Io.run(exe, none.span, env: env) catch { panic("run built script") }
+    assert ran.exitCode == 0
+    assert ran.stdout.contains("square: 49")
+    assert ran.stderr.contains("workers: io 1,")
+    deleteWorkDir(dir)
+}

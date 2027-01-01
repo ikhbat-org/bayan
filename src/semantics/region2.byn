@@ -6484,7 +6484,7 @@ void checkComputeSpawn(ref Regions r, through ref Ctx c, for BExpr call) uses al
     if receiver != -1 {
         let at = nodeSpan(in c, for: receiver)
         if c.functions[fn].refThis is not null {
-            computeRefReport(ref r, through: ref c, for: receiver, as: "this")
+            computeRefReport(ref r, through: ref c, for: receiver, by: "ref", as: "this")
         } else {
             let type = exprType(in c, for: receiver)
             computeCrossReport(ref r, through: ref c, for: type, at: at, as: c.functions[fn].moveThis is not null)
@@ -6496,7 +6496,13 @@ void checkComputeSpawn(ref Regions r, through ref Ctx c, for BExpr call) uses al
         let modifier = c.locals[c.functions[fn].parameters[a]].modifier
         if modifier == .refKeyword || modifier == .outKeyword {
             let name = c.locals[c.functions[fn].parameters[a]].name
-            computeRefReport(ref r, through: ref c, for: arguments[a], as: name)
+            computeRefReport(
+                ref r,
+                through: ref c,
+                for: arguments[a],
+                by: modifier == .outKeyword ? "out" : "ref",
+                as: name,
+            )
             continue
         }
         let type = exprType(in c, for: arguments[a])
@@ -6590,14 +6596,14 @@ void computeCrossReport(
     )
 }
 
-/// `ComputeRefArgument` at `argument`, passed to `ref name` (T234, Needs decision 2 (a)).
-void computeRefReport(ref Regions r, through ref Ctx c, for BExpr argument, as string name) {
+/// `ComputeRefArgument` at `argument`, passed to `modifier name` (`ref` or `out`; T234, Needs decision 2 (a)).
+void computeRefReport(ref Regions r, through ref Ctx c, for BExpr argument, by string modifier, as string name) {
     regionReport(
         ref r,
         through: ref c,
         for: .computeRefArgument,
         at: nodeSpan(in c, for: argument),
-        by: (name, "", "", "", ""),
+        by: (modifier, name, "", "", ""),
         label: "a `.compute` worker would write this fiber's value from another thread",
         help: "move the value into the child and return the new one from it",
     )
