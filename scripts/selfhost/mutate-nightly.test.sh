@@ -113,7 +113,26 @@ night || fail "night 7c exited $?: $(cat "$t/out.txt")"
 night || fail "night 7d exited $?: $(cat "$t/out.txt")"
 [ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/a/y.byn,src/b/z.byn ] || fail "night 7d ran $(paste -sd, "$t/aux/ran.txt")"
 [ ! -s "$state/retry" ] || fail "night 7d retry is $(paste -sd, "$state/retry")"
-rm "$state/skip"
+
+# night 7e: family-skip runs BEFORE the deadline check: skipped family files log rc=skip even when left < slowest,
+# and only the next non-skipped file stops at the deadline without running
+: > "$t/aux/ran.txt"; : > "$state"/*.log
+echo src/b/z.byn > "$state/cursor"
+echo 86400 > "$state/secs/src-b-z"
+end_epoch=$(python3 -I -c '
+import datetime, sys
+h, m = map(int, sys.argv[1].split(":"))
+now = datetime.datetime.now()
+end = now.replace(hour=h, minute=m, second=0, microsecond=0)
+print(int((end + datetime.timedelta(days=1) if end <= now else end).timestamp()))' "$deadline")
+printf '%s\nsrc/a\n' "$end_epoch" > "$state/skip"
+night || fail "night 7e exited $?: $(cat "$t/out.txt")"
+[ ! -s "$t/aux/ran.txt" ] || fail "night 7e ran $(paste -sd, "$t/aux/ran.txt") despite tight deadline"
+log | grep -q '^src/a/x.byn rc=skip secs=0 no score: the recording of src/a failed earlier tonight$' || fail "night 7e did not skip x before deadline: $(log)"
+log | grep -q '^src/a/y.byn rc=skip secs=0 no score: the recording of src/a failed earlier tonight$' || fail "night 7e did not skip y before deadline: $(log)"
+log | grep -q 'stop: [0-9]*s left before .*, slowest file 86400s' || fail "night 7e did not stop at deadline on non-skipped z: $(log)"
+[ "$(cat "$state/cursor")" = src/a/y.byn ] || fail "night 7e cursor $(cat "$state/cursor"), want src/a/y.byn"
+rm "$state/skip" "$state/retry" "$state/secs/src-b-z"
 
 # a live lock on the state, a live mutate-batch.sh lock on tmp/mutate-batch, a stale lock taken over
 : > "$t/aux/ran.txt"; sleep 60 & holder=$!
