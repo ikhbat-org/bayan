@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1649
+cases	diag	1650
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -15430,6 +15430,7 @@ file	a071a15f690b3f6e239f7a4e851050913ee76f48	tests/cases/diag/panic-handler-str
 file	0037532ae8a75548db09e2912d609a2e79f058ad	tests/cases/diag/panic-handler-symbol-intern.diag
 file	316eafe3ef909b286951ea706ce1f6731f9df823	tests/cases/diag/panic-on-panic-renamed.diag
 file	5b1506a28f8234465a05f707af914afcaa6959e2	tests/cases/diag/param-trailing-comma-invalid.diag
+file	f9b085cb12f65614c44b9b41ab0770a56586e8c4	tests/cases/diag/parse-cast-nesting-too-deep.diag
 file	105866d6fe2083f177f23a23b1a2abc190102c68	tests/cases/diag/parse-nesting-too-deep.diag
 file	26c1ad3dc84c533b2eddfdb569bb93f560cf641d	tests/cases/diag/partial-catch-error-outlives-arena.diag
 file	47f095abb5a12d57a2c758cefb4b38483bb24c7e	tests/cases/diag/participle-changes-this.diag
