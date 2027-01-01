@@ -1,0 +1,67 @@
+// Audit H3: a `move` closure owns what it captures, so an error payload that views it lives no longer than the closure,
+// kept or failed on with. A copy, text the closure only borrows, and an error used while the closure lives are fine.
+union error Bad {
+    text(string s)
+}
+
+i64 kept(ref List<Bad> sink) uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> i64 fails Bad) f = move n => {
+        fail Bad.text(b.view) if n == 0
+        return n
+    }
+    return f(0) catch switch {
+        Bad err => {
+            sink.append(err)
+            return -1
+        }
+    }
+}
+
+i64 passedOn() uses alloc fails Bad {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> i64 fails Bad) f = move n => {
+        fail Bad.text(b.view) if n == 0
+        return n
+    }
+    return try f(0)
+}
+
+// The closure takes two parameters: closures are told apart by their parameters only, and one of `i64` above fails with a view.
+i64 copied() uses alloc fails Bad {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn((i64, i64) -> i64 uses alloc fails Bad) f = move (n, m) => {
+        fail Bad.text(b.view.copy()) if n == m
+        return n
+    }
+    return try f(0, 0)
+}
+
+i64 borrowed(string s) uses alloc fails Bad {
+    var dyn(string -> i64 fails Bad) f = move other => {
+        fail Bad.text(s) if other == ""
+        return 1
+    }
+    return try f("")
+}
+
+void main() uses alloc, console {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> i64 fails Bad) f = move n => {
+        fail Bad.text(b.view) if n == 0
+        return n
+    }
+    var List<Bad> here = []
+    let n = f(0) catch switch {
+        Bad err => {
+            here.append(err)
+            return
+        }
+    }
+    var List<Bad> sink = []
+    print($"{n} {kept(ref sink)} {passedOn() catch 0} {copied() catch 0} {borrowed("hi") catch 0}")
+}

@@ -1,0 +1,20 @@
+error BYN3306: cannot return a borrow of `f`, which is freed when `text` returns
+
+  7 │     return f(0)
+    │            ^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `maybeText` returns
+
+  14 │     return f(0)
+     │            ^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `maybeItems` returns
+
+  20 │     return f(0)
+     │            ^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

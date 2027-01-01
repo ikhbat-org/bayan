@@ -157,6 +157,47 @@ string lspClearDiagnostics(string uri) uses alloc {
     return $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{{\"uri\":{t11JsonString(uri)},\"diagnostics\":[]}}}}"
 }
 
+/// Whether `initialize` `params.capabilities.general.positionEncodings` offers `"utf-8"`.
+bool lspOffersUtf8(in List<json.JsonMember> rootMembers) {
+    let pIdx = t13Find(in rootMembers, for: "params")
+    return false if pIdx < 0
+    switch rootMembers[pIdx].value {
+        case .object(let params):
+            let cIdx = t13Find(in params, for: "capabilities")
+            return false if cIdx < 0
+            switch params[cIdx].value {
+                case .object(let caps):
+                    let gIdx = t13Find(in caps, for: "general")
+                    return false if gIdx < 0
+                    switch caps[gIdx].value {
+                        case .object(let general):
+                            let eIdx = t13Find(in general, for: "positionEncodings")
+                            return false if eIdx < 0
+                            switch general[eIdx].value {
+                                case .list(let items):
+                                    for item in items {
+                                        switch item {
+                                            case .text(let s):
+                                                return true if s == "utf-8"
+                                            default:
+                                                continue
+                                        }
+                                    }
+                                default:
+                                    return false
+                            }
+                        default:
+                            return false
+                    }
+                default:
+                    return false
+            }
+        default:
+            return false
+    }
+    return false
+}
+
 /// Handles one JSON-RPC message body and returns zero or more JSON-RPC response/notification bodies.
 List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc, clock, fs {
     var replies = List<string>()
@@ -169,7 +210,7 @@ List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc,
             if method == "initialize" {
                 let id = idJson ?? "null"
                 // Positions are UTF-16 code units unless the client offers `utf-8` in `general.positionEncodings`.
-                server.utf8 = body.contains("\"positionEncodings\"") && body.contains("\"utf-8\"")
+                server.utf8 = lspOffersUtf8(in members)
                 let encoding = server.utf8 ? "\"positionEncoding\":\"utf-8\"," : ""
                 replies.append(
                     $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":\"0.5.5\"}}}}}}",

@@ -1,0 +1,26 @@
+// Audit F1: a `move` closure owns what it captures, so what it stores there lives as long as the closure: passing it a
+// view of something freed sooner is refused at the call, and a view that lives as long as the closure is fine.
+void inOptional() uses alloc {
+    var string? last = null
+    var dyn (string -> void) keep = move s => { last = s }
+    if true {
+        var b = StrBuf()
+        b.append("hello")
+        keep(b.view)
+    }
+}
+
+void main() uses alloc, console {
+    var kept = List<ReadOnlySpan<i64>>()
+    var dyn (ReadOnlySpan<i64> -> i64 uses alloc) f = move s => {
+        let old = kept.length > 0 ? kept[0][0] : i64(0)
+        kept.append(s)
+        return old
+    }
+    if true {
+        let List<i64> xs = [41, 42, 43]
+        let _ = f(xs.span)
+    }
+    let List<i64> ys = [7, 8, 9]
+    print($"{f(ys.span)}")
+}

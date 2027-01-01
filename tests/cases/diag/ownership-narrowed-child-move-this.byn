@@ -1,0 +1,11 @@
+// W2-SE-H7: calling a `move this` member on a narrowed `Child?` marks the local moved so a later read is BYN3202.
+void waitTwice(move Child? ch) uses suspend, process fails IoError {
+    if ch is not null {
+        let _ = try ch.wait()
+    }
+    if ch is not null {
+        let _ = try ch.wait()
+    }
+}
+
+void main() {}

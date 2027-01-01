@@ -1,0 +1,12 @@
+// W2-SE-H4: `occurs` and `t20Unify` inspect `Untrusted<T>`, so generic inference binds `T` from an `Untrusted<T>`
+// parameter (accepting `takeUntrusted(Untrusted(1))` and reporting conflicting inference on `pairUntrusted`).
+void takeUntrusted<T>(Untrusted<T> a) {
+}
+
+void pairUntrusted<T>(Untrusted<T> a, with T b) {
+}
+
+void main() {
+    takeUntrusted(Untrusted(1))
+    pairUntrusted(Untrusted(1), with: "hi")
+}

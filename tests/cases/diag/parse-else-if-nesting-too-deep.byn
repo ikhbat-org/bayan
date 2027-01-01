@@ -1,0 +1,527 @@
+// Deep else-if / else-if-let chains count toward the parser recursion depth cap (BYN1305).
+void main() {
+    let b = true
+    let i64? opt = 1
+    if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    } else if let v = opt {
+    } else if b {
+    }
+}

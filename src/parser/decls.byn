@@ -824,9 +824,9 @@ ImportDecl parseImport(ref Parser p, at i64 start) {
 }
 
 /// The C# `ItName` set.
-List<string> itName() {
-    var names = List<string>()
-    names.append("it")
+Map<string, bool> itName() {
+    var names = Map<string, bool>()
+    names["it"] = true
     return names
 }
 
@@ -910,9 +910,9 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
         reportStateLines(ref p, from: in stateKeywords, for: in stateLines, by: hasStates)
     }
     // O3: a field's rule that names another field, or has `at .f`, belongs to the struct; one that also reads `it` is BYN7106.
-    var fields = List<string>()
+    var fields = Map<string, bool>()
     for f in fieldDecls {
-        fields.append(p.lexed.source.getText(f.name))
+        fields[p.lexed.source.getText(f.name)] = true
     }
     let itName = itName()
     var fieldsLeft = List<FieldDecl>()
@@ -927,8 +927,8 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
         }
         while pending.length > 0 {
             let rule = pending.removeLast()
-            let names = namesAny(ref p, for: in rule, from: in fields)
-            if names && namesAny(ref p, for: in rule, from: in itName) {
+            let names = namesAny(ref p, for: rule, from: fields)
+            if names && namesAny(ref p, for: rule, from: itName) {
                 let _ = p.report(
                     .requiresMixesFields,
                     at: rule.span,
@@ -943,23 +943,7 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
         members[slot] = Decl.fieldDecl(Owned(move field))
     }
     // The C# `rules.OrderBy(r => r.Span.Start)`: stable, so the earliest of equal starts first.
-    var sorted = List<RequiresRule>()
-    while rules.length > 0 {
-        var i64 best = 0
-        for k in 1..rules.length {
-            if rules[k].span.start < rules[best].span.start {
-                best = k
-            }
-        }
-        var after = List<RequiresRule>()
-        while rules.length > best + 1 {
-            after.append(rules.removeLast())
-        }
-        sorted.append(rules.removeLast())
-        while after.length > 0 {
-            rules.append(after.removeLast())
-        }
-    }
+    rules.sort(by: (a, b) => a.span.start < b.span.start)
     // `states` then the state lines, in order.
     var reversed = List<UnionVariant>()
     while stateLines.length > 0 {
@@ -976,7 +960,7 @@ StructDecl parseStruct(ref Parser p, at i64 start, by Modifiers modifiers) {
         typeParams: move typeParams,
         bases: move bases,
         where : move where,
-        rules: move sorted,
+        rules: move rules,
         states: move states,
     }
 }
@@ -1095,16 +1079,13 @@ i64 segment(ref Parser p, from Token keyword, for in UnionVariant state, to ref 
 }
 
 /// Whether `rule`'s condition names one of `fields` (not after a `.`).
-bool namesAny(ref Parser p, for in RequiresRule rule, from in List<string> fields) {
+bool namesAny(ref Parser p, for RequiresRule rule, from Map<string, bool> fields) {
     let span = exprSpan(in rule.condition)
     var i = tokenAt(ref p, at: span.start)
     while i < p.count && p.lexed.tokens[i].start < span.end {
         let token = p.lexed.tokens[i]
-        if token.kind == .identifier && p.kindAt(i - 1) != .dot {
-            let text = p.textOf(token)
-            for k in 0..fields.length {
-                return true if fields[k] == text
-            }
+        if token.kind == .identifier && p.kindAt(i - 1) != .dot && fields.contains(p.textOf(token)) {
+            return true
         }
         i += 1
     }

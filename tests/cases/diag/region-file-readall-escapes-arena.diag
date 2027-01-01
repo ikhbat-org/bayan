@@ -1,0 +1,6 @@
+error BYN3306: cannot return a borrow of arena `arena`, which is freed when `leakReadAll` returns
+
+  7 │         return uf.readAll() catch Untrusted("")
+    │                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

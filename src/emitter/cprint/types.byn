@@ -313,8 +313,7 @@ string t7SlotSignature(
     }
     for k in 0..parameters.length {
         args.append($"a{k}")
-        let byRef = c.locals[parameters[k]].modifier == .refKeyword || c.locals[parameters[k]].modifier == .outKeyword
-        let star = byRef ? "*" : ""
+        let star = semantics.paramByPointer(ref c, by: parameters[k]) ? "*" : ""
         ps.append($"{cType(ref cc, from: ref c, for: c.locals[parameters[k]].type)}{star} a{k}")
     }
     let failing = c.functions[m].hasFails

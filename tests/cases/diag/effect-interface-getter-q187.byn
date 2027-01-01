@@ -1,0 +1,30 @@
+// Q187: interface getters carry no `uses` bound (no BYN6005 on an effectful getter witness, and calling through an
+// abstract getter contributes no effects), while direct calls on the struct infer the getter's effects (BYN6003) and
+// interface method witnesses on the same conformance still check BYN6005.
+interface ILabeled {
+    string label
+
+    i64 count()
+}
+
+struct FileLabel : ILabeled {
+    public string label => Io.readText("label.txt") catch ""
+
+    i64 count() {
+        print("counting")
+        return 1
+    }
+}
+
+public string viaDyn(dyn ref readonly ILabeled x) => x.label
+
+public string viaGeneric<T>(T x) where T : ILabeled => x.label
+
+public string direct(FileLabel x) => x.label
+
+void main() {
+    let item = FileLabel {}
+    let _ = viaDyn(item)
+    let _ = viaGeneric(item)
+    let _ = direct(item)
+}

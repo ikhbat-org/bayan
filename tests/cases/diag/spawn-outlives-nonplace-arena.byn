@@ -1,0 +1,44 @@
+// Wave 2 W2-RG-H6: `allocatorRoots` must fail closed for non-place allocator expressions (`Arena()`, `makeArena()`),
+// both for spawned tasks and for values escaping the `provide allocator:` block.
+Arena makeArena() uses alloc => Arena()
+
+string worker() uses alloc, suspend {
+    return $"hello-{1}"
+}
+
+void spawnTempArena() uses alloc, suspend {
+    scope {
+        provide allocator: Arena() {
+            let _ = spawn worker()
+        }
+    }
+}
+
+void spawnCallArena() uses alloc, suspend {
+    scope {
+        provide allocator: makeArena() {
+            let _ = spawn worker()
+        }
+    }
+}
+
+string escapeCallArena() uses alloc {
+    provide allocator: makeArena() {
+        return "hi".copy()
+    }
+}
+
+void escapeOuterLocal() uses alloc, console {
+    var string kept = ""
+    provide allocator: Arena() {
+        kept = "hi".copy()
+    }
+    print(kept)
+}
+
+void main() uses alloc, suspend, console {
+    spawnTempArena()
+    spawnCallArena()
+    print(escapeCallArena())
+    escapeOuterLocal()
+}

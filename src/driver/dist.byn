@@ -651,10 +651,13 @@ void distCopyDirectory(string from, to string dest, with ref DistWalk w, at i64 
         return
     }
     try Io.createDirectory(dest)
-    let entries = try Io.listDir(from)
+    let resolved = try realPath(from)
+    let entries = try Io.listDir(resolved)
     var subdirectories = List<string>()
     for name in entries {
-        if t5DirectoryExists(Path.combine(from, name)) {
+        let entry = Path.combine(resolved, name)
+        continue if distIsLink(entry)
+        if t5DirectoryExists(entry) {
             subdirectories.append(name)
         } else {
             w.fileCount += 1
@@ -662,12 +665,12 @@ void distCopyDirectory(string from, to string dest, with ref DistWalk w, at i64 
                 distStop($"{w.copied} holds more than 20000 files", with: ref w)
                 return
             }
-            try Fs.copy(Path.combine(from, name), to: Path.combine(dest, name))
+            try Fs.copy(entry, to: Path.combine(dest, name))
         }
     }
     for name in subdirectories {
         return if w.over
-        try distCopyDirectory(Path.combine(from, name), to: Path.combine(dest, name), with: ref w, at: depth + 1)
+        try distCopyDirectory(Path.combine(resolved, name), to: Path.combine(dest, name), with: ref w, at: depth + 1)
     }
 }
 

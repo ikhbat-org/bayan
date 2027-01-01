@@ -1849,6 +1849,9 @@ BExpr bindWith(ref Binder b, through ref Ctx c, for in parser.WithExpr w, from p
             continue
         }
         let value = bindConverted(ref b, through: ref c, for: in init.value, to: c.fields[field].type)
+        if cFunctionFieldOfField(in c, for: field) {
+            checkCFunctionFieldValue(ref b, through: ref c, for: field, from: value, as: c.fields[field].type)
+        }
         updates.append(BWithUpdate { field: field, value: value })
         changed.append(field)
     }

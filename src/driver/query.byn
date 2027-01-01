@@ -2773,7 +2773,8 @@ void qWalkDir(string root, to ref List<string> files, by ref i64 dirCount, as re
             continue if e.kind is .symlink
             if e.kind is .directory {
                 continue if e.hidden || e.name.startsWith(".")
-                continue if e.name is "tmp" or "out" or "dist" or "build" or "node_modules"
+                continue if e.name == "node_modules"
+                continue if cur == root && (e.name is "tmp" or "out" or "dist" or "build")
                 queue.append(Path.combine(cur, e.name))
             } else if e.kind is .file {
                 if e.name.endsWith(".byn") || e.name == "bayan.lock" {
@@ -2812,6 +2813,16 @@ string? qWorkspaceFingerprint(string full, by bool isDir) uses alloc, env, fs {
             let pkgDir = Path.directoryName(nearest) ?? dir
             qWalkDir(pkgDir, to: ref files, by: ref dirCount, as: ref exceeded)
             return null if exceeded
+            if !isDir && t1IsScript(full) {
+                files.append(full)
+            } else if dir != pkgDir && !qPathUnder(dir, at: Path.combine(pkgDir, "src")) {
+                let entries = Fs.entries(dir) catch return null
+                for e in entries {
+                    continue if !(e.kind is .file) || !e.name.endsWith(".byn")
+                    return null if files.length >= qWalkMaxFiles
+                    files.append(Path.combine(dir, e.name))
+                }
+            }
         } else if !isDir && t1IsScript(full) {
             files.append(full)
         } else {

@@ -100,9 +100,24 @@ public struct Parser {
     public i64                scanDepth                = 0
     /// True once `maxParseDepth` was exceeded; suppresses cascading errors while unwinding to EOF.
     public bool               depthExceeded            = false
+    /// Lazy token tables for `braceLiteralAllowed`, `matchingClose` and `isWrittenLater`.
+    public List<i64>          bracketDepths            = []
+    public List<i64>          closeAt                  = []
+    public List<i64>          writeBlockEnds           = []
+    public Map<string, i64>   writeSiteIds             = []
+    public List<List<i64>>    writeSiteLists           = []
+    /// Non-tombstone count in `lexed.diagnostics`, initial lexer fix index, and running max fix end on parser diagnostics.
+    public i64                liveDiagnostics          = 0
+    public i64                lexerDiagCount           = 0
+    public List<(TextSpan span, i64 maxEnd)> lexerFixes = []
+    public List<i64>          parserFixMaxEnds         = []
+    public i64                parserMaxFixEnd          = 0
 
     public static Parser create(move LexResult lexed) uses alloc {
         let count = lexed.tokens.length
+        let lexerDiagCount = lexed.diagnostics.length
+        var i64 live = 0
+        let fixes = collectFixes(lexed.diagnostics.span, to: ref live)
         var inGroup = List<bool>()
         var groups = List<bool>()
         var argumentStarts = List<bool>()
@@ -136,6 +151,9 @@ public struct Parser {
             noLambda: false,
             exprTypeArgs: false,
             argumentStarts: move argumentStarts,
+            liveDiagnostics: live,
+            lexerDiagCount: lexerDiagCount,
+            lexerFixes: move fixes,
         }
     }
 
@@ -211,6 +229,7 @@ public struct Parser {
     void reportDepthExceeded(ref this, at i64 tokenIndex) {
         if !depthExceeded {
             depthExceeded = true
+            comptimeNotes.clear()
             let idx = tokenIndex < count - 1 ? tokenIndex : count - 1
             let _ = report(.nestingTooDeep, at: spanOf(lexed.tokens[idx]))
         }
@@ -292,7 +311,7 @@ public struct Parser {
         // SPEC 027 D6: `async` and `await` stay reserved with a teaching error, so any report at one is BYN6803.
         let token = current()
         if (token.kind is .asyncKeyword or .awaitKeyword) && token.start == span.start {
-            lexed.diagnostics.append(Diagnostic {
+            return pushReport(Diagnostic {
                 code: codeText(.asyncAwaitInput),
                 span: spanOf(token),
                 message: format(messageFormat(.asyncAwaitInput), by: (a0: textOf(token), a1: "", a2: "")),
@@ -302,9 +321,8 @@ public struct Parser {
                 fixSpan: spanOf(token),
                 fixReplacement: "",
             })
-            return lexed.diagnostics.length - 1
         }
-        lexed.diagnostics.append(Diagnostic {
+        return pushReport(Diagnostic {
             code: codeText(code),
             span: span,
             message: format(messageFormat(code), by: args),
@@ -314,19 +332,59 @@ public struct Parser {
             fixSpan: fixSpan,
             fixReplacement: fixReplacement,
         })
+    }
+
+    i64 pushReport(ref this, Diagnostic d) {
+        unless d.code.isEmpty {
+            liveDiagnostics += 1
+            if d.hasFix && d.fixSpan.end > parserMaxFixEnd {
+                parserMaxFixEnd = d.fixSpan.end
+            }
+        }
+        lexed.diagnostics.append(d)
+        parserFixMaxEnds.append(parserMaxFixEnd)
         return lexed.diagnostics.length - 1
     }
 
-    /// The C# `ErrorCount`: diagnostics still reported, so a tombstone (code `""`, see `unreport`) does not count.
-    i64 errorCount(ref this) {
-        var i64 n = 0
-        for d in lexed.diagnostics {
-            unless d.code.isEmpty {
-                n += 1
+    void noteFixSpan(ref this, at i64 index, for TextSpan span) {
+        if span.end > parserMaxFixEnd {
+            parserMaxFixEnd = span.end
+        }
+        let base = index >= lexerDiagCount ? index - lexerDiagCount : 0
+        var k = parserFixMaxEnds.length - 1
+        while k >= base && parserFixMaxEnds[k] < span.end {
+            parserFixMaxEnds[k] = span.end
+            k -= 1
+        }
+    }
+
+    bool hasFixIn(ref this, for TextSpan merged, by i64 header) {
+        var i64 lo = 0
+        var hi = lexerFixes.length
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2
+            if lexerFixes[mid].span.start < merged.end {
+                lo = mid + 1
+            } else {
+                hi = mid
             }
         }
-        return n
+        return true if lo > 0 && lexerFixes[lo - 1].maxEnd > merged.start
+        var i = lexed.diagnostics.length - 1
+        while i >= lexerDiagCount && parserFixMaxEnds[i - lexerDiagCount] > merged.start {
+            let d = lexed.diagnostics[i]
+            if i != header && !d.code.isEmpty && d.hasFix
+                    && d.fixSpan.start < merged.end
+                    && d.fixSpan.end > merged.start {
+                return true
+            }
+            i -= 1
+        }
+        return false
     }
+
+    /// The C# `ErrorCount`: diagnostics still reported, so a tombstone (code `""`, see `unreport`) does not count.
+    i64 errorCount(ref this) => liveDiagnostics
 
     string describe(ref this, Token token) {
         let kind = token.kind
@@ -355,3 +413,26 @@ public struct Parser {
 
 /// The C# `Token.Span`.
 TextSpan spanOf(Token token) => TextSpan { start: token.start, length: token.length }
+
+List<(TextSpan span, i64 maxEnd)> collectFixes(ReadOnlySpan<Diagnostic> diagnostics, to ref i64 live) uses alloc {
+    live = 0
+    var spans = List<TextSpan>()
+    for d in diagnostics {
+        unless d.code.isEmpty {
+            live += 1
+            if d.hasFix {
+                spans.append(d.fixSpan)
+            }
+        }
+    }
+    spans.sort(by: (a, b) => a.start < b.start)
+    var fixes = List<(TextSpan span, i64 maxEnd)>()
+    var i64 maxEnd = 0
+    for s in spans {
+        if s.end > maxEnd {
+            maxEnd = s.end
+        }
+        fixes.append((span: s, maxEnd: maxEnd))
+    }
+    return fixes
+}

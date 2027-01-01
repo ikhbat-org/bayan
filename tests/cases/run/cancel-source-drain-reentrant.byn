@@ -1,0 +1,95 @@
+// os: unix
+// M7: canceling a CancelSource releases its spin lock before canceling local scopes (which may call byn_worker_drain),
+// preventing deadlock when concurrent cross-worker cancels drain re-entrantly, and handles >16 attached local scopes
+// in both byn_cancel_cell_cancel and byn_cancel_cell_local.
+import std.time
+
+void waitLong() {
+    Fiber.sleep(for: 5s)
+}
+
+void holdRemote(move CancelSource src) {
+    scope(cancel: src) {
+        spawn waitLong()
+    }
+}
+
+void triggerAfter(move CancelSource src, by i64 ms) {
+    Fiber.sleep(for: ms * 1ms)
+    src.cancel()
+}
+
+void cancelNow(move CancelSource src) {
+    src.cancel()
+}
+
+void holdLocal(move CancelSource src, move Sender<i64> ready) fails ChannelError {
+    scope(cancel: src) {
+        try ready.send(1)
+        spawn waitLong()
+    }
+}
+
+void main() fails ChannelError {
+    let start = Uptime.now()
+    var roundsOk = 0
+    for _ in 0..8 {
+        let a = CancelSource()
+        let b = CancelSource()
+        scope(workers: .compute) {
+            spawn holdRemote(a.share())
+            spawn holdRemote(b.share())
+            spawn triggerAfter(a.share(), by: 2)
+            spawn triggerAfter(b.share(), by: 2)
+            scope(cancel: a) {
+                scope(cancel: b) {
+                    spawn waitLong()
+                    spawn triggerAfter(b.share(), by: 2)
+                }
+            }
+        }
+        if a.isCanceled && b.isCanceled {
+            roundsOk += 1
+        }
+    }
+
+    // >16 local scopes canceled directly on the same worker (byn_cancel_cell_cancel snapshot growth).
+    let manyLocal = CancelSource()
+    let ch1 = Channel<i64>.open(capacity: 20)
+    switch move ch1 {
+        case (let tx, let rx):
+            scope {
+                for _ in 0..20 {
+                    spawn holdLocal(manyLocal.share(), ready: tx.share())
+                }
+                for _ in 0..20 {
+                    let _ = rx.receive()
+                }
+                manyLocal.cancel()
+            }
+    }
+
+    // >16 local scopes canceled from a compute worker (byn_cancel_cell_local snapshot growth).
+    let manyRemote = CancelSource()
+    let ch2 = Channel<i64>.open(capacity: 20)
+    switch move ch2 {
+        case (let tx, let rx):
+            scope(workers: .compute) {
+                scope {
+                    for _ in 0..20 {
+                        spawn holdLocal(manyRemote.share(), ready: tx.share())
+                    }
+                    for _ in 0..20 {
+                        let _ = rx.receive()
+                    }
+                    scope(workers: .compute) {
+                        spawn cancelNow(manyRemote.share())
+                    }
+                }
+            }
+    }
+
+    print($"rounds ok: {roundsOk}/8")
+    print($"many local: {manyLocal.isCanceled}, remote: {manyRemote.isCanceled}")
+    print($"fast: {Uptime.now() - start < 4s}")
+}

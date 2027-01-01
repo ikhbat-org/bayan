@@ -16,6 +16,10 @@ test "parser: deeply nested expressions, blocks, unary ops, types and patterns r
         $"let x = {"a ?? ".repeated(600)}b\n",
         $"{"List<".repeated(600)}i64{">".repeated(600)} x = []\n",
         $"let ok = x is {"not ".repeated(600)}1\n",
+        $"void f() {{\n    if a {{ }}{" else if a { }".repeated(520)}\n}}\n",
+        $"void f() {{\n    if let x = a {{ }}{" else if let x = a { }".repeated(520)}\n}}\n",
+        $"void f() {{\n    comptime if Target.os is .linux {{ }}{" else if Target.os is .macos { }".repeated(520)}\n}}\n",
+        $"{"comptime if Target.os is .linux { ".repeated(520)}void f() {{ }}{" }".repeated(520)}\n",
     ]
     for i in 0..cases.length {
         var p = t3ParserOf(cases[i])
@@ -28,4 +32,34 @@ test "parser: deeply nested expressions, blocks, unary ops, types and patterns r
         }
         assert p.depthExceeded && hits == 1
     }
+}
+
+test "parser: bare condition brace depth and sequential bind-exit lints preserve semantics" {
+    var p = t3ParserOf(
+        """
+        void f(bool flag) {
+            if flag && (S { x: 1 }).x == 1 && (S { x: 2 }).x == 2 {
+                return
+            }
+            if (getA() is { } x) {
+                step(x)
+            } else {
+                return
+            }
+            if (getB() is { } y) {
+                step(y)
+            } else {
+                return
+            }
+            let z = x
+        }
+        """,
+    )
+    p.keepBindLints = true
+    let _ = parseCompilationUnit(ref p)
+    assert p.syntaxErrors == 0
+    // `x` is named later (`let z = x`) so it falls back to `if let`; `y` is not named later so its hit block moves up.
+    assert p.typedLints.length == 2
+        && p.typedLints[0].lint.fixReplacement.contains("if let x = getA()")
+        && p.typedLints[1].lint.fixReplacement.contains("return if y is null")
 }

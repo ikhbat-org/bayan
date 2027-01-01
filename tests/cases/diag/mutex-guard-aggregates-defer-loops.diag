@@ -1,0 +1,41 @@
+error BYN6413: the `Mutex` guard `pair` is held across `Fiber.yieldNow`, which suspends
+
+  10 │     Fiber.yieldNow()
+     │     ^^^^^^^^^^^^^^^^ `pair` still holds the lock here
+     │
+  help: call `pair.unlock()` first, or use an `AsyncMutex`
+
+error BYN6413: the `Mutex` guard `h` is held across `Fiber.yieldNow`, which suspends
+
+  16 │     Fiber.yieldNow()
+     │     ^^^^^^^^^^^^^^^^ `h` still holds the lock here
+     │
+  help: call `h.unlock()` first, or use an `AsyncMutex`
+
+error BYN6413: the `Mutex` guard `g` is held across `the drop of `ch``, which suspends
+
+  22 │     defer {
+     │     ^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6413: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+
+  33 │         defer {
+     │         ^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6413: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+
+  41 │     Fiber.yieldNow()
+     │     ^^^^^^^^^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`
+
+error BYN6413: the `Mutex` guard `g` is held across `Fiber.yieldNow`, which suspends
+
+  49 │         Fiber.yieldNow()
+     │         ^^^^^^^^^^^^^^^^ `g` still holds the lock here
+     │
+  help: call `g.unlock()` first, or use an `AsyncMutex`

@@ -291,22 +291,38 @@ test "spec 037 R4: mutant result cache key, store/lookup round-trip, and --no-ca
     deleteWorkDir(dir)
 }
 
-test "memory-leaks rule 3: the mutant cache is written atomically and trimmed to its entry cap" {
+test "memory-leaks rule 3: the mutant cache lives under cacheData(), sweeps stale temps, and respects minAge" {
+    assert(t13CacheDir() == Path.combine(cacheData(), "mutate"))
     let site = ExternalSite { id: 7, file: "src/a.byn", line: 12, column: 5, op: "arithmetic", original: "a + b", mutated: "a - b" }
     let dir = Path.combine(t9TempPath(), "bayan-test-mutate-cache-trim")
     deleteWorkDir(dir)
     let stored = MutantResult { site: site, status: MutantStatus.killed, runs: 1, killedBy: 1 }
     for i in 0..12 {
         t13CacheStore(dir, by: $"k{i}", for: in stored)
+        let i64 secs = 1609459200 + i64(i) * 60
+        Fs.setModified(Path.combine(dir, $"k{i}"), to: Instant.fromNanos(secs * 1000000000)) catch { panic("stamp") }
     }
     // no temp file is left behind by a store
     for name in Io.listDir(dir) catch List<string>() {
         assert(!name.contains(".tmp-"))
     }
+    // stale `.tmp-` (>1 h) is swept while a fresh `.tmp-` is kept, and a fresh live entry younger than minAge is protected
+    let staleTmp = Path.combine(dir, "k0.tmp-old")
+    let youngTmp = Path.combine(dir, "k0.tmp-young")
+    Io.writeFile(staleTmp, "x".bytes) catch { panic("write stale tmp") }
+    Io.writeFile(youngTmp, "x".bytes) catch { panic("write young tmp") }
+    Fs.setModified(staleTmp, to: Instant.fromNanos(1609459200 * 1000000000)) catch { panic("stamp stale tmp") }
+    Fs.setModified(Path.combine(dir, "k11"), to: Instant.now()) catch { panic("stamp k11") }
+
     t13CacheTrim(dir, by: 8)
     let left = Io.listDir(dir) catch List<string>()
-    assert(left.length == 6)
-    t13CacheTrim(dir, by: 100)
-    assert((Io.listDir(dir) catch List<string>()).length == 6)
+    // 6 live entries (`k6`..`k11`, down to 3/4 of 8) + 1 protected in-flight `youngTmp`; `staleTmp` swept
+    assert(left.length == 7)
+    assert(!Fs.fileExists(staleTmp) && Fs.fileExists(youngTmp) && Fs.fileExists(Path.combine(dir, "k11")))
+
+    // Even with limit 0, `k11` (written within `t13CacheMinAge`) and `youngTmp` are not evicted.
+    t13CacheTrim(dir, by: 0)
+    assert(Fs.fileExists(Path.combine(dir, "k11")) && Fs.fileExists(youngTmp))
+    assert(!Fs.fileExists(Path.combine(dir, "k6")))
     deleteWorkDir(dir)
 }

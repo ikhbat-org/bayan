@@ -740,10 +740,11 @@ void reportCaseCommas(
         let caseIndent = sameLine ? $"{outer}    " : indentAt(ref p, at: cases[0].start)
         var text = StrBuf()
         text.append(sameLine ? $"{keptComment(lead)}\n{caseIndent}" : lead)
+        var i64 commaIndex = 0
         for i in 0..cases.length {
             text.append(p.lexed.source.getText(cases[i]))
             let gapEnd = i + 1 < cases.length ? cases[i + 1].start : p.current().start
-            var gap = withoutCommas(ref p, from: cases[i].end, until: gapEnd, by: in commas)
+            var gap = withoutCommas(ref p, from: cases[i].end, until: gapEnd, by: commas, at: ref commaIndex)
             if !gap.contains("\n") {
                 let indent = i + 1 < cases.length ? caseIndent : outer
                 gap = $"{keptComment(gap)}\n{indent}"
@@ -784,11 +785,15 @@ string keptComment(string gap) {
 }
 
 /// The source from `start` to `end` without its `,` tokens and the spaces before them.
-string withoutCommas(ref Parser p, from i64 start, until i64 end, by in List<Token> commas) {
+string withoutCommas(ref Parser p, from i64 start, until i64 end, by List<Token> commas, at ref i64 commaIndex) {
     var text = StrBuf()
     var at = start
-    for comma in commas {
-        continue if comma.start < start || comma.start >= end
+    while commaIndex < commas.length && commas[commaIndex].start < start {
+        commaIndex += 1
+    }
+    while commaIndex < commas.length && commas[commaIndex].start < end {
+        let comma = commas[commaIndex]
+        commaIndex += 1
         var cut = comma.start
         while cut > at && (p.lexed.source.bytes[cut - 1] == ' ' || p.lexed.source.bytes[cut - 1] == '\t') {
             cut -= 1

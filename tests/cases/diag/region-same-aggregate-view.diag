@@ -1,0 +1,20 @@
+error BYN3305: what `this` owns does not live as long as `this`, which borrows it
+
+  9 │         this.views.append(this.xs.span)
+    │                           ^^^^^^^^^^^^ a later change of `this` may free what this views
+    │
+  help: store a copy, or keep what it views outside `this`
+
+error BYN3305: what `a` owns does not live as long as `a`, which borrows it
+
+  21 │     a.views.append(a.xs.span)
+     │                    ^^^^^^^^^ a later change of `a` may free what this views
+     │
+  help: store a copy, or keep what it views outside `a`
+
+error BYN3305: what `a` owns does not live as long as `a`, which borrows it
+
+  38 │         a.views.append(a.xs.span)
+     │                        ^^^^^^^^^ a later change of `a` may free what this views
+     │
+  help: store a copy, or keep what it views outside `a`

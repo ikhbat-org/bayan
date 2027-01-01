@@ -579,10 +579,11 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
         case .moveExpr:
             let operand = c.bMoves[i].operand
             state = t24Expr(ref a, through: ref c, for: operand, by: move state)
-            if t24IsCaptured(a, through: c, for: operand) {
-                t24CheckCaptured(ref a, with: ref c, for: operand)
-            } else if t24IsMovable(in c, for: operand) && boundKind(operand) == .local {
-                let moved = c.bLocals[boundIndex(operand)].local
+            let place = t24StripConversions(in c, for: operand)
+            if t24IsCaptured(a, through: c, for: place) {
+                t24CheckCaptured(ref a, with: ref c, for: place)
+            } else if t24IsMovable(in c, for: place) && boundKind(place) == .local {
+                let moved = c.bLocals[boundIndex(place)].local
                 if isUnique(ref c, for: c.locals[moved].type) {
                     let span = c.bMoves[i].span
                     t24Set(ref state.moved, for: moved, at: span)
@@ -658,19 +659,19 @@ OwnState t24Expr(ref Ownership a, through ref Ctx c, for BExpr e, by move OwnSta
                 state = t24Expr(ref a, through: ref c, for: receiver, by: move state)
                 // A `move this` member (`join`, `wait`, `close`) consumes its receiver.
                 let builtin = c.functions[function].builtin != .none
+                let place = t24StripConversions(in c, for: receiver)
                 // A built-in `close` empties a capture, as it does any place that can be written; a method would end it.
                 if c.functions[function].moveThis is not null && !builtin
-                        && t24IsCaptured(a, through: c, for: receiver) {
-                    t24CheckCaptured(ref a, with: ref c, for: receiver, by: function)
-                } else if c.functions[function].moveThis is not null && t24IsMovable(in c, for: receiver) {
-                    let moved = c.bLocals[boundIndex(receiver)].local
+                        && t24IsCaptured(a, through: c, for: place) {
+                    t24CheckCaptured(ref a, with: ref c, for: place, by: function)
+                } else if c.functions[function].moveThis is not null && t24IsMovable(in c, for: place) {
+                    let moved = c.bLocals[boundIndex(place)].local
                     if isUnique(ref c, for: c.locals[moved].type) {
-                        t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(receiver)].span)
+                        t24Set(ref state.moved, for: moved, at: c.bLocals[boundIndex(place)].span)
                     }
                 } else if c.functions[function].moveThis is not null {
                     t24CheckConsumed(ref a, through: ref c, for: receiver, by: function)
                     // The method ended the whole of `this`, so nothing is left to read (Q1420).
-                    let place = t24StripConversions(in c, for: receiver)
                     if boundKind(place) == .thisRef && isUnique(ref c, for: exprType(c, for: place)) {
                         t24Set(ref state.moved, for: movedThis, at: nodeSpan(in c, for: e))
                     }
@@ -1515,12 +1516,24 @@ void t24CheckHandler(ref Ctx c, for FuncId fn, at BNode body, bool whole) {
                 restricted = "assignment"
                 targets.append(c.bAssigns[i].target)
             case .call:
-                let builtin = c.functions[c.bCalls[i].function].builtin
+                let callee = c.bCalls[i].function
+                let builtin = c.functions[callee].builtin
                 // Interpolation written straight into `print`, `panic` or `StrBuf.append` is formatted on the stack.
                 if (builtin is .print or .panic) && c.bCalls[i].arguments.length > 0
                         && boundKind(c.bCalls[i].arguments[0]) == .interpolated {
                     sinks.append(c.bCalls[i].arguments[0])
                 } else if t24AllocatingFunction(builtin) {
+                    restricted = "allocation"
+                } else if c.functions[callee].kind == .invoke {
+                    let recv = c.bCalls[i].receiver
+                    if recv != -1 && kindOf(exprType(in c, for: recv)) == .function
+                            && listContainsString(
+                                in c.functionTypes[typeIndex(exprType(in c, for: recv))].effects,
+                                by: "alloc",
+                            ) {
+                        restricted = "allocation"
+                    }
+                } else if c.functions[callee].kind != .builtin && callee < c.allocates.length && c.allocates[callee] {
                     restricted = "allocation"
                 }
             case .builtinCall:
@@ -1594,8 +1607,27 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .ioListDir
             or .fsEntries
             or .ioStdinReadAllBytes
+            or .ioStdinReadLine
             or .ioRun
             or .ioRunBatch
+            or .ioStart
+            or .ioOpen
+            or .ioCreate
+            or .ioCreateFile
+            or .ioAppend
+            or .ioOpenUntrusted
+            or .ioMap
+            or .fileReadAll
+            or .fileReadAllBytes
+            or .signalsOpen
+            or .childReaderReadLine
+            or .senderSend
+            or .senderTrySend
+            or .cancelSourceNew
+            or .channelOpen
+            or .mutexNew
+            or .asyncMutexNew
+            or .arcNew
             or .pathRelative
             or .pathFileName
             or .pathDirectoryName
