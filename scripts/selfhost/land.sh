@@ -51,9 +51,15 @@ CHANGED=$(git diff --name-only "$BASE...$SHA" -- scripts/selfhost/) || { echo "L
 [ -z "$(git diff --name-only "$BASE...$SHA" -- tests/quality-baseline.json)" ] \
   || { echo "LAND REFUSED: $BR edits tests/quality-baseline.json; only land.sh and the batch mutation run write it (revert the edit on the branch)"; exit 1; }
 
-WT=tmp/land-$t; rm -rf "$WT"; git worktree prune
+WT=tmp/land-$t
+chmod -R u+w "$WT" 2>/dev/null || true
+rm -rf "$WT"; git worktree prune
 git worktree add -q --detach "$WT" "$SHA"
-cleanup() { git worktree remove --force "$WT" 2>/dev/null || true; }
+cleanup() {
+  chmod -R u+w "$WT" 2>/dev/null || true
+  git worktree remove --force "$WT" 2>/dev/null || rm -rf "$WT"
+  git worktree prune
+}
 trap cleanup EXIT
 
 if [ $CHECK = 1 ]; then

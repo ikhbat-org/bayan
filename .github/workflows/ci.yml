@@ -1032,7 +1032,7 @@ jobs:
   # `bayan run` in site/build.sh uses the image's cc (as release.yml's docs job does).
   site:
     needs: [changes, compiler-linux-x64]
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && github.base_ref != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1267,6 +1267,7 @@ jobs:
   filc-linux-x64:
     name: linux-x64 fil-c
     needs: compiler-linux-x64
+    if: github.base_ref != 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

@@ -7,6 +7,12 @@ name: editor-gate
 on:
   push:
     branches: [dev]
+    paths:
+      - 'editors/**'
+      - 'src/**'
+      - 'runtime/**'
+      - 'tools/**'
+      - '.github/workflows/editor-gate.yml'
   workflow_call:
     inputs:
       stage1_artifact:

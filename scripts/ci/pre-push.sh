@@ -110,6 +110,7 @@ if [ "$cur_head" = "$sha" ] && [ -z "$(git -C "$root" status --porcelain 2>/dev/
 fi
 cleanup() {
   if [ "$use_wt" = 1 ]; then
+    chmod -R u+w "$wt" 2>/dev/null || true
     git -C "$root" worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
     git -C "$root" worktree prune
   fi
