@@ -2,7 +2,7 @@
 
 Version: 0.6.0-dev (matches `bayan --version`)
 
-State of `dev` at 4fa01b70f0, 2027-01-01. This file is kept live: it is updated whenever a minor-release order or state changes, and checked at every release (`docs/RELEASING.md`; `scripts/release/cut.sh` refuses a roadmap dated before the previous release).
+State of `dev` at 64c6761b3c, 2027-01-02. This file is kept live: it is updated whenever a minor-release order or state changes, and checked at every release (`docs/RELEASING.md`; `scripts/release/cut.sh` refuses a roadmap dated before the previous release).
 
 Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
@@ -25,13 +25,14 @@ Each minor release focuses on **one major theme** and is broken down into focuse
 | **0.11.x** | **IDE, Diagnostics, Verification & Release Hardening** | Planned | `0.11.0`–`0.11.8` | [0.11 roadmap](roadmap/0.11.md) |
 | **1.0.0** | **1.0 Stabilization, Spec Freeze & Ecosystem Readiness** | Planned | `1.0.0-rc.1`–`1.0.0` | [1.0 roadmap](roadmap/1.0.md) |
 
-## Active focus (`0.5.11` → `0.6.0`)
+## Active focus (`0.6.0` → `0.6.1`)
 
-Before opening the `0.6.0` owned-strings work (Spec 033), `0.5.11` closes out the remaining operational and non-string memory-leak tail:
+`0.6.0` delivers the **Owned `Text` & borrowed `string` foundation** (Spec 033: `Text` type, deterministic scope-exit/reassignment/move frees, implicit `Text`→`string` borrow bounded by owner region, `BYN2308`/`BYN3308`, read parity, LSan clean with 0 bytes leaked across 52 leak-shape cases).
 
-1. **CI & build speedups (Spec 039 tail)**: `T6.4` (`-O0` for whole-compiler `emit-c` golden programs), `T6.1`/`T6.2` (`BAYAN_VERIFY_OWNERSHIP` split), `bench-nightly` `BYN_ALLOC_STATS` counter build fix, and Issue #19 verification.
-2. **Non-string memory-leak sweep**: Close any remaining non-string leaks surfaced by the codebase audit and `docs/memory-leaks.md` before `0.6.0` introduces `Text`.
-3. **Transition to `0.6.0`**: Begin [docs/roadmap/0.6.md](roadmap/0.6.md) compartment by compartment (`0.6.0` → `0.6.9`).
+Next compartments in [docs/roadmap/0.6.md](roadmap/0.6.md):
+1. **`0.6.1`**: Computed `Map<string, _>` keys & `StrBuf` frees (`Q1400`, `Q1380`).
+2. **`0.6.2`**: Leak-free by construction (Spec 036).
+3. **`0.6.3`–`0.6.9`**: Module-local extensions, Safe C borrowings `R3`–`R8`, Concurrency Phase 2 tail, Spec 023 catch-up, Round-4 decisions, `std.text`/`std.regex`, `std.time`.
 
 ## Post-1.0 (not scheduled before `1.0.0`)
 
