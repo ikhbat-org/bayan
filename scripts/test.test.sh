@@ -587,21 +587,21 @@ grep -q '^verify=1 test tools/fuzz/region-gen\.byn$' "$tmp/bayan-verify.calls" |
 ! grep -qv '^verify=1 ' "$tmp/bayan-verify.calls" || fail "bayan part called driver without BAYAN_VERIFY_OWNERSHIP=1: $(cat "$tmp/bayan-verify.calls")"
 
 # Comma-separated --only runs only the listed parts in canonical order, and rejects unknown tokens.
-reset
+rm -f "$tmp"/*.args
 rc=0; out="$("$BASH" "$s" --only scripts,bayan 2>&1)" || rc=$?
 [ $rc = 0 ] && [ "$(ran)" = " bayan scripts" ] || fail "comma --only scripts,bayan: rc=$rc ran=$(ran) out=$out"
 rc=0; out="$("$BASH" "$s" --only scripts,bogus 2>&1)" || rc=$?
 [ $rc = 2 ] && grep -q "unknown part 'bogus'" <<<"$out" || fail "comma --only invalid token: rc=$rc out=$out"
 
 # --parallel-parts overlaps golden with other parts, keeps canonical units.tsv order (golden first), and propagates golden failure.
-reset
+rm -f "$tmp"/*.args
 rc=0; out="$(BAYAN_TEST_KEEP_UNITS=1 "$BASH" "$s" --jobs 4 --parallel-parts --only golden,runtime 2>&1)" || rc=$?
 ulogs="$(sed -n 's/^test: units kept in //p' <<<"$out" | tail -n 1)"
 [ $rc = 0 ] && [ -n "$ulogs" ] && [ -f "$ulogs/units.tsv" ] || fail "--parallel-parts pass: rc=$rc out=$out"
 [ "$(awk -F '\t' '{ printf "%s ", $1 }' "$ulogs/units.tsv")" = "golden bayan parity scripts repo runtime docs " ] \
   || fail "--parallel-parts units.tsv order: $(cat "$ulogs/units.tsv")"
 case "$ulogs" in "$root"/tmp/test.*) rm -rf "$ulogs" ;; esac
-stub golden 1; reset
+stub golden 1; rm -f "$tmp"/*.args
 rc=0; out="$("$BASH" "$s" --jobs 4 --parallel-parts --only golden,runtime 2>&1)" || rc=$?
 [ $rc = 1 ] && grep -q '^test: FAILED golden$' <<<"$out" || fail "--parallel-parts golden failure: rc=$rc out=$out"
 stub golden 0
