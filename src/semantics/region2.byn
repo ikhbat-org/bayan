@@ -2655,6 +2655,9 @@ bool t41StoredInOwner(
     Related? note = null
 ) {
     let type = c.locals[owner].type
+    // A struct owning an Arena (or List<Arena>) field alongside sibling string/collection views into that arena is allowed in 0.5.x.
+    return false if type == builtinType(.arena)
+        || (kindOf(type) == .list && c.listTypes[typeIndex(type)] == builtinType(.arena))
     var seen = List<Type>()
     return false if !mayLend(ref c, for: type, by: ref seen) || !pointsInto(ref c, for: into, by: type)
     regionReport(

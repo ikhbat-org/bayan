@@ -1,6 +1,6 @@
 # Bayān roadmap
 
-Version: 0.5.11-dev (matches `bayan --version`)
+Version: 0.6.0-dev (matches `bayan --version`)
 
 State of `dev` at 4fa01b70f0, 2027-01-01. This file is kept live: it is updated whenever a minor-release order or state changes, and checked at every release (`docs/RELEASING.md`; `scripts/release/cut.sh` refuses a roadmap dated before the previous release).
 

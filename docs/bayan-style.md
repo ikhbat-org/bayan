@@ -1,6 +1,6 @@
 # Bayān style guide
 
-Version: 0.5.11-dev (matches `bayan --version`)
+Version: 0.6.0-dev (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 *Bayān (ASCII: Bayan). The CLI, package names, URLs and identifiers use `bayan`.*
@@ -1052,4 +1052,4 @@ const rotation = [
 ]
 ```
 
-`@unformatted because "…"` is the only opt-out. It applies to declarations only; there are no comment toggles, and `bayan audit` lists every use (not in 0.5).
+`@unformatted because "…"` is the only opt-out. It applies to declarations only; there are no comment toggles, and `bayan audit` lists every use (not in 0.6).
