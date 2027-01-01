@@ -947,6 +947,40 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
     let arguments = copyIds(c.bCalls[ci].arguments)
     let parameters = copyIds(c.functions[fn].parameters)
     var result = List<StorePair>()
+    if c.functions[fn].builtin is .callbacksCall or .callbacksCallShared {
+        let fnArg = arguments.length - 1
+        if fnArg >= 1 {
+            let known = knownCallee(c, by: arguments[fnArg])
+            var storesCaptureToParam = true
+            if boundKind(known) == .lambda {
+                let lambda = c.bLambdas[boundIndex(known)].lambda
+                let first = c.functions[lambda].parameters.length
+                var inner = Regions { fn: lambda, source: c.functions[lambda].file, summary: true }
+                var written = false
+                for p in copyIds(c.functions[lambda].parameters) {
+                    written = written || t41IsTarget(ref c, for: p)
+                }
+                for captured in copyIds(c.functions[lambda].captures) {
+                    written = written || t41MayHold(ref c, for: c.locals[captured].type)
+                }
+                runRegions(ref inner, through: ref c) if written
+                storesCaptureToParam = false
+                for p in inner.pairs {
+                    if p.target == 0 && p.source >= first {
+                        storesCaptureToParam = true
+                    }
+                }
+            } else if boundKind(known) == .functionRef {
+                storesCaptureToParam = false
+            }
+            if storesCaptureToParam {
+                result.append(StorePair { source: fnArg, target: 0 })
+            }
+        }
+        addFailures(ref c, for: fn, from: c.bCalls[ci].receiver, by: arguments, to: ref result)
+        addLends(ref c, for: fn, from: c.bCalls[ci].receiver, to: ref result)
+        return result
+    }
     let bodies = bodiesOf(ref c, for: fn, by: c.bCalls[ci].receiver)
     if bodies.length == 0 {
         var targets = List<i64>()
@@ -984,6 +1018,14 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         for t in targets {
             for s in sources {
                 if s != t {
+                    // BYN3303 statically forbids storing a `Span`/`ReadOnlySpan` in a struct field or collection.
+                    if t == regionThis
+                            && s >= 0
+                            && receiver != -1
+                            && (kindOf(exprType(c, for: receiver)) is .structType or .interfaceType or .dynRef)
+                            && kindOf(exprType(c, for: arguments[s])) == .span {
+                        continue
+                    }
                     result.append(StorePair { source: s, target: t })
                 }
             }
