@@ -244,17 +244,14 @@ EOF
       [ -f scripts/ci/freeze-check.sh ] && bash scripts/ci/freeze-check.sh --write > /dev/null 2>&1
       git add tests/cases && G commit -q -m "test: expected output after $([ $train = 1 ] && echo "the merge train" || echo "merging dev") (cause: $cause)" || fail "EXPECTED COMMIT FAILED"
     fi
-    # the script tests (which carry the docs check) catch generated files that golden cannot see, such as
-    # src/semantics/stdsource.byn after a lib/std edit (train 65..66 landed with it stale, 2026-12-20)
-    if ! onhost suite tmp/land-scripts.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only scripts; then
-      grep -av "post-quantum\|^\*\*" tmp/land-scripts.txt | tail -7
-      fail "SCRIPT TESTS FAILED"
-    fi
-    # the Bayan test blocks (src/ and lib/): golden runs only LANDQ_SELECTORS, and three blocks fell behind dev unseen
-    # (2026-12-20: a lint count, a released temporary, a lambda the checker now rejects), one of them the diag-json cases
-    if [ "${LANDQ_BLOCKS:-1}" = 1 ] && ! onhost suite tmp/land-blocks.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only bayan; then
-      grep -av "post-quantum\|^\*\*" tmp/land-blocks.txt | grep -a "✗\|FAIL\|log:" | tail -12
-      fail "TEST BLOCKS FAILED"
+    # Run scripts (which carry the docs check) and Bayān test blocks (src/ and lib/) in a single remote trip
+    # so we pay only one tar/SCP/SSH/sync cycle per landing.
+    local suite_only=scripts
+    [ "${LANDQ_BLOCKS:-1}" = 1 ] && suite_only=scripts,bayan
+    if ! onhost suite tmp/land-suite.txt --host "$host" --clone "$clone" --jobs "${LANDQ_JOBS:-6}" suite --only "$suite_only"; then
+      grep -av "post-quantum\|^\*\*" tmp/land-suite.txt | grep -a "✗\|FAIL\|log:" | tail -12
+      grep -av "post-quantum\|^\*\*" tmp/land-suite.txt | tail -7
+      fail "SUITE ($suite_only) FAILED"
     fi
     if [ $srun = 1 ]; then side_wait leakshapes tmp/land-leakshapes.txt; src=$?; else src=2; fi
     # the side ran before golden's expected-file commit: a failure then may be an expected output that commit fixes
