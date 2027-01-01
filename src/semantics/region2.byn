@@ -1727,8 +1727,10 @@ void storeCaptures(ref Regions r, with ref Ctx c, for BExpr e, to ref Borrow bor
     for pair in pairs {
         let from = pair.source - first
         let to = pair.target - first
-        // What a closure stores in a capture it owns stays in its box.
+        // What a closure stores in a capture it owns stays in its box, but a later call may free what a view of another
+        // capture's own storage points at.
         continue if closure
+            && !pair.lends
             && to >= 0
             && to < captures.length
             && !storesThrough(ref c, for: exprType(c, for: captures[to]))
