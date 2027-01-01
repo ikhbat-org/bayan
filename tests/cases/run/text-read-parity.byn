@@ -142,10 +142,13 @@ void main() {
     for s in ["", "a,b", "a,,b,c\nsecond line\r\n", " Añb,日本, \u{1F600},é "] {
         print($"== {s.length} bytes")
         let t = Text(s)
-        members(s, t: t)
-        parts(s, t: t)
-        properties(s, t: t)
-        slices(s, t: t)
+        var scratch = Arena()
+        provide allocator: scratch {
+            members(s, t: t)
+            parts(s, t: t)
+            properties(s, t: t)
+            slices(s, t: t)
+        }
     }
     compared("", b: "")
     compared("", b: "a")
@@ -154,5 +157,8 @@ void main() {
     compared("pear", b: "apple")
     compared("app", b: "apple")
     compared("é", b: "z")
-    arguments()
+    var scratch = Arena()
+    provide allocator: scratch {
+        arguments()
+    }
 }
