@@ -147,7 +147,7 @@ void analyzeEffects(ref Ctx c) {
             continue if c.functions[fn].body == -1
             if functionIsInstance(ref c, by: fn) {
                 continue if t23UseIndex(e.used[k], by: "suspend") >= 0
-                if let span = t42InstanceSuspend(ref c, for: fn, by: in e, through: ref holds) {
+                if let span = t42InstanceSuspend(ref c, for: fn, by: in e, with: ref holds) {
                     e.used[k].append(T23Use { effect: "suspend", span: span, direct: false })
                     changed = true
                 }
@@ -1188,7 +1188,7 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
 
 /// Whether generic instance `fn` suspends because an instantiated type holds a `Child` (dropped as a `move`/`ref`
 /// parameter, `move`/`ref this`, or local) or calls another suspending instance; returns its first site, or null.
-TextSpan? t42InstanceSuspend(ref Ctx c, for FuncId fn, by in T23Effects e, through ref Map<Type, bool> holds) {
+TextSpan? t42InstanceSuspend(ref Ctx c, for FuncId fn, by in T23Effects e, with ref Map<Type, bool> holds) {
     for p in copyIds(in c.functions[fn].parameters) {
         continue if c.locals[p].modifier != .moveKeyword && c.locals[p].modifier != .refKeyword
         return c.locals[p].span if t42Holds(ref c, for: c.locals[p].type, by: ref holds)

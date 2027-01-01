@@ -438,7 +438,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 t41MarkCalled(ref r, through: ref c, for: recv, by: ref source.regions)
             }
             // The error of a closure may view what the closure owns.
-            if recv != -1 && (pair.lends || toError && calledValue && closureLends(ref r, through: ref c, by: recv, failing: true)) {
+            if recv != -1 && (pair.lends || toError && calledValue && closureLends(ref r, with: ref c, by: recv, failing: true)) {
                 var lentThis = lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end)
                 if holdsWritableView(ref c, for: into) {
                     viewPlace(ref r, with: ref c, for: recv, to: ref lentThis, at: span)
@@ -576,7 +576,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // result of a closure that views what the closure owns (a `string`, an optional).
     if recv != -1
             && (t37SpanOrDynRef(callType)
-            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref r, through: ref c, by: recv, failing: false)) {
+            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref r, with: ref c, by: recv, failing: false)) {
         var List<FieldId>? fields = null
         if named && boundKind(recv) == .thisRef {
             var loans = List<FieldId>()
@@ -2624,7 +2624,7 @@ void t41StoreBorrow(
     return if t41StoredLambda(ref r, through: ref c, for: value, to: local, at: span)
     let type = c.locals[local].type
     return if t37HasId(value.owners, for: local)
-        && t41StoredInOwner(ref r, through: ref c, for: local, into: type, as: holder, at: span, note: note)
+        && t41StoredInOwner(ref r, with: ref c, for: local, into: type, as: holder, at: span, note: note)
     t41CheckOutlives(
         ref r,
         through: ref c,
@@ -2642,7 +2642,7 @@ void t41StoreBorrow(
 /// its own view back.
 bool t41StoredInOwner(
     ref Regions r,
-    through ref Ctx c,
+    with ref Ctx c,
     for LocalId owner,
     into Type into,
     as string holder,
@@ -2932,7 +2932,7 @@ void t41StoreIntoBorrow(
             field = field || local == owner
         }
         return if field
-            && t41StoredInOwner(ref r, through: ref c, for: owner, into: into, as: "this", at: span, note: note)
+            && t41StoredInOwner(ref r, with: ref c, for: owner, into: into, as: "this", at: span, note: note)
     }
 }
 
@@ -3366,7 +3366,7 @@ void closureProvenance(ref Regions r, with ref Ctx c, for BExpr expr, to ref Lis
 /// owns. Uses exact per-lambda provenance when every possible target is known, falling back conservatively to
 /// `c.keepingLambdas` for unknown dynamic/indirect callees. A plain function value already borrows the closure it was
 /// made from.
-bool closureLends(ref Regions r, through ref Ctx c, by BExpr callee, bool failing) {
+bool closureLends(ref Regions r, with ref Ctx c, by BExpr callee, bool failing) {
     return false if kindOf(exprType(c, for: callee)) != .owned
     c.keepersRead = true
     let bit = failing ? lambdaLendsError : lambdaLendsResult

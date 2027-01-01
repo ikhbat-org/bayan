@@ -76,57 +76,57 @@ bool t243MayLock(ref Ctx c, for FuncId fn) uses alloc {
 /// How many `MutexGuard<T>` slots a value of `t` can hold at once: 0, 1, or 2 (meaning 2 or more, or dynamic).
 i64 t243GuardSlots(ref Ctx c, for Type t) uses alloc {
     var seen = List<Type>()
-    return t243GuardSlotsSeen(ref c, for: t, through: ref seen)
+    return t243GuardSlotsSeen(ref c, for: t, with: ref seen)
 }
 
-i64 t243GuardSlotsSeen(ref Ctx c, for Type t, through ref List<Type> seen) uses alloc {
+i64 t243GuardSlotsSeen(ref Ctx c, for Type t, with ref List<Type> seen) uses alloc {
     return 0 if t < 0
     let idx = typeIndex(t)
     switch kindOf(t) {
         case .handle:
             return c.handleTypes[idx].kind == .mutexGuard ? 1 : 0
         case .optional:
-            return t243GuardSlotsSeen(ref c, for: c.optionalTypes[idx], through: ref seen)
+            return t243GuardSlotsSeen(ref c, for: c.optionalTypes[idx], with: ref seen)
         case .list:
-            return t243GuardSlotsSeen(ref c, for: c.listTypes[idx], through: ref seen) > 0 ? 2 : 0
+            return t243GuardSlotsSeen(ref c, for: c.listTypes[idx], with: ref seen) > 0 ? 2 : 0
         case .array:
-            let elem = t243GuardSlotsSeen(ref c, for: c.arrayTypes[idx].element, through: ref seen)
+            let elem = t243GuardSlotsSeen(ref c, for: c.arrayTypes[idx].element, with: ref seen)
             return 0 if elem == 0
             return c.arrayTypes[idx].length == 1 && elem == 1 ? 1 : 2
         case .map:
-            let k = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].key, through: ref seen)
-            let v = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].value, through: ref seen)
+            let k = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].key, with: ref seen)
+            let v = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].value, with: ref seen)
             return (k > 0 || v > 0) ? 2 : 0
         case .owned:
-            return t243GuardSlotsSeen(ref c, for: c.ownedTypes[idx], through: ref seen)
+            return t243GuardSlotsSeen(ref c, for: c.ownedTypes[idx], with: ref seen)
         case .untrusted:
-            return t243GuardSlotsSeen(ref c, for: c.untrustedTypes[idx], through: ref seen)
+            return t243GuardSlotsSeen(ref c, for: c.untrustedTypes[idx], with: ref seen)
         case .result:
-            let v = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].value, through: ref seen)
-            let e = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].error, through: ref seen)
+            let v = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].value, with: ref seen)
+            let e = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].error, with: ref seen)
             return v > e ? v : e
         case .tuple:
             var total = 0
             let fields = copyTupleFields(in c.tupleTypes[idx])
             for f in fields {
-                total += t243GuardSlotsSeen(ref c, for: f.type, through: ref seen)
+                total += t243GuardSlotsSeen(ref c, for: f.type, with: ref seen)
                 return 2 if total >= 2
             }
             return total
         case .state:
-            return t243GuardSlotsSeen(ref c, for: structTypeOf(c.stateTypes[idx].s), through: ref seen)
+            return t243GuardSlotsSeen(ref c, for: structTypeOf(c.stateTypes[idx].s), with: ref seen)
         case .structType:
             return 0 if listContains(in seen, by: t)
             seen.append(t)
             var total = 0
             let fields = copyIds(in c.structs[idx].fields)
             for f in fields {
-                total += t243GuardSlotsSeen(ref c, for: c.fields[f].type, through: ref seen)
+                total += t243GuardSlotsSeen(ref c, for: c.fields[f].type, with: ref seen)
                 return 2 if total >= 2
             }
             let states = statesOf(ref c, for: idx)
             if states != -1 {
-                total += t243GuardSlotsSeen(ref c, for: unionTypeOf(states), through: ref seen)
+                total += t243GuardSlotsSeen(ref c, for: unionTypeOf(states), with: ref seen)
             }
             return total >= 2 ? 2 : total
         case .unionType:
@@ -138,7 +138,7 @@ i64 t243GuardSlotsSeen(ref Ctx c, for Type t, through ref List<Type> seen) uses 
                 var vtotal = 0
                 let fields = copyIds(in c.unionVariants[v].fields)
                 for f in fields {
-                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, with: ref seen)
                     break if vtotal >= 2
                 }
                 if vtotal > best {
@@ -156,7 +156,7 @@ i64 t243GuardSlotsSeen(ref Ctx c, for Type t, through ref List<Type> seen) uses 
                 var vtotal = 0
                 let fields = copyIds(in c.errorVariants[v].fields)
                 for f in fields {
-                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, with: ref seen)
                     break if vtotal >= 2
                 }
                 if vtotal > best {
@@ -178,7 +178,7 @@ i64 t243GuardSlotsSeen(ref Ctx c, for Type t, through ref List<Type> seen) uses 
                     var vtotal = 0
                     let fields = copyIds(in c.errorVariants[v].fields)
                     for f in fields {
-                        vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                        vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, with: ref seen)
                         break if vtotal >= 2
                     }
                     if vtotal > best {
@@ -301,7 +301,7 @@ string t243Suspends(ref Ctx c, by in T243Walk w, for BStmt body) uses alloc {
         if boundKind(node) == .localDecl {
             let local = c.bLocalDecls[boundIndex(node)].local
             var seen = List<Type>()
-            if t42HoldsChild(ref c, for: c.locals[local].type, through: ref seen) {
+            if t42HoldsChild(ref c, for: c.locals[local].type, with: ref seen) {
                 return $"the drop of `{c.locals[local].name}`"
             }
         }
