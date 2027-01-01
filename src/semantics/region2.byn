@@ -258,7 +258,9 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             continue
         }
         if boundKind(written) == .local {
-            invalidateCallbackKey(ref r, with: ref c, for: c.bLocals[boundIndex(written)].local)
+            let writtenLocal = c.bLocals[boundIndex(written)].local
+            invalidateCallbackKey(ref r, with: ref c, for: writtenLocal)
+            invalidateClosureLocal(ref r, with: ref c, for: writtenLocal)
         }
         t25StateChanges(ref r, with: ref c, for: written, at: argSpan)
         let before = r.mutations.length
@@ -418,7 +420,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 t41MarkCalled(ref r, through: ref c, for: recv, by: ref source.regions)
             }
             // The error of a closure may view what the closure owns.
-            if recv != -1 && (pair.lends || toError && calledValue && closureLends(ref c, by: recv, failing: true)) {
+            if recv != -1 && (pair.lends || toError && calledValue && closureLends(ref r, through: ref c, by: recv, failing: true)) {
                 var lentThis = lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end)
                 if holdsWritableView(ref c, for: into) {
                     viewPlace(ref r, with: ref c, for: recv, to: ref lentThis, at: span)
@@ -556,7 +558,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // result of a closure that views what the closure owns (a `string`, an optional).
     if recv != -1
             && (t37SpanOrDynRef(callType)
-            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref c, by: recv, failing: false)) {
+            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref r, through: ref c, by: recv, failing: false)) {
         var List<FieldId>? fields = null
         if named && boundKind(recv) == .thisRef {
             var loans = List<FieldId>()
@@ -3228,15 +3230,130 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
     return null
 }
 
+/// Marks closure local `local` as possibly holding an unknown/dynamic closure (`-1`), e.g. a parameter, capture,
+/// pattern binding, or `ref`/`out` argument.
+void invalidateClosureLocal(ref Regions r, with ref Ctx c, for LocalId local) {
+    return if !isDynFunction(ref c, for: c.locals[local].type)
+    var current = r.closureLambdas.contains(local) ? copyIds(in r.closureLambdas[local]) : List<FuncId>()
+    if !t37HasId(in current, for: -1) {
+        current.append(-1)
+        r.closureLambdas[local] = move current
+        t25Changed(ref r, for: local)
+    }
+}
+
+/// Unions every lambda `FuncId` that `expr` may evaluate to into `r.closureLambdas[local]` (`-1` marks an unknown
+/// dynamic/indirect closure).
+void trackClosureLocal(ref Regions r, with ref Ctx c, for LocalId local, by BExpr expr) {
+    return if !isDynFunction(ref c, for: c.locals[local].type)
+    var found = List<FuncId>()
+    closureProvenance(ref r, with: ref c, for: expr, to: ref found)
+    let had = r.closureLambdas.contains(local)
+    var current = had ? copyIds(in r.closureLambdas[local]) : List<FuncId>()
+    var grew = false
+    for item in found {
+        if !t37HasId(in current, for: item) {
+            current.append(item)
+            grew = true
+        }
+    }
+    if !had || grew {
+        r.closureLambdas[local] = move current
+        if grew {
+            t25Changed(ref r, for: local)
+        }
+    }
+}
+
+/// Collects every lambda `FuncId` that closure expression `expr` may evaluate to into `found`, appending `-1` when
+/// any path comes from an unknown/dynamic source (or the worklist cap is reached).
+void closureProvenance(ref Regions r, with ref Ctx c, for BExpr expr, to ref List<FuncId> found) {
+    var work = List<BExpr>()
+    var Map<BExpr, bool> seen = []
+    work.append(expr)
+    var i64 steps = 0
+    while work.length > 0 {
+        if steps >= 4096 {
+            found.append(-1) if !t37HasId(in found, for: -1)
+            return
+        }
+        steps += 1
+        let cur = work[work.length - 1]
+        let _ = work.removeLast()
+        continue if cur == -1 || seen.contains(cur)
+        seen[cur] = true
+        continue if isNever(exprType(in c, for: cur))
+        let idx = boundIndex(cur)
+        switch boundKind(cur) {
+            case .lambda:
+                let lambda = c.bLambdas[idx].lambda
+                found.append(lambda) if !t37HasId(in found, for: lambda)
+            case .functionRef:
+                // A named function converted to a closure has no captures and cannot lend any.
+                continue
+            case .moveExpr:
+                work.append(c.bMoves[idx].operand)
+            case .conversion:
+                let kind = c.bConversions[idx].kind
+                if kind is .identity or .toFunction or .functionToClosure or .closureToFunction or .toOwnedDyn {
+                    work.append(c.bConversions[idx].operand)
+                } else {
+                    found.append(-1) if !t37HasId(in found, for: -1)
+                }
+            case .local:
+                let loc = c.bLocals[idx].local
+                t25Read(ref r, for: loc)
+                if r.closureLambdas.contains(loc) {
+                    for item in r.closureLambdas[loc] {
+                        found.append(item) if !t37HasId(in found, for: item)
+                    }
+                } else {
+                    found.append(-1) if !t37HasId(in found, for: -1)
+                }
+            case .conditional:
+                work.append(c.bConditionals[idx].whenTrue)
+                work.append(c.bConditionals[idx].whenFalse)
+            case .coalesce:
+                work.append(c.bCoalesces[idx].left)
+                work.append(c.bCoalesces[idx].right)
+            case .switchExpr:
+                for k in 0..c.bSwitchExprs[idx].arms.length {
+                    work.append(c.bSwitchExprs[idx].arms[k].value)
+                }
+            case .catchExpr:
+                work.append(c.bCatches[idx].operand)
+                work.append(c.bCatches[idx].handler)
+            default:
+                found.append(-1) if !t37HasId(in found, for: -1)
+        }
+    }
+}
+
 /// Whether `callee` is a closure, and a call of it may run one whose result (its error with `failing`) views what it
-/// owns. A plain function value already borrows the closure it was made from.
-bool closureLends(ref Ctx c, by BExpr callee, bool failing) {
+/// owns. Uses exact per-lambda provenance when every possible target is known, falling back conservatively to
+/// `c.keepingLambdas` for unknown dynamic/indirect callees. A plain function value already borrows the closure it was
+/// made from.
+bool closureLends(ref Regions r, through ref Ctx c, by BExpr callee, bool failing) {
     return false if kindOf(exprType(c, for: callee)) != .owned
-    let type = calledType(c, by: callee)
     c.keepersRead = true
+    let bit = failing ? lambdaLendsError : lambdaLendsResult
+    var found = List<FuncId>()
+    closureProvenance(ref r, with: ref c, for: callee, to: ref found)
+    var unknown = false
+    for lambda in found {
+        if lambda == -1 {
+            unknown = true
+            break
+        }
+        if c.lambdaLends.contains(lambda) && (c.lambdaLends[lambda] & bit) != 0 {
+            return true
+        }
+    }
+    return false if !unknown
+    let type = calledType(c, by: callee)
     for k in 0..c.keepingLambdas.length {
         let lends = failing ? c.keepingLambdas[k].failLends : c.keepingLambdas[k].lends
-        return true if lends && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
+        return true if lends && runsClosure(ref c, for: type, by: c.keepingLambdas[k])
     }
     return false
 }
