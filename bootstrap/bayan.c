@@ -390318,7 +390318,7 @@ byn_str byn_main__t9Key(byn_str p_mode, bynt_opt_str p_target, bynt_list_str p_c
 #line 433 "driver/cache.byn"
     l0_sb = byn_strbuf_grow(byn_context);
 #line 434 "driver/cache.byn"
-    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11-dev", 10));
+    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11", 6));
 #line 435 "driver/cache.byn"
     (void)byn_w_str(&l0_sb, BYN_STR("\000", 1));
 #line 436 "driver/cache.byn"
@@ -395622,7 +395622,7 @@ byn_str byn_main__t9KeyHead(byn_str p_command, byn_str p_mode, byn_str p_target,
 #line 1742 "driver/cache.byn"
     (void)byn_main__t9Field(&l1_sb, p_command);
 #line 1743 "driver/cache.byn"
-    (void)byn_main__t9Field(&l1_sb, BYN_STR("0.5.11-dev", 10));
+    (void)byn_main__t9Field(&l1_sb, BYN_STR("0.5.11", 6));
 #line 1744 "driver/cache.byn"
     (void)byn_main__t9Field(&l1_sb, l0_build);
 #line 1745 "driver/cache.byn"
@@ -397122,7 +397122,7 @@ byn_str byn_main__scriptKey(bynt_span_u8 p_script, byn_str p_mode, byn_str p_bui
 #line 2173 "driver/cache.byn"
     (void)byn_w_str(&l0_sb, BYN_STR("\000", 1));
 #line 2174 "driver/cache.byn"
-    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11-dev", 10));
+    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11", 6));
 #line 2175 "driver/cache.byn"
     (void)byn_w_str(&l0_sb, BYN_STR("\000", 1));
 #line 2176 "driver/cache.byn"
@@ -397246,7 +397246,7 @@ byn_str byn_main__t9BuildOf(bynt_opt_str p_hash, bynt_main__DCtx* p_d) {
             byn_writer* w = &t0;
             w->file = byn_file_120;
             w->line = 2221;
-            byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+            byn_w_str(w, BYN_STR("0.5.11", 6));
             byn_w_str(w, BYN_STR("+", 1));
             byn_w_str(w, p_hash.value);
         }
@@ -397262,7 +397262,7 @@ byn_str byn_main__t9BuildOf(bynt_opt_str p_hash, bynt_main__DCtx* p_d) {
         byn_writer* w = &t1;
         w->file = byn_file_120;
         w->line = 2223;
-        byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+        byn_w_str(w, BYN_STR("0.5.11", 6));
         byn_w_str(w, BYN_STR("+unknown-", 9));
         byn_w_str(w, t2);
     }
@@ -397820,7 +397820,7 @@ byn_str byn_main__t9ObjectKey(byn_str p_mode, bynt_opt_str p_target, bynt_list_s
 #line 2805 "driver/cache.byn"
     t4 = byn_main__ccJoin(p_compiler);
 #line 2805 "driver/cache.byn"
-    t5 = ((bynt_arr7_str){{BYN_STR("0.5.11-dev", 10), t2, p_cpu, t3, t4, p_identity, byn_main__ccJoin(p_flags)}});
+    t5 = ((bynt_arr7_str){{BYN_STR("0.5.11", 6), t2, p_cpu, t3, t4, p_identity, byn_main__ccJoin(p_flags)}});
 #line 2805 "driver/cache.byn"
     t6 = INT64_C(0);
 #line 2805 "driver/cache.byn"
@@ -413831,7 +413831,7 @@ byn_str byn_main__distBuildInfo(byn_str p_name, byn_str p_release, byn_str p_mod
         w->file = byn_file_127;
         w->line = 578;
         byn_w_str(w, BYN_STR("  \042compiler\042: \042bayan ", 21));
-        byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+        byn_w_str(w, BYN_STR("0.5.11", 6));
         byn_w_str(w, BYN_STR("\042,\012", 3));
     }
 #line 579 "driver/dist.byn"
@@ -414391,7 +414391,7 @@ int32_t byn_main__doctorCommand(bynt_main__DCtx p_d) {
         byn_writer* w = &t1;
         w->file = byn_file_128;
         w->line = 58;
-        byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+        byn_w_str(w, BYN_STR("0.5.11", 6));
     }
 #line 58 "driver/doctor.byn"
     (void)bynh_add_list_main__T5Check(&l0_checks, ((bynt_main__T5Check){((byn_main_T5Level)0), BYN_STR("bayan", 5), byn_strbuf_text(t1), ((bynt_opt_str){0})}));
@@ -432253,7 +432253,7 @@ byn_str byn_main__goldenStyleMask(byn_str p_text, byn_str p_dir, byn_str p_cache
         l0_t = t13;
     }
 #line 2640 "driver/golden.byn"
-    t14 = byn_str_replaced(byn_str_replaced(byn_str_replaced(l0_t, byn_main__t5HostTarget(), BYN_STR("<host>", 6), byn_context, byn_file_133, 2640), BYN_STR("0.5.11-dev", 10), BYN_STR("<version>", 9), byn_context, byn_file_133, 2640), BYN_STR(".exe", 4), BYN_STR("", 0), byn_context, byn_file_133, 2640);
+    t14 = byn_str_replaced(byn_str_replaced(byn_str_replaced(l0_t, byn_main__t5HostTarget(), BYN_STR("<host>", 6), byn_context, byn_file_133, 2640), BYN_STR("0.5.11", 6), BYN_STR("<version>", 9), byn_context, byn_file_133, 2640), BYN_STR(".exe", 4), BYN_STR("", 0), byn_context, byn_file_133, 2640);
 #line 2640 "driver/golden.byn"
     l0_t = t14;
 #line 2642 "driver/golden.byn"
@@ -444844,7 +444844,7 @@ byn_str byn_main__goldenCliVersionLine(byn_str p_line) {
         w->file = byn_file_135;
         w->line = 980;
         byn_w_str(w, BYN_STR("bayan ", 6));
-        byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+        byn_w_str(w, BYN_STR("0.5.11", 6));
     }
 #line 980 "driver/goldenexport.byn"
     if (byn_str_eq(p_line, byn_strbuf_text(t0))) {
@@ -464074,7 +464074,7 @@ byn_str byn_main__versionLine(void) {
         w->file = byn_file_139;
         w->line = 550;
         byn_w_str(w, BYN_STR("bayan ", 6));
-        byn_w_str(w, BYN_STR("0.5.11-dev", 10));
+        byn_w_str(w, BYN_STR("0.5.11", 6));
     }
 #line 550 "driver/main.byn"
     return byn_strbuf_text(t0);
@@ -493428,7 +493428,7 @@ byn_str byn_main__qCompilerStamp(void) {
 #line 2748 "driver/query.byn"
     l0_sb = byn_strbuf_grow(byn_context);
 #line 2749 "driver/query.byn"
-    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11-dev", 10));
+    (void)byn_w_str(&l0_sb, BYN_STR("0.5.11", 6));
 #line 2750 "driver/query.byn"
     t1 = bynh_rt_executable_path();
 #line 2750 "driver/query.byn"
