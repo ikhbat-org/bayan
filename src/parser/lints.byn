@@ -1146,56 +1146,79 @@ string? dedentedBody(ref Parser p, for BlockStmt block, at string indent) {
     return $"{body.finish()}"
 }
 
+struct BindExitMatch {
+    i64      stmtIndex
+    TextSpan span
+    i64      siteIndex
+}
+
 /// Decides the `if (X is { } k)` sites among `statements`: the hit block moves up only if it declares nothing that would
 /// outlive it (no local, `defer` or `using`, unless it is the last statement) and no later statement names `k`.
 // Parser.cs: LintBindExits
-void lintBindExits(ref Parser p, for List<Stmt> statements) {
+void lintBindExits(ref Parser p, for List<Stmt> statements, from i64 base) {
+    var byStart = Map<i64, i64>()
+    for j in base..p.bindExits.length {
+        let start = p.bindExits[j].stmt.start
+        if !byStart.contains(start) {
+            byStart[start] = j
+        }
+    }
     let last = statements.length - 1
+    var matches = List<BindExitMatch>()
+    var i64 firstEnd = -1
     for i in 0..statements.length {
-        var span = TextSpan { start: 0, length: 0 }
+        var span = TextSpan { start: -1, length: 0 }
         switch statements[i] {
             case .ifStmt(let s):
                 span = s.value.span
             default:
                 continue
         }
-        var i64 found = -1
-        for j in 0..p.bindExits.length {
-            if sameSpan(p.bindExits[j].stmt, as: span) {
-                found = j
-                break
-            }
+        let found = byStart.tryGet(at: span.start) ?? -1
+        continue if found < 0 || !sameSpan(p.bindExits[found].stmt, as: span)
+        byStart[span.start] = -1
+        matches.append(BindExitMatch { stmtIndex: i, span: span, siteIndex: found })
+        if i < last && (firstEnd < 0 || span.end < firstEnd) {
+            firstEnd = span.end
         }
-        continue if found == -1
-        let site = p.bindExits[found]
-        p.bindExits.remove(at: found)
-        let outlives = site.declares || i < last && site.hasLocal
-        var named = false
-        if i < last {
-            let end = stmtSpan(in statements[last]).end
-            var t = tokenAt(ref p, at: span.end)
-            while t < p.count && p.lexed.tokens[t].start < end {
-                if p.lexed.tokens[t].kind == .identifier && p.textOf(p.lexed.tokens[t]) == site.name {
-                    named = true
-                }
-                t += 1
+    }
+    var lastNamedAt = Map<string, i64>()
+    if firstEnd >= 0 {
+        let end = stmtSpan(in statements[last]).end
+        var t = tokenAt(ref p, at: firstEnd)
+        while t < p.count && p.lexed.tokens[t].start < end {
+            if p.lexed.tokens[t].kind == .identifier {
+                lastNamedAt[p.textOf(p.lexed.tokens[t])] = p.lexed.tokens[t].start
             }
+            t += 1
         }
-        let local = site.local
-        if !outlives && !named {
-            if local is not null {
-                // `?? exit` takes only an optional `X` (BYN2324), as the `if let` fallback does.
-                var withExit = local
-                withExit.otherwise = site.exit
-                withExit.otherwiseOptional = true
-                p.typedLints.append(withExit)
-            } else {
-                p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
-            }
-        } else if local is not null {
-            p.typedLints.append(local)
-        } else if let fallback = site.fallback {
-            p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
+    }
+    for m in matches {
+        let site = p.bindExits[m.siteIndex]
+        let outlives = site.declares || m.stmtIndex < last && site.hasLocal
+        let named = m.stmtIndex < last && (lastNamedAt.tryGet(at: site.name) ?? -1) >= m.span.end
+        emitBindExit(ref p, for: site, blocked: outlives || named)
+    }
+    while p.bindExits.length > base {
+        let _ = p.bindExits.removeLast()
+    }
+}
+
+void emitBindExit(ref Parser p, for BindExit site, bool blocked) {
+    let local = site.local
+    if !blocked {
+        if local is not null {
+            // `?? exit` takes only an optional `X` (BYN2324), as the `if let` fallback does.
+            var withExit = local
+            withExit.otherwise = site.exit
+            withExit.otherwiseOptional = true
+            p.typedLints.append(withExit)
+        } else {
+            p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
         }
+    } else if local is not null {
+        p.typedLints.append(local)
+    } else if let fallback = site.fallback {
+        p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
     }
 }

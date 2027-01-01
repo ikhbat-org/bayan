@@ -525,7 +525,7 @@ TextSpan expectName(ref Parser p, string what = "a name") {
         // SPEC §2.4: a C# primitive name is a type, never a declared name; a member after `.` only refers to one.
         // Not through `report`: the name parsed in full, so no recovery is needed.
         if isCSharpPrimitive(text) && (p.pos < 2 || p.kindAt(p.pos - 2) != .dot) {
-            p.lexed.diagnostics.append(Diagnostic {
+            let _ = p.pushReport(Diagnostic {
                 code: codeText(.reservedKeyword),
                 span: spanOf(token),
                 message: format(messageFormat(.reservedKeyword), by: (a0: text, a1: "", a2: "")),
@@ -602,8 +602,9 @@ void recoverIfNeeded(ref Parser p, from i64 syntaxErrorsBefore) {
 /// same span replaces it. `List` has no `removeAt`, so the entry becomes a tombstone (code `""`) that
 /// `errorCount` skips and the dump drops (Q440). As in C#, neither `syntaxErrors` nor `lastErrorAt` changes.
 void unreport(ref Parser p, at i64 index) {
-    if index >= 0 {
+    if index >= 0 && !p.lexed.diagnostics[index].code.isEmpty {
         p.lexed.diagnostics[index].code = ""
+        p.liveDiagnostics -= 1
     }
 }
 

@@ -127,4 +127,5 @@ test "parser t29: literal decoding at the edges" {
 
             """
     assert sb.finish() == expected
+    assert decodeString("\"\\u{\\u{0\\u{g}\\u{41}\"".bytes) == "\\u{\\u{0\\u{g}A"
 }

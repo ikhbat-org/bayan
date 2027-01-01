@@ -301,14 +301,21 @@ public void renderAll(ReadOnlySpan<Diagnostic> diagnostics, to ref StrBuf sb, fr
 /// Indices of `diagnostics` in source order (a stable sort by span start).
 public List<i64> sourceOrder(ReadOnlySpan<Diagnostic> diagnostics) uses alloc {
     var order = List<i64>()
+    var sorted = true
     for i in 0..diagnostics.length {
-        order.append(i)
-        var j = order.length - 1
-        while j > 0 && diagnostics[order[j - 1]].span.start > diagnostics[i].span.start {
-            order[j] = order[j - 1]
-            j -= 1
+        if i > 0 && diagnostics[i - 1].span.start > diagnostics[i].span.start {
+            sorted = false
         }
-        order[j] = i
+        order.append(i)
+    }
+    return order if sorted
+    var keyed = List<(i64 start, i64 index)>()
+    for i in 0..diagnostics.length {
+        keyed.append((start: diagnostics[i].span.start, index: i))
+    }
+    keyed.sort(by: (a, b) => a.start != b.start ? a.start < b.start : a.index < b.index)
+    for k in 0..keyed.length {
+        order[k] = keyed[k].index
     }
     return order
 }

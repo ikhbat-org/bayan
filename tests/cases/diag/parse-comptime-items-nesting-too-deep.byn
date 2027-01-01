@@ -1,0 +1,1043 @@
+// Deeply nested item-level comptime if blocks count toward the parser recursion depth cap (BYN1305).
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+comptime if Target.os is .linux {
+void main() {
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}

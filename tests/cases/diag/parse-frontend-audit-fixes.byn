@@ -1,0 +1,27 @@
+// Wave 2 frontend audit regression: NFC reorder, comma-separated cases, struct requires rules,
+// keywordless local write detection, and braceless body fix merging.
+
+enum Mode { fast, safe, debug }
+
+struct Range {
+    i64 lo
+        requires it >= 0
+        requires it <= hi
+    i64 hi
+        requires lo <= hi
+}
+
+void step(ref i64 x) {
+    x += 1
+}
+
+void main() {
+    let q̖̀ = 1
+    i64 kept = q̖̀
+    i64 mutated = 0
+    i64 indexed = 0
+    var xs = [0, 1]
+    xs[0] = kept
+    if (kept > 0) mutated = 1
+    if (mutated > 0) if (kept > 1) step(ref indexed)
+}

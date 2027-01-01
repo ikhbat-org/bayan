@@ -1,0 +1,4 @@
+error BYN1305: syntax is nested too deeply
+
+  508 │     } else if Target.os is .macos {
+      │                            ^
