@@ -551,8 +551,11 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             result = unionBorrow(result, by: args[k])
         }
     }
-    // A method returning a span or `dyn ref` may lend its own fields' storage: the result borrows the receiver.
-    if recv != -1 && t37SpanOrDynRef(callType) {
+    // A method returning a span or `dyn ref` may lend its own fields' storage: the result borrows the receiver. So does any
+    // result of a closure that views what the closure owns (a `string`, an optional).
+    if recv != -1
+            && (t37SpanOrDynRef(callType)
+            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref c, by: recv)) {
         var List<FieldId>? fields = null
         if named && boundKind(recv) == .thisRef {
             var loans = List<FieldId>()
@@ -1699,6 +1702,7 @@ List<StorePair> lambdaStores(ref Regions r, with ref Ctx c, for FuncId fn) {
         for captured in copyIds(c.functions[fn].captures) {
             written = written || t41MayHold(ref c, for: c.locals[captured].type)
         }
+        written = written || t41MayLendCapture(ref c, for: fn)
         runRegions(ref inner, through: ref c) if written
         r.lambdaStores[fn] = copyPairs(inner.pairs)
     }
@@ -3173,6 +3177,18 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
             && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
     }
     return null
+}
+
+/// Whether `callee` is a closure, and a call of it may run one whose result views what it owns. A plain function value
+/// already borrows the closure it was made from.
+bool closureLends(ref Ctx c, by BExpr callee) {
+    return false if kindOf(exprType(c, for: callee)) != .owned
+    let type = calledType(c, by: callee)
+    c.keepersRead = true
+    for k in 0..c.keepingLambdas.length {
+        return true if c.keepingLambdas[k].lends && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
+    }
+    return false
 }
 
 /// Whether a value of `t` has a writable view of storage that can hold a borrow (a `Span<string>`, a writable `dyn ref`,

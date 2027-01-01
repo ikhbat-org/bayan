@@ -584,6 +584,7 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
         for captured in copyIds(c.functions[lambda].captures) {
             stores = stores || t41KeepsCapture(ref c, for: lambda, by: c.locals[captured].type)
         }
+        stores = stores || t41MayLendCapture(ref c, for: lambda)
         var pairs = List<StorePair>()
         if stores {
             var none = Regions { fn: lambda, source: file, summary: true }
@@ -594,6 +595,10 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
         var kept = KeepingLambda { type: type, site: null, file: file }
         var targets = List<i64>()
         for pair in pairs {
+            if pair.target == regionResult && pair.lends && pair.source >= first {
+                kept.lends = c.functions[lambda].closure >= 0
+                continue
+            }
             if pair.target < first {
                 continue if pair.source != regionAmbient || pair.target < 0
                 targets.append(pair.target) if !t37HasId(targets, for: pair.target)
@@ -611,7 +616,7 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
         if c.lambdaWritten[lambda].length != prev {
             found = true
         }
-        if kept.arguments || kept.ambient {
+        if kept.arguments || kept.ambient || kept.lends {
             found = addKeeper(ref c, by: kept) || found
         }
     }
@@ -639,6 +644,7 @@ bool addKeeper(ref Ctx c, by KeepingLambda k) {
         return false if x.type == k.type
             && x.arguments == k.arguments
             && x.ambient == k.ambient
+            && x.lends == k.lends
             && x.written == k.written
     }
     c.keepingLambdas.append(k)
@@ -808,6 +814,12 @@ bool t41IsTarget(ref Ctx c, for LocalId p) =>
 /// Whether what the lambda `fn` stores in a capture of type `t` outlives the call: a view's, or a closure's own.
 bool t41KeepsCapture(ref Ctx c, for FuncId fn, by Type t) =>
     storesThrough(ref c, for: t) || c.functions[fn].closure >= 0 && t41MayHold(ref c, for: t)
+
+/// Whether the result of the lambda `fn` may view what it owns: a `move` closure's captures live in it.
+bool t41MayLendCapture(ref Ctx c, for FuncId fn) =>
+    c.functions[fn].closure >= 0
+    && c.functions[fn].captures.length > 0
+    && t41MayHold(ref c, for: c.functions[fn].returnType)
 
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
 bool t41MayHold(ref Ctx c, for Type t) {

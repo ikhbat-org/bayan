@@ -1,0 +1,41 @@
+// Audit A2: a `move` closure owns what it captures, so a result that views it (a `string`, an optional) lives no longer
+// than the closure. A copy, text the closure only borrows, and a view used while the closure lives are fine.
+string text() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> string) f = move n => b.view
+    return f(0)
+}
+
+string? maybeText() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> string?) f = move n => n == 0 ? b.view : null
+    return f(0)
+}
+
+ReadOnlySpan<i64>? maybeItems() uses alloc {
+    let List<i64> xs = [1, 2, 3]
+    var dyn(i64 -> ReadOnlySpan<i64>?) f = move n => n == 0 ? xs.span : null
+    return f(0)
+}
+
+string copied() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> string) f = move n => b.view
+    return f(0).copy()
+}
+
+string borrowed(string s) uses alloc {
+    var dyn(string -> string) f = move other => other == "" ? s : other
+    return f("")
+}
+
+void main() uses alloc, console {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> string) f = move n => b.view
+    let s = f(0)
+    print($"{s} {text()} {maybeText() ?? ""} {maybeItems()?.length ?? 0} {copied()} {borrowed("hi")}")
+}
