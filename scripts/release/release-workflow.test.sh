@@ -13,8 +13,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
 grep -qx '    branches: \[main\]' <<<"$(awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf")" || fail "release.yml does not dry-run every pull request into main"
 rel_if="$(awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf")"
-grep -qF "needs.version-check.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success'" <<<"$rel_if" \
-  || fail "release.yml's release job does not require version-check, build and docs"
+grep -qF "needs.version-check.result == 'success' && needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success'" <<<"$rel_if" \
+  || fail "release.yml's release job does not require version-check, build-linux-x64, build and docs"
 grep -qF "(github.event_name == 'push' && needs.gates-reuse.result == 'success')" <<<"$rel_if" \
   || fail "release.yml's release job does not require gates-reuse on tag push"
 grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success')" <<<"$rel_if" \
@@ -22,7 +22,7 @@ grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.
 grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
 grep -qx '    uses: ./.github/workflows/laws-nightly.yml' <<<"$(awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's laws job does not call laws-nightly.yml"
-grep -q 'memory-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -E 'needs:.*\bbuild\b')" || fail "release job lost build or memory-gate"
+grep -q 'memory-gate' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf" | grep -E 'needs:.*\bbuild-linux-x64\b.*\bbuild\b')" || fail "release job lost build-linux-x64, build or memory-gate"
 grep -qw 'laws' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need laws"
 grep -q '^  ddc:' "$wf" || fail "release.yml has no ddc job"
 grep -qx '    uses: ./.github/workflows/ddc.yml' <<<"$(awk '/^  ddc:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's ddc job does not call ddc.yml"
@@ -96,8 +96,8 @@ fi
 grep -qF '$(bash scripts/release/package.sh release-flags "$v")' "$wf" || fail "release.yml's gh release create lost release-flags (0.x prerelease)"
 # 019 R37 & Wave 3.1: each archive holds bayan-lsp and bayan-mcp, built by the shipped (stage 2) bayan after its smoke test and before Package;
 # the C# server (editors/language-server/*.csproj) is never built or shipped.
-[ "$(grep -cE '^          - \{ os: [^,]+, rid: (linux|osx)-[a-z0-9]+, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp \}$|^          - \{ os: [^,]+, rid: win-[a-z0-9]+, exe: bayan\.exe, lsp: bayan-lsp\.exe, mcp: bayan-mcp\.exe \}$' "$wf")" = 6 ] \
-  || fail "release.yml's six build rows do not each name lsp: bayan-lsp and mcp: bayan-mcp (.exe on Windows)"
+[ "$(grep -cE '^          - \{ os: [^,]+, rid: (linux|osx)-[a-z0-9]+, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp \}$|^          - \{ os: [^,]+, rid: win-[a-z0-9]+, exe: bayan\.exe, lsp: bayan-lsp\.exe, mcp: bayan-mcp\.exe \}$' "$wf")" = 5 ] \
+  || fail "release.yml's five build matrix rows do not each name lsp: bayan-lsp and mcp: bayan-mcp (.exe on Windows)"
 lsp='        run: ./publish/${{ matrix.exe }} build --package editors/language-server/src -o publish/${{ matrix.lsp }} editors/language-server/src/app'
 mcp='        run: ./publish/${{ matrix.exe }} build --package tools/mcp/src -o publish/${{ matrix.mcp }} tools/mcp/src/app'
 l_lsp=$(grep -nxF -- "$lsp" "$wf" | cut -d: -f1 | sed -n 1p || true)
@@ -167,22 +167,32 @@ grep -qw 'version-check' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}'
 grep -qw 'gates-reuse' <<<"$(awk '/^  release:/{r=1} r&&/needs:/{print; exit}' "$wf")" || fail "release.yml's release job does not need gates-reuse"
 # spec 019 R24/R25: no .NET in the build job, which builds from the bootstrap, nor in the memory gate (its bayan-lsp part
 # runs the Bayān server since T38b)
+build_linux=$(awk '/^  build-linux-x64:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
+[ -n "$build_linux" ] || fail "release.yml has no build-linux-x64 job"
+grep -qx '    needs: \[version-check, gates-reuse, stage1-linux-x64\]' <<<"$build_linux" || fail "release.yml's build-linux-x64 job does not need [version-check, gates-reuse, stage1-linux-x64]"
+grep -qF "!cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build_linux" \
+  || fail "release.yml's build-linux-x64 job does not wait on gates-reuse on push and stage1-linux-x64 while staying unblocked on dry-run"
+grep -qF "release-stage1-linux-x64" <<<"$build_linux" || fail "release.yml's build-linux-x64 job does not reuse release-stage1-linux-x64"
+grep -qF './publish/bayan build --package editors/language-server/src -o publish/bayan-lsp editors/language-server/src/app' <<<"$build_linux" || fail "release.yml's build-linux-x64 job does not build bayan-lsp"
+grep -qF './publish/bayan build --package tools/mcp/src -o publish/bayan-mcp tools/mcp/src/app' <<<"$build_linux" || fail "release.yml's build-linux-x64 job does not build bayan-mcp"
+grep -qF 'for f in publish/bayan publish/bayan-lsp publish/bayan-mcp; do bash scripts/release/glibc-check.sh "$f" 2.28; done' <<<"$build_linux" || fail "release.yml's build-linux-x64 job does not check glibc symbol versions"
+grep -qi 'dotnet' <<<"$build_linux" && fail "release.yml's build-linux-x64 job still uses .NET"
 build=$(awk '/^  build:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
-grep -qx '    needs: \[version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64\]' <<<"$build" || fail "release.yml's build job does not need [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]"
-grep -qF "!cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build" \
-  || fail "release.yml's build job does not wait on gates-reuse on push and shared stage1 artifacts while staying unblocked on dry-run"
-grep -qF "release-stage1-linux-x64" <<<"$build" && grep -qF "release-stage1-macos-arm64" <<<"$build" \
-  || fail "release.yml's build job does not reuse shared stage1 artifacts for linux-x64 and osx-arm64"
+grep -qx '    needs: \[version-check, gates-reuse, stage1-macos-arm64\]' <<<"$build" || fail "release.yml's build job does not need [version-check, gates-reuse, stage1-macos-arm64]"
+grep -qF "!cancelled() && needs.version-check.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" <<<"$build" \
+  || fail "release.yml's build job does not wait on gates-reuse on push and stage1-macos-arm64 while staying unblocked on dry-run"
+grep -qF "release-stage1-macos-arm64" <<<"$build" && ! grep -qF "linux-x64" <<<"$build" \
+  || fail "release.yml's build job must reuse release-stage1-macos-arm64 and exclude linux-x64"
 grep -qi 'dotnet' <<<"$build" && fail "release.yml's build job still uses .NET"
 ! grep -qE 'package\.sh check-(dry-run-)?tag|scripts/docs/check\.sh' <<<"$build" || fail "release.yml's build job still duplicates version/docs checks"
 grep -q 'bash scripts/bootstrap-build.sh' <<<"$build" || fail "release.yml's build job does not build from the bootstrap"
 grep -qF -- '--mode safe --package src -o publish/' <<<"$build" || fail "release.yml's build job does not build the shipped stage from src/"
 grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "release.yml's build job lost the bayan <VERSION> smoke test"
-# The docs job runs the linux-x64 bayan the build job shipped: it needs build, downloads and unpacks bayan-linux-x64, and
-# builds no compiler of its own (no zig, no bootstrap).
+# The docs job runs the linux-x64 bayan the build-linux-x64 job shipped: it needs build-linux-x64, downloads and unpacks
+# bayan-linux-x64, and builds no compiler of its own (no zig, no bootstrap).
 docs=$(awk '/^  docs:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$docs" ] || fail "release.yml has no docs job"
-grep -qx '    needs: build' <<<"$docs" || fail "release.yml's docs job does not need build"
+grep -qx '    needs: build-linux-x64' <<<"$docs" || fail "release.yml's docs job does not need build-linux-x64"
 grep -qx '          name: bayan-linux-x64' <<<"$(grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs")" || fail "release.yml's docs job does not download bayan-linux-x64"
 grep -qF 'tar -xzf "$d"/bayan-*-linux-x64.tar.gz' <<<"$docs" && grep -qF 'echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"' <<<"$docs" \
   || fail "release.yml's docs job does not unpack the linux-x64 archive and run its bayan"

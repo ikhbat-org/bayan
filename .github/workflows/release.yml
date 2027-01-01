@@ -192,15 +192,93 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  build:
-    needs: [version-check, gates-reuse, stage1-linux-x64, stage1-macos-arm64]
+  build-linux-x64:
+    needs: [version-check, gates-reuse, stage1-linux-x64]
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+      !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+    runs-on: ubuntu-24.04
+    steps:
+      # Same shell checkout as ci.yml: the exact commit at depth 1. The repo is public, so no token.
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      # No .NET (spec 019 R24): zig is the cross-build driver targeting glibc 2.28.
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-release-${{ runner.os }}-${{ runner.arch }}-
+      # Reuses the exact-commit stage-1 artifact built once above (spec 039 R7); docs needs only this job, not the 5-target matrix.
+      - name: Download stage 1
+        uses: actions/download-artifact@v8
+        with:
+          name: release-stage1-linux-x64
+      - name: Unpack stage 1
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "STAGE1=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      # Linux binaries target glibc 2.28 (decision 034), not the runner's 2.39: BAYAN_CC is the pinned zig cc for
+      # x86_64-linux-gnu.2.28, set for the stage 2, bayan-lsp and bayan-mcp builds only.
+      - name: Select the glibc 2.28 C compiler
+        shell: bash
+        run: echo "BAYAN_CC=$(bash scripts/release/glibc-cc.sh linux-x64)" >> "$GITHUB_ENV"
+      - name: Build stage 2 (the shipped bayan)
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          mkdir -p publish
+          "$STAGE1" build --mode safe --package src -o publish/bayan src/driver
+      - name: Smoke test
+        shell: bash
+        run: ./publish/bayan --version | grep -Fx "bayan $(cat VERSION)"
+      # bayan-lsp ships beside bayan, built by this release's own bayan (spec 019 R37); package.sh refuses an archive without it.
+      - name: Build bayan-lsp
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: ./publish/bayan build --package editors/language-server/src -o publish/bayan-lsp editors/language-server/src/app
+      # bayan-mcp ships beside bayan, built by this release's own bayan (Wave 3.1); package.sh refuses an archive without it.
+      - name: Build bayan-mcp
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: ./publish/bayan build --package tools/mcp/src -o publish/bayan-mcp tools/mcp/src/app
+      # Fails the build when a Linux binary needs a glibc symbol newer than 2.28 (the step lists every version it needs).
+      - name: Check glibc symbol versions
+        shell: bash
+        run: |
+          for f in publish/bayan publish/bayan-lsp publish/bayan-mcp; do bash scripts/release/glibc-check.sh "$f" 2.28; done
+      - name: Package
+        shell: bash
+        run: bash scripts/release/package.sh pack linux-x64 publish dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bayan-linux-x64
+          path: dist/bayan-*
+
+  build:
+    needs: [version-check, gates-reuse, stage1-macos-arm64]
+    if: >-
+      !cancelled() && needs.version-check.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, rid: linux-x64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
           - { os: ubuntu-24.04-arm, rid: linux-arm64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
           - { os: macos-15, rid: osx-arm64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
           - { os: macos-15-intel, rid: osx-x64, exe: bayan, lsp: bayan-lsp, mcp: bayan-mcp }
@@ -231,21 +309,21 @@ jobs:
           key: zig-global-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
           restore-keys: |
             zig-global-release-${{ runner.os }}-${{ runner.arch }}-
-      # The shipped `bayan` is the self-hosted compiler (spec 017, 019 R25). linux-x64 and osx-arm64 reuse the exact-commit
+      # The shipped `bayan` is the self-hosted compiler (spec 017, 019 R25). osx-arm64 reuses the exact-commit
       # stage-1 artifact built once above (spec 039 R7); the other four targets build stage 0+1 natively with cached zig.
       - name: Download stage 1
-        if: matrix.rid == 'linux-x64' || matrix.rid == 'osx-arm64'
+        if: matrix.rid == 'osx-arm64'
         uses: actions/download-artifact@v8
         with:
-          name: ${{ matrix.rid == 'linux-x64' && 'release-stage1-linux-x64' || 'release-stage1-macos-arm64' }}
+          name: release-stage1-macos-arm64
       - name: Unpack stage 1
-        if: matrix.rid == 'linux-x64' || matrix.rid == 'osx-arm64'
+        if: matrix.rid == 'osx-arm64'
         shell: bash
         run: |
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "STAGE1=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Build stage 1 from the bootstrap
-        if: matrix.rid != 'linux-x64' && matrix.rid != 'osx-arm64'
+        if: matrix.rid != 'osx-arm64'
         shell: bash
         env:
           ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
@@ -518,7 +596,7 @@ jobs:
   # release. google-chrome is on the ubuntu-24.04 image. It runs the bayan the build job shipped for linux-x64 instead of
   # building its own; with no zig, `bayan run` in site/build.sh uses the image's cc.
   docs:
-    needs: build
+    needs: build-linux-x64
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -549,12 +627,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [version-check, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]
+    needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]
     # On non-push (dry-run / dispatch) the six verification gates run and gates-reuse is skipped; on a tag push gates-reuse
     # verifies a green dry run for the exact tree and the six verification gates are skipped. `!cancelled()` lets this job
     # evaluate despite skipped upstream jobs and the condition requires the active branch to succeed.
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success' && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
+      !cancelled() && needs.version-check.result == 'success' && needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success' && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
