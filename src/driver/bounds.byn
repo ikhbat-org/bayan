@@ -383,6 +383,27 @@ test "bound: string-frees: an interpolation of 64 16 KB holes grows its temporar
     assert(run.peakKb < 64 * 1024)
 }
 
+test "bound: text: 1,000,000 reassignments of a Text local stay under 64 MB" {
+    // Spec 033 R2: assigning over a `Text` frees the old one. Without the release the loop keeps every 128-byte copy,
+    // at least 128 MB.
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    var text = StrBuf()
+    text.append("void main() fails IoError {\n    let source = \"")
+    for _ in 0..8 {
+        text.append("0123456789abcdef")
+    }
+    text.append("\"\n    var Text t = \"a\".copy()\n    for _ in 0..1000000 {\n        t = source.copy()\n    }\n")
+    text.append(boundSamplerHold)
+    text.append("    print($\"{t.length}\")\n}\n")
+    let run = boundDropRun("text", from: text.finish())
+    assert(run.exit == 0)
+    assert(run.stdout.trimmed() == "128")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
 test "bound: drop-leftovers: 500 lists of 800 KB each held by an optional, a union and a tuple stay under 64 MB" {
     // Q1380 leftovers: an optional, union or tuple local that holds a `List` releases it when its block ends. Without
     // the releases the loop keeps every list, about 1.2 GB (1,177,868 KB on Linux x86-64, 2026-12-12).
