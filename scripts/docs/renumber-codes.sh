@@ -32,6 +32,7 @@ spec=docs/specs/038-diagnostic-codes
 work="$root/tmp/renumber"; rm -rf "$work"; mkdir -p "$work"
 tool() { bash "$repo/scripts/bayan-tool.sh" renumber-codes "$@"; }
 grep -vE '^(#|$)' "$spec/038-skip.txt" > "$work/skip"
+if [ -n "$undo" ]; then echo "docs/diagnostics/" >> "$work/skip"; fi
 unskipped() { awk 'FILENAME == s { skip[++n] = $0; next } { for (i = 1; i <= n; i++) if (index($0, skip[i]) == 1) next; print }' s="$work/skip" "$work/skip" -; }
 # A retired number stays: its row maps it to itself.
 awk -F'\t' 'NR > 1 { print "BYN" $1 "\tBYN" ($2 == "retired" ? $1 : $2) }' "$spec/038-map.tsv" > "$work/codes.tsv"
