@@ -1787,14 +1787,17 @@ void storeCaptures(ref Regions r, with ref Ctx c, for BExpr e, to ref Borrow bor
 
 /// Reports each store of a lambda's parameter where something it captured points, or of a view of a `ref` parameter's
 /// own storage in another parameter: what a parameter borrows is known to live for the call only, and no function type
-/// tells the caller of the store.
+/// tells the caller of the store. So is a view of what a `move` closure owns, stored in a parameter.
 void checkLambdaStores(ref Regions r, with ref Ctx c) {
     return if c.functions[r.fn].kind != .lambda
     let parameters = copyIds(c.functions[r.fn].parameters)
     let captures = copyIds(c.functions[r.fn].captures)
     let first = parameters.length
     for pair in lambdaStores(ref r, with: ref c, for: r.fn) {
-        continue if pair.source < 0 || pair.source >= first || pair.target < 0
+        continue if pair.source < 0 || pair.target < 0
+        // A later call, or the end of the closure, may free what a view of a capture it owns points at.
+        let owned = pair.source >= first
+        continue if owned && (c.functions[r.fn].closure < 0 || !pair.lends || pair.target >= first)
         // Only a view of a local or of a parameter's own storage is refused here: a call of the lambda's type stores the
         // rest where its captures point (`Ctx.keepingLambdas`).
         continue if !pair.lends
@@ -1802,16 +1805,18 @@ void checkLambdaStores(ref Regions r, with ref Ctx c) {
                 || !storesThrough(ref c, for: c.locals[captures[pair.target - first]].type)
                 || !viewsLocals(c, for: c.locals[captures[pair.target - first]].type, inside: false))
         // Keeping a function value is BYN3318.
-        continue if !pair.called && t41LentParameter(c, for: parameters[pair.source])
+        continue if !owned && !pair.called && t41LentParameter(c, for: parameters[pair.source])
         let holder = c.locals[pair.target < first ? parameters[pair.target] : captures[pair.target - first]].name
         regionReport(
             ref r,
             through: ref c,
             for: .borrowOutlivesSource,
             at: pair.site ?? TextSpan { start: 0, length: 0 },
-            by: ("the lambda's parameter", holder, "", "", ""),
-            label: "what it borrows may be freed after this call",
-            help: "store a copy, or write a loop in place of the lambda",
+            by: (owned ? "what the closure captured" : "the lambda's parameter", holder, "", "", ""),
+            label: owned
+                ? "the closure owns it, and may change or free it after this call"
+                : "what it borrows may be freed after this call",
+            help: owned ? "store a copy" : "store a copy, or write a loop in place of the lambda",
         )
     }
 }
