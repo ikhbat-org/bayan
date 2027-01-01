@@ -1,6 +1,6 @@
-error BYN2208: `Text` has only static members and is never constructed
+error BYN2801: `Text.graphemes` is now `Unicode.graphemes`
 
-  11 │     let t = Text("a")
-     │             ^^^^^^^^^
+  11 │     for g in Text.graphemes("ab") {
+     │              ^^^^^^^^^^^^^^ the old name
      │
-  help: call a member on the type: `Text.…`
+  help: write `Unicode.graphemes` (from `std.text`)
