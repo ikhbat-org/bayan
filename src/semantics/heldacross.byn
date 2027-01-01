@@ -301,7 +301,7 @@ string t243Suspends(ref Ctx c, by in T243Walk w, for BStmt body) uses alloc {
         if boundKind(node) == .localDecl {
             let local = c.bLocalDecls[boundIndex(node)].local
             var seen = List<Type>()
-            if t42HoldsChild(ref c, for: c.locals[local].type, with: ref seen) {
+            if t42HoldsChild(ref c, for: c.locals[local].type, through: ref seen) {
                 return $"the drop of `{c.locals[local].name}`"
             }
         }
