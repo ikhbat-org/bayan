@@ -163,6 +163,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             )
         }
         // `??` is right-associative; everything else is left-associative.
+        let leftSite = p.logical.length - 1
         let right = operator.op == .coalesce ? parseBinary(
             ref p,
             at: operator.prec,
@@ -171,7 +172,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             Owned(BinaryExpr { span: p.spanFrom(start), op: operator.op, left: move left, right: move right }),
         )
         if operator.op is .logicalAnd or .logicalOr {
-            noteLogical(ref p, for: left)
+            noteLogical(ref p, for: left, at: leftSite)
         }
     }
 }
