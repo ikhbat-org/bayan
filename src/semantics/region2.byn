@@ -1018,13 +1018,18 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         for t in targets {
             for s in sources {
                 if s != t {
-                    // BYN3303 statically forbids storing a `Span`/`ReadOnlySpan` in a struct field or collection.
+                    // BYN3303 statically forbids storing a `Span`/`ReadOnlySpan` in a struct field or collection;
+                    // only a read-only span of plain values cannot also leak borrowed elements or a writable buffer.
                     if t == regionThis
                             && s >= 0
                             && receiver != -1
-                            && (kindOf(exprType(c, for: receiver)) is .structType or .interfaceType or .dynRef)
-                            && kindOf(exprType(c, for: arguments[s])) == .span {
-                        continue
+                            && (kindOf(exprType(c, for: receiver)) is .structType or .interfaceType or .dynRef) {
+                        let argType = exprType(c, for: arguments[s])
+                        if kindOf(argType) == .span
+                                && c.spanTypes[typeIndex(argType)].readOnly
+                                && t41PlainValue(ref c, for: c.spanTypes[typeIndex(argType)].element, at: 0) {
+                            continue
+                        }
                     }
                     result.append(StorePair { source: s, target: t })
                 }
