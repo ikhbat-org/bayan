@@ -1123,6 +1123,11 @@ NativeBuild t9CompileIn(
         cargs.append(Path.combine(work, "main.o"))
         let t0 = Io.monotonicNanos()
         let rc = Io.run(compiler[0], cargs.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+            .timeout(_, _, _) => return NativeBuild { errors: t9TimedOut(limit), rejected: true },
+            .signaled(let s, let streamOut, let streamErr) => return NativeBuild {
+                errors: $"C compiler failed (exit {128 + s}):\n{streamOut}{streamErr}",
+                rejected: true,
+            },
             IoError e => return ccUnstartable(in compiler, for: linkTarget, by: $"{e}"),
         }
         return NativeBuild { errors: $"C compiler failed (exit {rc.exitCode}):\n{rc.stdout}{rc.stderr}", rejected: true } if rc.exitCode != 0

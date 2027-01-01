@@ -829,3 +829,53 @@ test "driver t29: BAYAN_VERIFY_OWNERSHIP=1 misses a project build cached without
     assert b4.exitCode == 0 && b4.stdout.contains("emit       from cache")
     deleteWorkDir(dir)
 }
+
+test "driver t29: timed main.c compile reports timeout and signal instead of unstartable compiler" {
+    if Target.os is .windows {
+        todo("the fake compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let dir = t29CacheDir("timed-cc-err")
+    let script = Path.combine(dir, "hello.byn")
+    let outExe = Path.combine(dir, "hello")
+    let cache = Path.combine(dir, "cache")
+    let step = Path.combine(dir, "timings.step")
+    Io.writeFile(script, "print(\"hi\")\n".bytes) catch { panic($"cannot write {script}") }
+
+    // Fake compiler succeeds on `--version` and runtime `bayan-rt.c`, then hangs on `-c .../main.c`.
+    let slowCc = Path.combine(dir, "slowcc")
+    let slowBody = "#!/bin/sh\nprev=\"\"\nis_rt=0\nfor a in \"$@\"; do\n  [ \"$a\" = --version ] && echo fake-cc && exit 0\n  case \"$a\" in *bayan-rt.c) is_rt=1 ;; esac\n  [ \"$prev\" = -o ] && out=\"$a\"\n  prev=\"$a\"\ndone\nif [ \"$is_rt\" = 1 ]; then : > \"$out\"; exit 0; fi\nsleep 30\n"
+    Io.writeFile(slowCc, slowBody.bytes) catch { panic($"cannot write {slowCc}") }
+    let _ = Io.run("chmod", boundList(["+x", slowCc]).span) catch { panic($"cannot chmod {slowCc}") }
+
+    var Map<string, string?> envTimeout = []
+    envTimeout["BAYAN_CACHE"] = cache
+    envTimeout["BAYAN_CC"] = slowCc
+    envTimeout["BAYAN_CC_TIMEOUT_S"] = "1"
+    envTimeout["BAYAN_TEST_TIMINGS_STEP"] = step
+    let rt = Io.run(exe, boundList(["build", "-o", outExe, script]).span, env: envTimeout, timeout: Milliseconds(15000)) catch {
+        panic("timed build hung past outer timeout")
+    }
+    assert rt.exitCode == 4
+    assert rt.stderr.contains("C compiler timed out after 1 s and was killed (set BAYAN_CC_TIMEOUT_S to allow longer)")
+    assert !rt.stderr.contains("cannot start C compiler")
+
+    // Fake compiler killed by SIGKILL (signal 9 -> exit 137) during timed `-c .../main.c`.
+    let sigCc = Path.combine(dir, "sigcc")
+    let sigBody = "#!/bin/sh\nprev=\"\"\nis_rt=0\nfor a in \"$@\"; do\n  [ \"$a\" = --version ] && echo fake-cc && exit 0\n  case \"$a\" in *bayan-rt.c) is_rt=1 ;; esac\n  [ \"$prev\" = -o ] && out=\"$a\"\n  prev=\"$a\"\ndone\nif [ \"$is_rt\" = 1 ]; then : > \"$out\"; exit 0; fi\necho died-in-timed-cc >&2\nkill -9 $$\n"
+    Io.writeFile(sigCc, sigBody.bytes) catch { panic($"cannot write {sigCc}") }
+    let _ = Io.run("chmod", boundList(["+x", sigCc]).span) catch { panic($"cannot chmod {sigCc}") }
+
+    var Map<string, string?> envSig = []
+    envSig["BAYAN_CACHE"] = cache
+    envSig["BAYAN_CC"] = sigCc
+    envSig["BAYAN_TEST_TIMINGS_STEP"] = step
+    let rs = Io.run(exe, boundList(["build", "-o", outExe, script]).span, env: envSig, timeout: Milliseconds(15000)) catch {
+        panic("signaled timed build hung")
+    }
+    assert rs.exitCode == 4
+    assert rs.stderr.contains("C compiler failed (exit 137):")
+    assert rs.stderr.contains("died-in-timed-cc")
+    assert !rs.stderr.contains("cannot start C compiler")
+    deleteWorkDir(dir)
+}

@@ -148,3 +148,46 @@ void main() {
     let badOut = qExecuteWithCode(badOpt, to: ref err, by: ref code)
     assert(badOut is null && code == exitFailure)
 }
+
+test "qWalkDir skips top-level tmp/out/dist/build while fingerprinting nested modules with those names" {
+    let proj = Path.combine(Path.fullPath(Test.tempDir()), "query-walk-depth")
+    deleteWorkDir(proj)
+    goldenWrite(proj, for: "package.byn", as: "Package {\n    name: \"local/qwalk\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(proj, for: "src/app/main.byn", as: "import build\nvoid main() {\n    let _ = build.step()\n}\n")
+    goldenWrite(proj, for: "src/build/step.byn", as: "public i64 step() => 1\n")
+    goldenWrite(proj, for: "src/dist/pack.byn", as: "public i64 pack() => 2\n")
+    goldenWrite(proj, for: "src/out/fmt.byn", as: "public i64 fmt() => 3\n")
+    goldenWrite(proj, for: "src/tmp/buf.byn", as: "public i64 buf() => 4\n")
+    goldenWrite(proj, for: "out/generated.byn", as: "i64 ignoredOut() => 0\n")
+    goldenWrite(proj, for: "dist/released.byn", as: "i64 ignoredDist() => 0\n")
+    goldenWrite(proj, for: "tmp/scratch.byn", as: "i64 ignoredTmp() => 0\n")
+    goldenWrite(proj, for: "build/cmake.byn", as: "i64 ignoredBuild() => 0\n")
+
+    var walked = List<string>()
+    var i64 dirs = 0
+    var exceeded = false
+    qWalkDir(proj, to: ref walked, by: ref dirs, as: ref exceeded)
+    assert(!exceeded)
+    // package.byn + src/app/main.byn + 4 nested modules (src/build, src/dist, src/out, src/tmp); 0 top-level output dirs
+    assert(walked.length == 6)
+
+    let fp1 = qWorkspaceFingerprint(proj, by: true) ?? ""
+    assert(fp1.length == 64)
+    // Mutating a top-level `out/` artifact does not invalidate the workspace fingerprint.
+    goldenWrite(proj, for: "out/generated.byn", as: "i64 ignoredOut() => 99\n")
+    assert((qWorkspaceFingerprint(proj, by: true) ?? "") == fp1)
+
+    // Mutating a nested `src/build/` module invalidates the workspace fingerprint and refreshes query output.
+    var err = ""
+    var i32 code = 0
+    let opt = qParseOptions(["sig", "build.step", proj, "--json"]) ?? QOptions { op: "", path: "" }
+    let before = qExecuteWithCode(opt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && before.contains("\"signature\":\"public i64 step()\""))
+
+    goldenWrite(proj, for: "src/build/step.byn", as: "public string step() => \"v2\"\n")
+    let fp2 = qWorkspaceFingerprint(proj, by: true) ?? ""
+    assert(fp2.length == 64 && fp2 != fp1)
+    let after = qExecuteWithCode(opt, to: ref err, by: ref code) ?? ""
+    assert(code == 0 && after.contains("\"signature\":\"public string step()\""))
+    deleteWorkDir(proj)
+}

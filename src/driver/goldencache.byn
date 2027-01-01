@@ -6,8 +6,9 @@
 // bucket trimmed to `goldenCacheBucketMax` entries, oldest first (`t9TrimScripts`, as the program cache; docs/memory-leaks.md rule 3).
 //
 // Key (NUL-joined, sha256): `goldenCacheSchema`, the host target, the run's mode and cpu, the sha256 of the running driver and of `$BAYAN_EXE`
-// when that is another file, runtime/bayan-rt.{h,c} and the lib/std tree (`goldenCacheSources`), the resolved C compiler command and its
-// executable's sha256 (`t5FindCompiler`), `$BAYAN_SNAPSHOT`, `$BAYAN_GOLDEN_PROGRAM_BUILD`, and `$BAYAN_VERIFY_OWNERSHIP` (`goldenCacheBase`);
+// when that is another file, runtime/bayan-rt.{h,c} and the lib/std tree (`goldenCacheSources`), the resolved C compiler command and file/content
+// stamps (`t5FindCompiler`, `t9CompilerStamp`, `t9BayanCcStampFor`), `$BAYAN_CFLAGS_EXTRA`, `$BAYAN_SNAPSHOT`, `$BAYAN_GOLDEN_PROGRAM_BUILD`,
+// and `$BAYAN_VERIFY_OWNERSHIP` (`goldenCacheBase`);
 // then the case's kind and name and the name and sha256 of each of its files (`goldenCacheCaseKey`). Cached kinds: the `.byn` golden kinds
 // (`run`, `diag`, `diag-json`, `lex`, `parse`, `typed`, `manifest`) and exported harness kinds (`goldenExported`: `emit-c`, `sem`, and
 // directory `lex`/`parse`), which fold `<cases>/EXPORT.tsv`, `programs/`, compiler `src/{lexer,parser,semantics,emitter}`, and resolved
@@ -68,9 +69,38 @@ bool goldenCacheWanted(bool noCache, bool coverage = false, bool mutate = false)
 
 /// The key fields every case shares, hashed: the schema, the host target, `salt` (mode and cpu), the running driver's sha256 `driver`, the
 /// sha256 `exe` of `$BAYAN_EXE` when it is another file (else ""), the sources' fingerprint `sources`, the resolved C compiler command and
-/// executable hash (`t5FindCompiler`), and `$BAYAN_SNAPSHOT`.
+/// file/content stamps (`t5FindCompiler`, `t9CompilerStamp`, `t9BayanCcStampFor`), `$BAYAN_CFLAGS_EXTRA`, and `$BAYAN_SNAPSHOT`.
 string goldenCacheBase(string salt, by string driver, for string exe, at string sources) uses alloc, env, fs {
     let compiler = t5FindCompiler()
+    return goldenCacheBaseFor(
+        in compiler,
+        salt: salt,
+        by: driver,
+        for: exe,
+        at: sources,
+        bayanCc: Env.get("BAYAN_CC") ?? "",
+        cflagsExtra: Env.get("BAYAN_CFLAGS_EXTRA") ?? "",
+        pathEnv: Env.get("PATH") ?? "",
+        snapshot: Env.get("BAYAN_SNAPSHOT") ?? "",
+        programBuild: Env.get("BAYAN_GOLDEN_PROGRAM_BUILD") ?? "",
+        verifyOwnership: Env.get("BAYAN_VERIFY_OWNERSHIP") ?? "",
+    )
+}
+
+/// `goldenCacheBase` with the resolved compiler command and environment inputs supplied explicitly.
+string goldenCacheBaseFor(
+    in List<string> compiler,
+    string salt,
+    by string driver,
+    for string exe,
+    at string sources,
+    string bayanCc = "",
+    string cflagsExtra = "",
+    string pathEnv = "",
+    string snapshot = "",
+    string programBuild = "",
+    string verifyOwnership = ""
+) uses alloc, env, fs {
     let ccCmd = ccJoin(in compiler)
     var ccHash = ""
     if compiler.length > 0 {
@@ -93,11 +123,14 @@ string goldenCacheBase(string salt, by string driver, for string exe, at string 
         sources,
         ccCmd,
         ccHash,
-        Env.get("BAYAN_CC") ?? "",
-        Env.get("PATH") ?? "",
-        Env.get("BAYAN_SNAPSHOT") ?? "",
-        Env.get("BAYAN_GOLDEN_PROGRAM_BUILD") ?? "",
-        Env.get("BAYAN_VERIFY_OWNERSHIP") ?? "",
+        t9CompilerStamp(in compiler),
+        t9BayanCcStampFor(in compiler, raw: bayanCc),
+        bayanCc,
+        cflagsExtra,
+        pathEnv,
+        snapshot,
+        programBuild,
+        verifyOwnership,
     ] {
         sb.append(f)
         sb.append("\0")
@@ -657,4 +690,63 @@ test "golden cache: a stored pass is found, a failure or a rewrite is not stored
     assert(ran[1].name == "run/a" && ran[1].cached && ran[2].name == "run/b" && !ran[2].cached)
     assert(ran[3].name == "run/c" && ran[3].cached && ran[4].name == "run/d" && ran[4].status == "passed")
     deleteWorkDir(root)
+}
+
+test "golden cache: base key covers BAYAN_CFLAGS_EXTRA and multi-word compiler wrapper files/flags (W2-DR-H1)" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "golden-cache-h1")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let launcher = Path.combine(dir, "launcher")
+    let wrapper = Path.combine(dir, "wrapper.sh")
+    let t1 = Instant.fromNanos(1609459200 * 1000000000)
+    let t2 = Instant.fromNanos(1640995200 * 1000000000)
+    Io.writeFile(launcher, "#!/bin/sh\nexec \"$@\"\n".bytes) catch { panic("write launcher") }
+    Io.writeFile(wrapper, "#!/bin/sh\n# v1\n".bytes) catch { panic("write wrapper") }
+    Fs.setModified(launcher, to: t1) catch { panic("stamp launcher") }
+    Fs.setModified(wrapper, to: t1) catch { panic("stamp wrapper") }
+
+    let cmd = boundList([launcher, wrapper])
+    let raw = $"{launcher} {wrapper}"
+    let b0 = goldenCacheBaseFor(in cmd, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: raw)
+    assert(b0 == goldenCacheBaseFor(in cmd, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: raw))
+
+    // BAYAN_CFLAGS_EXTRA invalidates the base key.
+    let bCflags1 = goldenCacheBaseFor(
+        in cmd,
+        salt: "safe\0baseline",
+        by: "drv",
+        for: "",
+        at: "src",
+        bayanCc: raw,
+        cflagsExtra: "-DFOO=1",
+    )
+    let bCflags2 = goldenCacheBaseFor(
+        in cmd,
+        salt: "safe\0baseline",
+        by: "drv",
+        for: "",
+        at: "src",
+        bayanCc: raw,
+        cflagsExtra: "-DFOO=2",
+    )
+    assert(bCflags1 != b0 && bCflags2 != b0 && bCflags1 != bCflags2)
+
+    // Extra compiler flags on the multi-word compiler command invalidate the base key.
+    let cmdFlagA = boundList([launcher, wrapper, "-DBAR=1"])
+    let cmdFlagB = boundList([launcher, wrapper, "-DBAR=2"])
+    let bFlagA = goldenCacheBaseFor(in cmdFlagA, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: $"{raw} -DBAR=1")
+    let bFlagB = goldenCacheBaseFor(in cmdFlagB, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: $"{raw} -DBAR=2")
+    assert(bFlagA != b0 && bFlagA != bFlagB)
+
+    // Rewriting compiler[1] (wrapper) with equal byte length and identical mtime invalidates the base key.
+    Io.writeFile(wrapper, "#!/bin/sh\n# v2\n".bytes) catch { panic("rewrite wrapper") }
+    Fs.setModified(wrapper, to: t1) catch { panic("restamp wrapper") }
+    let bContent = goldenCacheBaseFor(in cmd, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: raw)
+    assert(bContent != b0)
+
+    // Changing compiler[1]'s mtime with identical content invalidates the base key.
+    Fs.setModified(wrapper, to: t2) catch { panic("stamp wrapper t2") }
+    let bMtime = goldenCacheBaseFor(in cmd, salt: "safe\0baseline", by: "drv", for: "", at: "src", bayanCc: raw)
+    assert(bMtime != bContent)
+    deleteWorkDir(dir)
 }
