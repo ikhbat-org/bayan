@@ -711,7 +711,7 @@ before that, `bayan explain` gives the new one.
 | [BYN6203](diagnostics/BYN6203.md) | SpawnOutsideScope | Error | live | `spawn` is allowed only inside a `scope` block | `spawn` and scopes |
 | [BYN6204](diagnostics/BYN6204.md) | SpawnFailureLost | Error | live | `{0}` can fail and its task is not kept, so under `.collectAll` its failure would be lost | `spawn` and scopes |
 | [BYN6205](diagnostics/BYN6205.md) | CountBelowOne | Error | live | `{0}` must be at least 1 | `spawn` and scopes |
-| [BYN6206](diagnostics/BYN6206.md) | ComputeRefArgument | Error | live | a `.compute` child cannot take `ref {0}` | `spawn` and scopes |
+| [BYN6206](diagnostics/BYN6206.md) | ComputeRefArgument | Error | live | a `.compute` child cannot take `{0} {1}` | `spawn` and scopes |
 | [BYN6207](diagnostics/BYN6207.md) | SpawnTargetNotPlain | Error | live | `spawn` starts only a call to a plain function, and {0} is not one | `spawn` and scopes |
 | [BYN6213](diagnostics/BYN6213.md) | BorrowCrossesFiber | Error | reserved | `{0}` holds a reference and cannot be a channel item | borrows across tasks |
 | [BYN6214](diagnostics/BYN6214.md) | UsedWhileFiberBorrows | Error | live | `{0}` is used while the task `{1}` holds `ref` to it | borrows across tasks |

@@ -12688,6 +12688,7 @@ struct byn_worker {
     byn_fiber** table;
     int64_t tcap;
     int64_t tcount;
+    bool canceling;
 };
 
 /* This thread's worker (NULL outside any set) and its innermost set. */
@@ -16782,8 +16783,15 @@ static void byn_fiber_cancel(byn_fiber* f, byn_scope* target) {
     if (byn_shield_hold(f, target)) return;
     f->cancel = target;
     byn_sched_unpark(f);
+    byn_worker* w = byn_worker_now;
+    bool top = w && !w->canceling;
+    if (top) {
+        byn_worker_drain();
+        w->canceling = true;
+    }
     for (byn_scope* s = f->scope; s && s->owner == f && s->depth >= target->depth; s = s->outer)
         for (byn_scope_child* c = s->children; c; c = c->next) byn_scope_child_cancel(c, target);
+    if (top) w->canceling = false;
 }
 
 static void byn_scope_park(byn_scope* s, const char* op) {
@@ -16993,7 +17001,9 @@ void byn_scope_cancel(byn_scope* s) {
 
 void byn_scope_cancel_child(byn_scope* s, byn_worker* w, uint64_t id) {
     if (w == byn_worker_now) {
-        byn_fiber* f = w ? byn_worker_find(w, id) : NULL;
+        if (!w) return;
+        if (!w->canceling) byn_worker_drain();
+        byn_fiber* f = byn_worker_find(w, id);
         if (f) byn_fiber_cancel(f, s);
         return;
     }

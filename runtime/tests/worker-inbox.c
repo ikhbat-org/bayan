@@ -22,7 +22,7 @@ static void store(int64_t* p, int64_t v) {
     __atomic_store_n(p, v, __ATOMIC_SEQ_CST);
 }
 
-static int64_t a_id, a_woken, a_status = -1, a_home_ok, b_id, b_done;
+static int64_t a_id, a_woken, a_status = -1, a_home_ok, b_id, b_done, self_canceled, self_done;
 
 /* Parks until a byn_sched_post names it, then counts the wake. */
 static void fiber_a(void* p) {
@@ -38,6 +38,13 @@ static void fiber_b(void* p) {
     (void)p;
     store(&b_id, (int64_t)byn_fiber_current_id());
     store(&b_done, 1);
+}
+
+static void fiber_self_cancel(void* p) {
+    (void)p;
+    uint32_t st = byn_sched_await_post();
+    store(&self_canceled, st == BYN_STATUS_CANCELED);
+    store(&self_done, 1);
 }
 
 /* Worker 0's fiber: sleeps 1 ms at a time until cond holds, at most 5 s. */
@@ -56,6 +63,7 @@ static int a_ready(void) { return load(&a_id) != 0; }
 static int a_ran(void) { return load(&a_woken) > 0 && byn_worker_resident(w1) == 0; }
 static int b_gone(void) { return load(&b_done) && byn_worker_resident(w1) == 0; }
 static int one_more_drop(void) { return byn_worker_dropped(w1) > base_dropped; }
+static int self_finished(void) { return load(&self_done) != 0; }
 
 static void driver(void* p) {
     (void)p;
@@ -90,6 +98,20 @@ static void driver(void* p) {
     printf("ended dropped:%d unknown dropped:%d drops:%lld delivered:%lld woken:%lld\n", ended, unknown,
            (long long)(byn_worker_dropped(w1) - first), (long long)(byn_worker_delivered(w1) - base_delivered),
            (long long)load(&a_woken));
+
+    /* A cancel on this worker's own queued spawn drains the inbox before lookup (T211). */
+    byn_worker* w0 = byn_worker_io(0);
+    byn_scope self_scope = {.depth = 1};
+    uint64_t self_id = byn_worker_spawn(w0, fiber_self_cancel, NULL);
+    byn_scope_cancel_child(&self_scope, w0, self_id);
+    byn_sched_yield();
+    if (!load(&self_done)) {
+        byn_sched_post(w0, self_id);
+        fail("self-worker canceled fiber did not finish immediately");
+    }
+    if (!wait_for(self_finished)) fail("self-worker fiber never ran");
+    if (!load(&self_canceled)) fail("self-worker queued spawn missed its cancel");
+    printf("self-cancel canceled:%lld done:%lld\n", (long long)load(&self_canceled), (long long)load(&self_done));
 }
 
 int main(void) {

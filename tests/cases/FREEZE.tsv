@@ -14612,7 +14612,7 @@ file	b2c358f1a4b77f5c51d8bb4098bd61ae7f26be66	tests/cases/diag/compute-dyn-ref-r
 file	59d92d01484fb5428cfff3e137866991de81c289	tests/cases/diag/compute-generic-view.diag
 file	d8d6900a526f0aa27185fdc0177592e6bf5f4c00	tests/cases/diag/compute-read-beside-ref-task.diag
 file	38b9f78421626e5b7a741685a1a00f2ac35d86a1	tests/cases/diag/compute-read-while-parent-writes.diag
-file	c4395a40f5cfdba933bbf44b4138a9aef6dfb05f	tests/cases/diag/compute-ref-argument.diag
+file	d7072b5ba0eeb429ccb4c08b770e01719f4c2bea	tests/cases/diag/compute-ref-argument.diag
 file	33a7c75110d196a591f6726d2f5704481d18ebb0	tests/cases/diag/compute-result-not-sendable.diag
 file	690c471472292b8e5ee01597aaaa062d65fb5fba	tests/cases/diag/compute-result-view.diag
 file	5e7e0b4ec7361e19414326914c9a7a3005122fa5	tests/cases/diag/compute-writable-view-argument.diag

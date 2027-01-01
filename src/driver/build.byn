@@ -820,6 +820,10 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             return semantics.t26Failed(in t5T26(in o), from: in reported, by: in symbols)
         }
         return exitUsage if refuseLibrary(compiled, by: "build")
+        // Spec 027 P9 (T221): scripts run `main` on one I/O worker even when built with `bayan build`.
+        if !t5DirectoryExists(o.path) && t1IsScript(o.path) {
+            compiled.oneIoWorker = true
+        }
         compiled.verifyOwnership = t5VerifyOwnership()
         Io.stdout.write(t5EmitC(ref compiled, by: o.mode, split: o.split))
         return exitOk
@@ -891,6 +895,10 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
                 return t5CoverageReport(ref compiled, by: o.path, for: prefix)
             }
             let emit = Io.monotonicNanos()
+            // Spec 027 P9 (T221): scripts run `main` on one I/O worker even when built with `bayan build`.
+            if !t5DirectoryExists(o.path) && t1IsScript(o.path) {
+                compiled.oneIoWorker = true
+            }
             compiled.verifyOwnership = t5VerifyOwnership()
             let source = t5Source(ref compiled, by: in o, to: ref sitesBuf) ?? return exitUsage
             emitTime = Io.monotonicNanos() - emit
