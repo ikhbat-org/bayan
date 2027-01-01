@@ -1,0 +1,15 @@
+error BYN2036: `A` contains itself by value: A → B → A
+
+  2 │ type distinct A = B
+    │               ^
+    │
+  help: store the inner one as `Owned<A>` (or in a `List<A>`); a value cannot contain itself
+
+error BYN0314: a `property` generates its parameters from their types; `x` is `A`, a `type distinct`
+over `B`, which has no generator
+
+  5 │ property "cyclic distinct" (A x) {
+    │                             ^
+    │
+  help: give the parameter an integer or `bool` type, or a `type distinct` over an integer whose
+        `requires` rules bound `it`; or write a `test` with `@cases(...)`
