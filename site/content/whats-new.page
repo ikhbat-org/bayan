@@ -1,9 +1,12 @@
-title: What's new in 0.5.10
+title: What's new in 0.5.11
 nav: Start
 order: 12
 template: docs
 ---
-<p class="lede">Bayan 0.5.10 is the current release, a prerelease. This page covers 0.5.10, 0.5.9, 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.10/CHANGELOG.md">CHANGELOG</a>.</p>
+<p class="lede">Bayan 0.5.11 is the current release, a prerelease. This page covers 0.5.11, 0.5.10, 0.5.9, 0.5.8, 0.5.7, 0.5.6, 0.5.5, 0.5.4, 0.5.3 and 0.5.2, then 0.5.1 (the first published release of the 0.5.0 work: 0.5.0 was tagged but its release run failed and nothing was published), 0.4.4, 0.4.3 and 0.4.2, then what came with 0.4.0 and 0.4.1, where the compiler became a Bayan program needing only a C compiler. The full list is in the <a href="https://github.com/ikhbat-org/bayan/blob/v0.5.11/CHANGELOG.md">CHANGELOG</a>.</p>
+
+<h2 id="changes-0511">What's new in 0.5.11</h2>
+<p>0.5.11 is a patch release fixing a false-positive <code>BYN3305</code> borrow-checker regression when calling <code>Callbacks.call</code> or <code>Callbacks.callShared</code> with a lambda that passes a plain-value <code>ReadOnlySpan</code> to the callback target (while preserving escape checks for writable spans and borrow-carrying element types such as <code>ReadOnlySpan&lt;string&gt;</code>). It also fixes two runtime high-severity bugs (panic shield unwinding on <code>byn_panic_catch</code> / <code>byn_panic_resume</code> and race-free <code>.compute</code> idle-worker deadlock detection) and switches whole-compiler <code>emitter</code> golden builds to <code>--mode fast --split-c</code> to avoid single-TU <code>-O2</code> OOMs.</p>
 
 <h2 id="changes-0510">What's new in 0.5.10</h2>
 <p>0.5.10 refines the 0.5.9 borrow checker for <code>dyn ref</code> interface calls so implementations are summarized accurately instead of conservatively merging every <code>ref</code> and value parameter across dynamic dispatch. It also adds optional chaining and language/stdlib polish, <code>extern "C"</code> variadic declarations, module-level <code>var Atomic&lt;T&gt;</code>, Win32 hosted signals and multi-worker compute pool support, <code>bayan-mcp</code> code-graph tools and bundling, and LeakSanitizer / memory-gate leak fixes across the compiler and runtime.</p>
