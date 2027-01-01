@@ -690,3 +690,192 @@ test "driver t29: t9SplitWorkers bounds concurrency to missed count" {
     let w = t9SplitWorkers(2)
     assert w >= 1 && w <= 2
 }
+
+test "driver t29: t9BayanCcStampFor changes with BAYAN_CC flags, mtime, and script content even at equal mtime (audit M2)" {
+    let dir = t29CacheDir("m2-stamp")
+    let cc = Path.combine(dir, "mycc")
+    let t1 = Instant.fromNanos(1609459200 * 1000000000)
+    let t2 = Instant.fromNanos(1640995200 * 1000000000)
+    Io.writeFile(cc, "#!/bin/sh\n# v1\n".bytes) catch { panic($"cannot write {cc}") }
+    Fs.setModified(cc, to: t1) catch { panic($"cannot stamp {cc}") }
+    let s1 = t9BayanCcStampFor(boundList([cc]), raw: cc)
+    assert s1 == t9BayanCcStampFor(boundList([cc]), raw: cc)
+    // Different flags on the same compiler file produce a different fingerprint.
+    let sFlagA = t9BayanCcStampFor(boundList([cc, "-DFOO=1"]), raw: $"{cc} -DFOO=1")
+    let sFlagB = t9BayanCcStampFor(boundList([cc, "-DFOO=2"]), raw: $"{cc} -DFOO=2")
+    assert sFlagA != s1 && sFlagA != sFlagB
+    // Same byte length and restored identical mtime, different script content: content hash invalidates the stamp.
+    Io.writeFile(cc, "#!/bin/sh\n# v2\n".bytes) catch { panic($"cannot rewrite {cc}") }
+    Fs.setModified(cc, to: t1) catch { panic($"cannot restamp {cc}") }
+    let s2 = t9BayanCcStampFor(boundList([cc]), raw: cc)
+    assert s2 != s1
+    // Same content, different mtime: mtime invalidates the stamp.
+    Fs.setModified(cc, to: t2) catch { panic($"cannot stamp {cc} t2") }
+    let s3 = t9BayanCcStampFor(boundList([cc]), raw: cc)
+    assert s3 != s2
+    // `t9CompilerHolds` rejects a `cc` row whose stored command differs from the found compiler even with matching stamp.
+    let found = t5FindCompiler()
+    assert found.length > 0
+    let foundStamp = t9CompilerStamp(in found)
+    assert !t9CompilerHolds(in t9TestOneRow(dir, for: "cc", at: $"{ccJoin(in found)} -DFOO=1", by: foundStamp))
+    deleteWorkDir(dir)
+}
+
+test "driver t29: BAYAN_CC script change misses the script cache even at equal mtime (audit M2)" {
+    if Target.os is .windows {
+        todo("the wrapper compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let dir = t29CacheDir("m2-e2e")
+    let script = Path.combine(dir, "hello.byn")
+    let cc = Path.combine(dir, "mycc")
+    let log = Path.combine(dir, "cc.log")
+    let cache = Path.combine(dir, "cache")
+    let zigCache = Path.combine(dir, "zig-cache")
+    Io.writeFile(script, "#!/usr/bin/env bayan\nprint(\"hi\")\n".bytes) catch { panic($"cannot write {script}") }
+    let real = t5FindCompiler()
+    assert real.length > 0
+    var execCmd = StrBuf()
+    for i in 0..real.length {
+        if i > 0 {
+            execCmd.append(" ")
+        }
+        execCmd.append($"'{real[i]}'")
+    }
+    let realCmd = execCmd.finish()
+    let t1 = Instant.fromNanos(1609459200 * 1000000000)
+    let body1 = $"#!/bin/sh\n# tag-v1\nfor a in \"$@\"; do [ \"$a\" = --version ] && echo fake-cc && exit 0; done\necho v1 >> '{log}'\nexport ZIG_GLOBAL_CACHE_DIR='{zigCache}' ZIG_LOCAL_CACHE_DIR='{zigCache}'\nexec {realCmd} \"$@\"\n"
+    let body2 = $"#!/bin/sh\n# tag-v2\nfor a in \"$@\"; do [ \"$a\" = --version ] && echo fake-cc && exit 0; done\necho v2 >> '{log}'\nexport ZIG_GLOBAL_CACHE_DIR='{zigCache}' ZIG_LOCAL_CACHE_DIR='{zigCache}'\nexec {realCmd} \"$@\"\n"
+    Io.writeFile(cc, body1.bytes) catch { panic($"cannot write {cc}") }
+    let _ = Io.run("chmod", boundList(["+x", cc]).span) catch { panic($"cannot chmod {cc}") }
+    Fs.setModified(cc, to: t1) catch { panic($"cannot stamp {cc}") }
+    var Map<string, string?> env = []
+    env["BAYAN_CACHE"] = cache
+    env["BAYAN_CC"] = cc
+    env["BAYAN_VERIFY_OWNERSHIP"] = null
+    // Run 1: cold compile with wrapper v1.
+    let r1 = Io.run(exe, boundList(["run", script]).span, env: env) catch { panic("run 1") }
+    assert r1.exitCode == 0 && r1.stdout == "hi\n"
+    let log1 = Io.readText(log) catch ""
+    assert log1.contains("v1")
+    // Run 2: warm hit with unchanged wrapper v1.
+    let r2 = Io.run(exe, boundList(["run", script]).span, env: env) catch { panic("run 2") }
+    assert r2.exitCode == 0 && r2.stdout == "hi\n"
+    assert (Io.readText(log) catch "") == log1
+    // Rewrite wrapper with v2 (same length, same --version output, restored identical mtime): must miss cache.
+    Io.writeFile(cc, body2.bytes) catch { panic($"cannot rewrite {cc}") }
+    Fs.setModified(cc, to: t1) catch { panic($"cannot restamp {cc}") }
+    let r3 = Io.run(exe, boundList(["run", script]).span, env: env) catch { panic("run 3") }
+    assert r3.exitCode == 0 && r3.stdout == "hi\n"
+    let log3 = Io.readText(log) catch ""
+    assert log3.contains("v2")
+    // Pointing BAYAN_CC at a missing compiler must miss the cache and fail (exit 4), not serve stale output.
+    env["BAYAN_CC"] = Path.combine(dir, "no-such-cc")
+    let r4 = Io.run(exe, boundList(["run", script]).span, env: env) catch { panic("run 4") }
+    assert r4.exitCode == 4
+    deleteWorkDir(dir)
+}
+
+test "driver t29: t9KeyHead distinguishes verifyOwnership so BAYAN_VERIFY_OWNERSHIP=1 misses unverified cache (audit M3)" {
+    var d = newDCtx()
+    let projOff = t9KeyHead("build", by: "safe", for: "linux-x64", as: false, through: ref d, verifyOwnership: false)
+    let projOn = t9KeyHead("build", by: "safe", for: "linux-x64", as: false, through: ref d, verifyOwnership: true)
+    assert projOff != "" && projOn != "" && projOff != projOn
+    let scriptOff = t9KeyHead(
+        "run",
+        by: "safe",
+        for: "linux-x64",
+        as: false,
+        through: ref d,
+        cc: false,
+        verifyOwnership: false,
+    )
+    let scriptOn = t9KeyHead(
+        "run",
+        by: "safe",
+        for: "linux-x64",
+        as: false,
+        through: ref d,
+        cc: false,
+        verifyOwnership: true,
+    )
+    assert scriptOff != "" && scriptOn != "" && scriptOff != scriptOn
+}
+
+test "driver t29: BAYAN_VERIFY_OWNERSHIP=1 misses a project build cached without it (audit M3)" {
+    let exe = Path.fullPath(boundExe())
+    let dir = t29CacheDir("m3-e2e")
+    let proj = Path.combine(dir, "proj")
+    let cache = Path.combine(dir, "cache")
+    goldenWrite(proj, for: "package.byn", as: "Package {\n    name: \"local/m3\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(proj, for: "src/app/main.byn", as: "print(\"m3\")\n")
+    var Map<string, string?> envOff = []
+    envOff["BAYAN_CACHE"] = cache
+    envOff["BAYAN_VERIFY_OWNERSHIP"] = null
+    // Build 1 (unverified): cold build runs parse/check/emit.
+    let b1 = Io.run(exe, boundList(["build", "--verbose", proj]).span, env: envOff) catch { panic("build 1") }
+    assert b1.exitCode == 0 && !b1.stdout.contains("emit       from cache")
+    // Build 2 (unverified): warm cache hit skips frontend.
+    let b2 = Io.run(exe, boundList(["build", "--verbose", proj]).span, env: envOff) catch { panic("build 2") }
+    assert b2.exitCode == 0 && b2.stdout.contains("emit       from cache")
+    // Build 3 (BAYAN_VERIFY_OWNERSHIP=1): must miss the unverified cache so lowering & ownership verification run.
+    var Map<string, string?> envOn = []
+    envOn["BAYAN_CACHE"] = cache
+    envOn["BAYAN_VERIFY_OWNERSHIP"] = "1"
+    let b3 = Io.run(exe, boundList(["build", "--verbose", proj]).span, env: envOn) catch { panic("build 3") }
+    assert b3.exitCode == 0 && !b3.stdout.contains("emit       from cache")
+    // Build 4 (BAYAN_VERIFY_OWNERSHIP=1): hits the verified cache entry.
+    let b4 = Io.run(exe, boundList(["build", "--verbose", proj]).span, env: envOn) catch { panic("build 4") }
+    assert b4.exitCode == 0 && b4.stdout.contains("emit       from cache")
+    deleteWorkDir(dir)
+}
+
+test "driver t29: timed main.c compile reports timeout and signal instead of unstartable compiler" {
+    if Target.os is .windows {
+        todo("the fake compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let dir = t29CacheDir("timed-cc-err")
+    let script = Path.combine(dir, "hello.byn")
+    let outExe = Path.combine(dir, "hello")
+    let cache = Path.combine(dir, "cache")
+    let step = Path.combine(dir, "timings.step")
+    Io.writeFile(script, "print(\"hi\")\n".bytes) catch { panic($"cannot write {script}") }
+
+    // Fake compiler succeeds on `--version` and runtime `bayan-rt.c`, then hangs on `-c .../main.c`.
+    let slowCc = Path.combine(dir, "slowcc")
+    let slowBody = "#!/bin/sh\nprev=\"\"\nis_rt=0\nfor a in \"$@\"; do\n  [ \"$a\" = --version ] && echo fake-cc && exit 0\n  case \"$a\" in *bayan-rt.c) is_rt=1 ;; esac\n  [ \"$prev\" = -o ] && out=\"$a\"\n  prev=\"$a\"\ndone\nif [ \"$is_rt\" = 1 ]; then : > \"$out\"; exit 0; fi\nsleep 30\n"
+    Io.writeFile(slowCc, slowBody.bytes) catch { panic($"cannot write {slowCc}") }
+    let _ = Io.run("chmod", boundList(["+x", slowCc]).span) catch { panic($"cannot chmod {slowCc}") }
+
+    var Map<string, string?> envTimeout = []
+    envTimeout["BAYAN_CACHE"] = cache
+    envTimeout["BAYAN_CC"] = slowCc
+    envTimeout["BAYAN_CC_TIMEOUT_S"] = "1"
+    envTimeout["BAYAN_TEST_TIMINGS_STEP"] = step
+    let rt = Io.run(exe, boundList(["build", "-o", outExe, script]).span, env: envTimeout, timeout: Milliseconds(15000)) catch {
+        panic("timed build hung past outer timeout")
+    }
+    assert rt.exitCode == 4
+    assert rt.stderr.contains("C compiler timed out after 1 s and was killed (set BAYAN_CC_TIMEOUT_S to allow longer)")
+    assert !rt.stderr.contains("cannot start C compiler")
+
+    // Fake compiler killed by SIGKILL (signal 9 -> exit 137) during timed `-c .../main.c`.
+    let sigCc = Path.combine(dir, "sigcc")
+    let sigBody = "#!/bin/sh\nprev=\"\"\nis_rt=0\nfor a in \"$@\"; do\n  [ \"$a\" = --version ] && echo fake-cc && exit 0\n  case \"$a\" in *bayan-rt.c) is_rt=1 ;; esac\n  [ \"$prev\" = -o ] && out=\"$a\"\n  prev=\"$a\"\ndone\nif [ \"$is_rt\" = 1 ]; then : > \"$out\"; exit 0; fi\necho died-in-timed-cc >&2\nkill -9 $$\n"
+    Io.writeFile(sigCc, sigBody.bytes) catch { panic($"cannot write {sigCc}") }
+    let _ = Io.run("chmod", boundList(["+x", sigCc]).span) catch { panic($"cannot chmod {sigCc}") }
+
+    var Map<string, string?> envSig = []
+    envSig["BAYAN_CACHE"] = cache
+    envSig["BAYAN_CC"] = sigCc
+    envSig["BAYAN_TEST_TIMINGS_STEP"] = step
+    let rs = Io.run(exe, boundList(["build", "-o", outExe, script]).span, env: envSig, timeout: Milliseconds(15000)) catch {
+        panic("signaled timed build hung")
+    }
+    assert rs.exitCode == 4
+    assert rs.stderr.contains("C compiler failed (exit 137):")
+    assert rs.stderr.contains("died-in-timed-cc")
+    assert !rs.stderr.contains("cannot start C compiler")
+    deleteWorkDir(dir)
+}

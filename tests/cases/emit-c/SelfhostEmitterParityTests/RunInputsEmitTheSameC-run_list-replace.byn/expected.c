@@ -83,15 +83,21 @@ static void bynh_add_list_i64(bynt_list_i64* l, int64_t v) {
 }
 
 static void bynh_replace_list_i64(bynt_list_i64* l, bynt_tup3_i64_i64_bool at, bynt_span_i64 items, const char* file, int line) {
-    int64_t start = at.item1, end = at.item3 ? at.item2 + 1 : at.item2;
+    int64_t start = at.item1, end = at.item2;
+    if (at.item3) {
+        if (end == INT64_MAX) bayan_trap_slice(file, line);
+        end++;
+    }
     byn_slice_check(start, end, l->len, file, line);
-    int64_t len = l->len - (end - start) + items.len;
+    int64_t kept = l->len - (end - start);
+    if (items.len > INT64_MAX - kept) byn_panic("list is too long", file, line);
+    int64_t len = kept + items.len;
     if (!l->alloc) l->alloc = byn_context;
     void* copy = NULL;
-    if (items.len > 0 && items.ptr >= l->ptr && items.ptr < l->ptr + l->cap)
+    if (items.len > 0 && l->ptr && items.ptr >= l->ptr && items.ptr < l->ptr + l->cap)
         items.ptr = copy = byn_copy_bytes(items.ptr, items.len * (int64_t)sizeof(*l->ptr), l->alloc);
     byn_list_reserve((void**)&l->ptr, &l->cap, len, (int64_t)sizeof(*l->ptr), l->alloc);
-    memmove(l->ptr + start + items.len, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));
+    if (l->len > end) memmove(l->ptr + start + items.len, l->ptr + end, (size_t)(l->len - end) * sizeof(*l->ptr));
     if (items.len > 0) memcpy(l->ptr + start, items.ptr, (size_t)items.len * sizeof(*l->ptr));
     l->len = len;
     if (copy) byn_release(l->alloc, copy);
@@ -157,7 +163,7 @@ break_1:;
 #line 2 "list-replace.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 161 "main.c"
+#line 167 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -214,7 +220,7 @@ void byn_main__main(void) {
 #line 7 "list-replace.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 218 "main.c"
+#line 224 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

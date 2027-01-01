@@ -19,7 +19,11 @@ clean=$(tree)
 cat > "$t/aux/batch.sh" <<'STUB'
 #!/bin/bash
 if [ "$1" = --list ]; then printf 'src/b/z.byn -> G\nsrc/a/x.byn -> F\nsrc/a/y.byn -> F\n'; exit 0; fi
-f=$2; echo "$f" >> "$AUX/ran.txt"
+f=""; jobs=""
+while [ $# -gt 0 ]; do case "$1" in
+  --files) f=$2; shift 2;; --jobs) jobs=$2; shift 2;; *) shift;; esac; done
+echo "$f" >> "$AUX/ran.txt"
+echo "$jobs" >> "$AUX/jobs.txt"
 echo '{}' >> "${MUTATE_BASELINE:-tests/quality-baseline.json}"
 mkdir -p tmp/mutate-batch/g; echo "{\"file\": \"$f\"}" > tmp/mutate-batch/g/quality-1-prog.json
 echo "mutation: 3 of 4 killed"
@@ -27,7 +31,7 @@ echo "mutation: 3 of 4 killed"
 [ -f "$AUX/setup" ] && exit 3
 [ -f "$AUX/group" ] && exit 4
 [ -f "$AUX/recfail" ] && [ "$f" != src/b/z.byn ] && { echo "group a: mutation: recording under BAYAN_SNAPSHOT: 1 test(s) failed (tmp/mutate-batch/a/record.txt): T.X — first: differs"; exit 4; }
-[ "$f" = src/a/y.byn ] && exit 1
+case ",$f," in *,src/a/y.byn,*) exit 1;; esac
 exit 0
 STUB
 export AUX="$t/aux" MUTATE_BATCH="$t/aux/batch.sh"
@@ -37,27 +41,30 @@ fail() { echo "FAIL $1"; exit 1; }
 log() { cat "$state"/*.log; }
 
 night || fail "night 1 exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/a/y.byn,src/b/z.byn ] || fail "night 1 ran $(paste -sd, "$t/aux/ran.txt")"
+[ "$(wc -l < "$t/aux/ran.txt" | tr -d ' ')" = 2 ] || fail "night 1 expected 2 batched calls, got $(wc -l < "$t/aux/ran.txt")"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 1 ran $(paste -sd';' "$t/aux/ran.txt")"
+[ "$(paste -sd, "$t/aux/jobs.txt")" = 4,4 ] || fail "night 1 jobs $(paste -sd, "$t/aux/jobs.txt")"
 [ "$(cat "$state/cursor")" = src/b/z.byn ] || fail "night 1 cursor $(cat "$state/cursor")"
-log | grep -q '^src/a/y.byn rc=1 secs=[0-9]* mutation: 3 of 4 killed$' || fail "night 1 log lacks the failing file: $(log)"
-log | grep -q '^src/b/z.byn rc=0 secs=[0-9]* mutation: 3 of 4 killed$' || fail "night 1 log lacks the file after the failing one: $(log)"
+log | grep -q '^src/a/x.byn,src/a/y.byn rc=1 secs=[0-9]* mutation: 3 of 4 killed$' || fail "night 1 log lacks the failing family batch: $(log)"
+log | grep -q '^src/b/z.byn rc=0 secs=[0-9]* mutation: 3 of 4 killed$' || fail "night 1 log lacks the family after the failing one: $(log)"
 log | grep -q 'stop: the queue of 3 files ran once' || fail "night 1 log lacks the full-pass stop: $(log)"
-grep -q src/a/x.byn "$state/reports/src-a-x/quality-1-prog.json" || fail "no report in reports/src-a-x/"
+grep -q 'src/a/x.byn,src/a/y.byn' "$state/reports/src-a/quality-1-prog.json" || fail "no report in reports/src-a/"
 [ "$(tree)" = "$clean" ] || fail "the repo is not clean: $(diff <(echo "$clean") <(tree))"
 
-# night 2: the slowest per-file time (86400s, 24h) does not fit: nothing runs, the cursor stays
-: > "$t/aux/ran.txt"; echo 86400 > "$state/secs/src-b-z"
+# night 2: the slowest per-family time (86400s, 24h) does not fit: nothing runs, the cursor stays
+: > "$t/aux/ran.txt"; echo 86400 > "$state/secs/src-b"
 night || fail "night 2 exited $?: $(cat "$t/out.txt")"
-[ ! -s "$t/aux/ran.txt" ] || fail "night 2 (slowest 86400s) ran $(paste -sd, "$t/aux/ran.txt")"
+[ ! -s "$t/aux/ran.txt" ] || fail "night 2 (slowest 86400s) ran $(paste -sd';' "$t/aux/ran.txt")"
 [ "$(cat "$state/cursor")" = src/b/z.byn ] || fail "night 2 cursor $(cat "$state/cursor")"
 log | grep -q 'stop: [0-9]*s left before .*, slowest file 86400s' || fail "night 2 log lacks the deadline stop: $(log)"
 
-# night 3: an outlier (80000s of 86340s left fits) is replaced when its file runs again, and every build's score is logged
-: > "$t/aux/ran.txt"; echo 80000 > "$state/secs/src-a-x"; echo 1 > "$state/secs/src-b-z"; touch "$t/aux/two"
-night || fail "night 3 exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/a/y.byn,src/b/z.byn ] || fail "night 3 (wrap after the cursor) ran $(paste -sd, "$t/aux/ran.txt")"
-[ "$(cat "$state/secs/src-a-x")" -lt 80000 ] || fail "night 3: the outlier time of x was kept ($(cat "$state/secs/src-a-x"))"
-log | grep -q '^src/a/x.byn rc=0 secs=[0-9]* mutation: 3 of 4 killed | mutation: 1 of 2 killed$' || fail "night 3 log lacks both builds' scores: $(log)"
+# night 3: an outlier (80000s of 86340s left fits) is replaced when its family runs again, MUTATE_JOBS is forwarded, and every build's score is logged
+: > "$t/aux/ran.txt"; : > "$t/aux/jobs.txt"; echo 80000 > "$state/secs/src-a"; echo 1 > "$state/secs/src-b"; touch "$t/aux/two"
+MUTATE_JOBS=2 night || fail "night 3 exited $?: $(cat "$t/out.txt")"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 3 (wrap after the cursor) ran $(paste -sd';' "$t/aux/ran.txt")"
+[ "$(paste -sd, "$t/aux/jobs.txt")" = 2,2 ] || fail "night 3 jobs $(paste -sd, "$t/aux/jobs.txt")"
+[ "$(cat "$state/secs/src-a")" -lt 80000 ] || fail "night 3: the outlier time of src-a was kept ($(cat "$state/secs/src-a"))"
+log | grep -q '^src/a/x.byn,src/a/y.byn rc=1 secs=[0-9]* mutation: 3 of 4 killed | mutation: 1 of 2 killed$' || fail "night 3 log lacks both builds' scores: $(log)"
 rm "$t/aux/two"
 [ "$(tree)" = "$clean" ] || fail "the repo is not clean after night 3: $(diff <(echo "$clean") <(tree))"
 
@@ -65,7 +72,7 @@ rm "$t/aux/two"
 : > "$t/aux/ran.txt"; rm "$state"/secs/*
 deadline=$(python3 -I -c 'import datetime; print((datetime.datetime.now() + datetime.timedelta(minutes=10)).strftime("%H:%M"))')
 night || fail "night 4 exited $?: $(cat "$t/out.txt")"
-[ ! -s "$t/aux/ran.txt" ] || fail "night 4 (10 min left, no file timed yet) ran $(paste -sd, "$t/aux/ran.txt")"
+[ ! -s "$t/aux/ran.txt" ] || fail "night 4 (10 min left, no family timed yet) ran $(paste -sd';' "$t/aux/ran.txt")"
 log | grep -q 'stop: [0-9]*s left before .*, slowest file 900s' || fail "night 4 log lacks the 15 min default stop: $(log)"
 
 # night 5: a setup-class rc stops the night, the cursor stays on z
@@ -73,47 +80,66 @@ log | grep -q 'stop: [0-9]*s left before .*, slowest file 900s' || fail "night 4
 deadline=$(python3 -I -c 'import datetime; print((datetime.datetime.now() - datetime.timedelta(minutes=1)).strftime("%H:%M"))')
 rc=0; night || rc=$?
 [ $rc = 2 ] || fail "night 5 (setup rc 3) exited $rc, not 2"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn ] || fail "night 5 ran $(paste -sd, "$t/aux/ran.txt")"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn" ] || fail "night 5 ran $(paste -sd';' "$t/aux/ran.txt")"
 [ "$(cat "$state/cursor")" = src/b/z.byn ] || fail "night 5 moved the cursor to $(cat "$state/cursor")"
-log | grep -q 'stop: setup failure (rc=3) on src/a/x.byn, cursor not moved' || fail "night 5 log lacks the setup failure: $(log)"
+log | grep -q 'stop: setup failure (rc=3) on src/a/x.byn,src/a/y.byn, cursor not moved' || fail "night 5 log lacks the setup failure: $(log)"
 rm "$t/aux/setup"
 
-# night 6: rc 4 (the file's own group failed) is logged and the cursor passes the file, every night
+# night 6: rc 4 (the family's own group failed) is logged and the cursor passes the family, every night
 : > "$t/aux/ran.txt"; touch "$t/aux/group"; echo src/b/z.byn > "$state/cursor"
 night || fail "night 6 (group failures) exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/a/y.byn,src/b/z.byn ] || fail "night 6 stopped on a failing group: ran $(paste -sd, "$t/aux/ran.txt")"
-log | grep -q '^src/a/x.byn rc=4 ' || fail "night 6 log lacks the rc=4 line: $(log)"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 6 stopped on a failing group: ran $(paste -sd';' "$t/aux/ran.txt")"
+log | grep -q '^src/a/x.byn,src/a/y.byn rc=4 ' || fail "night 6 log lacks the rc=4 line: $(log)"
 [ "$(cat "$state/cursor")" = src/b/z.byn ] || fail "night 6 cursor $(cat "$state/cursor")"
 rm "$t/aux/group"
 
-# night 7: a recording with failed tests (rc 4) records no time and skips the rest of its family; the other family runs
+# night 7: a recording with failed tests (rc 4) records no time and adds all files in the batch to retry; the other family runs
 : > "$t/aux/ran.txt"; touch "$t/aux/recfail"; rm -f "$state"/secs/*; echo src/b/z.byn > "$state/cursor"
 night || fail "night 7 (recording failure) exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/b/z.byn ] || fail "night 7 ran $(paste -sd, "$t/aux/ran.txt"), not x then z (y skipped)"
-log | grep -q '^src/a/y.byn rc=skip secs=0 no score: the recording of src/a failed earlier tonight$' || fail "night 7 log lacks y's skip: $(log)"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 7 ran $(paste -sd';' "$t/aux/ran.txt")"
 log | grep -q 'skip: the tests of src/a fail under BAYAN_SNAPSHOT, .*1 test(s) failed .*T.X' || fail "night 7 log lacks the failed tests: $(log)"
-[ ! -e "$state/secs/src-a-x" ] && [ -e "$state/secs/src-b-z" ] || fail "night 7: a failed recording's time was kept, or z's was not"
+[ ! -e "$state/secs/src-a" ] && [ -e "$state/secs/src-b" ] || fail "night 7: a failed recording's time was kept, or src-b's was not"
 [ "$(cat "$state/cursor")" = src/b/z.byn ] || fail "night 7 cursor $(cat "$state/cursor")"
 [ "$(paste -sd, "$state/retry")" = src/a/x.byn,src/a/y.byn ] || fail "night 7 retry is $(paste -sd, "$state/retry")"
 
 # night 7b: a restart of the same night (same deadline) loads the skip set: x and y are logged rc=skip, the batch is not called for them
 : > "$t/aux/ran.txt"
 night || fail "night 7b exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/b/z.byn ] || fail "night 7b ran $(paste -sd, "$t/aux/ran.txt"), not z only"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = src/b/z.byn ] || fail "night 7b ran $(paste -sd';' "$t/aux/ran.txt"), not z only"
 [ "$(log | grep -c '^src/a/x.byn rc=skip ')" = 1 ] || fail "night 7b log lacks x's rc=skip: $(log)"
+[ "$(log | grep -c '^src/a/y.byn rc=skip ')" = 1 ] || fail "night 7b log lacks y's rc=skip: $(log)"
 
-# night 7c: another night with the failure still there: the retry files run first, fail again and stay in retry
+# night 7c: another night with the failure still there: the retry family batch runs first, fails again and stays in retry
 : > "$t/aux/ran.txt"; rm "$state/skip"
 night || fail "night 7c exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/b/z.byn ] || fail "night 7c ran $(paste -sd, "$t/aux/ran.txt")"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 7c ran $(paste -sd';' "$t/aux/ran.txt")"
 [ "$(paste -sd, "$state/retry")" = src/a/x.byn,src/a/y.byn ] || fail "night 7c retry is $(paste -sd, "$state/retry")"
 
-# night 7d: the failure is gone: x and y run first (in path order), then the rest after the cursor; retry ends empty
+# night 7d: the failure is gone: x and y run first (batched in path order), then the rest after the cursor; retry ends empty
 : > "$t/aux/ran.txt"; rm "$state/skip" "$t/aux/recfail"
 night || fail "night 7d exited $?: $(cat "$t/out.txt")"
-[ "$(paste -sd, "$t/aux/ran.txt")" = src/a/x.byn,src/a/y.byn,src/b/z.byn ] || fail "night 7d ran $(paste -sd, "$t/aux/ran.txt")"
+[ "$(paste -sd';' "$t/aux/ran.txt")" = "src/a/x.byn,src/a/y.byn;src/b/z.byn" ] || fail "night 7d ran $(paste -sd';' "$t/aux/ran.txt")"
 [ ! -s "$state/retry" ] || fail "night 7d retry is $(paste -sd, "$state/retry")"
-rm "$state/skip"
+
+# night 7e: family-skip runs BEFORE the deadline check: skipped family files log rc=skip even when left < slowest,
+# and only the next non-skipped family stops at the deadline without running
+: > "$t/aux/ran.txt"; : > "$state"/*.log
+echo src/b/z.byn > "$state/cursor"
+echo 86400 > "$state/secs/src-b"
+end_epoch=$(python3 -I -c '
+import datetime, sys
+h, m = map(int, sys.argv[1].split(":"))
+now = datetime.datetime.now()
+end = now.replace(hour=h, minute=m, second=0, microsecond=0)
+print(int((end + datetime.timedelta(days=1) if end <= now else end).timestamp()))' "$deadline")
+printf '%s\nsrc/a\n' "$end_epoch" > "$state/skip"
+night || fail "night 7e exited $?: $(cat "$t/out.txt")"
+[ ! -s "$t/aux/ran.txt" ] || fail "night 7e ran $(paste -sd';' "$t/aux/ran.txt") despite tight deadline"
+log | grep -q '^src/a/x.byn rc=skip secs=0 no score: the recording of src/a failed earlier tonight$' || fail "night 7e did not skip x before deadline: $(log)"
+log | grep -q '^src/a/y.byn rc=skip secs=0 no score: the recording of src/a failed earlier tonight$' || fail "night 7e did not skip y before deadline: $(log)"
+log | grep -q 'stop: [0-9]*s left before .*, slowest file 86400s' || fail "night 7e did not stop at deadline on non-skipped z: $(log)"
+[ "$(cat "$state/cursor")" = src/a/y.byn ] || fail "night 7e cursor $(cat "$state/cursor"), want src/a/y.byn"
+rm "$state/skip" "$state/retry" "$state/secs/src-b"
 
 # a live lock on the state, a live mutate-batch.sh lock on tmp/mutate-batch, a stale lock taken over
 : > "$t/aux/ran.txt"; sleep 60 & holder=$!

@@ -1883,6 +1883,50 @@ test "spec-039: --split-c Phase 2 content-hashed globals, parallel compile, cach
     deleteWorkDir(root)
 }
 
+// W2-EM-M3: `--split-c` disambiguates `ValidationError<T>` across generic instantiations (`Box<i64>` vs `Box<string>`)
+// and across same-named types in distinct modules (`moda.Item` vs `modb.Item`).
+test "w2-em-m3: --split-c disambiguates generic Box<T> and cross-module ValidationError<T> variants" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("split-c-m3")
+    let cache = Path.combine(root, "cache")
+    goldenWrite(
+        root,
+        for: "p/package.byn",
+        as: "Package {\n    name: \"local/splitm3\",\n    version: \"0.1.0\",\n}\n",
+    )
+    goldenWrite(
+        root,
+        for: "p/src/moda/a.byn",
+        as: "public struct Box<T> {\n    public T item\n}\n\npublic struct Item {\n    public i64 count requires it >= 0\n}\n\npublic i64 makeInt(i64 n) fails ValidationError<Box<i64>> {\n    fail .invalid if n < 0\n    return Box<i64> { item: n }.item\n}\n\npublic i64 makeStr(i64 n) fails ValidationError<Box<string>> {\n    fail .invalid if n < 0\n    return Box<string> { item: \"ok\" }.item.length\n}\n\npublic i64 makeItemA(i64 n) fails ValidationError<Item> {\n    let x = try Item { count: n }\n    return x.count\n}\n",
+    )
+    goldenWrite(
+        root,
+        for: "p/src/modb/b.byn",
+        as: "public struct Item {\n    public i64 count requires it >= 0\n}\n\npublic i64 makeItemB(i64 n) fails ValidationError<Item> {\n    let x = try Item { count: n }\n    return x.count\n}\n",
+    )
+    goldenWrite(
+        root,
+        for: "p/src/app/main.byn",
+        as: "import moda\nimport modb\nlet a = moda.makeInt(-1) catch -10\nlet b = moda.makeStr(-2) catch -20\nlet c = moda.makeItemA(-3) catch -30\nlet d = modb.makeItemB(4) catch -40\nprint($\"{a}:{b}:{c}:{d}\")\n",
+    )
+    let env = boundList([$"BAYAN_CACHE={cache}", "BAYAN_JOBS=2"])
+    let splitBin = Path.combine(root, "split-bin")
+    let wholeBin = Path.combine(root, "whole-bin")
+    let bSplit = boundStart(boundList([exe, "build", "--split-c", "p", "-o", splitBin]), at: root, as: in env)
+    assert(bSplit.exit == 0)
+    let bWhole = boundStart(boundList([exe, "build", "p", "-o", wholeBin]), at: root, as: in env)
+    assert(bWhole.exit == 0)
+    let rSplit = boundStart(boundList([splitBin]), at: root, as: in env)
+    let rWhole = boundStart(boundList([wholeBin]), at: root, as: in env)
+    assert(rSplit.exit == 0 && rWhole.exit == 0)
+    assert(rSplit.stdout == "-10:-20:-30:4\n")
+    assert(rSplit.stdout == rWhole.stdout)
+    deleteWorkDir(root)
+}
+
 // Spec 039 R15 (Decision 026 item 8 + Plan 026 canary): identical projects and `--package` builds in two different
 // worktree paths share `projectKey` hits and produce identical runtime output.
 test "spec-039: path-free projectKey and --package builds share cache across two worktrees with cold/warm parity (R15)" {

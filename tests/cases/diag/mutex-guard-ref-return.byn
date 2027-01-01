@@ -1,0 +1,10 @@
+// Spec 027 P12 (T242, T285): a `MutexGuard<T>` borrows its `Mutex<T>` (§9.4 rule 8). A guard of a mutex the caller
+// passed by `ref` may be returned, as a span of a `ref` argument may: no diagnostic.
+// (Lowering of guards is T245, so this case is checked, not run.)
+MutexGuard<i64> lockIt(ref Mutex<i64> m) => m.lock()
+
+void main() uses alloc {
+    var Mutex<i64> m = Mutex(5)
+    let g = lockIt(ref m)
+    g.value += 1
+}

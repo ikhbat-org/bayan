@@ -586,4 +586,38 @@ grep -q '^verify=1 test lib/std/' "$tmp/bayan-verify.calls" || fail "bayan part 
 grep -q '^verify=1 test tools/fuzz/region-gen\.byn$' "$tmp/bayan-verify.calls" || fail "bayan part missing BAYAN_VERIFY_OWNERSHIP=1 for region-gen.byn: $(cat "$tmp/bayan-verify.calls")"
 ! grep -qv '^verify=1 ' "$tmp/bayan-verify.calls" || fail "bayan part called driver without BAYAN_VERIFY_OWNERSHIP=1: $(cat "$tmp/bayan-verify.calls")"
 
+# Comma-separated --only runs only the listed parts in canonical order, and rejects unknown tokens.
+rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --only scripts,bayan 2>&1)" || rc=$?
+[ $rc = 0 ] && [ "$(ran)" = " bayan scripts" ] || fail "comma --only scripts,bayan: rc=$rc ran=$(ran) out=$out"
+rc=0; out="$("$BASH" "$s" --only scripts,bogus 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "unknown part 'bogus'" <<<"$out" || fail "comma --only invalid token: rc=$rc out=$out"
+
+# --parallel-parts overlaps golden with other parts, keeps canonical units.tsv order (golden first), and propagates golden failure.
+rm -f "$tmp"/*.args
+rc=0; out="$(BAYAN_TEST_KEEP_UNITS=1 "$BASH" "$s" --jobs 4 --parallel-parts --only golden,runtime 2>&1)" || rc=$?
+ulogs="$(sed -n 's/^test: units kept in //p' <<<"$out" | tail -n 1)"
+[ $rc = 0 ] && [ -n "$ulogs" ] && [ -f "$ulogs/units.tsv" ] || fail "--parallel-parts pass: rc=$rc out=$out"
+[ "$(awk -F '\t' '{ printf "%s ", $1 }' "$ulogs/units.tsv")" = "golden bayan parity scripts repo runtime docs " ] \
+  || fail "--parallel-parts units.tsv order: $(cat "$ulogs/units.tsv")"
+case "$ulogs" in "$root"/tmp/test.*) rm -rf "$ulogs" ;; esac
+stub golden 1; rm -f "$tmp"/*.args
+rc=0; out="$("$BASH" "$s" --jobs 4 --parallel-parts --only golden,runtime 2>&1)" || rc=$?
+[ $rc = 1 ] && grep -q '^test: FAILED golden$' <<<"$out" || fail "--parallel-parts golden failure: rc=$rc out=$out"
+stub golden 0
+
+# --golden-opt validates values and passes BAYAN_GOLDEN_PROGRAM_BUILD to unstubbed golden_run.
+rc=0; out="$("$BASH" "$s" --golden-opt bogus --only runtime 2>&1)" || rc=$?
+[ $rc = 2 ] && grep -q "must be debug, safe or fast" <<<"$out" || fail "--golden-opt invalid: rc=$rc out=$out"
+printf '#!/bin/sh\necho "gpb=${BAYAN_GOLDEN_PROGRAM_BUILD:-} $*" >> "%s/golden-opt.calls"\nexit 0\n' "$tmp" > "$tmp/golden-opt"
+chmod +x "$tmp/golden-opt"
+rm -f "$tmp/golden-opt.calls"
+rc=0; out="$(TEST_SH_NO_ZIG=1 BAYAN_EXE="$tmp/golden-opt" env -u TEST_SH_GOLDEN -u BAYAN_GOLDEN_PROGRAM_BUILD "$BASH" "$s" --golden-opt safe --only golden 2>&1)" || rc=$?
+[ $rc = 0 ] && grep -q '^gpb=--mode safe --split-c test tests/cases ' "$tmp/golden-opt.calls" \
+  || fail "--golden-opt safe: rc=$rc calls=$(cat "$tmp/golden-opt.calls" 2>&1) out=$out"
+
+# --no-slow sets fast group instead of unix when SCRIPT_TESTS_GROUPS is unset.
+rc=0; out="$(env -u SCRIPT_TESTS_GROUPS "$BASH" "$s" --no-slow --only runtime 2>&1)" || rc=$?
+[ $rc = 0 ] || fail "--no-slow exited $rc: $out"
+
 echo "test.test: all passed"

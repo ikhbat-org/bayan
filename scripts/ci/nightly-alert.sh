@@ -24,7 +24,7 @@ if [ "$has_buckets" -eq 1 ]; then
 Suite failures: ${suite:-none}
 Tracking failures (UNDECLARED/SOUNDNESS): ${tracking:-none}"
 fi
-list=$(gh issue list --state open --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"')
+list=$(gh issue list --state open --search "$title in:title" --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"')
 num=""
 while IFS=$'\t' read -r n t; do
   if [ "$t" = "$title" ]; then num=$n; break; fi

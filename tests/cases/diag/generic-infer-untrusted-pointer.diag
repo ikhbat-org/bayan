@@ -1,0 +1,6 @@
+error BYN2706: type argument `T` of `pairUntrusted` is inferred as both `i32` and `string`
+
+  11 │     pairUntrusted(Untrusted(1), with: "hi")
+     │                                       ^^^^
+     │
+  help: make the arguments agree, or write it out: `pairUntrusted<…>(…)`

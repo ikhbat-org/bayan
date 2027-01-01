@@ -1,0 +1,16 @@
+error BYN3305: what the closure captured does not live as long as `sink`, which borrows it
+
+  7 │         sink.append(xs.span)
+    │                     ^^^^^^^ the closure owns it, and may change or free it after this call
+    │
+  help: store a copy
+
+error BYN3305: what the closure captured does not live as long as `into`, which borrows it
+
+  18 │     var dyn((ref string) -> void) f = move (ref into) => { into = b.view }
+     │                                                                   ^^^^^^ the closure owns it,
+     │                                                                          and may change or
+     │                                                                          free it after this
+     │                                                                          call
+     │
+  help: store a copy

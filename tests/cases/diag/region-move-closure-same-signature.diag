@@ -1,0 +1,41 @@
+error BYN3306: cannot return a borrow of `f`, which is freed when `lendingText` returns
+
+  12 │     return f()
+     │            ^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `mixedText` returns
+
+  39 │     return f()
+     │            ^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `refInvalidatedText` returns
+
+  53 │     return f()
+     │            ^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `g`, which is freed when `dynamicText` returns
+
+  58 │     return g()
+     │            ^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `lendingFail` returns
+
+  68 │     return try f(0)
+     │            ^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `g`, which is freed when `dynamicFail` returns
+
+  83 │     return try g(0)
+     │            ^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that

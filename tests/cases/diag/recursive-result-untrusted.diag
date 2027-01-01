@@ -1,0 +1,23 @@
+error BYN2036: `BadResult` contains itself by value: BadResult → BadResult
+
+  6 │ struct BadResult {
+    │        ^^^^^^^^^
+    │
+  help: store the inner one as `Owned<BadResult>` (or in a `List<BadResult>`); a value cannot
+        contain itself
+
+error BYN2036: `BadUntrusted` contains itself by value: BadUntrusted → BadUntrusted
+
+  10 │ struct BadUntrusted {
+     │        ^^^^^^^^^^^^
+     │
+  help: store the inner one as `Owned<BadUntrusted>` (or in a `List<BadUntrusted>`); a value cannot
+        contain itself
+
+error BYN2036: `BadErrStruct` contains itself by value: BadErrStruct → ErrWrap → BadErrStruct
+
+  18 │ struct BadErrStruct {
+     │        ^^^^^^^^^^^^
+     │
+  help: store the inner one as `Owned<BadErrStruct>` (or in a `List<BadErrStruct>`); a value cannot
+        contain itself

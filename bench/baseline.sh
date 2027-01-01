@@ -133,18 +133,18 @@ secs() { # <log> <cmd...>: wall seconds of the command, its output into <log>
 }
 
 # The compiler's package: semantics is the entry module, parser and lexer its siblings (the layout the
-# bootstrap needs); `.fs` because the self-hosted sources read files.
+# bootstrap needs); name `local/bayan` and `memoryLimit: "16G"` match `src/package.byn`.
 mkdir -p "$W/sh/src/app"
 cp src/semantics/*.byn "$W/sh/src/app/"
 cp -R src/parser src/lexer "$W/sh/src/"
 cat > "$W/sh/package.byn" <<'PKG'
 Package {
-    name: "local/bench-selfhost",
+    name: "local/bayan",
     version: "0.1.0",
     edition: 2027,
     kind: .app,
-    capabilities: [.fs],
     deps: [],
+    memoryLimit: "16G",
     dist: Dist {
         targets: [.host],
         mode: .safe,
@@ -154,9 +154,9 @@ PKG
 
 case "$W" in /*|[A-Za-z]:*) export BAYAN_CACHE="$W/cache" ;; *) export BAYAN_CACHE="$PWD/$W/cache" ;; esac
 mkdir -p "$BAYAN_CACHE"
-clean=$(secs "$W/clean.log" "$bayan" build "$W/sh" -o "$W/sem") || { echo "bench/baseline.sh: clean build failed, see $W/clean.log" >&2; exit 1; }
+clean=$(secs "$W/clean.log" "$bayan" build "$W/sh" -o "$W/sem") || { tail -n 40 "$W/clean.log" >&2; echo "bench/baseline.sh: clean build failed, see $W/clean.log" >&2; exit 1; }
 printf '\ni32 benchTouch() {\n    return 0\n}\n' >> "$W/sh/src/app/bigint.byn"
-rebuild=$(secs "$W/rebuild.log" "$bayan" build "$W/sh" -o "$W/sem2") || { echo "bench/baseline.sh: rebuild failed, see $W/rebuild.log" >&2; exit 1; }
+rebuild=$(secs "$W/rebuild.log" "$bayan" build "$W/sh" -o "$W/sem2") || { tail -n 40 "$W/rebuild.log" >&2; echo "bench/baseline.sh: rebuild failed, see $W/rebuild.log" >&2; exit 1; }
 
 goldens="arithmetic collection-copy collection-literals"
 sizes=""
@@ -245,9 +245,10 @@ wall=$(BAYAN_CACHE="$aW/cache-release" timed "$W/release.log" "$bayan" build --v
 [ -x "$rel" ] || { echo "bench/baseline.sh: release build wrote no executable $rel" >&2; exit 1; }
 # Pass 2: the counter compiler, built by the release one (whose embedded runtime has the counters).
 stats="$aW/bayan-stats"
-if ! BAYAN_CACHE="$aW/cache-stats" BAYAN_CC="${BAYAN_CC:-cc} -DBYN_ALLOC_STATS" "$rel" build --mode fast --package src -o "$stats" src/driver \
+if ! BAYAN_CACHE="$aW/cache-stats" BAYAN_CFLAGS_EXTRA="${BAYAN_CFLAGS_EXTRA:+$BAYAN_CFLAGS_EXTRA }-DBYN_ALLOC_STATS" "$rel" build --mode fast --package src -o "$stats" src/driver \
         >"$W/stats.log" 2>&1 || [ ! -x "$stats" ]; then
-    echo "bench/baseline.sh: warning: BYN_ALLOC_STATS build failed, see $W/stats.log; alloc columns NA" >&2
+    cp "$W/stats.log" "$results/$commit-stats.log" 2>/dev/null || true
+    echo "bench/baseline.sh: warning: BYN_ALLOC_STATS build failed, see $results/$commit-stats.log; alloc columns NA" >&2
     stats=""
 fi
 al=$(BAYAN_CACHE="$aW/cache-stats-compiler" alloc_counts compiler "$stats" build --mode fast --package src -o "$aW/bayan-counted" src/driver)

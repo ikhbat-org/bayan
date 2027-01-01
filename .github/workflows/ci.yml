@@ -107,17 +107,17 @@ jobs:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Cache zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/zig
           key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Cache zig global
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: tmp/zig-global
@@ -203,17 +203,17 @@ jobs:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Cache zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/zig
           key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Cache zig global
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: tmp/zig-global
@@ -946,8 +946,9 @@ jobs:
   slow-osx-arm64:
     name: osx-arm64 slow script tests
     # Owner 2026-12-11: the slow script tests skip regular PRs into dev and run on release PRs into main and dispatch.
+    # Waits for other-osx-arm64 so wave 1 stays within GitHub Free's 5-macOS-slot cap (4 golden shards + other-osx-arm64).
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
-    needs: compiler-osx-arm64
+    needs: [compiler-osx-arm64, other-osx-arm64]
     runs-on: macos-latest
     timeout-minutes: 55
     env:
@@ -1032,7 +1033,7 @@ jobs:
   # `bayan run` in site/build.sh uses the image's cc (as release.yml's docs job does).
   site:
     needs: [changes, compiler-linux-x64]
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.docs_only != 'true' && github.base_ref != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1267,6 +1268,7 @@ jobs:
   filc-linux-x64:
     name: linux-x64 fil-c
     needs: compiler-linux-x64
+    if: github.base_ref != 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

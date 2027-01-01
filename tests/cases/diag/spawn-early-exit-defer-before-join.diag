@@ -1,0 +1,13 @@
+error BYN3323: `xs` is modified while the task `sum` still borrows it
+
+  25 │         defer xs.append(4)
+     │               ^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy
+
+error BYN3323: `xs` is modified while the task `sum` still borrows it
+
+  37 │         defer failing xs.append(4)
+     │                       ^^^^^^^^^^^^ the task still holds a view of it
+     │
+  help: finish with the task first by ending its `scope`, or give the task its own copy

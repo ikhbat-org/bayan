@@ -1,6 +1,6 @@
 # Bayān feature history
 
-Version: 0.5.10 (matches `bayan --version`)
+Version: 0.5.11 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 Where each numbered section of `docs/bayan-spec.md` came from, how it changed, and which release built it.
@@ -282,10 +282,10 @@ Design sources:
   - `0024-numeric-conversions-and-dec.md`: §12.4, comptime numeric results equal the compiled program's bit for bit, except under `@fastMath` (§17).
     Why: "deterministic" did not tie comptime numeric evaluation to compiled code.
 
-### §13. Concurrency (not in 0.4)
+### §13. Concurrency
 
 - From: first spec (async/await, fibers); round 2 §14; round 3 §13.
-- Built: not built. 0.x programs are single-threaded. The planned design is `docs/bayan-concurrency.md`.
+- Built: 0.5.0 (phase 1: `scope`/`spawn`/`join`, cancellation, `CancelSource`, `shield`, `Fiber`, channels, streamed `Io.start` and stdin, `Io.Evented`/`Io.Blocking`/`Io.Simulated`); 0.5.3 (phase 2: multi-worker `Io.Evented`, `scope(workers: .compute)`, sendable/shareable checking, `Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`). Design: `docs/bayan-concurrency.md`.
 - Changes:
   - `0019-round-4-batches-1-8-consistency.md` items 3, 4: Appendix A and the design table: `scope`/`spawn` replaces `async`/`await` (user decision 2026-11-04).
     The §13 body was left for a later revision (0023).
@@ -294,7 +294,7 @@ Design sources:
     Why: no `async`/`await` binding exists.
   - `0023-syntax-freeze-provisional-sections.md`: §13.1–13.5 removed; the section is a placeholder.
     Why: the body still specified `async`/`await`, `Io.group` and fibers in the present tense (AUDIT A20).
-  - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 live). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
+  - `0027-concurrency.md`: §13 rewritten as §13.1–§13.8 for phase 1: the three `Io` implementations and `#:io`, `scope`/`spawn`/`join` with `limit:`, `timeout:`, `until:`, `policy: .collectAll` and `cancel:`, cancellation and `CancelSource`, `shield` and the implicit `defer` shield, `Fiber`, channels, streamed child processes and incremental stdin, the abort rule and the `wasm32` rule (BYN1081–BYN1084, BYN3220, BYN6009–BYN6013; BYN3217 for phase 1, retired in 0034). Companion edits in §1, §2.4, §5.2, §7.6, §7.7, §8 (built-in error numbers 1–18, user variants from 19), §9.2, §9.4, §14, §15.1, §16.5, §20, §21.4, §23 and Appendix A.
     Why: spec 027 builds phase 1 for 0.5.0, and the placeholder pointed to a design, not normative text.
   - `0034-concurrency-phase-2.md`: phase 2 of spec 027: workers and placement (`Io.Evented(workers:, compute:, blocking:)`, `.perCore`, `package.byn` `workers:`), new §13.9 *Sending and sharing* (derived `ISendable`/`IShareable`, `@sendable`, `scope(workers: .compute)`) and §13.10 *Locks and shared state* (`Mutex`, `AsyncMutex`, `Arc`, `Atomic`, `@threadLocal`, the suspend rule, the debug watchdog); BYN6017–BYN6024; BYN6013, BYN3217 and BYN3221 retired. Companion edits in §1, §4.2 (module-level `var` storage), §5.2, §9.4, §14, §15.1, §23 and Appendix A.
     Why: spec 027 phase 2 builds them after 0.5.0 (owner approval of the phase 2 plan, 2026-12-08).

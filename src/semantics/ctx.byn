@@ -339,6 +339,10 @@ public struct KeepingLambda {
     public bool      arguments = false
     /// A lambda: it stores what it allocates from its caller's `context.allocator` there.
     public bool      ambient   = false
+    /// A `move` closure: its result views the storage of something it owns.
+    public bool      lends     = false
+    /// A `move` closure: its error views the storage of something it owns.
+    public bool      failLends = false
     /// A lambda or a function used as a value: the parameter it stores what it so allocates into; -1 for none.
     public i64       written   = -1
 }
@@ -923,6 +927,9 @@ public struct Ctx {
     /// Per-lambda write targets (`regionThis` or parameter index) for what each lambda allocates, filled by
     /// `findKeepingLambdas` so calls with a known lambda callee don't inherit unrelated lambdas of the same signature.
     public Map<FuncId, List<i64>>       lambdaWritten   = []
+    /// Per-lambda lending bitmask for `move` closures (`lambdaLendsResult`, `lambdaLendsError`), filled by
+    /// `findKeepingLambdas` so calls with a known closure callee don't inherit unrelated closures of the same signature.
+    public Map<FuncId, i64>             lambdaLends     = []
     /// The types, each once, of the lambdas and of the functions used as values that use `alloc`: a parameter's type
     /// need not say so (R16).
     public List<Type>                   allocatingTypes = []

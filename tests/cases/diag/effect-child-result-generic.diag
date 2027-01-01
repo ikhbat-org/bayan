@@ -1,0 +1,35 @@
+error BYN6003: `inResult` uses `suspend` but does not declare it
+
+  2 │ public void inResult(move Result<Child, IoError> r) {
+    │                                                  ^ uses `suspend`
+    │
+  help: add `suspend` to the `uses` clause, or remove the call
+    │ 2 │ public void inResult(move Result<Child, IoError> r) uses suspend {
+    │   │                                                    +++++++++++++
+
+error BYN6003: `callsPrivateGeneric` uses `suspend` but does not declare it
+
+  10 │     dropLocal<Child>()
+     │     ^^^^^^^^^^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │  9 │ public void callsPrivateGeneric() uses suspend {
+     │    │                                  +++++++++++++
+
+error BYN6003: `dropPublic` uses `suspend` but does not declare it
+
+  13 │ public void dropPublic<T>(move T x) {
+     │                                  ^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 13 │ public void dropPublic<T>(move T x) uses suspend {
+     │    │                                    +++++++++++++
+
+error BYN6003: `finish` uses `suspend` but does not declare it
+
+  19 │     public void finish(move this) {
+     │                        ^^^^^^^^^ uses `suspend`
+     │
+  help: add `suspend` to the `uses` clause, or remove the call
+     │ 19 │     public void finish(move this) uses suspend {
+     │    │                                  +++++++++++++

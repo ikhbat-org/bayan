@@ -143,3 +143,29 @@ test "driver t29: distBuild with a newer version nested past the copy budget lea
     assert !t5DirectoryExists(Path.combine(dist, ".latest.tmp"))
     deleteWorkDir(root)
 }
+
+test "driver t29: distCopyDirectory skips file, directory-cycle, and broken symlinks" {
+    if Target.os is .windows {
+        todo("`ln -s` is Unix-only")
+    }
+    let dir = t29DistDir("copy-links")
+    let dest = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "dist-t29"), "copy-links-out")
+    deleteWorkDir(dest)
+    let fileLink = Path.combine(dir, "file-link.byn")
+    let dirLink = Path.combine(dir, "loop-dir")
+    let brokenLink = Path.combine(dir, "broken-link.byn")
+    let _ = Io.run("/bin/ln", ["-s", Path.combine(dir, "a.byn"), fileLink].span) catch { panic("ln file") }
+    let _ = Io.run("/bin/ln", ["-s", dir, dirLink].span) catch { panic("ln dir") }
+    let _ = Io.run("/bin/ln", ["-s", Path.combine(dir, "no-such-target"), brokenLink].span) catch { panic("ln broken") }
+
+    var w = DistWalk {}
+    distCopyDirectory(dir, to: dest, with: ref w, at: 0) catch { panic("copy with links") }
+    assert !w.over && w.fileCount == 2 && w.dirCount == 2
+    assert Fs.fileExists(Path.combine(dest, "a.byn"))
+    assert Fs.fileExists(Path.combine(Path.combine(dest, "sub"), "b.byn"))
+    assert !Fs.fileExists(Path.combine(dest, "file-link.byn"))
+    assert !t5DirectoryExists(Path.combine(dest, "loop-dir"))
+    assert !Fs.fileExists(Path.combine(dest, "broken-link.byn"))
+    deleteWorkDir(dest)
+    deleteWorkDir(dir)
+}

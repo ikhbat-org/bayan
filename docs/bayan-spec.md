@@ -1,6 +1,6 @@
 # Bayān — Language Specification
 
-Version: 0.5.10 (matches `bayan --version`)
+Version: 0.5.11 (matches `bayan --version`)
 Revisions applied: 0001–0036
 
 > **Status:** normative for `bayan 0.5` unless a section says otherwise. It describes the language as designed; a `(not in 0.5)` or `(partial in 0.5: …)` tag marks what `bayan 0.5` does not implement yet.
@@ -1913,7 +1913,7 @@ public (User user, i64 orders) load(UserId id) uses net, suspend, alloc fails Ap
 ### 13.4 `shield`
 
 - **`shield(timeout: d) { … }`** (default `5s`) delays a pending cancel until its block ends; an explicit `shield` always has `DeadlineError` in its error set. At timeout its region is canceled: a pending cancel continues outward, otherwise the shield fails with `DeadlineError.exceeded`. A nested shield is capped at the enclosing one's remaining time.
-- **Every `defer` body runs as an implicit shield** (default `5s`) whose timeout counts only while a cancel is pending, so a cancel arriving mid-body gets the full grace. It never adds `DeadlineError`, and a panic unwind gets no grace. When a body's grace runs out, the rest of that body is abandoned and the next `defer` runs with its own.
+- **Every `defer` body that can suspend runs as an implicit shield** (default `5s`) whose timeout counts only while a cancel is pending, so a cancel arriving mid-body gets the full grace. It never adds `DeadlineError`, and a panic unwind gets no grace. When a body's grace runs out, the rest of that body is abandoned and the next `defer` runs with its own.
 
 ### 13.5 `Fiber`
 

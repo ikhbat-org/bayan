@@ -47,12 +47,14 @@ public struct PatternItem {
 }
 
 /// An `&&` or `||` (the C# `_logical` entry, with `next`), and what `lintPatterns` reads of it, taken when it is built: for
-/// `||`, the items of its flattened terms (`allItems` when every term is one) and the spans of its `&&` terms; for `&&`,
-/// its range item, if it is one. `child` is set when it is the left operand of the same operator.
+/// `||`, the items of its flattened terms (`allItems` when every term is one) and the spans of its `&&` terms, accumulated on
+/// the chain's `head` entry; for `&&`, its range item, if it is one. `child` is set when it is the left operand of the same
+/// operator.
 public struct LogicalSite {
     public TextSpan          span
     public BinaryOp          op
     public i64               next
+    public i64               head     = -1
     public bool              child    = false
     public bool              allItems = false
     public List<PatternItem> items    = []
@@ -162,33 +164,42 @@ public void lintBanners(ref Parser p) uses alloc {
 
 /// Records the `&&` or `||` just built, `e`, with the index of the token after it.
 // Parser.cs: ParseBinary (its `_logical.Add`)
-void noteLogical(ref Parser p, for Expr e) {
+void noteLogical(ref Parser p, for Expr e, at i64 leftSite = -1) {
     switch e {
         case .binaryExpr(let b):
-            noteLogicalBinary(ref p, for: b.value)
+            noteLogicalBinary(ref p, for: b.value, at: leftSite)
         default:
             return
     }
 }
 
-void noteLogicalBinary(ref Parser p, for BinaryExpr b) {
+void noteLogicalBinary(ref Parser p, for BinaryExpr b, at i64 leftSite = -1) {
     // Parser.cs: LintPatterns (its `children`): the left operand of the same operator is part of this chain.
+    var i64 leftIndex = -1
     if b.left is .binaryExpr(let l) && l.value.op == b.op {
-        var i = p.logical.length - 1
-        while i >= 0 {
-            if p.logical[i].op == b.op && sameSpan(p.logical[i].span, as: l.value.span) {
-                p.logical[i].child = true
-                break
+        if leftSite >= 0
+                && leftSite < p.logical.length
+                && p.logical[leftSite].op == b.op
+                && sameSpan(p.logical[leftSite].span, as: l.value.span) {
+            leftIndex = leftSite
+        } else {
+            var i = p.logical.length - 1
+            while i >= 0 {
+                if p.logical[i].op == b.op && sameSpan(p.logical[i].span, as: l.value.span) {
+                    leftIndex = i
+                    break
+                }
+                i -= 1
             }
-            i -= 1
+        }
+        if leftIndex >= 0 {
+            p.logical[leftIndex].child = true
         }
     }
-    var site = LogicalSite { span: b.span, op: b.op, next: p.pos }
-    if b.op == .logicalOr {
-        site.allItems = true
-        flattenOr(ref p, for: b.left, to: ref site)
-        flattenOr(ref p, for: b.right, to: ref site)
-    } else {
+    let idx = p.logical.length
+    let head = b.op == .logicalOr && leftIndex >= 0 ? p.logical[leftIndex].head : idx
+    var site = LogicalSite { span: b.span, op: b.op, next: p.pos, head: head }
+    if b.op == .logicalAnd {
         let item = binaryPatternItem(ref p, for: b, relational: false)
         if item is not null && item.range {
             site.allItems = true
@@ -196,24 +207,42 @@ void noteLogicalBinary(ref Parser p, for BinaryExpr b) {
         }
     }
     p.logical.append(move site)
+    if b.op == .logicalOr {
+        if leftIndex >= 0 {
+            if p.logical[head].allItems {
+                flattenOr(ref p, for: b.right, to: head)
+            }
+        } else {
+            p.logical[head].allItems = true
+            flattenOr(ref p, for: b.left, to: head)
+            if p.logical[head].allItems {
+                flattenOr(ref p, for: b.right, to: head)
+            }
+        }
+        p.logical[idx].allItems = p.logical[head].allItems
+    }
 }
 
 /// The terms of an `||` chain, as pattern items (Parser.cs: LintPatterns, its `Flatten` and `PatternItem(p, relational: true)`).
-void flattenOr(ref Parser p, for Expr x, to ref LogicalSite site) {
+void flattenOr(ref Parser p, for Expr x, to i64 head) {
+    return if !p.logical[head].allItems
     if x is .binaryExpr(let b) && b.value.op == .logicalOr {
-        flattenOr(ref p, for: b.value.left, to: ref site)
-        flattenOr(ref p, for: b.value.right, to: ref site)
+        flattenOr(ref p, for: b.value.left, to: head)
+        if p.logical[head].allItems {
+            flattenOr(ref p, for: b.value.right, to: head)
+        }
         return
     }
     let item = patternItem(ref p, for: x, relational: true)
     if item is not null {
-        site.items.append(item)
+        p.logical[head].items.append(item)
     } else {
-        site.allItems = false
+        p.logical[head].allItems = false
+        return
     }
     let range = andSpan(x)
     if range is not null {
-        site.ranges.append(range)
+        p.logical[head].ranges.append(range)
     }
 }
 
@@ -233,25 +262,21 @@ TextSpan? andSpan(Expr x) {
 /// BYN1922 on an `||` or `&&` chain that tests one path against constants; the fix writes one `is` pattern.
 // Parser.cs: LintPatterns
 public void lintPatterns(ref Parser p) uses alloc {
-    var consumed = List<TextSpan>()
+    var consumed = Map<string, bool>()
     for i in 0..p.logical.length {
         continue if p.logical[i].op != .logicalOr || p.logical[i].child || !p.logical[i].allItems
         unless lintPatternChain(ref p, at: i) {
             continue
         }
-        for r in p.logical[i].ranges {
-            consumed.append(r)
+        let head = p.logical[i].head
+        for r in p.logical[head].ranges {
+            consumed[$"{r.start}:{r.length}"] = true
         }
     }
     for i in 0..p.logical.length {
         continue if p.logical[i].op != .logicalAnd || p.logical[i].child || !p.logical[i].allItems
-        var taken = false
-        for r in consumed {
-            if sameSpan(r, as: p.logical[i].span) {
-                taken = true
-            }
-        }
-        if !taken {
+        let s = p.logical[i].span
+        if !consumed.contains($"{s.start}:{s.length}") {
             let _ = lintPatternChain(ref p, at: i)
         }
     }
@@ -276,23 +301,25 @@ bool lintPatternChain(ref Parser p, at i64 site) {
     let next = p.logical[site].next
     let after = p.lexed.tokens[next < p.count - 1 ? next : p.count - 1]
     return false if !after.hasNewlineBefore && !endsPattern(after.kind)
-    let count = p.logical[site].items.length
-    let operandSpan = p.logical[site].items[0].operand
+    let head = p.logical[site].head
+    let count = p.logical[head].items.length
+    let operandSpan = p.logical[head].items[0].operand
     let operand = p.lexed.source.getText(operandSpan)
-    let kind = p.logical[site].items[0].kind
+    let kind = p.logical[head].items[0].kind
     var i64 tests = 0
     var patterns = StrBuf()
+    var seen = Map<string, bool>()
     for k in 0..count {
-        return false if p.lexed.source.getText(p.logical[site].items[k].operand) != operand
-            || p.logical[site].items[k].kind != kind
-        for j in 0..k {
-            return false if p.logical[site].items[j].pattern == p.logical[site].items[k].pattern
-        }
-        tests += p.logical[site].items[k].range ? 2 : 1
+        let item = p.logical[head].items[k]
+        return false if p.lexed.source.getText(item.operand) != operand
+            || item.kind != kind
+            || seen.contains(item.pattern)
+        seen[item.pattern] = true
+        tests += item.range ? 2 : 1
         if k > 0 {
             patterns.append(" or ")
         }
-        patterns.append(p.logical[site].items[k].pattern)
+        patterns.append(item.pattern)
     }
     let check = kind == .integer ? TypedLintCheck.patternInteger : kind == .rune ? TypedLintCheck.patternRune
         : kind == .string ? TypedLintCheck.patternString : TypedLintCheck.patternEnum
@@ -1119,56 +1146,79 @@ string? dedentedBody(ref Parser p, for BlockStmt block, at string indent) {
     return $"{body.finish()}"
 }
 
+struct BindExitMatch {
+    i64      stmtIndex
+    TextSpan span
+    i64      siteIndex
+}
+
 /// Decides the `if (X is { } k)` sites among `statements`: the hit block moves up only if it declares nothing that would
 /// outlive it (no local, `defer` or `using`, unless it is the last statement) and no later statement names `k`.
 // Parser.cs: LintBindExits
-void lintBindExits(ref Parser p, for List<Stmt> statements) {
+void lintBindExits(ref Parser p, for List<Stmt> statements, from i64 base) {
+    var byStart = Map<i64, i64>()
+    for j in base..p.bindExits.length {
+        let start = p.bindExits[j].stmt.start
+        if !byStart.contains(start) {
+            byStart[start] = j
+        }
+    }
     let last = statements.length - 1
+    var matches = List<BindExitMatch>()
+    var i64 firstEnd = -1
     for i in 0..statements.length {
-        var span = TextSpan { start: 0, length: 0 }
+        var span = TextSpan { start: -1, length: 0 }
         switch statements[i] {
             case .ifStmt(let s):
                 span = s.value.span
             default:
                 continue
         }
-        var i64 found = -1
-        for j in 0..p.bindExits.length {
-            if sameSpan(p.bindExits[j].stmt, as: span) {
-                found = j
-                break
-            }
+        let found = byStart.tryGet(at: span.start) ?? -1
+        continue if found < 0 || !sameSpan(p.bindExits[found].stmt, as: span)
+        byStart[span.start] = -1
+        matches.append(BindExitMatch { stmtIndex: i, span: span, siteIndex: found })
+        if i < last && (firstEnd < 0 || span.end < firstEnd) {
+            firstEnd = span.end
         }
-        continue if found == -1
-        let site = p.bindExits[found]
-        p.bindExits.remove(at: found)
-        let outlives = site.declares || i < last && site.hasLocal
-        var named = false
-        if i < last {
-            let end = stmtSpan(in statements[last]).end
-            var t = tokenAt(ref p, at: span.end)
-            while t < p.count && p.lexed.tokens[t].start < end {
-                if p.lexed.tokens[t].kind == .identifier && p.textOf(p.lexed.tokens[t]) == site.name {
-                    named = true
-                }
-                t += 1
+    }
+    var lastNamedAt = Map<string, i64>()
+    if firstEnd >= 0 {
+        let end = stmtSpan(in statements[last]).end
+        var t = tokenAt(ref p, at: firstEnd)
+        while t < p.count && p.lexed.tokens[t].start < end {
+            if p.lexed.tokens[t].kind == .identifier {
+                lastNamedAt[p.textOf(p.lexed.tokens[t])] = p.lexed.tokens[t].start
             }
+            t += 1
         }
-        let local = site.local
-        if !outlives && !named {
-            if local is not null {
-                // `?? exit` takes only an optional `X` (BYN2324), as the `if let` fallback does.
-                var withExit = local
-                withExit.otherwise = site.exit
-                withExit.otherwiseOptional = true
-                p.typedLints.append(withExit)
-            } else {
-                p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
-            }
-        } else if local is not null {
-            p.typedLints.append(local)
-        } else if let fallback = site.fallback {
-            p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
+    }
+    for m in matches {
+        let site = p.bindExits[m.siteIndex]
+        let outlives = site.declares || m.stmtIndex < last && site.hasLocal
+        let named = m.stmtIndex < last && (lastNamedAt.tryGet(at: site.name) ?? -1) >= m.span.end
+        emitBindExit(ref p, for: site, blocked: outlives || named)
+    }
+    while p.bindExits.length > base {
+        let _ = p.bindExits.removeLast()
+    }
+}
+
+void emitBindExit(ref Parser p, for BindExit site, bool blocked) {
+    let local = site.local
+    if !blocked {
+        if local is not null {
+            // `?? exit` takes only an optional `X` (BYN2324), as the `if let` fallback does.
+            var withExit = local
+            withExit.otherwise = site.exit
+            withExit.otherwiseOptional = true
+            p.typedLints.append(withExit)
+        } else {
+            p.typedLints.append(TypedLint { lint: site.exit, operand: site.operand, check: .optionalValue })
         }
+    } else if local is not null {
+        p.typedLints.append(local)
+    } else if let fallback = site.fallback {
+        p.typedLints.append(TypedLint { lint: fallback, operand: site.operand, check: .optionalValue })
     }
 }

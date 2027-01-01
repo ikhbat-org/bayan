@@ -1417,6 +1417,9 @@ bool occurs(ref Ctx c, by Type t) {
         case .span: return occurs(ref c, by: c.spanTypes[typeIndex(t)].element)
         case .list: return occurs(ref c, by: c.listTypes[typeIndex(t)])
         case .owned: return occurs(ref c, by: c.ownedTypes[typeIndex(t)])
+        case .untrusted: return occurs(ref c, by: c.untrustedTypes[typeIndex(t)])
+        case .pointer: return occurs(ref c, by: c.pointerTypes[typeIndex(t)].element)
+        case .range: return occurs(ref c, by: c.rangeTypes[typeIndex(t)])
         case .map:
             return occurs(ref c, by: c.mapTypes[typeIndex(t)].key) || occurs(ref c, by: c.mapTypes[typeIndex(t)].value)
         case .array: return occurs(ref c, by: c.arrayTypes[typeIndex(t)].element)
@@ -1425,7 +1428,9 @@ bool occurs(ref Ctx c, by Type t) {
                 return true if occurs(ref c, by: c.tupleTypes[typeIndex(t)][i].type)
             }
             return false
-        case .result: return occurs(ref c, by: c.resultTypes[typeIndex(t)].value)
+        case .result:
+            return occurs(ref c, by: c.resultTypes[typeIndex(t)].value)
+                || occurs(ref c, by: c.resultTypes[typeIndex(t)].error)
         case .structType: return structIsGeneric(ref c, by: typeIndex(t))
         case .state: return structIsGeneric(ref c, by: c.stateTypes[typeIndex(t)].s)
         case .unionType: return unionIsGeneric(ref c, by: typeIndex(t))

@@ -1,0 +1,62 @@
+// Wave 2 W2-RG-M1: an early exit (`return`, `try`, `fail`) between `spawn` and `t.join()` runs registered `defer` and
+// `defer failing` statements before `scope` joins the task, so they must not mutate borrowed data.
+union error Fail {
+    boom
+}
+
+void mayFail(bool bad) fails Fail {
+    if bad {
+        fail Fail.boom
+    }
+}
+
+i64 sum(ReadOnlySpan<i64> xs) uses suspend {
+    var i64 total = 0
+    for x in xs {
+        total += x
+    }
+    return total
+}
+
+void deferBeforeEarlyReturn(bool cond) uses alloc, suspend {
+    var List<i64> xs = [1, 2, 3]
+    scope {
+        let t = spawn sum(xs.span)
+        defer xs.append(4)
+        if cond {
+            return
+        }
+        let _ = t.join()
+    }
+}
+
+void errdeferBeforeTry(bool cond) uses alloc, suspend fails Fail {
+    var List<i64> xs = [1, 2, 3]
+    scope {
+        let t = spawn sum(xs.span)
+        defer failing xs.append(4)
+        try mayFail(bad: cond)
+        let _ = t.join()
+    }
+}
+
+// Control: `defer` registered after the early exit only runs when `t.join()` also runs; and a normal statement after
+// `t.join()` only runs after the task is joined.
+void safeAfterReturnAndJoin(bool cond) uses alloc, suspend {
+    var List<i64> xs = [1, 2, 3]
+    scope {
+        let t = spawn sum(xs.span)
+        if cond {
+            return
+        }
+        defer xs.append(4)
+        let _ = t.join()
+        xs.append(5)
+    }
+}
+
+void main() uses alloc, suspend {
+    deferBeforeEarlyReturn(cond: true)
+    errdeferBeforeTry(cond: true) catch {}
+    safeAfterReturnAndJoin(cond: false)
+}

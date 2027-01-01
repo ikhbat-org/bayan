@@ -1,0 +1,21 @@
+error BYN3305: `b` does not live as long as `keep`, which borrows it
+
+  5 │     var dyn (string -> void) keep = move s => { last = s }
+    │                                                        - this lambda stores what it is passed
+    │
+  9 │         keep(b.view)
+    │         ^^^^^^^^^^^^ `b` is freed at the end of its block
+    │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: `xs` does not live as long as `f`, which borrows it
+
+  17 │         kept.append(s)
+     │                     - this lambda stores what it is passed
+     │
+  22 │         let _ = f(xs.span)
+     │                 ^^^^^^^^^^ `xs` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

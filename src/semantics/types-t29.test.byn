@@ -170,3 +170,17 @@ test "types t29: a unit type is a Map key and displays its name" {
     assert typeDisplay(ref c, by: grams) == "Grams"
     assert isValidKey(ref c, by: grams)
 }
+
+test "types t29: occurs walks untrusted, pointer, range and result error" {
+    var c = t26EmptyCtx()
+    c.typeParams.append(TypeParam { name: "T" })
+    let tp = makeType(.typeParam, at: 0)
+    assert occurs(ref c, by: internUntrusted(ref c, by: tp))
+    assert occurs(ref c, by: internPointer(ref c, by: tp, readOnly: false))
+    assert occurs(ref c, by: internRange(ref c, by: tp))
+    assert occurs(ref c, by: internResult(ref c, by: prim(.i64), to: tp))
+    assert !occurs(ref c, by: internUntrusted(ref c, by: prim(.i64)))
+    assert !occurs(ref c, by: internPointer(ref c, by: prim(.i64), readOnly: true))
+    assert !occurs(ref c, by: internRange(ref c, by: prim(.i64)))
+    assert !occurs(ref c, by: internResult(ref c, by: prim(.i64), to: prim(.string)))
+}

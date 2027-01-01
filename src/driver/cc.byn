@@ -681,8 +681,8 @@ List<string> ccCommandArguments(in List<string> compiler, by in CcOptions o) use
 }
 
 /// Spec 034: `bayan cc [--target <name>] [--mode debug|safe|fast] [--cpu baseline|native] [--] <compiler args>…`. Runs the compiler
-/// `bayan build` uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `ccCommandArguments` and the
-/// build's zig cache (`zigCacheEnv`). The compiler's output and exit code are passed through.
+/// `bayan build` uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `ccCommandArguments`, the
+/// build's zig cache (`zigCacheEnv`), and the compile timeout (`t9CompileTimeout`). The compiler's output and exit code are passed through.
 i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process {
     let o = ccParse(in kept) ?? return exitUsage
     let compiler = t5FindCompiler()
@@ -694,7 +694,14 @@ i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, e
         return exitToolchain
     }
     let args = ccCommandArguments(in compiler, by: in o)
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler)) catch switch {
+    let limit = t9CompileTimeout() / 1000000
+    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
+        .timeout(_, let output, let errors) => {
+            Io.stdout.write(output)
+            Io.stderr.write(errors)
+            ccReportToolchainBy(NativeBuild { errors: t9TimedOut(limit) }, by: in symbols)
+            return exitToolchain
+        },
         .signaled(let s, let output, let errors) => {
             Io.stdout.write(output)
             Io.stderr.write(errors)

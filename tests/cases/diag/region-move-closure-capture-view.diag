@@ -1,0 +1,11 @@
+error BYN3305: what the closure captured does not live as long as `views`, which borrows it
+
+   6 │     var dyn(i64 -> i64 uses alloc) f = move step => {
+     │                                             ^^^^^^^ what the closure captured is freed at the
+     │                                                     end of its block
+     │
+  14 │         views.append(xs.span)
+     │                      ------- the lambda stores it here
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

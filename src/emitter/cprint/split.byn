@@ -122,14 +122,113 @@ string splitIdent(string text) uses alloc {
     return sb.finish()
 }
 
+string splitModName(Ctx c, for semantics.ModId m) => m >= 0 ? c.modules[m].cName : "builtin"
+
 /// Read-only type suffix for error set generic `of` types (e.g. `ValidationError<T>`), without needing `ref Ctx`.
 string splitTypeSuffix(Ctx c, for Type t) uses alloc {
     let i = i64(t & 0xFFFFFFFF)
     switch semantics.kindOf(t) {
-        case .primitive: return splitIdent(semantics.primitiveName(semantics.primKindOf(i)))
-        case .structType: return splitIdent(c.structs[i].name)
-        case .enumType: return splitIdent(c.enums[i].name)
-        case .unionType: return splitIdent(c.unions[i].name)
+        case .primitive:
+            let p = semantics.primKindOf(i)
+            return p == .string ? "str" : splitIdent(semantics.primitiveName(p))
+        case .structType:
+            var sb = StrBuf()
+            sb.append($"{splitModName(c, for: c.structs[i].module)}__{splitIdent(c.structs[i].name)}")
+            if c.structs[i].typeArgs.length > 0 {
+                sb.append($"_g{c.structs[i].typeArgs.length}")
+                for a in c.structs[i].typeArgs {
+                    sb.append($"__{splitTypeSuffix(c, for: a)}")
+                }
+            }
+            return sb.finish()
+        case .enumType:
+            return $"{splitModName(c, for: c.enums[i].module)}__{splitIdent(c.enums[i].name)}"
+        case .unionType:
+            var sb = StrBuf()
+            sb.append($"{splitModName(c, for: c.unions[i].module)}__{splitIdent(c.unions[i].name)}")
+            if c.unions[i].typeArgs.length > 0 {
+                sb.append($"_g{c.unions[i].typeArgs.length}")
+                for a in c.unions[i].typeArgs {
+                    sb.append($"__{splitTypeSuffix(c, for: a)}")
+                }
+            }
+            return sb.finish()
+        case .interfaceType:
+            var sb = StrBuf()
+            sb.append($"{splitModName(c, for: c.interfaces[i].module)}__{splitIdent(c.interfaces[i].name)}")
+            if c.interfaces[i].typeArgs.length > 0 {
+                sb.append($"_g{c.interfaces[i].typeArgs.length}")
+                for a in c.interfaces[i].typeArgs {
+                    sb.append($"__{splitTypeSuffix(c, for: a)}")
+                }
+            }
+            return sb.finish()
+        case .unitType:
+            return $"unit__{splitModName(c, for: c.units[i].module)}__{splitIdent(c.units[i].name)}"
+        case .errorSet:
+            var s = $"{splitModName(c, for: c.errorSets[i].module)}__{splitIdent(c.errorSets[i].name)}"
+            if c.errorSets[i].of != -1 {
+                s = $"{s}_{splitTypeSuffix(c, for: c.errorSets[i].of)}"
+            }
+            return s
+        case .errorUnion:
+            var names = List<string>()
+            for es in c.errorUnionTypes[i].sets {
+                names.append(splitTypeSuffix(c, for: semantics.errorSetTypeOf(es)))
+            }
+            names.sort()
+            var sb = StrBuf()
+            sb.append("eu")
+            for n in names {
+                sb.append($"__{n}")
+            }
+            return $"eu_{splitHash16(sb.finish())}"
+        case .builtin: return $"bi_{splitIdent($"{semantics.builtinKindOf(i)}")}"
+        case .textView: return $"tv_{splitIdent($"{semantics.textViewKindOf(i)}")}"
+        case .optional: return $"opt_{splitTypeSuffix(c, for: c.optionalTypes[i])}"
+        case .result:
+            return $"res_{splitTypeSuffix(c, for: c.resultTypes[i].value)}__{splitTypeSuffix(c, for: c.resultTypes[i].error)}"
+        case .span:
+            return $"{c.spanTypes[i].readOnly ? "rspan" : "span"}_{splitTypeSuffix(c, for: c.spanTypes[i].element)}"
+        case .list: return $"list_{splitTypeSuffix(c, for: c.listTypes[i])}"
+        case .map:
+            return $"map_{splitTypeSuffix(c, for: c.mapTypes[i].key)}__{splitTypeSuffix(c, for: c.mapTypes[i].value)}"
+        case .owned: return $"own_{splitTypeSuffix(c, for: c.ownedTypes[i])}"
+        case .untrusted: return $"untrusted_{splitTypeSuffix(c, for: c.untrustedTypes[i])}"
+        case .pointer:
+            return $"{c.pointerTypes[i].readOnly ? "rptr" : "ptr"}_{splitTypeSuffix(c, for: c.pointerTypes[i].element)}"
+        case .array: return $"arr{c.arrayTypes[i].length}_{splitTypeSuffix(c, for: c.arrayTypes[i].element)}"
+        case .range: return $"range_{splitTypeSuffix(c, for: c.rangeTypes[i])}"
+        case .state: return splitTypeSuffix(c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
+        case .dynRef:
+            let k = splitTypeSuffix(c, for: semantics.makeType(.interfaceType, at: c.dynRefTypes[i].iface))
+            return $"{c.dynRefTypes[i].owned ? "odyn" : (c.dynRefTypes[i].readOnly ? "rdyn" : "dyn")}_{k}"
+        case .handle:
+            return $"{splitIdent(semantics.handleName(c.handleTypes[i].kind))}_{splitTypeSuffix(c, for: c.handleTypes[i].item)}"
+        case .tuple:
+            var sb = StrBuf()
+            sb.append($"tup{c.tupleTypes[i].length}")
+            for f in c.tupleTypes[i] {
+                sb.append($"__{splitTypeSuffix(c, for: f.type)}")
+            }
+            return sb.finish()
+        case .function:
+            var sb = StrBuf()
+            sb.append($"fn{c.functionTypes[i].parameters.length}")
+            if c.functionTypes[i].errorSets.length > 0 {
+                sb.append("f")
+            }
+            if c.functionTypes[i].effects.length > 0 {
+                sb.append($"u{c.functionTypes[i].effects.length}")
+            }
+            for p in c.functionTypes[i].parameters {
+                sb.append($"__{splitTypeSuffix(c, for: p)}")
+            }
+            for u in c.functionTypes[i].effects {
+                sb.append($"__{splitIdent(u)}")
+            }
+            sb.append($"__{splitTypeSuffix(c, for: c.functionTypes[i].ret)}")
+            return sb.finish()
         default: return $"t{i}"
     }
 }

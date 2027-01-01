@@ -118,3 +118,37 @@ test "region2 t29: library dyn ref calls use conformer summaries when closed (no
     let openDiags = t29s0DiagsWith(pubText, by: CompilationOptions { includeTests: false, library: true })
     assert openDiags.contains("BYN3305")
 }
+
+test "region2 t29: Callbacks.call passing a ReadOnlySpan to a dyn ref interface does not emit BYN3305" {
+    let privText = "interface IProc {\n    i64 take(ref this, ReadOnlySpan<i64> items) uses alloc\n}\n\nstruct Proc : IProc {\n    i64 n = 0\n    public i64 take(ref this, ReadOnlySpan<i64> items) uses alloc {\n        n += items.length\n        return n\n    }\n}\n\npublic struct Box {\n    public static i64 run() uses alloc {\n        let Reserved<PermanentKey<IProc>> reserved = Callbacks.reserve(Owned<Proc>(Proc {}))\n        let key = reserved.key\n        reserved.permanent()\n        let List<i64> xs = [1, 2, 3]\n        let view = xs.span\n        return Callbacks.call(key, else: i64(0), p => p.take(view))\n    }\n}\n"
+    let pubText = "public interface IProc {\n    i64 take(ref this, ReadOnlySpan<i64> items) uses alloc\n}\n\npublic struct Proc : IProc {\n    i64 n = 0\n    public i64 take(ref this, ReadOnlySpan<i64> items) uses alloc {\n        n += items.length\n        return n\n    }\n}\n\npublic struct Box {\n    public static i64 run() uses alloc {\n        let Reserved<PermanentKey<IProc>> reserved = Callbacks.reserve(Owned<Proc>(Proc {}))\n        let key = reserved.key\n        reserved.permanent()\n        let List<i64> xs = [1, 2, 3]\n        let view = xs.span\n        return Callbacks.call(key, else: i64(0), p => p.take(view))\n    }\n}\n"
+    assert t29s0Same(
+        t29s0DiagsWith(privText, by: CompilationOptions { includeTests: false, library: true }),
+        as: "",
+    )
+    assert t29s0Same(
+        t29s0DiagsWith(pubText, by: CompilationOptions { includeTests: false, library: true }),
+        as: "",
+    )
+}
+
+test "region2 t29: Callbacks.call still emits BYN3305 when its lambda stores a captured borrow into the handler" {
+    let storeText = "interface IStore {\n    void keep(ref this, string s) uses alloc\n}\n\nstruct Store : IStore {\n    public List<string> items\n    public void keep(ref this, string s) uses alloc {\n        items.append(s)\n    }\n}\n\npublic void run() uses alloc {\n    let Reserved<PermanentKey<IStore>> reserved = Callbacks.reserve(Owned<Store>(Store { items: [] }))\n    let key = reserved.key\n    reserved.permanent()\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        let view = buf.view\n        Callbacks.call(key, p => p.keep(view))\n    }\n}\n"
+    let diags = t29s0DiagsWith(storeText, by: CompilationOptions { includeTests: false, library: true })
+    assert diags.contains("BYN3305")
+}
+
+test "region2 t29: ReadOnlySpan<string> to open public interface or Callbacks.call still emits BYN3305" {
+    let ifaceText = "public interface IFrame {\n    void frame(ref this, ReadOnlySpan<string> ss)\n}\n\npublic struct Box : IFrame {\n    public List<string> items\n    public void frame(ref this, ReadOnlySpan<string> ss) {\n        items.append(ss[0])\n    }\n}\n\nvoid drive(dyn ref IFrame f, ReadOnlySpan<string> ss) {\n    f.frame(ss)\n}\n\npublic void run() uses alloc {\n    var b = Box { items: [] }\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        let List<string> tmp = [buf.view]\n        drive(b, ss: tmp.span)\n    }\n    let _ = b.items.length\n}\n"
+    let cbText = "public interface IFrame {\n    void frame(ref this, ReadOnlySpan<string> ss) uses alloc\n}\n\npublic struct Box : IFrame {\n    public List<string> items\n    public void frame(ref this, ReadOnlySpan<string> ss) uses alloc {\n        items.append(ss[0])\n    }\n}\n\npublic void run() uses alloc {\n    let Reserved<PermanentKey<IFrame>> reserved = Callbacks.reserve(Owned<Box>(Box { items: [] }))\n    let key = reserved.key\n    reserved.permanent()\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        let List<string> tmp = [buf.view]\n        let view = tmp.span\n        Callbacks.call(key, p => p.frame(view))\n    }\n}\n"
+    assert t29s0DiagsWith(ifaceText, by: CompilationOptions { includeTests: false, library: true }).contains("BYN3305")
+    assert t29s0DiagsWith(cbText, by: CompilationOptions { includeTests: false, library: true }).contains("BYN3305")
+}
+
+test "region2 t29: a ReadOnlySpan a known conformer of an open interface stores still emits BYN3305" {
+    let directText = "public interface IProc {\n    void take(ref this, ReadOnlySpan<i64> items) uses alloc\n}\n\npublic struct Keeper : IProc {\n    public List<ReadOnlySpan<i64>> views\n    public void take(ref this, ReadOnlySpan<i64> items) uses alloc {\n        views.append(items)\n    }\n}\n\nvoid drive(dyn ref IProc p, ReadOnlySpan<i64> items) uses alloc {\n    p.take(items)\n}\n\npublic void run() uses alloc {\n    var k = Keeper { views: [] }\n    if true {\n        let List<i64> xs = [1, 2, 3]\n        drive(k, items: xs.span)\n    }\n    let _ = k.views.length\n}\n"
+    let cbText = "public interface IProc {\n    void take(ref this, ReadOnlySpan<i64> items) uses alloc\n}\n\npublic struct Keeper : IProc {\n    public List<ReadOnlySpan<i64>> views\n    public void take(ref this, ReadOnlySpan<i64> items) uses alloc {\n        views.append(items)\n    }\n}\n\npublic void run() uses alloc {\n    let Reserved<PermanentKey<IProc>> reserved = Callbacks.reserve(Owned<Keeper>(Keeper { views: [] }))\n    let key = reserved.key\n    reserved.permanent()\n    if true {\n        let List<i64> xs = [1, 2, 3]\n        let view = xs.span\n        Callbacks.call(key, p => p.take(view))\n    }\n}\n"
+    let options = CompilationOptions { includeTests: false, library: true }
+    assert t29s0DiagsWith(directText, by: options).contains("BYN3305")
+    assert t29s0DiagsWith(cbText, by: options).contains("BYN3305")
+}

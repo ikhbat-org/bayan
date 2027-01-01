@@ -885,6 +885,13 @@ void heldGenerators(ref Ctx c, for Type t, to ref List<i64> found, by ref List<T
     switch kindOf(t) {
         case .optional:
             heldGenerators(ref c, for: c.optionalTypes[i], to: ref found, by: ref seen)
+        case .untrusted:
+            heldGenerators(ref c, for: c.untrustedTypes[i], to: ref found, by: ref seen)
+        case .result:
+            heldGenerators(ref c, for: c.resultTypes[i].value, to: ref found, by: ref seen)
+            heldGenerators(ref c, for: c.resultTypes[i].error, to: ref found, by: ref seen)
+        case .state:
+            heldGenerators(ref c, for: structTypeOf(c.stateTypes[i].s), to: ref found, by: ref seen)
         case .array:
             heldGenerators(ref c, for: c.arrayTypes[i].element, to: ref found, by: ref seen)
         case .tuple:
@@ -906,6 +913,50 @@ void heldGenerators(ref Ctx c, for Type t, to ref List<i64> found, by ref List<T
             var types = List<Type>()
             for f in c.structs[i].fields {
                 types.append(c.fields[f].type)
+            }
+            let states = statesOf(ref c, for: i)
+            if states >= 0 {
+                types.append(unionTypeOf(states))
+            }
+            for ft in types {
+                heldGenerators(ref c, for: ft, to: ref found, by: ref seen)
+            }
+        case .unionType:
+            return if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            for v in c.unions[i].variants {
+                for f in c.unionVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+            for ft in types {
+                heldGenerators(ref c, for: ft, to: ref found, by: ref seen)
+            }
+        case .errorSet:
+            return if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            for v in c.errorSets[i].variants {
+                for f in c.errorVariants[v].fields {
+                    types.append(c.locals[f].type)
+                }
+            }
+            for ft in types {
+                heldGenerators(ref c, for: ft, to: ref found, by: ref seen)
+            }
+        case .errorUnion:
+            return if t37HasId(in seen, for: t)
+            seen.append(t)
+            var types = List<Type>()
+            let excl = copyIds(in c.errorUnionTypes[i].excluded)
+            for s in c.errorUnionTypes[i].sets {
+                for v in c.errorSets[s].variants {
+                    continue if listContains(in excl, by: v)
+                    for f in c.errorVariants[v].fields {
+                        types.append(c.locals[f].type)
+                    }
+                }
             }
             for ft in types {
                 heldGenerators(ref c, for: ft, to: ref found, by: ref seen)

@@ -987,6 +987,7 @@ if [ $windows = 1 ]; then skip worker-inbox.c "POSIX only (worker threads beyond
 else
     check worker-inbox "wake home:1 woken:1 status:0 delivered:1 dropped:1
 ended dropped:1 unknown dropped:1 drops:2 delivered:0 woken:1
+self-cancel canceled:1 done:1
 stop threads:0
 ok
 "
@@ -1164,6 +1165,14 @@ else
         else bad run-terminate-fails.c "build failed: $(cat "$work/run-terminate-fails.build")"; fi
     fi
 fi
+
+# blocking-deadlock-catch.c (W2-RT-H1): Io.Blocking deadlock panics caught by Test.assertPanics (byn_panic_catch /
+# longjmp) must not leave dangling stack waiter nodes on channels, AsyncMutex, or stdin.
+check blocking-deadlock-catch "channel-blocking-catch ok
+mutex-blocking-catch ok
+stdin-blocking-catch ok
+ok
+"
 
 echo "$pass ok, $fail failed, $skipped skipped"
 [ $fail -eq 0 ]

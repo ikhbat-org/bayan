@@ -61,6 +61,14 @@ test "lsp: initialize advertises utf-8 only when the client offers it" {
     let a = lspHandleMessage(ref plain, for: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"capabilities\":{}}}")
     assert(!a[0].contains("positionEncoding"))
     assert(!plain.utf8)
+    // `"utf-8"` appearing outside `capabilities.general.positionEncodings` must not negotiate UTF-8 when only UTF-16 is offered.
+    var unrelatedUtf8 = LspServer {}
+    let decoys = lspHandleMessage(
+        ref unrelatedUtf8,
+        for: "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"utf-8\"},\"capabilities\":{\"general\":{\"positionEncodings\":[\"utf-16\"]}}}}",
+    )
+    assert(!decoys[0].contains("positionEncoding"))
+    assert(!unrelatedUtf8.utf8)
     var offered = LspServer {}
     let b = lspHandleMessage(
         ref offered,

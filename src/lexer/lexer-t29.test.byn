@@ -92,6 +92,8 @@ test "lexer t29: normalize composes, reorders and leaves an empty input empty" {
     sb.append($"{t29Nfc([0xAC00, 0x11A7])};")
     sb.append($"{t29Nfc([0xAC00, 0x11C3])};")
     assert sb.finish() == "1100 1100 ;1100 11A8 ;AC01 11A8 ;AC00 11A7 ;AC00 11C3 ;"
+    // Multi-mark run with reversed CCC groups and equal-CCC ties stays stable (CCC 220: 0316, 0323; CCC 230: 0300, 0301).
+    assert t29Nfc([0x0071, 0x0300, 0x0301, 0x0316, 0x0323]) == "0071 0316 0323 0300 0301 "
 }
 
 test "lexer t29: non-ASCII after a number, in an identifier and as a token" {
