@@ -176,8 +176,13 @@ jobs:
           if [ -f tmp/baseline-state/baseline.tsv ] && [ "${{ inputs.rebaseline }}" != "true" ]; then
             bash bench/baseline.sh --diff tmp/baseline-state/baseline.tsv "$new"
           else
-            echo "first run on this OS or rebaseline: nothing to compare, storing"
-            cp "$new" tmp/baseline-state/baseline.tsv
+            if awk -F'\t' 'NR > 1 && ($14 == "NA" || $15 == "NA") { exit 1 }' "$new"; then
+              echo "first run on this OS or rebaseline: storing verified numeric baseline"
+              cp "$new" tmp/baseline-state/baseline.tsv
+            else
+              echo "error: refusing to store baseline with NA alloc_calls/alloc_bytes; check stats.log" >&2
+              exit 1
+            fi
           fi
           echo "$SHA" > tmp/baseline-state/sha.txt
       - name: Upload the results
@@ -188,6 +193,7 @@ jobs:
           path: |
             bench/results/${{ env.COMMIT }}-baseline.tsv
             bench/results/${{ env.COMMIT }}-baseline.txt
+            bench/results/${{ env.COMMIT }}-stats.log
             tmp/bench/baseline-*/*.log
           retention-days: 14
           if-no-files-found: ignore
