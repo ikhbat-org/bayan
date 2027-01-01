@@ -10,6 +10,7 @@ Bayān 0.5.11 is a patch release fixing a `BYN3305` borrow-checker regression on
 - **Borrow checker (`BYN3305`):** Fixed a false-positive `BYN3305` error when calling `Callbacks.call` / `Callbacks.callShared` with a lambda that captures a plain-value `ReadOnlySpan` and passes it to the callback target without storing it, while preserving escape checks for writable `Span` and borrow-carrying element types such as `ReadOnlySpan<string>`.
 - **Runtime hardening:** Fixed panic shield unwinding in `byn_panic_catch` / `byn_panic_resume` (saving and unwinding active shields before `longjmp` and clearing panic state on catch return) and race-free `.compute` idle-worker deadlock detection (`remote_resident` atomic tracking on `byn_worker_set`).
 - **Compiler goldens (`T6.4`):** Built whole-compiler `emitter` golden programs with `--mode fast --split-c`, eliminating single-TU `-O2` OOMs under 12 GB while preserving `-O2` runtime speed.
+- **Full-codebase audit hardening (Wave 1 + Wave 2):** Fixed 61 compiler, emitter, driver, and runtime soundness and performance issues (`move` closure region/borrowing soundness, receiver-vs-ref aliasing, non-place allocator tracking, C emitter `Result` drop / `--split-c` / `List.replace` fixes, C runtime stack-waiter UAF & cancel-race fixes, parser depth caps & O(N²) eliminations).
 
 ### Before you upgrade
 Nothing.
@@ -24,6 +25,11 @@ No new limits beyond 0.5.10.
 - `BYN6206` now names both `out` and `ref` parameters, `byn_scope_cancel_child` drains the calling worker's inbox when canceling a fiber on the same worker (with a `w->canceling` guard against `s->children` UAF), and `bayan build` sets `oneIoWorker` on `#!` script builds.
 - `depIsRepoRoot` now uses metadata-only `Fs.info(..., followingLinks: false)` instead of `Io.listDir` on `.git`, and the local golden cache (`golden-v2`, Spec 039 `T6.3`) now caches exported kinds.
 - Fixed nightly CI (`result-cache-nightly.yml`, `bench/baseline.sh`, `mutation.yml`), deduplicated `authors.yml` triggers, unblocked `release.yml`'s `docs` job from waiting on non-Linux builds, fixed `interrupt` and `result-canary` test flakes, and added a coverage-drop check to `scripts/selfhost/land.sh`.
+- Fixed 61 compiler, emitter, driver, and runtime soundness/performance issues surfaced by the 2027-01-01 full-codebase audits (Wave 1: 17 findings `F1`–`F2`, `A1`–`A2`, `H1`–`H4`, `M1`–`M7`; Wave 2: 44/44 findings across Frontend, Driver/Sabk, Semantics Types/Effects/Ownership, Region Analysis, C Emitter, and C Runtime), with regression tests across `tests/cases/diag/`, `tests/cases/run/`, `src/**/*.test.byn`, and `runtime/tests/`.
+- Fixed `move` closure region/borrowing soundness (`BYN3305`/`BYN3306` capture-store, capture-to-capture, ref-param, error-payload, and return-view lending; same-aggregate self-borrow; per-closure lending provenance), receiver-vs-ref aliasing (`BYN3326`), non-place allocator tracking, and early-exit `defer` before `t.join()`.
+- Fixed C emitter `Result` release helper collisions (`shared` vs owned error payloads), `dyn` interface `Atomic<T>` pointer-passing, `List.replace` bounds/overflow/overlap UB, and `--split-c` generic/cross-module error symbol collisions.
+- Fixed C runtime stack-waiter UAF on `Io.Blocking` deadlock panics, Windows signal/stdin cancel races, cancel-cell spin-lock ordering, and `byn_fiber_cancel` drain ordering (verified under ASan+UBSan and TSan).
+- Capped `else if`, `comptime`, and cast nesting depths (`BYN1305`) and eliminated quadratic O(N²) passes in lexer/parser/diagnostics/lints.
 
 ### Revisions
 - none

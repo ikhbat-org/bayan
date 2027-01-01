@@ -6,6 +6,7 @@ Sources: the Q-ids, revisions, plans and commits each entry names
 
 One entry per working session, added at the end of the session. Entries are kept as written; the order is as recorded (newest first since 2026-11-05, older entries below in date order).
 
+- 2027-01-01: Completed and verified Wave 1 (17 fixes: `F1`–`F2`, `A1`–`A2`, `H1`–`H4`, `M1`–`M7`) and Wave 2 (44/44 fixes across Frontend, Driver/Sabk, Semantics, Region/Ownership, C Emitter, and C Runtime) of the full-codebase audit on `fix/f1-f2-region-audit`, archived all audit reports under `docs/audits/2027-01-01-full-codebase/`, verified 25/25 targeted goldens + 4/4 `wp1` suites (`bayan` 323s, `scripts` 260s, `repo` 956s, `docs` 14s) + `bootstrap-check.sh`, and refreshed `bootstrap/bayan.c` and `bootstrap/bayan-rt.{c,h}`.
 - **2026-12-17 — Neon review fixes on feat/057-prep.** `bayan lsp`: header, document and byte caps, per-analysis arena, UTF-16 positions (utf-8 when negotiated), case-insensitive `Content-Length`, percent-decoded URIs; `filc.sh` gate counts golden failures; mutate cache atomic and capped, stderr capture head+tail; `hosts` option validation and 64 KiB log tail; `script-tests.sh` signal cleanup. Tests in `lsp.test.byn`, `mutate.test.byn`, `hosts*.byn`, `filc.test.sh`. Checked on a host (see the commit).
 - **2026-12-17 — `p.value` through a C pointer (owner decision 2b (a)).** New builtin member `pointerValue`
   (`src/semantics/builtins.byn`): `.value` of a `T*` to a `@cLayout` struct or a C scalar other than `c_void`, a place
