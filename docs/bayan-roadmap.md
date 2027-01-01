@@ -18,9 +18,11 @@ Each minor release focuses on **one major theme** and is broken down into focuse
 | **0.4.x** | .NET exit (`csharp-final`), Bayān LSP, audit hardening, units & `Duration`, test-result cache | Shipped | `v0.4.4` (2026-12-05) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#04x-the-net-exit-and-hardening) |
 | **0.5.x** | Concurrency, generators, `dec`, memory safeguards, `bayan cc` (A–B), `--split-c`, AI tooling Phase 0–1, CI/build speedups | Shipped (`0.5.11-dev` tail) | `v0.5.10` (2027-01-01) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#05x-concurrency-memory-safeguards-and-toolchain-foundations) |
 | **0.6.x** | **Memory, Owned Strings (`Text`) & Language Completeness** | Next | `0.6.0`–`0.6.9` | [0.6 roadmap](roadmap/0.6.md) |
-| **0.7.x** | **Fast Toolchain, Native Debug Backend (`sabk`) & `bayan cc`** | Planned | `0.7.0`–`0.7.8` | [0.7 roadmap](roadmap/0.7.md) |
-| **0.8.x** | **Safe C Interop, Packages & Supply Chain** | Planned | `0.8.0`–`0.8.7` | [0.8 roadmap](roadmap/0.8.md) |
-| **0.9.x** | **IDE, Diagnostics, Verification & Release Hardening** | Planned | `0.9.0`–`0.9.8` | [0.9 roadmap](roadmap/0.9.md) |
+| **0.7.x** | **Batteries-Included `std` (Complete Standard Library)** | Planned | `0.7.0`–`0.7.9` | [0.7 roadmap](roadmap/0.7.md) |
+| **0.8.x** | **Batteries-Included `kit` (Web Apps, Databases, Protocols & Formats)** | Planned | `0.8.0`–`0.8.9` | [0.8 roadmap](roadmap/0.8.md) |
+| **0.9.x** | **Fast Toolchain, Native Debug Backend (`sabk`) & `bayan cc`** | Planned | `0.9.0`–`0.9.8` | [0.9 roadmap](roadmap/0.9.md) |
+| **0.10.x** | **Safe C Interop, Packages & Supply Chain** | Planned | `0.10.0`–`0.10.7` | [0.10 roadmap](roadmap/0.10.md) |
+| **0.11.x** | **IDE, Diagnostics, Verification & Release Hardening** | Planned | `0.11.0`–`0.11.8` | [0.11 roadmap](roadmap/0.11.md) |
 | **1.0.0** | **1.0 Stabilization, Spec Freeze & Ecosystem Readiness** | Planned | `1.0.0-rc.1`–`1.0.0` | [1.0 roadmap](roadmap/1.0.md) |
 
 ## Active focus (`0.5.11-dev` → `0.6.0`)
