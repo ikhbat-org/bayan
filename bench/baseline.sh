@@ -245,7 +245,7 @@ wall=$(BAYAN_CACHE="$aW/cache-release" timed "$W/release.log" "$bayan" build --v
 [ -x "$rel" ] || { echo "bench/baseline.sh: release build wrote no executable $rel" >&2; exit 1; }
 # Pass 2: the counter compiler, built by the release one (whose embedded runtime has the counters).
 stats="$aW/bayan-stats"
-if ! BAYAN_CACHE="$aW/cache-stats" BAYAN_CC="${BAYAN_CC:-cc} -DBYN_ALLOC_STATS" "$rel" build --mode fast --package src -o "$stats" src/driver \
+if ! BAYAN_CACHE="$aW/cache-stats" BAYAN_CFLAGS_EXTRA="${BAYAN_CFLAGS_EXTRA:+$BAYAN_CFLAGS_EXTRA }-DBYN_ALLOC_STATS" "$rel" build --mode fast --package src -o "$stats" src/driver \
         >"$W/stats.log" 2>&1 || [ ! -x "$stats" ]; then
     echo "bench/baseline.sh: warning: BYN_ALLOC_STATS build failed, see $W/stats.log; alloc columns NA" >&2
     stats=""
