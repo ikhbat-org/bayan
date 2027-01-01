@@ -37,6 +37,12 @@ Before opening the `0.6.0` owned-strings work (Spec 033), `0.5.11-dev` closes ou
 
 - **Prose translation** (`docs/bayan-spec.md` §22: `bayan format --prose`, `--from-prose`, `bayan-prose`) — explicitly post-1.0 (owner decision 2026-12-04, L13).
 - **Evidence-triggered parking lot** — items in [docs/plans/2026-11-05-005-parking-lot.md](plans/2026-11-05-005-parking-lot.md) wait for their concrete triggers; see also [docs/bayan-not-planned.md](bayan-not-planned.md).
+- **`wasm64` (`memory64`) & WASI Preview 2**: Extend the existing `wasm32` target with Component Model / DOM host bindings and 64-bit pointer/size ABI in `runtime/bayan-rt.c`.
+- **Shell / scripting mode**: Bash-like Bayān (`#!/usr/bin/env bayan run`, `sabk` warm cache, `std.process` pipelines, `std.fs` globs, `std.cli`).
+- **Native mobile (iOS & Android)**: `bayan build --target ios-arm64|android-arm64`, `.xcframework`/`.aar` packaging, and thin Obj-C/JNI shims (building on the macOS `lawh` pattern).
+- **Freestanding, embedded & OS kernels**: `--freestanding` mode (`core`-only, pluggable allocator, no OS/fiber runtime), `volatile` MMIO, inline `asm`, `@section`, packed structs/bitfields, and freestanding triples (`x86_64`/`aarch64`/`riscv64`/`thumbv7em`).
+- **Web UI / JS emitter**: Bayān → ES modules emitter (plus optional `.d.ts`) as the base for a Svelte-like compile-time reactive UI framework.
+- **Direct native debug backend**: Optional fast `-O0` / IR backend (e.g. QBE, Cranelift, or a small native backend) for sub-second debug builds without a C compiler, keeping C11/Clang `-O2` for release builds.
 
 ## How to work from this roadmap
 
