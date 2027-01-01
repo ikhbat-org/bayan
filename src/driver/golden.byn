@@ -1128,6 +1128,9 @@ i64 goldenCaseLimitMs(string name, for i64 limitMs) {
         or "cli/SelfhostDefaultT12Tests/AllTargetsAreBuilt"
         or "cli/SelfhostDefaultT12Tests/ATargetIsBuilt-2"
         or "out/dist"
+        or "emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-std-json.byn --mutate"
+        or "emit-c/SelfhostDefaultT10Tests/MutateOfALargeInputStaysBounded-std-json sites json"
+        or "emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json"
     return slow && limitMs < 600000 ? 600000 : limitMs
 }
 
@@ -3706,6 +3709,9 @@ test "the T12 dist cases that cross-build with zig get the 10 minutes of one com
     assert(goldenCaseLimitMs("cli/SelfhostDefaultT12Tests/AllTargetsAreBuilt", for: 60000) == 600000)
     assert(goldenCaseLimitMs("cli/SelfhostDefaultT12Tests/ATargetIsBuilt", for: 60000) == 60000)
     assert(goldenCaseLimitMs("cli/SelfhostDefaultT12Tests/ATargetIsBuilt-2", for: 900000) == 900000)
+    assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-std-json.byn --mutate", for: 120000) == 600000)
+    assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/MutateOfALargeInputStaysBounded-std-json sites json", for: 120000) == 600000)
+    assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json", for: 120000) == 600000)
 }
 
 test "out/dist gets the 10 minutes of one compile in the runner and in goldenFailures, the other out cases the limit as given" {
