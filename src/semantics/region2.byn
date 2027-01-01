@@ -667,7 +667,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             )
         }
     }
-    // Allocated from `context.allocator`: a list, an `Owned`, a growable `StrBuf`, or the text `Io.readText`, `Io.run` and `Utf8.decode` return (Q29).
+    // Allocated from `context.allocator`: a list, an `Owned`, a `Text`, a growable `StrBuf`, or the text `Io.readText`, `Io.run` and `Utf8.decode` return (Q29).
     // A user function with a body allocates there only if it uses `alloc` (declared or inferred), and then any heap
     // data it returns, text too, may come from it; a callee with no body to judge keeps the list rule.
     // A function value passed in is charged to this caller, not the callee (R16): it may allocate whatever the callee returns.
@@ -1244,14 +1244,14 @@ bool argSpanPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
             or .arrayMutableSpan
             or .mappedFileBytes) {
         viewed = c.bBuiltinCalls[i].receiver
-    } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan) {
+    } else if boundKind(e) == .conversion && (c.bConversions[i].kind is .listToSpan or .arrayToSpan or .textToString) {
         viewed = c.bConversions[i].operand
     }
     return false if !argPath(ref c, for: viewed, to: ref path)
     let viewedType = exprType(c, for: viewed)
     let k = kindOf(viewedType)
     path.append(
-        k == .list || viewedType == builtinType(.mappedFile) ? argPathElement
+        k == .list || viewedType == builtinType(.mappedFile) || isText(viewedType) ? argPathElement
             : k == .span ? argPathHandle : argPathFixed,
     )
     return true
@@ -1343,6 +1343,7 @@ bool argPath(ref Ctx c, for BExpr e, to ref List<i64> path) {
                 or .toOptional
                 or .listToSpan
                 or .arrayToSpan
+                or .textToString
                 or .toDynRef
                 or .toOwnedDyn
                 or .closureToFunction
@@ -2004,10 +2005,12 @@ Borrow lendBorrow(
     for holder in holders {
         b = lent(b, for: holder, at: at)
     }
+    // Spec 033 R3: a `Text` never bound is dropped at the end of its statement, before any local of this block.
+    let unbound = isText(exprType(in c, for: source)) && !t33Outlives(ref c, for: source)
     let temporary = Borrow {
         regions: [
             Region {
-                depth: r.depth,
+                depth: unbound ? r.depth + 1 : r.depth,
                 name: $"the temporary on line {lineOf(ref r, through: ref c, at: nodeSpan(in c, for: source))}",
                 storage: exprType(in c, for: source),
             },
@@ -5345,7 +5348,7 @@ bool mayBorrow(ref Ctx c, for Type t, by ref List<Type> seen) {
                 or .permanentKey
                 or .unregisterKey
         case .builtin:
-            return t == builtinType(.strBuf) || t == builtinType(.processResult)
+            return t == builtinType(.strBuf) || t == builtinType(.processResult) || isText(t)
         case .untrusted:
             return mayBorrow(ref c, for: c.untrustedTypes[i], by: ref seen)
         case .optional:
@@ -5503,6 +5506,8 @@ bool containsList(ref Ctx c, for Type t, by ref List<Type> seen) {
     switch kindOf(t) {
         case .list or .map or .owned:
             return true
+        case .builtin:
+            return isText(t)
         case .untrusted:
             return containsList(ref c, for: c.untrustedTypes[i], by: ref seen)
         case .optional:

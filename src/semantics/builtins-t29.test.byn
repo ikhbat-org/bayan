@@ -37,6 +37,40 @@ test "builtins: `appendAll` takes a read-only span of the element and `reserve` 
     assert t41BuiltinStore(.listReserve) == -1
 }
 
+test "builtins: a `Text` has its own `copy` and the members of `string` (spec 033 R5, R6)" {
+    var c = t29s2bCompile("void main() {}\n")
+    let text = builtinType(.text)
+    let copy = method(ref c, for: text, by: "copy") ?? panic("no copy")
+    assert copy.member == .textCopy && copy.returns == text && copy.parameters.length == 0
+    let trimmed = method(ref c, for: text, by: "trimmed") ?? panic("no trimmed")
+    assert trimmed.returns == prim(.string)
+    assert method(ref c, for: text, by: "nope") is null
+    assert builtinProperty(ref c, for: text, by: "length") is not null
+    assert builtinProperty(ref c, for: text, by: "nope") is null
+    assert t9IsUnique(ref c, for: text)
+}
+
+test "builtins: a `Text` from `Text(s)` and `copy()`, and the two reports (spec 033 R3, R4)" {
+    let good = t29s1Compile(
+        """
+        void take(Text t) {}
+        void main() {
+            let t = Text("a")
+            let Text u = "b".copy()
+            let v = "c".copy()
+            let string s = t
+            take(s.copy())
+            print($"{t.length}{u}{v}{s.trimmed()}{t == u}")
+        }
+        """,
+    )
+    assert t29s1Diags(in good) == ""
+    let copies = t29s1Compile("void main() {\n    let Text t = \"a\"\n    print(t)\n}\n")
+    assert t29s1Diags(in copies) == "BYN2308 expected `Text`, found `string`: a `string` borrows its text\n"
+    let kept = t29s1Compile("void main() {\n    let string s = Text(\"a\")\n    print(s)\n}\n")
+    assert t29s1Diags(in kept).startsWith("BYN3308 this `string` borrows a `Text` that is dropped at the end")
+}
+
 test "builtins t29: static members a builtin does not have" {
     var c = t29s2bCompile("void main() {}\n")
     assert findTime(ref c, for: "nope") == -1

@@ -204,6 +204,15 @@ ModId t9Create(ref Ctx c) {
         from: List<BuiltinParameter>(),
         at: "Arena",
     )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "Text",
+        as: .textNew,
+        to: builtinType(.text),
+        from: t9One("text", as: prim(.string)),
+        at: "Text",
+    )
     let bufferSpan = internSpan(ref c, by: prim(.u8), readOnly: false)
     let _ = t9Make(
         ref c,
@@ -2304,7 +2313,7 @@ bool isPointerValuePointee(in Ctx c, for Type t) {
 /// A built-in property (read without parentheses), or null.
 PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
     let i = typeIndex(type)
-    if isString(type) {
+    if isString(type) || isText(type) {
         switch name {
             case "length": return t9Property(.stringLength, as: prim(.i64))
             case "bytes": return t9Property(.stringBytes, as: internSpan(ref c, by: prim(.u8), readOnly: true))
@@ -2461,6 +2470,15 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
             }
             default: return null
         }
+    }
+    // Spec 033: a `Text` is read through its `string` view; only its `copy` is its own.
+    if isText(type) {
+        return BuiltinMethod {
+            member: .textCopy,
+            parameters: List<BuiltinParameter>(),
+            returns: type,
+        } if name == "copy"
+        return method(ref c, for: prim(.string), by: name)
     }
     if isString(type) {
         switch name {

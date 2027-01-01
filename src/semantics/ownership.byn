@@ -891,10 +891,11 @@ void t24CheckStore(ref Ownership a, through ref Ctx c, for BExpr value, bool cap
     }
     if kindOf(coreType) == .list
             || kindOf(coreType) == .map
+            || isText(coreType)
             || (kindOf(coreType) == .builtin && builtinKindOf(typeIndex(coreType)) == .strBuf) {
         options.append($"make an independent copy with `{text}{t24CopyText(c, for: coreType)}`")
-        // Only a list is copied without naming an allocator, so only its copy can be written for the reader.
-        if !hasFix && kindOf(coreType) == .list {
+        // Only a list and a `Text` are copied without naming an allocator, so only their copy can be written for the reader.
+        if !hasFix && (kindOf(coreType) == .list || isText(coreType)) {
             hasFix = true
             fixSpan = TextSpan { start: span.end, length: 0 }
             fixReplacement = ".copy()"
@@ -1037,6 +1038,38 @@ bool t24IsMovable(in Ctx c, for BExpr e) {
     let kind = c.locals[l].kind
     return true if (kind is .letKeyword or .varKeyword or .patternVariable) && !c.locals[l].borrowsSubject
     return c.locals[l].isParameter && c.locals[l].modifier == .moveKeyword
+}
+
+/// Spec 033 R3: whether the `Text` `e` is still there after its statement: a place, in every branch, and not a part of a
+/// value made in the statement.
+bool t33Outlives(ref Ctx c, for BExpr e) uses alloc {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .field:
+            let receiver = c.bFields[i].receiver
+            return true if receiver == -1 || kindOf(exprType(in c, for: receiver)) != .structType
+            return t33Outlives(ref c, for: receiver)
+        case .tupleElement:
+            return t33Outlives(ref c, for: c.bTupleElements[i].receiver)
+        case .index:
+            let target = c.bIndexes[i].target
+            return true if kindOf(exprType(in c, for: target)) != .list
+            return t33Outlives(ref c, for: target)
+        case .conversion:
+            return t33Outlives(ref c, for: c.bConversions[i].operand)
+        case .conditional:
+            return t33Outlives(ref c, for: c.bConditionals[i].whenTrue)
+                && t33Outlives(ref c, for: c.bConditionals[i].whenFalse)
+        case .coalesce:
+            return t33Outlives(ref c, for: c.bCoalesces[i].left) && t33Outlives(ref c, for: c.bCoalesces[i].right)
+        case .switchExpr:
+            for k in 0..c.bSwitchExprs[i].arms.length {
+                return false if !t33Outlives(ref c, for: c.bSwitchExprs[i].arms[k].value)
+            }
+            return true
+        default:
+            return t24IsPlace(ref c, for: e)
+    }
 }
 
 /// Whether `e` reads existing storage (a local, parameter, field, element or `.value`) rather than making a fresh value.
@@ -1596,6 +1629,7 @@ bool t24AllocatingFunction(BuiltinFunction b) {
             or .strBufTemp
             or .strBufOver
             or .arenaNew
+            or .textNew
             or .utf8Decode
             or .utf8TryDecode
             or .utf8DecodeReplace
@@ -1652,6 +1686,8 @@ bool t24AllocatingMember(BuiltinMember m) {
     switch m {
         case .spanCopy
             or .stringCopy
+            or .stringCopyText
+            or .textCopy
             or .listCopy
             or .mapCopy
             or .strBufCopy

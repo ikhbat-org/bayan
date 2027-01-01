@@ -69,6 +69,16 @@ test "types t29: borrows, displays and tuple indexes" {
     assert fieldPartName(in fields[0], at: 0) == "a"
 }
 
+test "types: `Text` is a builtin kind of its own, not a `string` and not a borrow (spec 033 R1)" {
+    var c = t26EmptyCtx()
+    let text = builtinType(.text)
+    assert kindOf(text) == .builtin && builtinKindOf(typeIndex(text)) == .text
+    assert typeDisplay(ref c, by: text) == "Text"
+    assert isText(text) && !isString(text)
+    assert !isText(prim(.string)) && !isText(builtinType(.strBuf)) && !isText(internOptional(ref c, by: text))
+    assert !isBorrow(ref c, by: text)
+}
+
 test "types t29: keys and occurs over tuples, structs and interfaces" {
     var bytes = List<u8>()
     let text = """

@@ -93,6 +93,18 @@ test "conversions t29: common types and explicit casts" {
     assert implicit(ref c, from: prim(.string), to: numbers, argument: true) is null
 }
 
+test "conversions: a `Text` is borrowed as a `string`, and a `string` never becomes a `Text` (spec 033 R3, R4)" {
+    var c = t26EmptyCtx()
+    let text = builtinType(.text)
+    let string = prim(.string)
+    assert implicit(ref c, from: text, to: string) == .textToString
+    assert implicit(ref c, from: text, to: internOptional(ref c, by: string)) == .toOptional
+    assert implicit(ref c, from: text, to: internOptional(ref c, by: text)) == .toOptional
+    assert implicit(ref c, from: string, to: text) is null
+    assert implicit(ref c, from: string, to: internOptional(ref c, by: text)) is null
+    assert isUniqueHandle(ref c, for: text) && !isUniqueHandle(ref c, for: string)
+}
+
 test "conversions t29: dyn refs, states, results and error unions" {
     let text = """
         interface IThing {
