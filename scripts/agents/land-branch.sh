@@ -69,12 +69,21 @@ land_branch() {
   # abort_merge: back out a stopped merge and any half-resolved file (the tree was clean before: checked below)
   abort_merge() { G merge --abort > /dev/null 2>&1; git reset -q --hard HEAD; }
   [ "$(git -C "$main" symbolic-ref --short HEAD 2> /dev/null)" = dev ] || fail "MAIN CHECKOUT NOT ON dev ($main)"
+  rm_train_wt() {
+    [ -n "${_train_wt:-}" ] || return 0
+    chmod -R u+w "$_train_wt" 2>/dev/null || true
+    git -C "$_train_main" worktree remove --force "$_train_wt" > /dev/null 2>&1 || rm -rf "$_train_wt"
+    git -C "$_train_main" worktree prune
+  }
   if [ $train = 1 ]; then
     echo "== $(date '+%F %T') land train ${tw[*]} in $wt (branch land/train from dev)"
     local w
     for w in "${tw[@]}"; do git -C "$main" rev-parse -q --verify "refs/heads/worker/$w" > /dev/null || fail "NO BRANCH worker/$w"; done
-    git -C "$main" worktree remove --force "$wt" > /dev/null 2>&1; rm -rf "$wt"; git -C "$main" worktree prune
+    _train_main="$main"
+    _train_wt="$wt"
+    rm_train_wt
     G -C "$main" worktree add -q -B land/train "$wt" dev > /dev/null 2>&1 || fail "TRAIN WORKTREE FAILED ($wt)"
+    trap 'cd "$_train_main" 2>/dev/null || true; rm_train_wt' EXIT
     cd "$wt" || fail "NO WORKTREE $wt"
   else
     echo "== $(date '+%F %T') land $id from $wt"
@@ -322,7 +331,8 @@ EOF
       mtry=$((mtry + 1)); sleep "${LANDQ_TX_WAIT:-20}"
     done
     for i in "${!tw[@]}"; do echo "TRAIN-LANDED ${tw[$i]} ${tsha[$i]}"; done
-    git worktree remove --force "$wt" > /dev/null 2>&1
+    rm_train_wt
+    _train_wt=""
     echo "LANDED $(git rev-parse dev)"
     return 0
   fi

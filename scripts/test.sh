@@ -15,7 +15,7 @@
 #   docs     scripts/ci/script-tests.sh docs, when the groups hold `docs` (on Linux by default; spec 020 T13b): a `never` row of
 #            scripts/selfhost/result-cache.tsv, so it runs on every cache-on run (it reads the checkout's .git); skipped on
 #            Windows and where the groups lack it
-# --jobs (default: the CPU count) goes to the golden runner, the one part that runs in parallel.
+# --jobs (default: the CPU count) bounds parallel work in golden, bayan, parity, and script-tests.sh (SCRIPT_TESTS_JOBS).
 # --skip <part> (repeatable) leaves that part out, as --only leaves out the others (ci.yml: `--skip golden` beside the golden shards).
 # --shard i/n (1 <= i <= n <= 64): the golden part runs shard i of n (BAYAN_TEST_SHARD, src/driver/golden.byn goldenShard; spec 019
 # T30, R17). The variable is set for the golden part only; one from the caller is dropped, since the bayan part's test blocks start the
@@ -194,8 +194,83 @@ golden_run() { BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tests/cases --jobs "$jobs
 # with_shard <command...>: the command with BAYAN_TEST_SHARD set to --shard's value (the golden part only).
 with_shard() { BAYAN_TEST_PROGRESS=1 BAYAN_TEST_SHARD="$shard" "$@"; }
 
+# run_pool <fn> <item...>: runs `<fn> <item>` across up to $jobs background workers (bash 3.2, set -u safe),
+# buffering each item's stdout+stderr into a temp file and flushing in argument order; returns 1 if any fails.
+run_pool() (
+  local fn=$1; shift
+  [ $# -gt 0 ] || return 0
+  local items=("$@") n=$# rc=0 item
+  if [ "$jobs" -le 1 ] || [ "$n" -le 1 ]; then
+    for item in "${items[@]}"; do
+      "$fn" "$item" || rc=1
+    done
+    return $rc
+  fi
+  local tmpdir pids=() next_print=0 i=0 p
+  tmpdir="$(mktemp -d "$logs/pool.XXXXXX")" || return 2
+  on_signal() {
+    local sp
+    trap - INT TERM
+    for sp in ${pids[@]+"${pids[@]}"}; do kill "$sp" 2>/dev/null; done
+    wait 2>/dev/null
+    rm -rf "$tmpdir"
+    exit 130
+  }
+  trap 'rm -rf "$tmpdir"' EXIT
+  trap on_signal INT TERM
+  flush_done() {
+    local irc
+    while [ "$next_print" -lt "$n" ] && [ -f "$tmpdir/$next_print.rc" ]; do
+      cat "$tmpdir/$next_print.out"
+      irc="$(cat "$tmpdir/$next_print.rc")"
+      [ "$irc" = 0 ] || rc=1
+      next_print=$((next_print + 1))
+    done
+  }
+  reap_pids() {
+    local rp alive=()
+    for rp in ${pids[@]+"${pids[@]}"}; do
+      if kill -0 "$rp" 2>/dev/null; then
+        alive+=("$rp")
+      else
+        wait "$rp" 2>/dev/null || true
+      fi
+    done
+    pids=(${alive[@]+"${alive[@]}"})
+  }
+  for item in "${items[@]}"; do
+    while [ ${#pids[@]} -ge "$jobs" ]; do
+      reap_pids
+      flush_done
+      [ ${#pids[@]} -lt "$jobs" ] || sleep 0.05
+    done
+    (
+      irc=0
+      "$fn" "$item" >"$tmpdir/$i.out" 2>&1 || irc=$?
+      printf '%d\n' "$irc" >"$tmpdir/$i.rc.tmp"
+      mv "$tmpdir/$i.rc.tmp" "$tmpdir/$i.rc"
+    ) &
+    pids+=("$!")
+    i=$((i + 1))
+  done
+  for p in ${pids[@]+"${pids[@]}"}; do
+    wait "$p" 2>/dev/null || true
+  done
+  flush_done
+  return $rc
+)
+
+bayan_test_one() {
+  local target=$1
+  echo "== $target"
+  case "$target" in
+    (src/*) BAYAN_VERIFY_OWNERSHIP=1 "$driver" test --package src "$target" ;;
+    (*)     BAYAN_VERIFY_OWNERSHIP=1 "$driver" test "$target" ;;
+  esac
+}
+
 bayan_tests() {
-  local rc=0 d
+  local rc=0 d targets=()
   # L025 (bayan-emit --many in three modes over the seed corpora) runs 100-200 s on a loaded host: past the 60 s default
   # per-test timeout, well inside its own 120 s-per-run bound. Five minutes per test block; a caller's value wins.
   export BAYAN_TEST_TIMEOUT_MS=${BAYAN_TEST_TIMEOUT_MS:-300000}
@@ -206,26 +281,32 @@ bayan_tests() {
     for d in src/*/; do
       d=${d%/}
       grep -lq '^test "' "$d"/*.byn 2>/dev/null || continue
-      echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test --package src "$d" || rc=1
+      targets+=("$d")
     done
   fi
   for d in lib/std/*/; do
-    d=${d%/}
-    echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test "$d" || rc=1
+    [ -d "$d" ] || continue
+    targets+=("${d%/}")
   done
-  echo "== tools/fuzz/region-gen.byn"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tools/fuzz/region-gen.byn || rc=1
+  targets+=("tools/fuzz/region-gen.byn")
+  run_pool bayan_test_one ${targets[@]+"${targets[@]}"} || rc=1
   return $rc
+}
+
+parity_test_one() {
+  bash scripts/parity/run.sh "$1" --impl "$parity_exe"
 }
 
 # Each CLI parity tool against the driver; run.sh runs the cases in their own work directories, so the path is absolute.
 parity_run() {
-  local rc=0 d exe=$driver
-  case "$exe" in (/*) ;; (*) exe="$root/$exe" ;; esac
+  local d parity_exe=$driver tools=()
+  case "$parity_exe" in (/*) ;; (*) parity_exe="$root/$parity_exe" ;; esac
   for d in tests/parity/cli-*/; do
+    [ -d "$d" ] || continue
     d=${d%/}
-    bash scripts/parity/run.sh "${d#tests/parity/}" --impl "$exe" || rc=1
+    tools+=("${d#tests/parity/}")
   done
-  return $rc
+  run_pool parity_test_one ${tools[@]+"${tools[@]}"}
 }
 
 # The result cache (spec 020 T9): rkey is the run's key when on or record computed it, else empty and nothing is recorded;
@@ -406,11 +487,11 @@ case " $groups " in (*" quick "*) docs=0; scripts_docs=1 ;; esac
 if [ -n "${TEST_SH_SCRIPTS:-}" ]; then part scripts "$TEST_SH_SCRIPTS" "script tests" "$TEST_SH_SCRIPTS"
 elif [ $os = windows ]; then skip scripts "the script tests run on the Linux and macOS jobs only (ci.yml)"
 elif [ -z "$sgroups" ]; then skip scripts "the groups hold only docs, which have their own part"
-else part scripts "" "scripts/ci/script-tests.sh $sgroups no-repo" "$BASH" scripts/ci/script-tests.sh $sgroups no-repo; fi
+else part scripts "" "scripts/ci/script-tests.sh $sgroups no-repo" env SCRIPT_TESTS_JOBS="${SCRIPT_TESTS_JOBS:-$jobs}" "$BASH" scripts/ci/script-tests.sh $sgroups no-repo; fi
 
 if [ -n "${TEST_SH_REPO:-}" ]; then part repo "$TEST_SH_REPO" "script tests that read the checkout's .git" "$TEST_SH_REPO"
 elif [ $os = windows ]; then skip repo "the script tests run on the Linux and macOS jobs only (ci.yml)"
-else part repo "" "scripts/ci/script-tests.sh $groups only-repo" "$BASH" scripts/ci/script-tests.sh $groups only-repo; fi
+else part repo "" "scripts/ci/script-tests.sh $groups only-repo" env SCRIPT_TESTS_JOBS="${SCRIPT_TESTS_JOBS:-$jobs}" "$BASH" scripts/ci/script-tests.sh $groups only-repo; fi
 
 if [ -n "${TEST_SH_RUNTIME:-}" ]; then part runtime "$TEST_SH_RUNTIME" "runtime C tests" "$TEST_SH_RUNTIME"
 elif [ -z "${CC:-}" ] && ! command -v cc >/dev/null 2>&1 && ! command -v zig >/dev/null 2>&1; then
@@ -420,7 +501,7 @@ else part runtime "" "runtime/tests/run.sh" bash runtime/tests/run.sh; fi
 if [ -n "${TEST_SH_DOCS:-}" ]; then part docs "$TEST_SH_DOCS" "docs script tests" "$TEST_SH_DOCS"
 elif [ $os = windows ]; then skip docs "the script tests run on the Linux and macOS jobs only (ci.yml)"
 elif [ $docs = 0 ]; then skip docs "the script-test groups do not hold docs (Linux runs them by default)"
-else part docs "" "scripts/ci/script-tests.sh docs" "$BASH" scripts/ci/script-tests.sh docs; fi
+else part docs "" "scripts/ci/script-tests.sh docs" env SCRIPT_TESTS_JOBS="${SCRIPT_TESTS_JOBS:-$jobs}" "$BASH" scripts/ci/script-tests.sh docs; fi
 
 if [ $rcache = off ]; then echo "result cache: off"
 elif [ -n "$rkey" ]; then
