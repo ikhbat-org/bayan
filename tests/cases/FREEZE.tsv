@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1656
+cases	diag	1666
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -14468,6 +14468,7 @@ file	ab782f5dcfe4e27b24a258cc89cbaf87d8646da8	tests/cases/diag/assert-not-bool.d
 file	e9ef1d24c9dedf1c30a02c863221db0f5b7be768	tests/cases/diag/assignment-changes-state.diag
 file	bcad8da2b7945606f73fd75f6b2ed5c41e75bcc5	tests/cases/diag/async-await-input.diag
 file	574a1155544aaea597dd3a44ef3e20f7c6b4aab6	tests/cases/diag/atomic-through-copy.diag
+file	feb8e6fda64a626e829ce4186d474d61f41ee277	tests/cases/diag/atomic-through-narrowed-copy.diag
 file	14d7458e560ddd8f88e20ff2662e6033db94c2cc	tests/cases/diag/atomic-type-not-supported.diag
 file	07ecb6c182244837a7abbfe3504bf2ed48512bc0	tests/cases/diag/bad-binary-operands.diag
 file	1b5c5580dd62aa1be11c95caaee5974921db4292	tests/cases/diag/bad-unary-operand.diag
@@ -14570,6 +14571,7 @@ file	6a2912cf1f6a1cf19df1f3bcc061c3630d2fc661	tests/cases/diag/clause-order-uses
 file	240d23998d3d21d7a9798e0cd94780f26a0441e0	tests/cases/diag/clause-order.diag
 file	defa56f7385883deeb55cadc2aa87a0e14b28c90	tests/cases/diag/clayout-function-field-values.diag
 file	da44cc622c9803c54e461b3bf887830dee162e18	tests/cases/diag/clayout-function-field.diag
+file	6c13b2c47e91465f2464a5bddbbbcacb831cd568	tests/cases/diag/clayout-with-function-field.diag
 file	6900cbbb2274ec2db487e294b892566f9ff6a69d	tests/cases/diag/closure-call-while-borrowed.diag
 file	e3b928e19ef3b0ea76da2b1ed713df0987b281f6	tests/cases/diag/closure-captures-ref.diag
 file	bec3a9ef717d41ff6d38b205bc0ee66f462e178e	tests/cases/diag/closure-copied.diag
@@ -14744,6 +14746,7 @@ file	14ff1067239891d14d49d507abda485e172af235	tests/cases/diag/dyn-ref-this-fiel
 file	7bc91eb2f11a47a6d5cf5e76579140704ecd0fd3	tests/cases/diag/dyn-ref-this-list-field-modified.diag
 file	13a34b52c25f84b7916593df8a366bb68350c08f	tests/cases/diag/effect-bound-exceeded.diag
 file	0bc6fe39bf62306d8d31e9436886496882b74731	tests/cases/diag/effect-child-local-drop.diag
+file	b040d91659c95f225910480e8c4632841b548841	tests/cases/diag/effect-child-result-generic.diag
 file	1d07458984d26396267a15f2dec50560113106f7	tests/cases/diag/effect-concurrency-ops.diag
 file	0421dfa74dad351803dd1c0a625be232d8b2b434	tests/cases/diag/effect-direct-after-indirect-span.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/effect-for-enumerator-control.diag
@@ -14941,6 +14944,7 @@ file	a7d9e5d0b1992d5be0fd9434e79f1397443e6c0e	tests/cases/diag/generator-capturi
 file	249332e3ac766aacff2607cdc48df6296ead4035	tests/cases/diag/generator-catch-block.diag
 file	5c929bb827241d4401fb2619140487eac25b94ee	tests/cases/diag/generator-condition-binding.diag
 file	fc6609783f77bc70b3baf6ca25155484c6d078b4	tests/cases/diag/generator-condition-scope.diag
+file	b743f0735c39c3d3be4eac89af98627612c15ea5	tests/cases/diag/generator-cycle-wrapped.diag
 file	f323c492bf3637bc8bbe65fd8efc27d37fa3d491	tests/cases/diag/generator-defer-panicking-block.diag
 file	5bb178828d5810c7caaafa4884562202cf3fe63d	tests/cases/diag/generator-defer-panicking.diag
 file	7faf2b2194b9e212ebac301fa64edb50b990e9e8	tests/cases/diag/generator-defer.diag
@@ -14995,6 +14999,7 @@ file	9780944e9edf66a764527c16f0f068e2620ef340	tests/cases/diag/generic-body-chan
 file	a6a389c15fe1b13dd2956c102b3ac68ba74a4e62	tests/cases/diag/generic-cannot-infer.diag
 file	5a6579b3f3a500a73cf9dcec555c8868dbd7c213	tests/cases/diag/generic-conflicting-inference.diag
 file	02c2fe63c3fdc4e5a00d73fd2f1e99e999a905e5	tests/cases/diag/generic-guard-mutate-rebind.diag
+file	0552cbeb1923a907f43f72f7894ad5702efc7c0d	tests/cases/diag/generic-infer-untrusted-pointer.diag
 file	432a463f927aefc8642895f9c41386b444a7bc82	tests/cases/diag/generic-instantiation-rules.diag
 file	f562dff3ce4a5bcfc919bdaed699359930d3ee58	tests/cases/diag/generic-method.diag
 file	05d0898263d935a9eec1978546cae641964f0d3e	tests/cases/diag/generic-ref-changes-state.diag
@@ -15235,6 +15240,7 @@ file	f2a2a1f71ba4a6c4390953255d8bf9923022a02a	tests/cases/diag/mutex-guard-acros
 file	8ef2d5a4e29c31ec566f442e32c3763bc707ea2c	tests/cases/diag/mutex-guard-across-loop.diag
 file	3288031bdbc5d81442e1244355509e44a7a3882a	tests/cases/diag/mutex-guard-across-scope.diag
 file	3cdb403e8a875094e4763dbfa9fc2b631a443367	tests/cases/diag/mutex-guard-across-suspend.diag
+file	32697372f49c9c270f5da6b30a1579dce2bb110a	tests/cases/diag/mutex-guard-aggregates-defer-loops.diag
 file	b85ea01c76314f4eec03f6c8dd7744dd90cb3690	tests/cases/diag/mutex-guard-defer-suspends.diag
 file	526788aec0d73adaa102a0458449e49b5e641eb6	tests/cases/diag/mutex-guard-escapes.diag
 file	d6ca4133c61792adec8b931bd75964fcdaf006a3	tests/cases/diag/mutex-guard-in-generic.diag
@@ -15418,10 +15424,12 @@ file	89faa32b7bab1aa7ab158821894ba7991d4fb8fc	tests/cases/diag/ownership-defer-m
 file	c7f9a9b006d56ddd2d7a8998ccc8f463abb0a350	tests/cases/diag/ownership-defer-move-continue.diag
 file	d83b20b26c84a1853a7677ade3828f6e245493b7	tests/cases/diag/ownership-defer-move-in-loop.diag
 file	e5a2f486a23b08716a8203c4e2ed6db130ae7070	tests/cases/diag/ownership-move-this-used-after.diag
+file	5a6c6aa47b72cc4344cc142b6286bf00d13a123f	tests/cases/diag/ownership-narrowed-child-move-this.diag
 file	cb11a27147425dc49cb16c9242ac8c85ebdb1d28	tests/cases/diag/ownership-return-moved-by-defer.diag
 file	d506348b01e612273426191e287b8cc988e8caa1	tests/cases/diag/ownership-try-never-failing-cleanup.diag
 file	cefb84607ee9221d58244ce07a3e4aa30609be84	tests/cases/diag/ownership-wait-unlock-part-of-let.diag
 file	51a4b6b40d61b5b67b1a81e7e61285892a154c7c	tests/cases/diag/pairwise-parameter.test.diag
+file	7d957e2e82f71fe9c9f8ec151d0f2ccdbbfd0f01	tests/cases/diag/panic-handler-allocating-calls.diag
 file	5b25cdd6ac2c4b94fcb6fc26e9b235c76e70a4a9	tests/cases/diag/panic-handler-env.diag
 file	b1ee781eef85cb4986d0e99bce2b7c76208dcf80	tests/cases/diag/panic-handler-path.diag
 file	cdddfbcadfb41a27216d8a831a6cd43f54436d77	tests/cases/diag/panic-handler-reads-moved.diag
@@ -15470,6 +15478,7 @@ file	abd359a69187c32f9f8e4c894a10f72a3ce265bb	tests/cases/diag/process-cleanup-n
 file	ec2d56f1934c65effeb9801b40672eb68e4b413e	tests/cases/diag/process-cleanup-signature.diag
 file	b351555a7a5d50a91595e1bba31f4ccd2c3f18d6	tests/cases/diag/process-cleanup-twice.diag
 file	7f169461b6b1284087159bf22e162f866fb9ba40	tests/cases/diag/propagate-from-infallible.diag
+file	a14521973f96808515cf7239c9aca53c5975bcec	tests/cases/diag/property-cyclic-distinct.test.diag
 file	0510de28d69e12d5986a4cc44e48ec122ece67ea	tests/cases/diag/property-parameter.test.diag
 file	47624c37bc62e6d9576859b36774082102924b76	tests/cases/diag/property-with-cases.test.diag
 file	3e96402f08b24a5bcd1380bb346e199c27e84fdb	tests/cases/diag/provide-io-checked.diag
@@ -15486,6 +15495,7 @@ file	29a300702a6b563d31d00074167347a2c8cf81fc	tests/cases/diag/recover-before-as
 file	396104623669a6d2746fbdf74b36350153755a0a	tests/cases/diag/recover-before-enum/main.diag
 file	4591c46330513b67d59d957c4ec0de85fadc13af	tests/cases/diag/recovery.diag
 file	3af4b44f9d6dff439210cd709f8f91b1d5490a71	tests/cases/diag/recursive-cycle.diag
+file	7424d07e645b858f728cc7e58388e55a27b0dfb0	tests/cases/diag/recursive-result-untrusted.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/recursive-state-control.diag
 file	5e65b353d98c970ec763e7ddd4c3aba176cf452e	tests/cases/diag/recursive-state-field.diag
 file	b9528b02082f1118bb8a3c5fef14d7ed4c54992a	tests/cases/diag/recursive-state-payload.diag

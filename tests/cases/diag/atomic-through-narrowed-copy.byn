@@ -1,0 +1,9 @@
+// W2-SE-M2: `Atomic` mutation on a narrowed optional copy bound by a `for` loop still reports BYN3223.
+void main() {
+    let List<Atomic<i64>?> cells = [Atomic(i64(0))]
+    for x in cells {
+        if x is not null {
+            x.store(1)
+        }
+    }
+}

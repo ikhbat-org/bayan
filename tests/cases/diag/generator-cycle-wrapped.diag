@@ -1,0 +1,20 @@
+error BYN4708: the value of the generator `throughUnion` would contain itself
+
+  16 │     let h = asUnion(throughUnion())
+     │         ^ this holds a `Seq<i32> (from throughUnion)`
+     │
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator
+
+error BYN4708: the value of the generator `throughUntrusted` would contain itself
+
+  21 │     let u = Untrusted(throughUntrusted())
+     │         ^ this holds a `Seq<i32> (from throughUntrusted)`
+     │
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator
+
+error BYN4708: the value of the generator `throughResult` would contain itself
+
+  26 │     let r = asResult(throughResult())
+     │         ^ this holds a `Seq<i32> (from throughResult)`
+     │
+  help: use an explicit stack: keep the pending work in a loop instead of a nested generator

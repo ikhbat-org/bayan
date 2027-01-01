@@ -1,0 +1,29 @@
+// W2-SE-H5: dropping a `Child` in `Result<Child, E>` or through a generic `T` instantiation charges `suspend`.
+public void inResult(move Result<Child, IoError> r) {
+}
+
+void dropLocal<T>() {
+    let T? slot = null
+}
+
+public void callsPrivateGeneric() {
+    dropLocal<Child>()
+}
+
+public void dropPublic<T>(move T x) {
+}
+
+struct Box<T> {
+    T item
+
+    public void finish(move this) {
+    }
+}
+
+void drive(move Child a, move Child b) uses suspend {
+    dropPublic(move a)
+    let box = Box<Child> { item: move b }
+    box.finish()
+}
+
+void main() {}

@@ -1,0 +1,30 @@
+error BYN3315: the lambda on line 12 captures, so `badCapture` cannot store it
+
+  12 │     let badCapture = ops with { step: (x) => k }
+     │                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^ the lambda on line 12 captures a local of
+     │                                                  its frame
+     │
+  help: write `move` before the lambda and make the field's function type a `dyn` type
+
+error BYN8434: a lambda that captures `k` cannot be a C callback
+
+  12 │     let badCapture = ops with { step: (x) => k }
+     │                                       ^^^^^^^^
+     │
+  help: take the state through a pointer parameter instead; a C function pointer carries no
+        environment
+
+error BYN3318: `held` is a plain function value, borrowed for the call, and cannot be kept
+
+  13 │     let badValue = ops with { step: held }
+     │                    ^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: write `move dyn` before the function type of `held`, and keep that
+
+error BYN8433: `c_int -> c_int` cannot be a C callback in the `@cLayout` field `step`: the value is
+not a named function or a lambda
+
+  13 │     let badValue = ops with { step: held }
+     │                                     ^^^^
+     │
+  help: pass a named function or a lambda that captures nothing (spec §18.1)

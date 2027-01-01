@@ -1,0 +1,22 @@
+// W2-SE-H1: recursive by-value structs through `Result`, `Untrusted`, and error-set payloads are BYN2050.
+union error E {
+    bad
+}
+
+struct BadResult {
+    Result<BadResult, E> inner
+}
+
+struct BadUntrusted {
+    Untrusted<BadUntrusted> inner
+}
+
+union error ErrWrap {
+    wrap(BadErrStruct x)
+}
+
+struct BadErrStruct {
+    Result<i64, ErrWrap> r
+}
+
+void main() {}
