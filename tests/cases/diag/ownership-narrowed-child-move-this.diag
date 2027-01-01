@@ -1,0 +1,13 @@
+error BYN3203: `ch` is used after it was moved
+
+  6 │     if ch is not null {
+    │        ^^ moved on line 4
+    │
+  help: assign `ch` a new value before using it again, or move a `.copy()` of it instead
+
+error BYN3203: `ch` is used after it was moved
+
+  7 │         let _ = try ch.wait()
+    │                     ^^ moved on line 4
+    │
+  help: assign `ch` a new value before using it again, or move a `.copy()` of it instead

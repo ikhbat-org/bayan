@@ -1,0 +1,17 @@
+// W2-SE-M3: updating a `@cLayout` function field via `with` enforces `checkCFunctionFieldValue` (BYN8433 / BYN8434).
+@cLayout
+struct Ops {
+    (c_int) -> c_int step
+}
+
+c_int same(c_int x) => x
+
+void check((c_int) -> c_int held) {
+    let k = c_int(3)
+    let ops = Ops { step: same }
+    let badCapture = ops with { step: (x) => k }
+    let badValue = ops with { step: held }
+    let ok = ops with { step: same }
+}
+
+void main() {}

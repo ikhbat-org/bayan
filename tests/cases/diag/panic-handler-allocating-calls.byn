@@ -1,0 +1,20 @@
+// W2-SE-H6: panic handlers reject newly added allocating builtins and calls to allocating user functions (BYN4604).
+void allocates() uses alloc {
+    let _ = List<i64>()
+}
+
+void pureFn() {
+}
+
+void work() {
+    defer panicking {
+        allocates()
+        pureFn()
+        let _ = Mutex(0)
+        let _ = Arc(0)
+        let _ = Channel<i64>.open(capacity: 1)
+        let _ = CancelSource()
+    }
+}
+
+void main() {}

@@ -1,0 +1,30 @@
+// W2-SE-H2: generator cycles held inside `union`, `Untrusted`, and `Result` values are caught by `checkGeneratorCycles`.
+union Hold<T> {
+    wrap(T value)
+    empty
+}
+
+union error E {
+    bad
+}
+
+Hold<T> asUnion<T>(move T value) => Hold<T>.wrap(move value)
+
+Result<T, E> asResult<T>(move T value) => move value
+
+Seq<i32> throughUnion() {
+    let h = asUnion(throughUnion())
+    yield 1
+}
+
+Seq<i32> throughUntrusted() {
+    let u = Untrusted(throughUntrusted())
+    yield 1
+}
+
+Seq<i32> throughResult() {
+    let r = asResult(throughResult())
+    yield 1
+}
+
+void main() {}

@@ -402,7 +402,8 @@ FileId ioEntryFile(Ctx c) uses alloc {
                     continue if c.files[f].isTestFile
                     switch g.value.statement {
                         case .localDecl(let k):
-                            return f if k.value.kind != .constKeyword && !t11IsModuleAtomic(in c, from: f, for: in k.value)
+                            return f if k.value.kind != .constKeyword
+                                && !t11IsModuleAtomic(in c, from: f, for: in k.value)
                         default:
                             return f
                     }
@@ -2390,7 +2391,8 @@ bool t11IsModuleConst(in Ctx c, from FileId file, by string text) {
                 case .globalStatement(let g):
                     switch g.value.statement {
                         case .localDecl(let k):
-                            return true if k.value.kind == .constKeyword && t11Text(in c, from: f, at: k.value.name) == text
+                            return true if k.value.kind == .constKeyword
+                                && t11Text(in c, from: f, at: k.value.name) == text
                         default:
                             continue
                     }
@@ -2829,6 +2831,18 @@ void t11ExpandFuzz(ref Ctx c, from FileId file, at i64 declIndex, for parser.Tes
 /// target's range narrowed by each of its `requires` rules, which must be ranges of `it` (`t11NarrowBounds`). False with `why`
 /// set otherwise.
 bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, by ref string why) {
+    var seen = List<StructId>()
+    return t11PropertyBoundsSeen(ref c, for: type, to: ref lo, as: ref hi, by: ref why, with: ref seen)
+}
+
+bool t11PropertyBoundsSeen(
+    ref Ctx c,
+    for Type type,
+    to ref i64 lo,
+    as ref i64 hi,
+    by ref string why,
+    with ref List<StructId> seen
+) {
     if type == prim(.bool) {
         lo = 0
         hi = 1
@@ -2844,12 +2858,24 @@ bool t11PropertyBounds(ref Ctx c, for Type type, to ref i64 lo, as ref i64 hi, b
     }
     if kindOf(type) == .structType && c.distinct.contains(typeIndex(type)) {
         let s = typeIndex(type)
+        if listContains(in seen, by: s) {
+            why = "a cyclic `type distinct`, which has no generator"
+            return false
+        }
+        seen.append(s)
         let file = c.structs[s].file
         switch c.files[file].unit.members[c.structs[s].declIndex] {
             case .typeAliasDecl(let a):
                 let target = resolve(ref c, through: in TypeResolver { file: file }, for: in a.value.target)
                 if target == prim(.bool)
-                        || !t11PropertyBounds(ref c, for: target, to: ref lo, as: ref hi, by: ref why) {
+                        || !t11PropertyBoundsSeen(
+                            ref c,
+                            for: target,
+                            to: ref lo,
+                            as: ref hi,
+                            by: ref why,
+                            with: ref seen
+                        ) {
                     why = $"a `type distinct` over `{typeDisplay(ref c, by: target)}`, which has no generator"
                     return false
                 }
@@ -3101,7 +3127,13 @@ i64 t11PairIndex(in List<i64> bases, by in List<i64> sizes, at i64 i, as i64 a, 
 // ── Compilation.cs:371 CaseTitle ─────────────────────────────────────────────
 
 /// `quantity bounds (input: 101, valid: false)`: the title, then each parameter with its value as written.
-string t11CaseTitle(in Ctx c, from FileId file, for in parser.TestDecl t, by in parser.Expr values, FileId valueFile = -1) {
+string t11CaseTitle(
+    in Ctx c,
+    from FileId file,
+    for in parser.TestDecl t,
+    by in parser.Expr values,
+    FileId valueFile = -1
+) {
     let vf = valueFile >= 0 ? valueFile : file
     var sb = StrBuf()
     sb.append(t.title)

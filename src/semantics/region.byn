@@ -35,6 +35,10 @@ const i64 regionError = -4
 /// A return summary encodes a loan on a field of `this` as `regionFieldBase - field` (including `statePayload`).
 const i64 regionFieldBase = -5
 
+/// `Ctx.lambdaLends` bits: the `move` closure's result or error views the storage of something it owns.
+const i64 lambdaLendsResult = 1
+const i64 lambdaLendsError  = 2
+
 /// One entry of a C# store summary: `(Source, Target)` and the first place the body stores it (none for a broad callee).
 struct StorePair {
     i64       source
@@ -172,6 +176,10 @@ struct Regions {
     /// hold (`-1` means an unknown/external owner, forcing a program-long check). Replaced on straight-line
     /// assignments and joined across branches and loops.
     Map<LocalId, List<LocalId>>  keyReserved       = []
+    /// Closure locals (`dyn F`) mapped to every lambda `FuncId` they may hold (`-1` marks an unknown/dynamic source),
+    /// accumulated monotonically so calls through a known closure binding don't inherit unrelated closures of the same
+    /// signature (`closureLends`).
+    Map<LocalId, List<FuncId>>   closureLambdas    = []
     /// Nesting depth inside loops while walking statements; when > 0 callback-key assignments union instead of
     /// overwriting so loop-carried and zero-trip owners stay visible.
     i64                          keyLoopDepth      = 0
@@ -582,8 +590,9 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
             stores = stores || t41IsTarget(ref c, for: p)
         }
         for captured in copyIds(c.functions[lambda].captures) {
-            stores = stores || storesThrough(ref c, for: c.locals[captured].type)
+            stores = stores || t41KeepsCapture(ref c, for: lambda, by: c.locals[captured].type)
         }
+        stores = stores || t41MayLendCapture(ref c, for: lambda)
         var pairs = List<StorePair>()
         if stores {
             var none = Regions { fn: lambda, source: file, summary: true }
@@ -594,6 +603,14 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
         var kept = KeepingLambda { type: type, site: null, file: file }
         var targets = List<i64>()
         for pair in pairs {
+            if pair.target == regionResult && pair.lends && pair.source >= first {
+                kept.lends = c.functions[lambda].closure >= 0
+                continue
+            }
+            if pair.target == regionError && pair.lends && pair.source >= first {
+                kept.failLends = c.functions[lambda].closure >= 0
+                continue
+            }
             if pair.target < first {
                 continue if pair.source != regionAmbient || pair.target < 0
                 targets.append(pair.target) if !t37HasId(targets, for: pair.target)
@@ -611,7 +628,13 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
         if c.lambdaWritten[lambda].length != prev {
             found = true
         }
-        if kept.arguments || kept.ambient {
+        let lendsBits = (kept.lends ? lambdaLendsResult : 0) + (kept.failLends ? lambdaLendsError : 0)
+        let prevLends = c.lambdaLends.contains(lambda) ? c.lambdaLends[lambda] : 0
+        c.lambdaLends[lambda] = lendsBits
+        if lendsBits != prevLends {
+            found = true
+        }
+        if kept.arguments || kept.ambient || kept.lends || kept.failLends {
             found = addKeeper(ref c, by: kept) || found
         }
     }
@@ -639,6 +662,8 @@ bool addKeeper(ref Ctx c, by KeepingLambda k) {
         return false if x.type == k.type
             && x.arguments == k.arguments
             && x.ambient == k.ambient
+            && x.lends == k.lends
+            && x.failLends == k.failLends
             && x.written == k.written
     }
     c.keepingLambdas.append(k)
@@ -647,6 +672,25 @@ bool addKeeper(ref Ctx c, by KeepingLambda k) {
 
 /// Whether a call of a function value of type `t` may run the lambda or function `k`: one with the same parameters.
 bool runsLambda(ref Ctx c, for Type t, by KeepingLambda k) => sameParameters(ref c, for: t, by: k.type)
+
+/// Whether a call of a closure of function type `t` may run the `move` closure `k`: same parameters, return type, and
+/// error sets.
+bool runsClosure(ref Ctx c, for Type t, by KeepingLambda k) {
+    return false if !sameParameters(ref c, for: t, by: k.type)
+    let called = typeIndex(t)
+    let owned = typeIndex(k.type)
+    let calledRet = c.functionTypes[called].ret
+    let ownedRet = c.functionTypes[owned].ret
+    return false if !sameOrOpen(ref c, for: calledRet, by: ownedRet)
+        && !sameUnmarkedType(ref c, by: calledRet, as: ownedRet)
+    let calledErrors = copyIds(in c.functionTypes[called].errorSets)
+    let ownedErrors = copyIds(in c.functionTypes[owned].errorSets)
+    return false if calledErrors.length != ownedErrors.length
+    for e in ownedErrors {
+        return false if !t37HasId(in calledErrors, for: e)
+    }
+    return true
+}
 
 /// Whether the function types `t` and `own` take the same parameters. A type parameter may be any type.
 bool sameParameters(ref Ctx c, for Type t, by Type own) {
@@ -805,6 +849,16 @@ bool t41IsTarget(ref Ctx c, for LocalId p) =>
     (t37RefOrOut(c, for: p) || storesThrough(ref c, for: c.locals[p].type))
     && t41MayHold(ref c, for: c.locals[p].type)
 
+/// Whether what the lambda `fn` stores in a capture of type `t` outlives the call: a view's, or a closure's own.
+bool t41KeepsCapture(ref Ctx c, for FuncId fn, by Type t) =>
+    storesThrough(ref c, for: t) || c.functions[fn].closure >= 0 && t41MayHold(ref c, for: t)
+
+/// Whether the result or the error of the lambda `fn` may view what it owns: a `move` closure's captures live in it.
+bool t41MayLendCapture(ref Ctx c, for FuncId fn) =>
+    c.functions[fn].closure >= 0
+    && c.functions[fn].captures.length > 0
+    && (t41MayHold(ref c, for: c.functions[fn].returnType) || failureType(ref c, for: fn) is not null)
+
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
 bool t41MayHold(ref Ctx c, for Type t) {
     var seen = List<Type>()
@@ -832,6 +886,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
             || (type == builtinType(.arena) && c.locals[p].modifier != .moveKeyword)
         r.depthOf[p] = callerOwned ? 0 : 1
         r.declaredAt[p] = -1
+        invalidateClosureLocal(ref r, with: ref c, for: p)
         // What a parameter points to belongs to the caller; the marker keeps that known after unions.
         if r.summary {
             if t41IsTarget(ref c, for: p) {
@@ -866,13 +921,18 @@ void runRegions(ref Regions r, through ref Ctx c) {
         let ambient = Region { depth: 0, name: "the caller's allocator", source: regionAmbient }
         r.contexts.append(Borrow { regions: [ambient], owners: [] })
     }
+    if c.functions[r.fn].kind == .lambda {
+        for cap in copyIds(c.functions[r.fn].captures) {
+            invalidateClosureLocal(ref r, with: ref c, for: cap)
+        }
+    }
     // A lambda's captures come after its parameters: `lambdaStores` reads what the body stores into and from them.
     if r.summary && c.functions[r.fn].kind == .lambda {
         let captures = copyIds(c.functions[r.fn].captures)
         for k in 0..captures.length {
             let type = c.locals[captures[k]].type
             continue if !t41MayHold(ref c, for: type)
-            if storesThrough(ref c, for: type) {
+            if t41KeepsCapture(ref c, for: r.fn, by: type) {
                 r.targets[captures[k]] = ps.length + k
             }
             r.locals[captures[k]] = unionBorrow(
@@ -983,13 +1043,14 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
         case .localDecl:
             let local = c.bLocalDecls[i].local
             let init = c.bLocalDecls[i].initializer
-            declareBorrow(ref r, through: ref c, for: local, at: c.bLocalDecls[i].span.start)
+            declareBorrow(ref r, through: ref c, for: local, at: c.bLocalDecls[i].span.start, unknownClosure: false)
             if init != -1 {
                 let value = exprRegions(ref r, through: ref c, for: init)
                 storeBorrow(ref r, through: ref c, for: local, by: in value, at: nodeSpan(in c, for: init))
                 referBorrow(ref r, through: ref c, for: local, by: init)
                 argSpanBind(ref r, through: ref c, for: local, by: init)
                 trackCallbackKey(ref r, with: ref c, for: local, by: init)
+                trackClosureLocal(ref r, with: ref c, for: local, by: init)
             }
         case .exprStmt:
             let _ = exprRegions(ref r, through: ref c, for: c.bExprStmts[i].expr)
@@ -1018,6 +1079,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
                 referBorrow(ref r, through: ref c, for: targetLocal, by: valueExpr)
                 argSpanBind(ref r, through: ref c, for: targetLocal, by: valueExpr)
                 trackCallbackKey(ref r, with: ref c, for: targetLocal, by: valueExpr)
+                trackClosureLocal(ref r, with: ref c, for: targetLocal, by: valueExpr)
             }
         case .returnStmt:
             let valueExpr = c.bReturns[i].value
@@ -1310,9 +1372,12 @@ void iterateRegions(
     r.dirty = outerDirty || changed
 }
 
-void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 position) {
+void declareBorrow(ref Regions r, through ref Ctx c, for LocalId local, at i64 position, bool unknownClosure = true) {
     r.depthOf[local] = r.depth
     r.declaredAt[local] = position
+    if unknownClosure {
+        invalidateClosureLocal(ref r, with: ref c, for: local)
+    }
 }
 
 /// Q1229: whether a value of `type` owns `List` or `Map` storage that assigning over it frees (the emitter's
@@ -1754,6 +1819,9 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             for capture in captureExprs {
                 let b = exprRegions(ref r, through: ref c, for: capture)
                 captures = unionBorrow(in captures, by: in b)
+                if c.bLambdas[i].closure < 0 && boundKind(capture) == .local {
+                    invalidateClosureLocal(ref r, with: ref c, for: c.bLocals[boundIndex(capture)].local)
+                }
             }
             storeCaptures(ref r, with: ref c, for: e, to: ref captures)
             // Closures tasks 4 and 7: a closure `dyn F` boxes its captures, so it borrows what they borrow (a view's
@@ -1940,7 +2008,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     switch member {
         case .ioReadAll or .intToString or .stringCopy or .stringLowercased or .stringUppercased
             or .stringReplaced or .stringRepeated or .stringJoined or .utf16Copy
-            or .stringPadded or .bytesToString or .spanCopy or .listCopy:
+            or .stringPadded or .bytesToString or .spanCopy or .listCopy or .mapCopy or .strBufCopy:
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.
             return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
             return move elements

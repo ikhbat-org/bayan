@@ -30,6 +30,7 @@ Stmt parseBlock(ref Parser p, bool rejectPostfix = false) {
         Owned(BlockStmt { span: TextSpan { start: start, length: 0 }, statements: List<Stmt>() }),
     ) if open.length == 0
     lintNestingDepth(ref p, at: open)
+    let bindExitsAt = p.bindExits.length
     var statements = List<Stmt>()
     while p.kind() != .closeBrace && !p.atEnd() {
         // Functions do not nest: a function header on a new line means this block was never closed.
@@ -44,8 +45,8 @@ Stmt parseBlock(ref Parser p, bool rejectPostfix = false) {
     }
     expectClose(ref p, from: open, for: "block")
     p.blockDepth -= 1
-    if p.bindExits.length > 0 {
-        lintBindExits(ref p, for: statements)
+    if p.bindExits.length > bindExitsAt {
+        lintBindExits(ref p, for: statements, from: bindExitsAt)
     }
     let span = p.spanFrom(start)
     if rejectPostfix {
@@ -429,55 +430,87 @@ void reportTypeFirstLocal(
 /// the BYN1821 fix declares it `var` (J55). A write through a mutating method is not seen here; the binder
 /// reports it (BYN3100) with a fix to `var`.
 bool isWrittenLater(ref Parser p, for TextSpan name) {
-    var i64 depth = 0
-    for i in p.pos..p.count {
-        let kind = p.kindAt(i)
-        if kind == .openBrace {
-            depth += 1
-        } else if kind == .closeBrace {
-            depth -= 1
-            return false if depth < 0
-        } else if kind == .endOfFile {
-            return false
-        }
-        continue if kind != .identifier
-            || !hasText(ref p, at: i, as: name)
-            || i > 0 && (p.kindAt(i - 1) == .dot || p.kindAt(i - 1) == .questionDot)
-        if i > 0 {
-            let before = p.kindAt(i - 1)
-            return true if before is .refKeyword or .outKeyword or .plusPlus or .minusMinus
-        }
-        var j = i + 1
-        while true {
-            if p.kindAt(j) == .dot && isName(p.kindAt(j + 1)) {
-                j += 2
-                continue
-            }
-            if p.kindAt(j) == .openBracket {
-                let close = matchingClose(ref p, at: j)
-                if close > 0 {
-                    j = close + 1
-                    continue
-                }
-            }
-            break
-        }
-        if isAssignmentKind(p.kindAt(j)) || p.kindAt(j) == .plusPlus || p.kindAt(j) == .minusMinus
-                || p.kindAt(j) == .greater && p.kindAt(j + 1) == .greaterEquals {
-            return true
+    if p.writeBlockEnds.length == 0 {
+        initWriteSites(ref p)
+    }
+    let id = p.writeSiteIds.tryGet(at: p.lexed.source.getText(name)) ?? return false
+    let limit = p.writeBlockEnds[p.pos]
+    var i64 lo = 0
+    var hi = p.writeSiteLists[id].length
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2
+        if p.writeSiteLists[id][mid] < p.pos {
+            lo = mid + 1
+        } else {
+            hi = mid
         }
     }
-    return false
+    return lo < p.writeSiteLists[id].length && p.writeSiteLists[id][lo] < limit
 }
 
-/// Whether token `index` has the source text of `name` (the C# `Text(_tokens[i]) != name`).
-bool hasText(ref Parser p, at i64 index, as TextSpan name) {
-    let token = p.lexed.tokens[index]
-    return false if token.length != name.length
-    for k in 0..name.length {
-        return false if p.lexed.source.bytes[token.start + k] != p.lexed.source.bytes[name.start + k]
+void initWriteSites(ref Parser p) {
+    var ends = List<i64>()
+    for i in 0..p.count {
+        ends.append(p.count - 1)
     }
-    return true
+    var closes = List<i64>()
+    closes.append(p.count - 1)
+    var k = p.count - 1
+    while k >= 0 {
+        let kind = p.kindAt(k)
+        if kind == .closeBrace {
+            closes.append(k)
+            ends[k] = k
+        } else if kind == .openBrace {
+            if closes.length > 1 {
+                let _ = closes.removeLast()
+            }
+            ends[k] = closes[closes.length - 1]
+        } else {
+            ends[k] = closes[closes.length - 1]
+        }
+        k -= 1
+    }
+    p.writeBlockEnds = move ends
+    for i in 0..p.count - 1 {
+        continue if !isWriteSite(ref p, at: i)
+        let name = p.textOf(p.lexed.tokens[i])
+        if let id = p.writeSiteIds.tryGet(at: name) {
+            p.writeSiteLists[id].append(i)
+        } else {
+            let id = p.writeSiteLists.length
+            p.writeSiteIds[name] = id
+            var sites = List<i64>()
+            sites.append(i)
+            p.writeSiteLists.append(move sites)
+        }
+    }
+}
+
+bool isWriteSite(ref Parser p, at i64 i) {
+    return false if p.kindAt(i) != .identifier
+        || i > 0 && (p.kindAt(i - 1) == .dot || p.kindAt(i - 1) == .questionDot)
+    if i > 0 {
+        let before = p.kindAt(i - 1)
+        return true if before is .refKeyword or .outKeyword or .plusPlus or .minusMinus
+    }
+    var j = i + 1
+    while true {
+        if p.kindAt(j) == .dot && isName(p.kindAt(j + 1)) {
+            j += 2
+            continue
+        }
+        if p.kindAt(j) == .openBracket {
+            let close = matchingClose(ref p, at: j)
+            if close > 0 {
+                j = close + 1
+                continue
+            }
+        }
+        break
+    }
+    return isAssignmentKind(p.kindAt(j)) || p.kindAt(j) == .plusPlus || p.kindAt(j) == .minusMinus
+        || p.kindAt(j) == .greater && p.kindAt(j + 1) == .greaterEquals
 }
 
 /// `=` and the compound assignments, the C# `TokenKind.Equals or TokenKind.PlusEquals or …` lists.
@@ -614,20 +647,12 @@ i64 reportBraceless(
         let merged = TextSpan.fromBounds(hSpan.start, until: fixSpan.end)
         // The merged fix copies the source up to this body (an `if`'s `then` block before a braceless `else`); a
         // fix in there would overlap it, so the header loses its fix and BYN1205 keeps its own.
-        var overlaps = false
-        if hasFix {
-            for i in 0..p.lexed.diagnostics.length {
-                if i != header && !p.lexed.diagnostics[i].code.isEmpty && p.lexed.diagnostics[i].hasFix
-                        && p.lexed.diagnostics[i].fixSpan.start < merged.end
-                        && p.lexed.diagnostics[i].fixSpan.end > merged.start {
-                    overlaps = true
-                }
-            }
-        }
+        let overlaps = hasFix && p.hasFixIn(for: merged, by: header)
         if hasFix && !overlaps {
             let between = p.lexed.source.getText(TextSpan.fromBounds(hSpan.end, until: fixSpan.start))
             p.lexed.diagnostics[header].fixSpan = merged
             p.lexed.diagnostics[header].fixReplacement = $"{hReplacement}{between}{replacement}"
+            p.noteFixSpan(at: header, for: merged)
         } else {
             p.lexed.diagnostics[header].hasFix = false
         }
@@ -716,18 +741,24 @@ bool bodyBraceFirst(ref Parser p, from i64 index) {
 
 /// The index of the `)` closing the `(` at `open`, or the end of file.
 i64 matchingClose(ref Parser p, at i64 open) {
-    var i64 depth = 0
-    for i in open..p.count {
-        switch p.kindAt(i) {
-            case .openParen or .openBracket or .openBrace:
-                depth += 1
-            case .closeParen or .closeBracket or .closeBrace:
-                depth -= 1
-                return i if depth == 0
-            default:
-                continue
+    if p.closeAt.length == 0 {
+        var opens = List<i64>()
+        for i in 0..p.count {
+            p.closeAt.append(p.count - 1)
+            switch p.kindAt(i) {
+                case .openParen or .openBracket or .openBrace:
+                    opens.append(i)
+                case .closeParen or .closeBracket or .closeBrace:
+                    if opens.length > 0 {
+                        p.closeAt[opens.removeLast()] = i
+                    }
+                default:
+                    continue
+            }
         }
     }
+    return p.closeAt[open] if open >= 0 && open < p.count
+        && (p.kindAt(open) is .openParen or .openBracket or .openBrace)
     return p.count - 1
 }
 
@@ -806,18 +837,21 @@ Expr parseBareCondition(ref Parser p) {
 /// Whether a `{` here may open a struct literal or property pattern: not at the top level of a bare condition.
 bool braceLiteralAllowed(ref Parser p) {
     return true if p.conditionStart < 0
-    var i64 depth = 0
-    for i in p.conditionStart..p.pos {
-        switch p.kindAt(i) {
-            case .openParen or .openBracket or .openBrace:
-                depth += 1
-            case .closeParen or .closeBracket or .closeBrace:
-                depth -= 1
-            default:
-                continue
+    if p.bracketDepths.length == 0 {
+        var i64 depth = 0
+        for i in 0..p.count {
+            p.bracketDepths.append(depth)
+            switch p.kindAt(i) {
+                case .openParen or .openBracket or .openBrace:
+                    depth += 1
+                case .closeParen or .closeBracket or .closeBrace:
+                    depth -= 1
+                default:
+                    continue
+            }
         }
     }
-    return depth > 0
+    return p.bracketDepths[p.pos] - p.bracketDepths[p.conditionStart] > 0
 }
 
 /// `unlikely` after `if`, as a word rather than a variable: something follows it after a space.
@@ -830,6 +864,8 @@ bool atUnlikely(ref Parser p) =>
 Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostfix = false) {
     let keyword = p.advance()
     return parseIfLet(ref p, from: start, rejectPostfix: rejectPostfix) if p.kind() == .letKeyword
+    return Stmt.errorStmt(Owned(ErrorStmt { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     let keywordIndex = p.pos - 1
     var likelihood = Likelihood.none
     if p.kind() == .neverKeyword && p.peek(1) != .openBrace && canStartExpression(p.peek(1)) {
@@ -895,6 +931,8 @@ Stmt parseIf(ref Parser p, from i64 start, bool elseIf = false, bool rejectPostf
 
 /// `if let x = e { … }`, after `if`: a bare value as in `while let`, then an optional `else if` or `else` block.
 Stmt parseIfLet(ref Parser p, from i64 start, bool rejectPostfix) {
+    return Stmt.errorStmt(Owned(ErrorStmt { span: spanOf(p.current()) })) if !p.enterDepth()
+    defer p.leaveDepth()
     let _ = p.advance()
     let variable = expectName(ref p, "a variable name")
     let _ = p.expect(.equals)
@@ -1135,6 +1173,7 @@ Stmt parseUnless(ref Parser p, from i64 start, bool rejectPostfix = false) {
                 p.lexed.diagnostics[bracesReport].hasFix = true
                 p.lexed.diagnostics[bracesReport].fixSpan = braces.fixSpan
                 p.lexed.diagnostics[bracesReport].fixReplacement = braces.fixReplacement
+                p.noteFixSpan(at: bracesReport, for: braces.fixSpan)
             }
         }
     }

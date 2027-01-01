@@ -1,0 +1,39 @@
+// Audit H2: a `move` closure owns what it captures, so a view of a capture stored in a `ref` parameter would dangle once a
+// later call grows the capture or the closure is dropped: the store is refused.
+void leaked() uses alloc, console {
+    var List<i64> xs = [1, 2, 3]
+    var views = List<ReadOnlySpan<i64>>()
+    var dyn((ref List<ReadOnlySpan<i64>>) -> void uses alloc) f = move (ref sink) => {
+        sink.append(xs.span)
+        xs.append(4)
+    }
+    f(ref views)
+    print($"{views[0][0]}")
+}
+
+void assigned() uses alloc, console {
+    var b = StrBuf()
+    b.append("hello")
+    var text = ""
+    var dyn((ref string) -> void) f = move (ref into) => { into = b.view }
+    f(ref text)
+    print(text)
+}
+
+// A copy of a capture, and a view of what outlives the closure, are fine.
+void main() uses alloc, console {
+    leaked()
+    assigned()
+    let List<i64> ys = [7, 8, 9]
+    let outer = ys.span
+    var List<i64> xs = [1, 2, 3]
+    var copies = List<i64>()
+    var views = List<ReadOnlySpan<i64>>()
+    var dyn((ref List<i64>, ref List<ReadOnlySpan<i64>>) -> void uses alloc) g = move (ref c, ref v) => {
+        c.append(xs[0])
+        v.append(outer)
+        xs.append(4)
+    }
+    g(ref copies, ref views)
+    print($"{copies[0] + views[0][0]}")
+}

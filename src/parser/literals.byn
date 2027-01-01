@@ -140,8 +140,12 @@ void unescape(ReadOnlySpan<rune> text, to ref List<rune> result, bool interpolat
             result.append(next)
             i += 1
         } else if next == 'u' && i + 2 < text.length && text[i + 2] == '{' {
-            let close = indexOf(text[i + 3..text.length], for: '}')
-            let value = close > 0 ? hexValue(text[i + 3..i + 3 + close]) : -1
+            var i64 close = 0
+            while i + 3 + close < text.length && isHexRune(text[i + 3 + close]) {
+                close += 1
+            }
+            let validClose = close > 0 && i + 3 + close < text.length && text[i + 3 + close] == '}'
+            let value = validClose ? hexValue(text[i + 3..i + 3 + close]) : -1
             if value >= 0 {
                 result.append(rune(u32(value)))
                 i += 3 + close
@@ -154,6 +158,8 @@ void unescape(ReadOnlySpan<rune> text, to ref List<rune> result, bool interpolat
         i += 1
     }
 }
+
+bool isHexRune(rune r) => r is '0'..='9' or 'a'..='f' or 'A'..='F'
 
 /// The scalar `int.TryParse(…, AllowHexSpecifier)` reads from `digits` when `Rune.IsValid` accepts it, else -1.
 /// Leading zeros do not count against the eight digits an `int` holds, and every value an `int` holds past

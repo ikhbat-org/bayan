@@ -420,8 +420,10 @@ i32 mutateCommand(
     let useCache = t13CacheEnabled(noCache: o.noCache)
     var string? cacheDir = null
     if useCache {
-        cacheDir = Path.combine(cacheDirectory(), "mutate")
-        t13CacheTrim(cacheDir ?? "", by: t13CacheEntries)
+        tagCacheDirectory(ref d)
+        let dir = t13CacheDir()
+        t13CacheTrim(dir, by: t13CacheEntries)
+        cacheDir = dir
     }
     // the build's key (cache.byn `t9Key`): compiler version, mode, `--cpu`, C compiler and its identity, flags, runtime C and the
     // schemata C, so a change to any of them misses every cached mutant
@@ -963,7 +965,7 @@ MutationResult mutationRun(
     string? cacheDir = null,
     string sourceHash = "",
     bool quiet = false
-) uses alloc, clock, console, env, fs, process {
+) uses alloc, clock, console, env, fs, process, random {
     var i64 processes = 0
     var Map<i64, i64> time = []
     var Map<i64, Map<i64, bool>> reach = []
@@ -1054,7 +1056,7 @@ bool t13CacheEnabled(bool noCache) uses alloc, env {
     return v != "off"
 }
 
-/// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/mutate/`; `sourceHash` is the schemata build's `t9Key`.
+/// Spec 037 R4: content-addressed key for one mutant outcome under `<cache>/v1/mutate/`; `sourceHash` is the schemata build's `t9Key`.
 string t13MutantCacheKey(string sourceHash, by in ExternalSite site, for in List<i64> covering) uses alloc {
     var sb = StrBuf()
     sb.append(
@@ -1113,39 +1115,56 @@ MutantResult? t13CacheLookup(string dir, by string key, for in ExternalSite site
 }
 
 /// Spec 037 R4: persists one mutant result to `<dir>/<key>` (best-effort; IO errors are ignored).
-/// Atomic: the payload goes to `<key>.tmp-<nanos>` and is renamed over `<key>`, so a reader never sees a torn entry.
-void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, clock, fs {
+/// Atomic: the payload goes to a process/random-unique `<key>.tmp-...` file and is renamed over `<key>`, so concurrent writers
+/// do not collide and a reader never sees a torn entry.
+void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, clock, fs, random {
     Io.createDirectory(dir) catch return
     let path = Path.combine(dir, key)
-    let temp = $"{path}.tmp-{Io.monotonicNanos()}"
+    let temp = $"{path}.tmp-{Rt.Internal.processId()}-{Instant.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}"
     let killer = result.killedBy is not null ? $"{result.killedBy}" : ""
     let payload = $"{t13StatusCode(result.status)}\t{killer}\n"
-    Io.writeFile(temp, payload.bytes) catch return
+    Io.writeFile(temp, payload.bytes) catch {
+        Io.remove(temp) catch {}
+        return
+    }
     Fs.rename(temp, to: path) catch {
         Io.remove(temp) catch {}
     }
 }
 
-/// The most entries `<cache>/mutate` keeps (docs/memory-leaks.md rule 3).
+/// The most entries `<cache>/v1/mutate` keeps (docs/memory-leaks.md rule 3).
 const i64 t13CacheEntries = 20000
 
-/// Trims `dir` to `limit` entries when it holds more: the oldest by modification time go until 3/4 of `limit` are left (stale
-/// `.tmp-` files of killed runs age out the same way). Best-effort: an IO error ends it.
-void t13CacheTrim(string dir, by i64 limit) uses alloc, fs {
-    t13CacheTrimEntries(dir, by: limit) catch return
-}
+/// Entries modified less than 10 minutes ago are kept past `t13CacheEntries` so concurrent runs do not evict fresh entries.
+const i64 t13CacheMinAge = 600000000000
 
-/// The body of `t13CacheTrim`.
-void t13CacheTrimEntries(string dir, by i64 limit) uses alloc, fs fails IoError {
-    let names = try Io.listDir(dir)
-    return if names.length <= limit
+/// `<cache>/v1/mutate` (under `cacheData()`, covered by `v1/CACHEDIR.TAG` and `bayan clean --cache`).
+string t13CacheDir() uses alloc, env => Path.combine(cacheData(), "mutate")
+
+/// Trims `dir` to `limit` entries when it holds more: the oldest by modification time go until 3/4 of `limit` are left,
+/// keeping entries modified within `minAgeNanos`; stale `.tmp-` files (>1 hour) of killed runs are swept on every call.
+/// Best-effort: vanished entries (concurrent renames/evictions) and IO errors are ignored per file.
+void t13CacheTrim(string dir, by i64 limit, until i64 minAgeNanos = t13CacheMinAge) uses alloc, clock, fs {
+    let names = Io.listDir(dir) catch return
+    let now = Instant.now().nanos
     var paths = List<string>()
     var used = List<i64>()
     for name in names {
         let path = Path.combine(dir, name)
+        let temp = name.contains(".tmp-")
+        continue if !temp && names.length <= limit
+        continue if !Fs.fileExists(path)
+        let written = Fs.modified(path) catch continue
+        if temp {
+            if written.nanos < now - 3600000000000 {
+                Io.remove(path) catch continue
+            }
+            continue
+        }
         paths.append(path)
-        used.append((try Fs.modified(path)).nanos)
+        used.append(written.nanos)
     }
+    return if paths.length <= limit
     var order = List<i64>()
     for i in 0..paths.length {
         order.append(i)
@@ -1160,7 +1179,8 @@ void t13CacheTrimEntries(string dir, by i64 limit) uses alloc, fs fails IoError 
     let keep = limit - limit / 4
     for i in order {
         break if count <= keep
-        Io.remove(paths[i]) catch {}
+        continue if minAgeNanos > 0 && used[i] > now - minAgeNanos
+        Io.remove(paths[i]) catch continue
         count -= 1
     }
 }

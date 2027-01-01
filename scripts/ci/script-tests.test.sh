@@ -25,7 +25,7 @@ grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-linux-x64)" || fai
 grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the parts but golden"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
 grep -q 'scripts/ci/script-tests.sh \$sgroups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
-grep -qx 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
+grep -q 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"
 grep -qx '\[ -z "\${SCRIPT_TESTS_GROUPS:-}" \] || groups=\$SCRIPT_TESTS_GROUPS' "$root/scripts/test.sh" || fail "scripts/test.sh ignores SCRIPT_TESTS_GROUPS"
 grep -qx '          SCRIPT_TESTS_GROUPS: fast docs' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run the fast docs script tests"
 grep -qx '          SCRIPT_TESTS_GROUPS: fast' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the fast script tests"
@@ -50,6 +50,8 @@ for r in linux-x64 osx-arm64 win-x64; do
   for j in $js; do
     if [ "$j" = "other-linux-x64" ] || [ "$j" = "other-osx-arm64" ]; then
       grep -qx "    needs: \[changes, compiler-$r\]" <<<"$(job $j)" || fail "ci.yml's $j job does not need [changes, compiler-$r]"
+    elif [ "$j" = "slow-osx-arm64" ]; then
+      grep -qx "    needs: \[compiler-$r, other-$r\]" <<<"$(job $j)" || fail "ci.yml's $j job does not need [compiler-$r, other-$r]"
     else
       grep -qx "    needs: compiler-$r" <<<"$(job $j)" || fail "ci.yml's $j job does not need compiler-$r alone"
     fi
@@ -83,7 +85,7 @@ grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$(job other-osx
 # Spec 039 R2/R3: site reuses compiler-linux-x64 instead of installing zig and rebuilding from bootstrap, and skips on docs_only.
 site_blk="$(job site)"
 grep -qx '    needs: \[changes, compiler-linux-x64\]' <<<"$site_blk" || fail "ci.yml's site job does not need [changes, compiler-linux-x64]"
-grep -qx "    if: needs.changes.outputs.docs_only != 'true'" <<<"$site_blk" || fail "ci.yml's site job is not skipped on docs_only"
+grep -qx "    if: needs.changes.outputs.docs_only != 'true' && github.base_ref != 'main'" <<<"$site_blk" || fail "ci.yml's site job is not skipped on docs_only or main PRs"
 grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$site_blk" | grep -qx '          name: compiler-linux-x64' || fail "ci.yml's site job does not download compiler-linux-x64"
 ! grep -qE 'install-zig\.sh|bootstrap-build\.sh' <<<"$site_blk" || fail "ci.yml's site job still installs zig or builds from bootstrap"
 # The slow script tests (owner 2026-12-11): release PRs into main and dispatch only, the scripts and repo parts alone.

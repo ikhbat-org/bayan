@@ -1,0 +1,20 @@
+error BYN3306: cannot return a borrow of `xs`, which is freed when `returnFromRef` returns
+
+  9 │     return try f(ref xs)
+    │            ^^^^^^^^^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3306: cannot return a borrow of `xs`, which is freed when `returnFromOut` returns
+
+  14 │     return try f(out xs)
+     │            ^^^^^^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3323: `xs` is modified while `kept` still borrows it
+
+  25 │     xs.append(4)
+     │     ^^^^^^^^^^^^ `kept` is used again on line 26
+     │
+  help: finish using `kept` first, or copy what it needs before changing `xs`

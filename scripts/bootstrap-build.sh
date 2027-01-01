@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the self-hosted compiler from the bootstrap with no .NET (spec 019 R24, T40).
-#   bash scripts/bootstrap-build.sh [--out DIR] [--cache]
+#   bash scripts/bootstrap-build.sh [--out DIR] [--cache] [--split-c]
 # Stage 0: bootstrap/bayan.c + bootstrap/bayan-rt.c with a C compiler ($CC, else cc, else zig cc), the flags of README.md
 #          (the `safe` ones of src/driver/cc.byn, with zig's -mcpu=baseline); -lshell32 instead of -lm on Windows, as runtime/tests/run.sh.
 # Stage 1: stage 0 builds src/driver: `<stage0> build --mode safe --package src -o <stage1> src/driver`, as scripts/test.sh.
@@ -13,12 +13,13 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
 
-out="$root/tmp/bootstrap-build"; usecache=0
+out="$root/tmp/bootstrap-build"; usecache=0; splitc=0
 while [ $# -gt 0 ]; do
   case "$1" in
     (--out) [ $# -ge 2 ] && [ -n "$2" ] || { echo "bootstrap-build.sh: --out expects a directory" >&2; exit 2; }; out=$2; shift 2 ;;
     (--cache) usecache=1; shift ;;
-    (*) echo "bootstrap-build.sh: unexpected argument '$1' (--out DIR, --cache)" >&2; exit 2 ;;
+    (--split-c) splitc=1; shift ;;
+    (*) echo "bootstrap-build.sh: unexpected argument '$1' (--out DIR, --cache, --split-c)" >&2; exit 2 ;;
   esac
 done
 
@@ -54,7 +55,8 @@ if [ -n "$ckey" ] && bash "$sc" get "$ckey" "$s1"; then echo "$s1"; exit 0; fi
 if ! "${cc[@]}" -std=c11 "$s0_opt" -DBYN_NDEBUG -fwrapv -ffp-contract=off bootstrap/bayan.c bootstrap/bayan-rt.c "$lib" -o "$s0" >"$out/stage0.log" 2>&1; then
   echo "bootstrap-build.sh: stage 0 failed (C compile of bootstrap/bayan.c); log: $out/stage0.log" >&2; exit 1
 fi
-if ! "$s0" build --mode safe --package src -o "$s1" src/driver >"$out/stage1.log" 2>&1; then
+s1_extra=(); [ $splitc = 1 ] && s1_extra=(--split-c)
+if ! "$s0" build --mode safe --package src ${s1_extra[@]+"${s1_extra[@]}"} -o "$s1" src/driver >"$out/stage1.log" 2>&1; then
   echo "bootstrap-build.sh: stage 1 failed (stage 0 building src/driver); log: $out/stage1.log" >&2; exit 1
 fi
 [ -z "$ckey" ] || bash "$sc" put "$ckey" "$s1"

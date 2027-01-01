@@ -1,25 +1,26 @@
 #!/bin/bash
-# mutate-nightly.sh — the batch mutation run spread over nights, one selfhost .byn file at a time. Run from the repo root.
+# mutate-nightly.sh — the batch mutation run spread over nights, one selfhost family (src/<dir>) at a time. Run from the repo root.
 #   bash scripts/selfhost/mutate-nightly.sh --deadline HH:MM [--state <dir>] [--tasks <tasks.md>]...
 # The queue is every file of `mutate-batch.sh --list` (--tasks passed through), in path order; <state> (default
-# $HOME/mutate-nightly) keeps `cursor` (the last file run) and `secs/<file-slug>` (the last run time of each file; the slowest
-# is the largest of them, 900 before the first, so an outlier is replaced when its file runs again) and holds `lock` (a directory
-# with its pid, taken over when the pid is gone; a second nightly on the state exits 2). Each file runs as `mutate-batch.sh --files <file>` against a scratch copy of tests/quality-baseline.json
-# (MUTATE_BASELINE=<state>/baseline.json), so the repo is never edited; the runner never commits or pushes.
-# Before each file it stops when less than `slowest` remains before the deadline (the next HH:MM after the start), and it
+# $HOME/mutate-nightly) keeps `cursor` (the last file run) and `secs/<family-slug>` (the last run time of each family; the slowest
+# is the largest of them, 900 before the first, so an outlier is replaced when its family runs again) and holds `lock` (a directory
+# with its pid, taken over when the pid is gone; a second nightly on the state exits 2). Unhandled files sharing a family run together
+# as `mutate-batch.sh --files <csv> --jobs ${MUTATE_JOBS:-4}` against a scratch copy of tests/quality-baseline.json
+# (MUTATE_BASELINE=<state>/baseline.json), so the repo is never edited and BAYAN_SNAPSHOT records once per family; the runner never commits or pushes.
+# Before each batch it stops when less than `slowest` remains before the deadline (the next HH:MM after the start), and it
 # stops after one pass over the queue; the next night resumes after the cursor and wraps to the first file after the last.
-# Per night <state>/<YYYY-MM-DD>.log gets one line per file (file, rc, seconds, every build's score line) and the stop reason; the group's
-# reports and per-site logs are copied to <state>/reports/<file-slug>/. A file that fails its score (rc 1) or whose group fails
+# Per night <state>/<YYYY-MM-DD>.log gets one line per batch (csv, rc, seconds, every build's score line) and the stop reason; the group's
+# reports and per-site logs are copied to <state>/reports/<family-slug>/. A batch that fails its score (rc 1) or whose group fails
 # for it (rc 4: mutant 0 does not replay, no manifest ...) is logged and the next one runs; a setup-class rc (mutate-batch.sh: 2 or 3,
 # e.g. no pinned bayan, a build failure, its lock held, a baseline crash) stops the night with the cursor unmoved and the reason
-# logged, exit 2. A file whose recording failed with failed tests (rc 4, `mutation: recording under BAYAN_SNAPSHOT: N test(s)
-# failed`) records no time, and the rest of its family (src/<dir>, the batch's recording group) is logged `rc=skip` and
-# passed that night: each would re-record the same failing tests (30–95 min a file on 2026-11-09). The night's skipped families are
+# logged, exit 2. A batch whose recording failed with failed tests (rc 4, `mutation: recording under BAYAN_SNAPSHOT: N test(s)
+# failed`) records no time, and its family (src/<dir>, the batch's recording group) is skipped for the rest of the night (`rc=skip`):
+# each would re-record the same failing tests (30–95 min a file on 2026-11-09). The night's skipped families are
 # kept in <state>/skip (the deadline epoch on its first line; a restart of the same night loads it, another night replaces it).
-# The failed file and the files passed as `rc=skip` go to <state>/retry (one path per line): each night runs them first, in path
-# order (files gone from the queue dropped, none twice a night, each counting toward the one pass), then continues after the
+# Failed-recording files and files passed as `rc=skip` go to <state>/retry (one path per line): each night runs them first, in path
+# order (batched by family, files gone from the queue dropped, none twice a night, each counting toward the one pass), then continues after the
 # cursor, which a retry run does not move; a retry file leaves `retry` once it ran with any result but a failed recording.
-# Exit 0 after a deadline stop or a full pass, 2 on a setup error. MUTATE_BATCH overrides the mutate-batch.sh path (tests).
+# Exit 0 after a deadline stop or a full pass, 2 on a setup error. MUTATE_BATCH overrides the mutate-batch.sh path (tests); MUTATE_JOBS overrides --jobs (default 4).
 set -u
 DEADLINE=""; STATE=$HOME/mutate-nightly; TASKS=()
 while [ $# -gt 0 ]; do case "$1" in
@@ -64,11 +65,32 @@ while [ "$done_n" -lt "$total" ]; do
     f=$(awk -v c="$cursor" '$0 > c { print; exit }' <<< "$QUEUE"); [ -n "$f" ] || f=$(head -1 <<< "$QUEUE")
     # a retry file that already ran tonight is not run again
     if grep -qxF "$f" <<< "$RAN"; then echo "$f" > "$STATE/cursor"; continue; fi; fi
-  slug=$(sed 's|/|-|g; s|\.byn$||' <<< "$f")
   fam=$(cut -d/ -f1-2 <<< "$f")
+  slug=$(sed 's|/|-|g' <<< "$fam")
+  batch=()
+  if [ $isr = 1 ]; then
+    while IFS= read -r bf; do
+      [ -n "$bf" ] || continue
+      [ "$(cut -d/ -f1-2 <<< "$bf")" = "$fam" ] && batch+=("$bf")
+    done < <(LC_ALL=C sort -u "$STATE/retry" 2>/dev/null | grep -vxFf <(printf '%s\n' "$RAN"))
+  else
+    while IFS= read -r bf; do
+      [ -n "$bf" ] || continue
+      [ "$(cut -d/ -f1-2 <<< "$bf")" = "$fam" ] || break
+      grep -qxF "$bf" <<< "$RAN" && continue
+      batch+=("$bf")
+    done < <(awk -v f="$f" 'p || $0 == f { p=1; print }' <<< "$QUEUE")
+  fi
+  csv=$(IFS=,; printf '%s' "${batch[*]}")
+  last_f=${batch[${#batch[@]}-1]}
   if grep -qxF "$fam" <<< "$SKIP"; then
-    echo "$f rc=skip secs=0 no score: the recording of $fam failed earlier tonight" >> "$LOG"
-    [ $isr = 1 ] || echo "$f" > "$STATE/cursor"; retry_add "$f"; RAN=$(printf '%s\n%s' "$RAN" "$f"); done_n=$((done_n + 1)); continue; fi
+    for bf in "${batch[@]}"; do
+      echo "$bf rc=skip secs=0 no score: the recording of $fam failed earlier tonight" >> "$LOG"
+      retry_add "$bf"
+      RAN=$(printf '%s\n%s' "$RAN" "$bf")
+    done
+    [ $isr = 1 ] || echo "$last_f" > "$STATE/cursor"
+    done_n=$((done_n + ${#batch[@]})); continue; fi
   slowest=$(cat "$STATE"/secs/* 2>/dev/null | sort -n | tail -1); slowest=${slowest:-900}
   left=$(( END - $(date +%s) ))
   if [ "$left" -lt "$slowest" ]; then
@@ -78,11 +100,11 @@ while [ "$done_n" -lt "$total" ]; do
   cp tests/quality-baseline.json "$STATE/baseline.json"
   rm -rf tmp/mutate-batch
   start=$(date +%s)
-  out=$(MUTATE_BASELINE=$STATE/baseline.json bash "$BATCH" --files "$f" ${TASKS[@]+"${TASKS[@]}"} 2>&1); rc=$?
+  out=$(MUTATE_BASELINE=$STATE/baseline.json bash "$BATCH" --files "$csv" --jobs "${MUTATE_JOBS:-4}" ${TASKS[@]+"${TASKS[@]}"} 2>&1); rc=$?
   secs=$(( $(date +%s) - start ))
   score=$(grep '^mutation: [0-9]' <<< "$out" | awk 'NR > 1 { printf " | " } { printf "%s", $0 } END { print "" }')
   [ -n "$score" ] || score="no score: $(tail -1 <<< "$out")"
-  echo "$f rc=$rc secs=$secs $score" >> "$LOG"
+  echo "$csv rc=$rc secs=$secs $score" >> "$LOG"
   rm -rf "$STATE/reports/$slug"; mkdir -p "$STATE/reports/$slug"
   printf '%s\n' "$out" > "$STATE/reports/$slug/batch.txt"
   for g in tmp/mutate-batch/*/; do
@@ -93,17 +115,24 @@ while [ "$done_n" -lt "$total" ]; do
   # a failed recording runs no mutant: its time would only push the deadline stop earlier
   recfail=0
   if [ $rc = 4 ] && grep -q 'mutation: recording under BAYAN_SNAPSHOT: ' <<< "$out"; then
-    recfail=1; SKIP=$(printf '%s\n%s' "$SKIP" "$fam"); echo "$fam" >> "$STATE/skip"; retry_add "$f"
+    recfail=1; SKIP=$(printf '%s\n%s' "$SKIP" "$fam"); echo "$fam" >> "$STATE/skip"
+    for bf in "${batch[@]}"; do retry_add "$bf"; done
     echo "== $(date '+%F %T') skip: the tests of $fam fail under BAYAN_SNAPSHOT, its other files wait for the next pass: $(grep -m1 -o 'recording under BAYAN_SNAPSHOT: .*' <<< "$out" | cut -c1-600)" >> "$LOG"
   else
     echo "$secs" > "$STATE/secs/$slug"
   fi
   case $rc in 0|1|4) ;; *)  # 1: score below the baseline, 4: this file's group failed; anything else: the night is wasted, not the file
-    echo "== $(date '+%F %T') stop: setup failure (rc=$rc) on $f, cursor not moved: $(tail -1 <<< "$out")" >> "$LOG"; exit 2;; esac
-  if [ $isr = 1 ]; then [ $recfail = 1 ] || { grep -vxF "$f" "$STATE/retry" > "$STATE/retry.new"; mv "$STATE/retry.new" "$STATE/retry"; }
-  else echo "$f" > "$STATE/cursor"; fi
-  RAN=$(printf '%s\n%s' "$RAN" "$f")
-  done_n=$((done_n + 1))
+    echo "== $(date '+%F %T') stop: setup failure (rc=$rc) on $csv, cursor not moved: $(tail -1 <<< "$out")" >> "$LOG"; exit 2;; esac
+  if [ $isr = 1 ]; then
+    if [ $recfail = 0 ]; then
+      grep -vxFf <(printf '%s\n' "${batch[@]}") "$STATE/retry" > "$STATE/retry.new" || true
+      mv "$STATE/retry.new" "$STATE/retry"
+    fi
+  else
+    echo "$last_f" > "$STATE/cursor"
+  fi
+  for bf in "${batch[@]}"; do RAN=$(printf '%s\n%s' "$RAN" "$bf"); done
+  done_n=$((done_n + ${#batch[@]}))
 done
 echo "== $(date '+%F %T') stop: the queue of $total files ran once" >> "$LOG"
 exit 0

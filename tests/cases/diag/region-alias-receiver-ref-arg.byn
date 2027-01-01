@@ -1,0 +1,42 @@
+// Wave 2 W2-RG-H3: `BYN3326` must reject receiver + `ref`/`out` argument aliasing on both `ref this` and non-mutating
+// methods, even when `changedFields` does not see a direct mutation on `this`.
+struct Bag {
+    List<i64> xs
+    string name
+    i64 count
+
+    void addItems(ref this, ref List<i64> ys) {
+        let view = this.xs.span
+        for i in 0..100 { ys.append(i) }
+        print($"{view[0]}")
+    }
+
+    void readItems(ref List<i64> ys) {
+        let view = this.xs.span
+        for i in 0..100 { ys.append(i) }
+        print($"{view[0]}")
+    }
+
+    void bumpCount(ref this, ref i64 n) {
+        n += 1
+        this.count += 1
+    }
+
+    void showName(ref string p) {
+        p = "changed"
+        print(this.name)
+    }
+
+    void runSelf(ref this) {
+        this.bumpCount(ref this.count)
+    }
+}
+
+void main() {
+    var s = Bag { xs: [1], name: "a", count: 0 }
+    s.addItems(ref s.xs)
+    s.readItems(ref s.xs)
+    s.bumpCount(ref s.count)
+    s.showName(ref s.name)
+    s.runSelf()
+}

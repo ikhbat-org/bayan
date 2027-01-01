@@ -1,0 +1,7 @@
+// W2-SE-H3: cyclic `type distinct` in a `property` parameter reports BYN0314 (and BYN2050) without stack overflow.
+type distinct A = B
+type distinct B = A
+
+property "cyclic distinct" (A x) {
+    assert(true)
+}

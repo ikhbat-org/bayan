@@ -1,0 +1,92 @@
+// Audit M6: per-closure lending provenance keeps a non-lending `move` closure accepted even when a sibling `move`
+// closure of the exact same signature returns or fails with a view of its capture, while unknown dynamic/indirect
+// callees and mixed/reassigned bindings still fall back conservatively.
+union error Bad {
+    text(string s)
+}
+
+string lendingText() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(() -> string uses alloc) f = move () => b.view
+    return f()
+}
+
+string copiedText() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(() -> string uses alloc) g = move () => b.view.copy()
+    return g()
+}
+
+string movedCopiedText() uses alloc {
+    var b = StrBuf()
+    b.append("hello")
+    let dyn(() -> string uses alloc) f = move () => b.view.copy()
+    var g = move f
+    return g()
+}
+
+string mixedText(bool flag) uses alloc {
+    var b1 = StrBuf()
+    b1.append("a")
+    var b2 = StrBuf()
+    b2.append("b")
+    var dyn(() -> string uses alloc) f = move () => b1.view.copy()
+    if flag {
+        f = move () => b2.view
+    }
+    return f()
+}
+
+void replaceText(ref dyn(() -> string uses alloc) f) uses alloc {
+    var b = StrBuf()
+    b.append("replaced")
+    f = move () => b.view
+}
+
+string refInvalidatedText() uses alloc {
+    var b = StrBuf()
+    b.append("safe")
+    var dyn(() -> string uses alloc) f = move () => b.view.copy()
+    replaceText(ref f)
+    return f()
+}
+
+string dynamicText(move dyn(() -> string uses alloc) f) uses alloc {
+    var g = move f
+    return g()
+}
+
+i64 lendingFail() uses alloc fails Bad {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> i64 uses alloc fails Bad) f = move n => {
+        fail Bad.text(b.view) if n == 0
+        return n
+    }
+    return try f(0)
+}
+
+i64 copiedFail() uses alloc fails Bad {
+    var b = StrBuf()
+    b.append("hello")
+    var dyn(i64 -> i64 uses alloc fails Bad) g = move n => {
+        fail Bad.text(b.view.copy()) if n == 0
+        return n
+    }
+    return try g(0)
+}
+
+i64 dynamicFail(move dyn(i64 -> i64 uses alloc fails Bad) f) uses alloc fails Bad {
+    var g = move f
+    return try g(0)
+}
+
+void main() uses alloc, console {
+    var b = StrBuf()
+    b.append("hi")
+    let dyn(() -> string uses alloc) f = move () => b.view.copy()
+    let dyn(i64 -> i64 uses alloc fails Bad) h = move n => n
+    print($"{lendingText()} {copiedText()} {movedCopiedText()} {mixedText(flag: true)} {refInvalidatedText()} {dynamicText(move f)} {lendingFail() catch 0} {copiedFail() catch 0} {dynamicFail(move h) catch 0}")
+}

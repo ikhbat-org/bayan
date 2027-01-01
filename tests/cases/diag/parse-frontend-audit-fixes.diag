@@ -1,0 +1,103 @@
+error BYN1105: `Mode` separates its cases with commas; write one per line, without commas
+
+  4 │ enum Mode { fast, safe, debug }
+    │                 ^ the first `,`
+    │
+  help: write each case on its own line
+    │ 4 │ enum Mode {
+    │ 5 │     fast
+    │   │ ++++++++
+    │ 6 │     safe
+    │   │ ++++++++
+    │ 7 │     debug
+    │   │ +++++++++
+    │ 8 │ }
+
+error BYN7106: this `requires` reads `it` and other fields
+
+  9 │         requires it <= hi
+    │         ^^^^^^^^^^^^^^^^^
+    │
+  help: split it: an `it` rule under the field, and a struct-level rule with `at .field`
+
+error BYN1043: identifier `q̖̀` is not in Unicode normalization form C
+
+  19 │     let q̖̀ = 1
+     │         ^^^ same letters, different encoding
+     │
+  help: use the composed (NFC) form; identifiers that look the same must be byte-identical
+     │ 19 │     let q̖̀ = 1
+     │    │          ++
+
+error BYN1821: `i64 kept` is an input form; write `let i64 kept`
+
+  20 │     i64 kept = q̖̀
+     │     ^^^^^^^^ add let or var
+     │
+  help: write `let i64 kept`; a local binding names its keyword
+     │ 20 │     let i64 kept = q̖̀
+     │    │     ++++
+
+error BYN1821: `i64 mutated` is an input form; write `var i64 mutated`
+
+  21 │     i64 mutated = 0
+     │     ^^^^^^^^^^^ add let or var
+     │
+  help: write `var i64 mutated`; a local binding names its keyword
+     │ 21 │     var i64 mutated = 0
+     │    │     ++++
+
+error BYN1821: `i64 indexed` is an input form; write `var i64 indexed`
+
+  22 │     i64 indexed = 0
+     │     ^^^^^^^^^^^ add let or var
+     │
+  help: write `var i64 indexed`; a local binding names its keyword
+     │ 22 │     var i64 indexed = 0
+     │    │     ++++
+
+error BYN1811: parentheses around a condition are an input form
+
+  25 │     if (kept > 0) mutated = 1
+     │        ^^^^^^^^^^ not needed
+     │
+  help: remove the parentheses
+     │ 25 │     if kept > 0 { mutated = 1 }
+     │    │        ++++++++++++++++++++++++
+
+error BYN1205: the body of `if` must be a block
+
+  25 │     if (kept > 0) mutated = 1
+     │                   ^^^^^^^^^^^ a single statement
+     │
+  help: wrap the statement in `{ }`
+
+error BYN1811: parentheses around a condition are an input form
+
+  26 │     if (mutated > 0) if (kept > 1) step(ref indexed)
+     │        ^^^^^^^^^^^^^ not needed
+     │
+  help: remove the parentheses
+
+error BYN1205: the body of `if` must be a block
+
+  26 │     if (mutated > 0) if (kept > 1) step(ref indexed)
+     │                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ a single statement
+     │
+  help: wrap the statement in `{ }`
+
+error BYN1811: parentheses around a condition are an input form
+
+  26 │     if (mutated > 0) if (kept > 1) step(ref indexed)
+     │                         ^^^^^^^^^^ not needed
+     │
+  help: remove the parentheses
+     │ 26 │     if (mutated > 0) if kept > 1 { step(ref indexed) }
+     │    │                         ++++++++++++++++++++++++++++++
+
+error BYN1205: the body of `if` must be a block
+
+  26 │     if (mutated > 0) if (kept > 1) step(ref indexed)
+     │                                    ^^^^^^^^^^^^^^^^^ a single statement
+     │
+  help: wrap the statement in `{ }`

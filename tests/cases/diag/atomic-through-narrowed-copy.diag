@@ -1,0 +1,8 @@
+error BYN3223: implicit copy of a unique value: `Atomic<i64>?` is unique because it holds a
+`Atomic<i64>`
+
+  6 │             x.store(1)
+    │             ^ `x` is a copy of the value it was bound to, so the change would be lost
+    │
+  help: call it on the cell where it lives, through the collection or value the loop or pattern
+        reads (`xs[i].cell`)

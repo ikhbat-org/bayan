@@ -1,0 +1,46 @@
+// Wave 2 W2-RG-H1: calling a function value with a `ref` or `out` parameter may lend that argument's own storage into
+// the call's error payload, so the error cannot outlive the local or survive mutating it.
+union error ViewError {
+    view(ReadOnlySpan<i64> data)
+}
+
+i64 returnFromRef(with (ref List<i64>) -> i64 fails ViewError f) fails ViewError {
+    var List<i64> xs = [1, 2, 3]
+    return try f(ref xs)
+}
+
+i64 returnFromOut(with (out List<i64>) -> i64 fails ViewError f) fails ViewError {
+    var List<i64> xs = []
+    return try f(out xs)
+}
+
+void mutatedWhileCaught(with (ref List<i64>) -> void fails ViewError f) {
+    var List<i64> xs = [1, 2, 3]
+    var ReadOnlySpan<i64> kept = []
+    f(ref xs) catch switch {
+        ViewError.view(let data) => {
+            kept = data
+        }
+    }
+    xs.append(4)
+    print($"{kept.length}")
+}
+
+i64 lendRef(ref List<i64> xs) fails ViewError {
+    fail ViewError.view(xs.span)
+}
+
+void lendRefVoid(ref List<i64> xs) fails ViewError {
+    fail ViewError.view(xs.span)
+}
+
+i64 lendOut(out List<i64> xs) fails ViewError {
+    xs = [1, 2]
+    fail ViewError.view(xs.span)
+}
+
+void main() {
+    let _ = returnFromRef(with: lendRef) catch 0
+    let _ = returnFromOut(with: lendOut) catch 0
+    mutatedWhileCaught(with: lendRefVoid)
+}

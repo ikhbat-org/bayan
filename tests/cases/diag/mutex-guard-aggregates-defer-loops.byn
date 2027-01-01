@@ -1,0 +1,57 @@
+// W2-SE-M1: `MutexGuard` held in aggregates, `Child` dropped in `defer`, and labeled loop jumps carrying a guard across
+// a suspend point all report BYN6413.
+struct Holder {
+    MutexGuard<i64> guard
+}
+
+void inTuple() uses alloc, suspend {
+    let Mutex<i64> m = Mutex(0)
+    let pair = (m.lock(), 1)
+    Fiber.yieldNow()
+}
+
+void inStruct() uses alloc, suspend {
+    let Mutex<i64> m = Mutex(0)
+    let h = Holder { guard: m.lock() }
+    Fiber.yieldNow()
+}
+
+void childInDefer() uses alloc, suspend {
+    let Mutex<i64> m = Mutex(0)
+    let g = m.lock()
+    defer {
+        let Child? ch = null
+    }
+    g.value += 1
+}
+
+void labeledBreak() uses alloc, suspend {
+    let Mutex<i64> m = Mutex(0)
+    var g = m.lock()
+    g.unlock()
+    outer: for i in 0..2 {
+        defer {
+            Fiber.yieldNow()
+        }
+        for j in 0..2 {
+            g = m.lock()
+            break outer
+        }
+    }
+    Fiber.yieldNow()
+}
+
+void labeledContinue() uses alloc, suspend {
+    let Mutex<i64> m = Mutex(0)
+    var g = m.lock()
+    g.unlock()
+    outer: for i in 0..2 {
+        Fiber.yieldNow()
+        for j in 0..2 {
+            g = m.lock()
+            continue outer
+        }
+    }
+}
+
+void main() {}

@@ -1166,5 +1166,13 @@ else
     fi
 fi
 
+# blocking-deadlock-catch.c (W2-RT-H1): Io.Blocking deadlock panics caught by Test.assertPanics (byn_panic_catch /
+# longjmp) must not leave dangling stack waiter nodes on channels, AsyncMutex, or stdin.
+check blocking-deadlock-catch "channel-blocking-catch ok
+mutex-blocking-catch ok
+stdin-blocking-catch ok
+ok
+"
+
 echo "$pass ok, $fail failed, $skipped skipped"
 [ $fail -eq 0 ]

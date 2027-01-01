@@ -1,0 +1,34 @@
+error BYN4604: allocation is not allowed in a panic handler
+
+  11 │         allocates()
+     │         ^^^^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  13 │         let _ = Mutex(0)
+     │                 ^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  14 │         let _ = Arc(0)
+     │                 ^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  15 │         let _ = Channel<i64>.open(capacity: 1)
+     │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  16 │         let _ = CancelSource()
+     │                 ^^^^^^^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
