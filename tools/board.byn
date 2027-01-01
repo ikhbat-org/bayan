@@ -1,0 +1,799 @@
+#!/usr/bin/env bayan
+// Coordination board CLI for ~/Developer/ikhbat.org/coordination.md.
+// Usage: bayan run tools/board.byn -- <list|add|move|archive|search|help> [options]
+
+struct Entry {
+    string section
+    i64 start
+    i64 end
+}
+
+struct EditResult {
+    bool ok
+    string error
+    string text
+}
+
+struct ArchiveResult {
+    bool ok
+    string error
+    string boardText
+    string doneText
+}
+
+/// Splits `text` on `\n`, stripping trailing `\r` and a single trailing newline.
+List<string> splitLines(string text) uses alloc {
+    var lines = List<string>()
+    if text.isEmpty { return lines }
+    let bytes = text.bytes
+    var i64 start = 0
+    var i64 i = 0
+    while i < bytes.length {
+        if bytes[i] == 10 {
+            var i64 end = i
+            if end > start && bytes[end - 1] == 13 { end -= 1 }
+            lines.append(text[start..end])
+            start = i + 1
+        }
+        i += 1
+    }
+    if start < bytes.length {
+        var i64 end = bytes.length
+        if end > start && bytes[end - 1] == 13 { end -= 1 }
+        lines.append(text[start..end])
+    }
+    return lines
+}
+
+/// Joins `lines` with `\n` and a trailing newline when non-empty.
+string joinLines(ref List<string> lines) uses alloc {
+    if lines.length == 0 { return "" }
+    var sb = StrBuf()
+    for i in 0..lines.length {
+        sb.append(lines[i])
+        sb.append("\n")
+    }
+    return sb.finish()
+}
+
+/// Lowercases ASCII A-Z in `s`, leaving all other bytes (including multi-byte UTF-8) unchanged.
+string toLowerAscii(string s) uses alloc {
+    let bytes = s.bytes
+    let alpha = "abcdefghijklmnopqrstuvwxyz"
+    var sb = StrBuf()
+    var i64 runStart = 0
+    for i in 0..bytes.length {
+        let b = bytes[i]
+        if b >= 65 && b <= 90 {
+            if i > runStart { sb.append(s[runStart..i]) }
+            let idx = i64(b - 65)
+            sb.append(alpha[idx..idx + 1])
+            runStart = i + 1
+        }
+    }
+    if runStart < bytes.length { sb.append(s[runStart..bytes.length]) }
+    return sb.finish()
+}
+
+/// Whether `b` is an ASCII identifier character (`a-z`, `A-Z`, `0-9`, `-`, `_`).
+bool isWordByte(u8 b) {
+    return (b >= 97 && b <= 122) || (b >= 65 && b <= 90) || (b >= 48 && b <= 57) || b == 45 || b == 95
+}
+
+/// Whether `haystack` contains `needle` as a whole word (ASCII word boundaries).
+bool containsWord(string haystack, string needle) uses alloc {
+    if needle.isEmpty { return false }
+    let h = toLowerAscii(haystack)
+    let n = toLowerAscii(needle)
+    let hb = h.bytes
+    let nb = n.bytes
+    if nb.length > hb.length { return false }
+    var i64 i = 0
+    while i + nb.length <= hb.length {
+        var matched = true
+        for j in 0..nb.length {
+            if hb[i + j] != nb[j] {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            let leftOk = i == 0 || !isWordByte(hb[i - 1])
+            let rightOk = (i + nb.length == hb.length) || !isWordByte(hb[i + nb.length])
+            if leftOk && rightOk { return true }
+        }
+        i += 1
+    }
+    return false
+}
+
+/// Normalizes a section heading line (`## Open`, `## Taken`, `## Done`) to lowercase name, or `""`.
+string headingSection(string line) {
+    if line == "## Open" { return "open" }
+    if line == "## Taken" { return "taken" }
+    if line == "## Done" { return "done" }
+    return ""
+}
+
+/// Canonical heading line for a normalized section name.
+string sectionHeading(string name) {
+    if name == "open" { return "## Open" }
+    if name == "taken" { return "## Taken" }
+    if name == "done" { return "## Done" }
+    return ""
+}
+
+/// Parses bullet entries (`- ...` plus indented `  ...` continuations) from `lines`.
+List<Entry> parseEntries(ref List<string> lines) uses alloc {
+    var entries = List<Entry>()
+    var sec = "preamble"
+    var i64 i = 0
+    while i < lines.length {
+        let line = lines[i]
+        let h = headingSection(line)
+        if !h.isEmpty {
+            sec = h
+            i += 1
+            continue
+        }
+        if line.startsWith("- ") {
+            let start = i
+            i += 1
+            while i < lines.length && lines[i].startsWith("  ") {
+                i += 1
+            }
+            entries.append(Entry { section: sec, start: start, end: i })
+            continue
+        }
+        i += 1
+    }
+    return entries
+}
+
+/// Whether `firstLine` routes to or from `repo` (matches `from → to:` or secondary `→ repo:` routes).
+bool matchesRepo(string firstLine, string repo) uses alloc {
+    if repo.isEmpty { return true }
+    if !firstLine.contains("→") { return false }
+    let bytes = firstLine.bytes
+    var i64 colon = -1
+    for i in 0..bytes.length {
+        if bytes[i] == 58 {
+            colon = i
+            break
+        }
+    }
+    let head = colon >= 0 ? firstLine[0..colon] : firstLine
+    if head.contains("→") && containsWord(head, needle: repo) { return true }
+    // Also match secondary route markers like `→ bayan:` later in the same bullet.
+    let lowerLine = toLowerAscii(firstLine)
+    let lowerRepo = toLowerAscii(repo)
+    if lowerLine.contains($"→ {lowerRepo}:") || lowerLine.contains($"→ {lowerRepo},") { return true }
+    return false
+}
+
+/// Concatenates all lines of `entry` with `\n`.
+string entryText(ref List<string> lines, Entry entry) uses alloc {
+    var sb = StrBuf()
+    for i in entry.start..entry.end {
+        if i > entry.start { sb.append("\n") }
+        sb.append(lines[i])
+    }
+    return sb.finish()
+}
+
+/// Lists the `Key:` line (if present) and matching entries.
+/// `sectionFilter`: `"active"` (open + taken), `"open"`, `"taken"`, `"done"`, or `"all"`.
+string listBoard(string text, string repo, string sectionFilter) uses alloc {
+    var lines = splitLines(text)
+    let entries = parseEntries(ref lines)
+    var result = List<string>()
+    for i in 0..lines.length {
+        if lines[i].startsWith("Key:") {
+            result.append(lines[i])
+            break
+        }
+    }
+    for i in 0..entries.length {
+        let e = entries[i]
+        if e.section == "preamble" { continue }
+        let secMatch = sectionFilter == "all"
+            || (sectionFilter == "active" && (e.section == "open" || e.section == "taken"))
+            || e.section == sectionFilter
+        if !secMatch { continue }
+        if !matchesRepo(lines[e.start], repo: repo) { continue }
+        for j in e.start..e.end {
+            result.append(lines[j])
+        }
+    }
+    return joinLines(ref result)
+}
+
+/// Finds the line index of `heading`, or -1 if absent.
+i64 findHeading(ref List<string> lines, string heading) {
+    for i in 0..lines.length {
+        if lines[i] == heading { return i }
+    }
+    return -1
+}
+
+/// Formats and inserts a new entry directly under `## Open`.
+EditResult addEntry(string text, string fromRepo, string toRepos, string what, string why, string priority, string date) uses alloc {
+    if fromRepo.isEmpty || toRepos.isEmpty || what.isEmpty {
+        return EditResult { ok: false, error: "add requires --from, --to, and --what", text: text }
+    }
+    var lines = splitLines(text)
+    let openIdx = findHeading(ref lines, heading: "## Open")
+    if openIdx < 0 {
+        return EditResult { ok: false, error: "board is missing '## Open' section", text: text }
+    }
+    let prio = priority.isEmpty ? "NB" : priority
+    var sb = StrBuf()
+    sb.append("- ")
+    if !date.isEmpty {
+        sb.append(date)
+        sb.append(" ")
+    }
+    sb.append(fromRepo)
+    sb.append(" → ")
+    sb.append(toRepos)
+    sb.append(": ")
+    sb.append(what)
+    if !why.isEmpty {
+        sb.append(" — ")
+        sb.append(why)
+    }
+    sb.append(" — ")
+    sb.append(prio)
+    let newLine = sb.finish()
+
+    var result = List<string>()
+    for i in 0..lines.length {
+        result.append(lines[i])
+        if i == openIdx {
+            result.append(newLine)
+        }
+    }
+    return EditResult { ok: true, error: "", text: joinLines(ref result) }
+}
+
+/// Finds all non-preamble entry indices whose full text contains `needle`.
+List<i64> findMatchingEntries(ref List<string> lines, ref List<Entry> entries, string needle) uses alloc {
+    var matches = List<i64>()
+    for i in 0..entries.length {
+        if entries[i].section == "preamble" { continue }
+        let body = entryText(ref lines, entry: entries[i])
+        if body.contains(needle) {
+            matches.append(i)
+        }
+    }
+    return matches
+}
+
+/// Moves the unique entry matching `needle` to `targetSection` (`open`, `taken`, `done`), optionally appending ` · <note>`.
+EditResult moveEntry(string text, string needle, string targetSection, string note) uses alloc {
+    if needle.isEmpty {
+        return EditResult { ok: false, error: "move requires --match", text: text }
+    }
+    let heading = sectionHeading(targetSection)
+    if heading.isEmpty {
+        return EditResult { ok: false, error: $"invalid target section '{targetSection}' (expected open, taken, or done)", text: text }
+    }
+    var lines = splitLines(text)
+    if findHeading(ref lines, heading: heading) < 0 {
+        return EditResult { ok: false, error: $"board is missing '{heading}' section", text: text }
+    }
+    var entries = parseEntries(ref lines)
+    let matches = findMatchingEntries(ref lines, entries: ref entries, needle: needle)
+    if matches.length == 0 {
+        return EditResult { ok: false, error: $"no entry matches '{needle}'", text: text }
+    }
+    if matches.length > 1 {
+        return EditResult { ok: false, error: $"ambiguous match '{needle}' ({matches.length} entries matched)", text: text }
+    }
+    let target = entries[matches[0]]
+    var moved = List<string>()
+    for i in target.start..target.end {
+        if i == target.start && !note.isEmpty {
+            moved.append($"{lines[i]} · {note}")
+        } else {
+            moved.append(lines[i])
+        }
+    }
+
+    var without = List<string>()
+    for i in 0..lines.length {
+        if i >= target.start && i < target.end { continue }
+        without.append(lines[i])
+    }
+    let insertIdx = findHeading(ref without, heading: heading)
+    var result = List<string>()
+    for i in 0..without.length {
+        result.append(without[i])
+        if i == insertIdx {
+            for j in 0..moved.length {
+                result.append(moved[j])
+            }
+        }
+    }
+    return EditResult { ok: true, error: "", text: joinLines(ref result) }
+}
+
+/// Removes the unique entry matching `needle` from `boardText` and appends it to `doneText`.
+ArchiveResult archiveEntry(string boardText, string doneText, string needle) uses alloc {
+    if needle.isEmpty {
+        return ArchiveResult { ok: false, error: "archive requires --match", boardText: boardText, doneText: doneText }
+    }
+    var lines = splitLines(boardText)
+    var entries = parseEntries(ref lines)
+    let matches = findMatchingEntries(ref lines, entries: ref entries, needle: needle)
+    if matches.length == 0 {
+        return ArchiveResult { ok: false, error: $"no entry matches '{needle}'", boardText: boardText, doneText: doneText }
+    }
+    if matches.length > 1 {
+        return ArchiveResult { ok: false, error: $"ambiguous match '{needle}' ({matches.length} entries matched)", boardText: boardText, doneText: doneText }
+    }
+    let target = entries[matches[0]]
+    var remaining = List<string>()
+    for i in 0..lines.length {
+        if i >= target.start && i < target.end { continue }
+        remaining.append(lines[i])
+    }
+    var doneLines = splitLines(doneText)
+    for i in target.start..target.end {
+        doneLines.append(lines[i])
+    }
+    return ArchiveResult {
+        ok: true,
+        error: "",
+        boardText: joinLines(ref remaining),
+        doneText: joinLines(ref doneLines),
+    }
+}
+
+/// Case-insensitive substring search across all bullet entries in `text`.
+string searchBoard(string text, string query) uses alloc {
+    if query.isEmpty { return "" }
+    let q = toLowerAscii(query)
+    var lines = splitLines(text)
+    let entries = parseEntries(ref lines)
+    var result = List<string>()
+    for i in 0..entries.length {
+        let e = entries[i]
+        let body = toLowerAscii(entryText(ref lines, entry: e))
+        if body.contains(q) {
+            for j in e.start..e.end {
+                result.append(lines[j])
+            }
+        }
+    }
+    return joinLines(ref result)
+}
+
+string defaultBoardPath() uses alloc, env {
+    let fromEnv = Env.get("BAYAN_BOARD_FILE") ?? ""
+    if !fromEnv.isEmpty { return fromEnv }
+    let home = Env.get("HOME") ?? "."
+    return Path.combine(home, "Developer/ikhbat.org/coordination.md")
+}
+
+string defaultDonePath(string boardPath) uses alloc {
+    let dir = Path.directoryName(boardPath) ?? "."
+    return Path.combine(dir, "coordination-done.md")
+}
+
+void printUsage() uses console {
+    print("Usage: board <command> [options]")
+    print("  list    [--repo <name>] [--section active|open|taken|done|all] [--file <path>]")
+    print("  add     --from <repo> --to <repos> --what <text> [--why <text>] [--priority <NB|blocking|FYI>] [--date <YYYY-MM-DD>] [--file <path>]")
+    print("  move    --match <substring> --to <open|taken|done> [--note <text>] [--file <path>]")
+    print("  archive --match <substring> [--file <path>] [--done-file <path>]")
+    print("  search  <query> [--done] [--file <path>] [--done-file <path>]")
+}
+
+i32 runCli(ReadOnlySpan<string> argv) uses fs, console, alloc, env {
+    if argv.length == 0 {
+        printUsage()
+        return 1
+    }
+    let cmd = argv[0]
+    if cmd == "help" || cmd == "--help" || cmd == "-h" {
+        printUsage()
+        return 0
+    }
+
+    var filePath = ""
+    var donePath = ""
+
+    if cmd == "list" {
+        var repo = ""
+        var section = "active"
+        var i64 i = 1
+        while i < argv.length {
+            let a = argv[i]
+            if a == "--repo" && i + 1 < argv.length {
+                repo = argv[i + 1]
+                i += 2
+            } else if a == "--section" && i + 1 < argv.length {
+                section = toLowerAscii(argv[i + 1])
+                i += 2
+            } else if a == "--file" && i + 1 < argv.length {
+                filePath = argv[i + 1]
+                i += 2
+            } else {
+                print($"board list: unknown or incomplete option '{a}'", to: .stderr)
+                return 1
+            }
+        }
+        if section != "active" && section != "open" && section != "taken" && section != "done" && section != "all" {
+            print($"board list: invalid --section '{section}'", to: .stderr)
+            return 1
+        }
+        let path = filePath.isEmpty ? defaultBoardPath() : filePath
+        let raw = Io.readText(path) catch {
+            print($"board: cannot read '{path}'", to: .stderr)
+            return 1
+        }
+        let listed = listBoard(raw, repo: repo, sectionFilter: section)
+        if !listed.isEmpty { print(listed[0..listed.bytes.length - 1]) }
+        return 0
+    }
+
+    if cmd == "add" {
+        var fromRepo = ""
+        var toRepos = ""
+        var what = ""
+        var why = ""
+        var priority = "NB"
+        var date = ""
+        var i64 i = 1
+        while i < argv.length {
+            let a = argv[i]
+            if a == "--from" && i + 1 < argv.length {
+                fromRepo = argv[i + 1]
+                i += 2
+            } else if a == "--to" && i + 1 < argv.length {
+                toRepos = argv[i + 1]
+                i += 2
+            } else if a == "--what" && i + 1 < argv.length {
+                what = argv[i + 1]
+                i += 2
+            } else if a == "--why" && i + 1 < argv.length {
+                why = argv[i + 1]
+                i += 2
+            } else if a == "--priority" && i + 1 < argv.length {
+                priority = argv[i + 1]
+                i += 2
+            } else if a == "--date" && i + 1 < argv.length {
+                date = argv[i + 1]
+                i += 2
+            } else if a == "--file" && i + 1 < argv.length {
+                filePath = argv[i + 1]
+                i += 2
+            } else {
+                print($"board add: unknown or incomplete option '{a}'", to: .stderr)
+                return 1
+            }
+        }
+        let path = filePath.isEmpty ? defaultBoardPath() : filePath
+        let raw = Io.readText(path) catch {
+            print($"board: cannot read '{path}'", to: .stderr)
+            return 1
+        }
+        let res = addEntry(raw, fromRepo: fromRepo, toRepos: toRepos, what: what, why: why, priority: priority, date: date)
+        if !res.ok {
+            print($"board add: {res.error}", to: .stderr)
+            return 1
+        }
+        Io.writeFile(path, res.text.bytes) catch {
+            print($"board: cannot write '{path}'", to: .stderr)
+            return 1
+        }
+        return 0
+    }
+
+    if cmd == "move" {
+        var needle = ""
+        var target = ""
+        var note = ""
+        var i64 i = 1
+        while i < argv.length {
+            let a = argv[i]
+            if a == "--match" && i + 1 < argv.length {
+                needle = argv[i + 1]
+                i += 2
+            } else if a == "--to" && i + 1 < argv.length {
+                target = toLowerAscii(argv[i + 1])
+                i += 2
+            } else if a == "--note" && i + 1 < argv.length {
+                note = argv[i + 1]
+                i += 2
+            } else if a == "--file" && i + 1 < argv.length {
+                filePath = argv[i + 1]
+                i += 2
+            } else {
+                print($"board move: unknown or incomplete option '{a}'", to: .stderr)
+                return 1
+            }
+        }
+        let path = filePath.isEmpty ? defaultBoardPath() : filePath
+        let raw = Io.readText(path) catch {
+            print($"board: cannot read '{path}'", to: .stderr)
+            return 1
+        }
+        let res = moveEntry(raw, needle: needle, targetSection: target, note: note)
+        if !res.ok {
+            print($"board move: {res.error}", to: .stderr)
+            return 1
+        }
+        Io.writeFile(path, res.text.bytes) catch {
+            print($"board: cannot write '{path}'", to: .stderr)
+            return 1
+        }
+        return 0
+    }
+
+    if cmd == "archive" {
+        var needle = ""
+        var i64 i = 1
+        while i < argv.length {
+            let a = argv[i]
+            if a == "--match" && i + 1 < argv.length {
+                needle = argv[i + 1]
+                i += 2
+            } else if a == "--file" && i + 1 < argv.length {
+                filePath = argv[i + 1]
+                i += 2
+            } else if a == "--done-file" && i + 1 < argv.length {
+                donePath = argv[i + 1]
+                i += 2
+            } else {
+                print($"board archive: unknown or incomplete option '{a}'", to: .stderr)
+                return 1
+            }
+        }
+        let path = filePath.isEmpty ? defaultBoardPath() : filePath
+        let dPath = donePath.isEmpty ? defaultDonePath(path) : donePath
+        let raw = Io.readText(path) catch {
+            print($"board: cannot read '{path}'", to: .stderr)
+            return 1
+        }
+        var doneRaw = ""
+        if Fs.fileExists(dPath) {
+            doneRaw = Io.readText(dPath) catch {
+                print($"board: cannot read '{dPath}'", to: .stderr)
+                return 1
+            }
+        }
+        let res = archiveEntry(raw, doneText: doneRaw, needle: needle)
+        if !res.ok {
+            print($"board archive: {res.error}", to: .stderr)
+            return 1
+        }
+        Io.writeFile(path, res.boardText.bytes) catch {
+            print($"board: cannot write '{path}'", to: .stderr)
+            return 1
+        }
+        Io.writeFile(dPath, res.doneText.bytes) catch {
+            print($"board: cannot write '{dPath}'", to: .stderr)
+            return 1
+        }
+        return 0
+    }
+
+    if cmd == "search" {
+        var query = ""
+        var useDone = false
+        var i64 i = 1
+        while i < argv.length {
+            let a = argv[i]
+            if a == "--done" {
+                useDone = true
+                i += 1
+            } else if a == "--file" && i + 1 < argv.length {
+                filePath = argv[i + 1]
+                i += 2
+            } else if a == "--done-file" && i + 1 < argv.length {
+                donePath = argv[i + 1]
+                i += 2
+            } else if !a.startsWith("--") && query.isEmpty {
+                query = a
+                i += 1
+            } else {
+                print($"board search: unknown or unexpected argument '{a}'", to: .stderr)
+                return 1
+            }
+        }
+        if query.isEmpty {
+            print("board search: missing query", to: .stderr)
+            return 1
+        }
+        let path = filePath.isEmpty ? defaultBoardPath() : filePath
+        let targetPath = useDone ? (donePath.isEmpty ? defaultDonePath(path) : donePath) : path
+        let raw = Io.readText(targetPath) catch {
+            print($"board: cannot read '{targetPath}'", to: .stderr)
+            return 1
+        }
+        let found = searchBoard(raw, query: query)
+        if !found.isEmpty { print(found[0..found.bytes.length - 1]) }
+        return 0
+    }
+
+    print($"board: unknown command '{cmd}'", to: .stderr)
+    return 1
+}
+
+i32 main(ReadOnlySpan<string> argv) uses fs, console, alloc, env {
+    return runCli(argv)
+}
+
+// --- Tests ---
+
+string sampleBoard() uses alloc {
+    var sb = StrBuf()
+    sb.append("# Board\n")
+    sb.append("Key: B=Bayān · L=lawh\n")
+    sb.append("\n")
+    sb.append("## Open\n")
+    sb.append("- 2027-01-01 lawh → bayan: fix BYN3305 callback span — unblocks Dalil — blocking\n")
+    sb.append("  - repro in tmp/repro\n")
+    sb.append("- 2027-01-01 dalil → lawh: align Name header — Finder parity — NB\n")
+    sb.append("\n")
+    sb.append("## Taken\n")
+    sb.append("- 2026-12-30 bayan → midad: 0.5.11 pin notes — migration — NB · branch fix/pin\n")
+    sb.append("\n")
+    sb.append("## Done\n")
+    sb.append("- 2026-12-28 bayan → lawh: v0.5.10 released — done — FYI\n")
+    return sb.finish()
+}
+
+test "list filters by repo, preserves Key and continuations, excludes Done by default" {
+    let listed = listBoard(sampleBoard(), repo: "bayan", sectionFilter: "active")
+    assert(listed.contains("Key: B=Bayān · L=lawh"))
+    assert(listed.contains("lawh → bayan: fix BYN3305"))
+    assert(listed.contains("  - repro in tmp/repro"))
+    assert(listed.contains("bayan → midad: 0.5.11 pin notes"))
+    assert(!listed.contains("dalil → lawh: align Name header"))
+    assert(!listed.contains("v0.5.10 released"))
+}
+
+test "list includes Done only when --section done or all" {
+    let doneOnly = listBoard(sampleBoard(), repo: "bayan", sectionFilter: "done")
+    assert(doneOnly.contains("v0.5.10 released"))
+    assert(!doneOnly.contains("fix BYN3305"))
+
+    let allLawh = listBoard(sampleBoard(), repo: "lawh", sectionFilter: "all")
+    assert(allLawh.contains("lawh → bayan: fix BYN3305"))
+    assert(allLawh.contains("dalil → lawh: align Name header"))
+    assert(allLawh.contains("v0.5.10 released"))
+    assert(!allLawh.contains("bayan → midad"))
+}
+
+test "add inserts under Open with and without why" {
+    let r1 = addEntry(sampleBoard(), fromRepo: "bayan", toRepos: "lawh, dalil", what: "v0.5.11 shipped", why: "unblocks pins", priority: "FYI", date: "2027-01-02")
+    assert(r1.ok)
+    assert(r1.text.contains("## Open\n- 2027-01-02 bayan → lawh, dalil: v0.5.11 shipped — unblocks pins — FYI\n- 2027-01-01 lawh → bayan:"))
+
+    let r2 = addEntry(sampleBoard(), fromRepo: "bayan", toRepos: "midad", what: "check pin", why: "", priority: "", date: "2027-01-02")
+    assert(r2.ok)
+    assert(r2.text.contains("## Open\n- 2027-01-02 bayan → midad: check pin — NB\n"))
+
+    let bad = addEntry(sampleBoard(), fromRepo: "", toRepos: "lawh", what: "missing from", why: "", priority: "NB", date: "2027-01-02")
+    assert(!bad.ok)
+}
+
+test "move shifts entry with continuations from Open to Taken with note, then to Done" {
+    let r1 = moveEntry(sampleBoard(), needle: "BYN3305", targetSection: "taken", note: "branch fix/f1-f2")
+    assert(r1.ok)
+    assert(r1.text.contains("## Taken\n- 2027-01-01 lawh → bayan: fix BYN3305 callback span — unblocks Dalil — blocking · branch fix/f1-f2\n  - repro in tmp/repro\n"))
+    assert(!r1.text.contains("## Open\n- 2027-01-01 lawh → bayan:"))
+
+    let r2 = moveEntry(r1.text, needle: "BYN3305", targetSection: "done", note: "merged dev")
+    assert(r2.ok)
+    assert(r2.text.contains("## Done\n- 2027-01-01 lawh → bayan: fix BYN3305"))
+    assert(r2.text.contains("· merged dev\n  - repro in tmp/repro\n"))
+}
+
+test "move fails safely on 0 matches, ambiguous matches, or invalid section" {
+    let src = sampleBoard()
+    let none = moveEntry(src, needle: "nonexistent-needle", targetSection: "taken", note: "")
+    assert(!none.ok)
+    assert(none.text == src)
+
+    let ambig = moveEntry(src, needle: "2027-01-01", targetSection: "taken", note: "")
+    assert(!ambig.ok)
+    assert(ambig.error.contains("ambiguous"))
+    assert(ambig.text == src)
+
+    let badSec = moveEntry(src, needle: "BYN3305", targetSection: "bogus", note: "")
+    assert(!badSec.ok)
+}
+
+test "archive moves unique entry to done file and rejects missing or ambiguous matches" {
+    let doneInit = "- 2026-12-01 old entry\n"
+    let r = archiveEntry(sampleBoard(), doneText: doneInit, needle: "v0.5.10 released")
+    assert(r.ok)
+    assert(!r.boardText.contains("v0.5.10 released"))
+    assert(r.doneText.contains("- 2026-12-01 old entry\n- 2026-12-28 bayan → lawh: v0.5.10 released — done — FYI\n"))
+
+    let miss = archiveEntry(sampleBoard(), doneText: doneInit, needle: "no-such-item")
+    assert(!miss.ok)
+    assert(miss.boardText == sampleBoard())
+
+    let ambig = archiveEntry(sampleBoard(), doneText: doneInit, needle: "2027-01-01")
+    assert(!ambig.ok)
+    assert(ambig.error.contains("ambiguous"))
+}
+
+test "search matches case-insensitively and preserves continuations" {
+    let hit = searchBoard(sampleBoard(), query: "byn3305")
+    assert(hit.contains("fix BYN3305 callback span"))
+    assert(hit.contains("  - repro in tmp/repro"))
+    assert(!hit.contains("align Name header"))
+
+    let miss = searchBoard(sampleBoard(), query: "does-not-exist")
+    assert(miss.isEmpty)
+}
+
+test "end-to-end CLI file operations (add, move, archive, search --done)" {
+    let dir = "tmp/board-cli-test"
+    let boardFile = Path.combine(dir, "coordination.md")
+    let doneFile = Path.combine(dir, "coordination-done.md")
+    Io.createDirectory(dir) catch {}
+    try Io.writeFile(boardFile, sampleBoard().bytes)
+    try Io.writeFile(doneFile, "".bytes)
+
+    var addArgs = List<string>()
+    addArgs.append("add")
+    addArgs.append("--from")
+    addArgs.append("bayan")
+    addArgs.append("--to")
+    addArgs.append("lawh")
+    addArgs.append("--what")
+    addArgs.append("board CLI ready")
+    addArgs.append("--date")
+    addArgs.append("2027-01-01")
+    addArgs.append("--file")
+    addArgs.append(boardFile)
+    assert(runCli(addArgs.span) == 0)
+
+    let afterAdd = try Io.readText(boardFile)
+    assert(afterAdd.contains("bayan → lawh: board CLI ready — NB"))
+
+    var moveArgs = List<string>()
+    moveArgs.append("move")
+    moveArgs.append("--match")
+    moveArgs.append("board CLI ready")
+    moveArgs.append("--to")
+    moveArgs.append("done")
+    moveArgs.append("--note")
+    moveArgs.append("feat/board-cli")
+    moveArgs.append("--file")
+    moveArgs.append(boardFile)
+    assert(runCli(moveArgs.span) == 0)
+
+    let afterMove = try Io.readText(boardFile)
+    assert(afterMove.contains("## Done\n- 2027-01-01 bayan → lawh: board CLI ready — NB · feat/board-cli\n"))
+
+    var archArgs = List<string>()
+    archArgs.append("archive")
+    archArgs.append("--match")
+    archArgs.append("board CLI ready")
+    archArgs.append("--file")
+    archArgs.append(boardFile)
+    archArgs.append("--done-file")
+    archArgs.append(doneFile)
+    assert(runCli(archArgs.span) == 0)
+
+    let afterArchBoard = try Io.readText(boardFile)
+    let afterArchDone = try Io.readText(doneFile)
+    assert(!afterArchBoard.contains("board CLI ready"))
+    assert(afterArchDone.contains("board CLI ready"))
+
+    // Failure path: archiving the same entry again fails with exit code 1.
+    assert(runCli(archArgs.span) == 1)
+
+    // Cleanup test files.
+    Io.remove(boardFile) catch {}
+    Io.remove(doneFile) catch {}
+    Io.removeDirectory(dir) catch {}
+}
