@@ -492,6 +492,11 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
             let held = pair.target == regionThis ? t37CopyBorrow(receiver) : t37CopyBorrow(args[pair.target])
             storeThrough(ref r, with: ref c, for: view, by: source, from: held, at: span, note: note)
         }
+        // A closure may keep it in a capture it owns, for as long as the closure lives.
+        if calledValue && mutating && pair.target == regionThis {
+            source.regions = t41WithoutEnvironments(r, for: source.regions)
+            t41StoreIntoBorrow(ref r, through: ref c, for: recv, by: source, at: span, note: note)
+        }
     }
     if c.functions[fn].builtin == .taskJoin {
         let spawned = t9SpawnedCall(c, for: recv)
@@ -1703,6 +1708,11 @@ void storeCaptures(ref Regions r, with ref Ctx c, for BExpr e, to ref Borrow bor
     for pair in pairs {
         let from = pair.source - first
         let to = pair.target - first
+        // What a closure stores in a capture it owns stays in its box.
+        continue if closure
+            && to >= 0
+            && to < captures.length
+            && !storesThrough(ref c, for: exprType(c, for: captures[to]))
         // A lambda made under a `provide` is taken to run there.
         if pair.source == regionAmbient
                 && to >= 0
@@ -1764,6 +1774,7 @@ void checkLambdaStores(ref Regions r, with ref Ctx c) {
         // rest where its captures point (`Ctx.keepingLambdas`).
         continue if !pair.lends
             && (pair.target < first
+                || !storesThrough(ref c, for: c.locals[captures[pair.target - first]].type)
                 || !viewsLocals(c, for: c.locals[captures[pair.target - first]].type, inside: false))
         // Keeping a function value is BYN3318.
         continue if !pair.called && t41LentParameter(c, for: parameters[pair.source])

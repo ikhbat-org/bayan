@@ -582,7 +582,7 @@ bool findKeepingLambdas(ref Ctx c, by ref SummaryRuns runs) {
             stores = stores || t41IsTarget(ref c, for: p)
         }
         for captured in copyIds(c.functions[lambda].captures) {
-            stores = stores || storesThrough(ref c, for: c.locals[captured].type)
+            stores = stores || t41KeepsCapture(ref c, for: lambda, by: c.locals[captured].type)
         }
         var pairs = List<StorePair>()
         if stores {
@@ -805,6 +805,10 @@ bool t41IsTarget(ref Ctx c, for LocalId p) =>
     (t37RefOrOut(c, for: p) || storesThrough(ref c, for: c.locals[p].type))
     && t41MayHold(ref c, for: c.locals[p].type)
 
+/// Whether what the lambda `fn` stores in a capture of type `t` outlives the call: a view's, or a closure's own.
+bool t41KeepsCapture(ref Ctx c, for FuncId fn, by Type t) =>
+    storesThrough(ref c, for: t) || c.functions[fn].closure >= 0 && t41MayHold(ref c, for: t)
+
 /// Whether a value of `t` may borrow, counting a type parameter as one that may (a summary covers every instance).
 bool t41MayHold(ref Ctx c, for Type t) {
     var seen = List<Type>()
@@ -872,7 +876,7 @@ void runRegions(ref Regions r, through ref Ctx c) {
         for k in 0..captures.length {
             let type = c.locals[captures[k]].type
             continue if !t41MayHold(ref c, for: type)
-            if storesThrough(ref c, for: type) {
+            if t41KeepsCapture(ref c, for: r.fn, by: type) {
                 r.targets[captures[k]] = ps.length + k
             }
             r.locals[captures[k]] = unionBorrow(
