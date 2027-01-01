@@ -247,7 +247,8 @@ wall=$(BAYAN_CACHE="$aW/cache-release" timed "$W/release.log" "$bayan" build --v
 stats="$aW/bayan-stats"
 if ! BAYAN_CACHE="$aW/cache-stats" BAYAN_CFLAGS_EXTRA="${BAYAN_CFLAGS_EXTRA:+$BAYAN_CFLAGS_EXTRA }-DBYN_ALLOC_STATS" "$rel" build --mode fast --package src -o "$stats" src/driver \
         >"$W/stats.log" 2>&1 || [ ! -x "$stats" ]; then
-    echo "bench/baseline.sh: warning: BYN_ALLOC_STATS build failed, see $W/stats.log; alloc columns NA" >&2
+    cp "$W/stats.log" "$results/$commit-stats.log" 2>/dev/null || true
+    echo "bench/baseline.sh: warning: BYN_ALLOC_STATS build failed, see $results/$commit-stats.log; alloc columns NA" >&2
     stats=""
 fi
 al=$(BAYAN_CACHE="$aW/cache-stats-compiler" alloc_counts compiler "$stats" build --mode fast --package src -o "$aW/bayan-counted" src/driver)
