@@ -1,0 +1,63 @@
+// Audit H4: a view of one field of an aggregate kept in another field of it would dangle once a later change grows the
+// first: the store is refused, in a function, a `move` closure and a method returning a span. A view of other data, a
+// view the aggregate already keeps and a copy are fine.
+struct Agg {
+    List<i64> xs
+    List<ReadOnlySpan<i64>> views
+
+    ReadOnlySpan<i64> keepOwn(ref this) uses alloc {
+        this.views.append(this.xs.span)
+        return this.views[0]
+    }
+
+    ReadOnlySpan<i64> keep(ref this, ReadOnlySpan<i64> s) uses alloc {
+        this.views.append(s)
+        this.views.append(this.views[0])
+        return this.views[1]
+    }
+}
+
+void direct(ref Agg a) uses alloc, console {
+    a.views.append(a.xs.span)
+    for i in 0..1000 {
+        a.xs.append(i)
+    }
+    print($"{a.views[0][0]}")
+}
+
+void closure() uses alloc, console {
+    var a = Agg { xs: [1, 2, 3], views: [] }
+    var dyn(i64 -> i64 uses alloc) f = move step => {
+        return a.views[0][0] if step == 2
+        if step == 1 {
+            for i in 0..1000 {
+                a.xs.append(i)
+            }
+            return 0
+        }
+        a.views.append(a.xs.span)
+        return 0
+    }
+    let _ = f(0)
+    let _ = f(1)
+    print($"{f(2)}")
+}
+
+void main() uses alloc, console {
+    var a = Agg { xs: [1, 2, 3], views: [] }
+    direct(ref a)
+    closure()
+    let _ = a.keepOwn()
+    let List<i64> ys = [7, 8, 9]
+    var b = Agg { xs: [1, 2, 3], views: [] }
+    b.views.append(ys.span)
+    b.views.append(b.views[0][1..])
+    b.xs.append(b.xs[0])
+    print($"{b.keep(ys.span)[0]}")
+    var dyn(i64 -> i64 uses alloc) g = move step => {
+        b.views.append(b.views[0])
+        b.xs.append(step)
+        return b.views[1][0]
+    }
+    print($"{g(1)}")
+}

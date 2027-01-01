@@ -15659,6 +15659,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-provide-sc
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-provide-this-field-control.diag
 file	5e7a65451cc7762fb1c80448a03cac1f1820253d	tests/cases/diag/region-provide-this-field.diag
 file	339e0fc7bb3c28118d02d4e4e5b806e629c33e16	tests/cases/diag/region-provide-transitive.diag
+file	de6dcc13281e52f55327759dae44f72bebc51ef7	tests/cases/diag/region-same-aggregate-view.diag
 file	6d2643cbbc149dbaca213ba1a3520cc90b848954	tests/cases/diag/region-slice-later-mutation.diag
 file	7fb17c5315ef69a119c05d73eb470a507cf5453e	tests/cases/diag/region-transfer-alias-control.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-transfer-held-control.diag

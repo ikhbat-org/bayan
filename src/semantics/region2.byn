@@ -2590,6 +2590,9 @@ void t41StoreBorrow(
     }
     let holder = c.locals[local].name
     return if t41StoredLambda(ref r, through: ref c, for: value, to: local, at: span)
+    let type = c.locals[local].type
+    return if t37HasId(value.owners, for: local)
+        && t41StoredInOwner(ref r, through: ref c, for: local, into: type, as: holder, at: span, note: note)
     t41CheckOutlives(
         ref r,
         through: ref c,
@@ -2599,6 +2602,35 @@ void t41StoreBorrow(
         at: span,
         note: note,
     )
+}
+
+/// Audit H4: a view of what `owner` owns, stored in the same aggregate (`a.views.append(a.xs.span)`), dangles once a later
+/// change of the viewed part frees it, and no loan can tell a use of the view from a use of `a`. Reports it and returns
+/// true when a place of type `into` can hold such a view. A type that owns no storage (`s = s.trim()` of a span) may take
+/// its own view back.
+bool t41StoredInOwner(
+    ref Regions r,
+    through ref Ctx c,
+    for LocalId owner,
+    into Type into,
+    as string holder,
+    at TextSpan span,
+    Related? note = null
+) {
+    let type = c.locals[owner].type
+    var seen = List<Type>()
+    return false if !mayLend(ref c, for: type, by: ref seen) || !pointsInto(ref c, for: into, by: type)
+    regionReport(
+        ref r,
+        through: ref c,
+        for: .borrowOutlivesSource,
+        at: span,
+        by: ($"what `{holder}` owns", holder, "", "", ""),
+        label: $"a later change of `{holder}` may free what this views",
+        help: $"store a copy, or keep what it views outside `{holder}`",
+        note: note,
+    )
+    return true
 }
 
 /// Callbacks task 1 (option C): a capturing lambda's environment lives in the frame that made it, so only a local or
@@ -2800,6 +2832,7 @@ void t41RecordLends(ref Regions r, through ref Ctx c, for i64 target, by Borrow 
                 source = regionThis
             }
         }
+        // A view kept in its own source is refused where it is stored (`t41StoredInOwner`).
         continue if source == regionNoSource || source == target
         var known = false
         for p in r.pairs {
@@ -2859,6 +2892,16 @@ void t41StoreIntoBorrow(
     }
     return if !r.reporting
     t41CheckOutlives(ref r, through: ref c, for: value, by: 0, as: "this", at: span, note: note)
+    // In a method returning a span its own fields are the caller's data, so the check above finds nothing.
+    let into = exprType(c, for: target)
+    for owner in value.owners {
+        var field = false
+        for (_, local) in r.thisFields {
+            field = field || local == owner
+        }
+        return if field
+            && t41StoredInOwner(ref r, through: ref c, for: owner, into: into, as: "this", at: span, note: note)
+    }
 }
 
 /// The view a store into the place `e` goes through (`s` of `s[0].f`, or an expression no local or `this` names), or -1.
