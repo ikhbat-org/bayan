@@ -1,0 +1,6 @@
+section: Fixed
+- Fixed 61 compiler, emitter, driver, and runtime soundness/performance issues surfaced by the 2027-01-01 full-codebase audits (Wave 1: 17 findings `F1`–`F2`, `A1`–`A2`, `H1`–`H4`, `M1`–`M7`; Wave 2: 44/44 findings across Frontend, Driver/Sabk, Semantics Types/Effects/Ownership, Region Analysis, C Emitter, and C Runtime), with regression tests across `tests/cases/diag/`, `tests/cases/run/`, `src/**/*.test.byn`, and `runtime/tests/`.
+- Fixed `move` closure region/borrowing soundness (`BYN3305`/`BYN3306` capture-store, capture-to-capture, ref-param, error-payload, and return-view lending; same-aggregate self-borrow; per-closure lending provenance), receiver-vs-ref aliasing (`BYN3326`), non-place allocator tracking, and early-exit `defer` before `t.join()`.
+- Fixed C emitter `Result` release helper collisions (`shared` vs owned error payloads), `dyn` interface `Atomic<T>` pointer-passing, `List.replace` bounds/overflow/overlap UB, and `--split-c` generic/cross-module error symbol collisions.
+- Fixed C runtime stack-waiter UAF on `Io.Blocking` deadlock panics, Windows signal/stdin cancel races, cancel-cell spin-lock ordering, and `byn_fiber_cancel` drain ordering (verified under ASan+UBSan and TSan).
+- Capped `else if`, `comptime`, and cast nesting depths (`BYN1305`) and eliminated quadratic O(N²) passes in lexer/parser/diagnostics/lints.
