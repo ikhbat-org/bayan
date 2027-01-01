@@ -1,6 +1,6 @@
 # Runtime libc & OS Boundary Audit (Plan 006 W1)
 
-Version: 0.5.10 (matches `bayan --version`)
+Version: 0.5.11-dev (matches `bayan --version`)
 Status: active (enforced by `scripts/ci/runtime-libc-audit.test.sh`)
 Sources: `docs/plans/2026-11-07-006-in-band-errors-and-c-boundary.md`, `runtime/libc-uses.txt`, `runtime/bayan-rt.h`, `runtime/bayan-rt.c`
 
