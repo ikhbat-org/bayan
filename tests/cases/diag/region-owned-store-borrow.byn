@@ -1,0 +1,49 @@
+// Wave 2 W2-RG-H2: stores through `.guardValue` (and `.ownedValue`/`.arcValue`) must track loans, escapes, and
+// `this`-rooted method summaries in `storeRoot`, `isThisRooted`, and `storedView`.
+struct Holder {
+    List<string> texts
+}
+
+struct Locked {
+    MutexGuard<string> guard
+
+    void set(ref this, string text) {
+        this.guard.value = text
+    }
+}
+
+void loanThroughGuard(ref StrBuf sb) {
+    let m = Mutex("")
+    let g = m.lock()
+    g.value = sb.finish()
+    sb.clear()
+    print(g.value)
+}
+
+void loanThroughGuardList(ref StrBuf sb) {
+    let m = Mutex(Holder { texts: [] })
+    let g = m.lock()
+    g.value.texts.append(sb.finish())
+    sb.clear()
+    print(g.value.texts[0])
+}
+
+void escapesThroughGuardMethod() {
+    let m = Mutex("")
+    var lk = Locked { guard: m.lock() }
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            lk.set("hi".copy())
+        }
+    }
+    print(lk.guard.value)
+}
+
+void main() {
+    var sb = StrBuf()
+    sb.append("hi")
+    loanThroughGuard(ref sb)
+    loanThroughGuardList(ref sb)
+    escapesThroughGuardMethod()
+}

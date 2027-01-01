@@ -2008,7 +2008,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     switch member {
         case .ioReadAll or .intToString or .stringCopy or .stringLowercased or .stringUppercased
             or .stringReplaced or .stringRepeated or .stringJoined or .utf16Copy
-            or .stringPadded or .bytesToString or .spanCopy or .listCopy:
+            or .stringPadded or .bytesToString or .spanCopy or .listCopy or .mapCopy or .strBufCopy:
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.
             return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
             return move elements
