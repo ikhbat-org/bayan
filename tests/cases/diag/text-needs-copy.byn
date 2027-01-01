@@ -1,0 +1,45 @@
+// Spec 033 R4, R8: a `string` never becomes a `Text` by itself. Where a `Text` is expected, a `string` is BYN2308 and
+// the fix appends `.copy()`. `.copy()` and `Text(…)` are accepted in each place, and `copy(to:)` gives a `string`.
+struct Row {
+    Text name
+}
+
+i64 size(Text t) => t.length
+
+Text borrowed(string s) => s
+
+Text owned(string s) => s.copy()
+
+Text built(string s) => Text(s)
+
+void needs(string line) {
+    var row = Row { name: line.trimmed() }
+    row.name = line.trimmed()
+    let Text t = "literal"
+    let n = size(line)
+    var xs = List<Text>()
+    xs.append(line)
+    let arena = Arena()
+    let Text v = line.copy(to: arena)
+}
+
+// Accepted: no report.
+void copies(string line) {
+    var row = Row { name: line.trimmed().copy() }
+    row.name = Text(line.trimmed())
+    row.name = line.trimmed().copy()
+    let Text t = "literal".copy()
+    let u = Text("literal")
+    let n = size(line.copy()) + size(Text(line)) + size(t) + size(u)
+    var xs = List<Text>()
+    xs.append(line.copy())
+    xs.append(Text(line))
+    let Text again = t.copy()
+    print($"{row.name}{n}{xs.length}{again}")
+}
+
+void main() {
+    needs(" a ")
+    copies(" a ")
+    print($"{borrowed("a")}{owned("a")}{built("a")}")
+}

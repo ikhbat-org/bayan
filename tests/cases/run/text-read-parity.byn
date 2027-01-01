@@ -1,0 +1,158 @@
+// Spec 033 R6, R7, L-c: every `string` operation that reads gives the same result on a `Text` of the same bytes. Each
+// line prints the result on the `string`, then on the `Text`; `check` marks a line whose two sides differ.
+void check(string name, string s, string t) {
+    print($"{name}: [{s}] [{t}]{s == t ? "" : " DIFFERENT"}")
+}
+
+void members(string s, Text t) {
+    check("copy", s: s.copy(), t: t.copy())
+    check("startsWith", s: $"{s.startsWith("a,")} {s.startsWith("")}", t: $"{t.startsWith("a,")} {t.startsWith("")}")
+    check("endsWith", s: $"{s.endsWith("é ")} {s.endsWith("")}", t: $"{t.endsWith("é ")} {t.endsWith("")}")
+    check("contains", s: $"{s.contains("b")} {s.contains("zz")}", t: $"{t.contains("b")} {t.contains("zz")}")
+    check("position", s: $"{s.position("b") ?? -1}", t: $"{t.position("b") ?? -1}")
+    check(
+        "position from",
+        s: $"{s.position(",", from: s.length / 2) ?? -1}",
+        t: $"{t.position(",", from: t.length / 2) ?? -1}",
+    )
+    check("lastPosition", s: $"{s.lastPosition(",") ?? -1}", t: $"{t.lastPosition(",") ?? -1}")
+    check("count", s: $"{s.count(",")}", t: $"{t.count(",")}")
+    check("trimmed", s: s.trimmed(), t: t.trimmed())
+    check("trimmed start", s: s.trimmed(from: .start), t: t.trimmed(from: .start))
+    check("trimmed end", s: s.trimmed(from: .end), t: t.trimmed(from: .end))
+    check("trimmed by", s: s.trimmed(by: ['a', ' ', 'é']), t: t.trimmed(by: ['a', ' ', 'é']))
+    check(
+        "equals",
+        s: $"{s.equals("A,B", as: .caseless)} {s.equals(s)}",
+        t: $"{t.equals("A,B", as: .caseless)} {t.equals(s)}",
+    )
+    check("lowercased", s: s.lowercased(), t: t.lowercased())
+    check("uppercased", s: s.uppercased(), t: t.uppercased())
+    check("replaced", s: s.replaced(",", by: "--"), t: t.replaced(",", by: "--"))
+    check("repeated", s: s.repeated(2), t: t.repeated(2))
+    check("padded", s: s.padded(to: 20, by: '·'), t: t.padded(to: 20, by: '·'))
+}
+
+void parts(string s, Text t) {
+    var a = StrBuf()
+    var b = StrBuf()
+    for p in s.parts(by: ",") {
+        a.append($"<{p}>")
+    }
+    for p in t.parts(by: ",") {
+        b.append($"<{p}>")
+    }
+    check("parts", s: a.view, t: b.view)
+    a.clear()
+    b.clear()
+    for p in s.parts(by: ",", limit: 2) {
+        a.append($"<{p}>")
+    }
+    for p in t.parts(by: ",", limit: 2) {
+        b.append($"<{p}>")
+    }
+    check("parts limit", s: a.view, t: b.view)
+    a.clear()
+    b.clear()
+    for p in s.parts(by: 'é') {
+        a.append($"<{p}>")
+    }
+    for p in t.parts(by: 'é') {
+        b.append($"<{p}>")
+    }
+    check("parts rune", s: a.view, t: b.view)
+}
+
+void properties(string s, Text t) {
+    check("length", s: $"{s.length}", t: $"{t.length}")
+    check("isEmpty", s: $"{s.isEmpty}", t: $"{t.isEmpty}")
+    check("runeCount", s: $"{s.runeCount}", t: $"{t.runeCount}")
+    check("isAscii", s: $"{s.isAscii}", t: $"{t.isAscii}")
+    var a = StrBuf()
+    var b = StrBuf()
+    for x in s.bytes {
+        a.append($"{x} ")
+    }
+    for x in t.bytes {
+        b.append($"{x} ")
+    }
+    check("bytes", s: a.view, t: b.view)
+    a.clear()
+    b.clear()
+    for x in s.runes {
+        a.append($"{x}|")
+    }
+    for x in t.runes {
+        b.append($"{x}|")
+    }
+    check("runes", s: a.view, t: b.view)
+    a.clear()
+    b.clear()
+    for x in s.utf16 {
+        a.append($"{x} ")
+    }
+    for x in t.utf16 {
+        b.append($"{x} ")
+    }
+    check("utf16", s: a.view, t: b.view)
+    a.clear()
+    b.clear()
+    for x in s.lines {
+        a.append($"<{x}>")
+    }
+    for x in t.lines {
+        b.append($"<{x}>")
+    }
+    check("lines", s: a.view, t: b.view)
+}
+
+void slices(string s, Text t) {
+    let n = s.length
+    check("slice all", s: s[0..n], t: t[0..n])
+    check("slice from", s: s[n..], t: t[n..])
+    check("slice to", s: s[..0], t: t[..0])
+    if n > 2 {
+        check("slice middle", s: s[1..2], t: t[1..2])
+    }
+}
+
+// Each line: `string` with `string`, `Text` with `string`, `string` with `Text`, `Text` with `Text`.
+void compared(string a, string b) {
+    let x = Text(a)
+    let y = Text(b)
+    print($"[{a}] [{b}]")
+    print($"  == {a == b} {x == b} {a == y} {x == y}")
+    print($"  != {a != b} {x != b} {a != y} {x != y}")
+    print($"  < {a < b} {x < b} {a < y} {x < y}")
+    print($"  <= {a <= b} {x <= b} {a <= y} {x <= y}")
+    print($"  > {a > b} {x > b} {a > y} {x > y}")
+    print($"  >= {a >= b} {x >= b} {a >= y} {x >= y}")
+}
+
+// A `Text` as the argument of a member, on a `string` and on a `Text`.
+void arguments() {
+    let s = "a,b,c"
+    let t = Text(s)
+    let comma = Text(",")
+    print($"arguments {s.contains(comma)} {t.contains(comma)} {s.count(comma)} {t.count(comma)}")
+    print($"arguments {s.replaced(comma, by: comma)} {t.replaced(comma, by: comma)} {s.equals(t)} {t.equals(t)}")
+}
+
+void main() {
+    for s in ["", "a,b", "a,,b,c\nsecond line\r\n", " Añb,日本, \u{1F600},é "] {
+        print($"== {s.length} bytes")
+        let t = Text(s)
+        members(s, t: t)
+        parts(s, t: t)
+        properties(s, t: t)
+        slices(s, t: t)
+    }
+    compared("", b: "")
+    compared("", b: "a")
+    compared("apple", b: "apple")
+    compared("apple", b: "pear")
+    compared("pear", b: "apple")
+    compared("app", b: "apple")
+    compared("é", b: "z")
+    arguments()
+}

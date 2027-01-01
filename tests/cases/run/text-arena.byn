@@ -1,0 +1,43 @@
+// Spec 033 R2: a `Text` frees through the allocator it was made with. One made under an arena goes with the arena,
+// however often it is reassigned; one made under `General` is freed there, also when an arena is the context.
+i64 taken(move Text t) => t.length
+
+i64 inArena(i64 rounds) {
+    using let arena = Arena()
+    var total = 0
+    provide alloc: arena {
+        var Text t = "a".copy()
+        for i in 0..rounds {
+            if i % 2 == 0 {
+                t = "even round".copy()
+            } else {
+                t = "odd".copy()
+            }
+            total += t.length
+        }
+    }
+    return total
+}
+
+i64 generalInArena() {
+    let moved = Text("moved into the block")
+    let passed = Text("passed on")
+    using let arena = Arena()
+    var total = 0
+    provide alloc: arena {
+        let inner = move moved
+        total += inner.length + taken(move passed)
+    }
+    return total
+}
+
+void main() {
+    print($"in arena {inArena(10000)}")
+    var total = 0
+    for _ in 0..1000 {
+        total += generalInArena()
+    }
+    print($"general in arena {total}")
+    let after = Text("after")
+    print($"general {after}")
+}

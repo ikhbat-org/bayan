@@ -1,0 +1,12 @@
+// Spec 033: in a file that imports `std.text`, `Text` is that module's struct and `core.Text` is the owned type. Only
+// `Text("a")` is an error here.
+import std.text
+
+void main() {
+    for g in Text.graphemes("ab") {
+        print(g)
+    }
+    let core.Text owned = "a".copy()
+    print(owned)
+    let t = Text("a")
+}

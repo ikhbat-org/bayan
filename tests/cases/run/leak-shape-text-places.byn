@@ -1,0 +1,94 @@
+// mode: debug
+// Spec 033 R2, L-a: a `Text` held by a field, a `List`, a `Map` value, an optional, a tuple or a union is freed once,
+// when the place is assigned over, cleared, removed or dropped. 2,000 rounds;
+// `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte LeakSanitizer finds unreachable at exit.
+struct Row {
+    Text name
+    i64  n
+}
+
+union Note {
+    empty
+    text(Text body)
+}
+
+i64 field() {
+    let t = Text("first name")
+    var row = Row { name: move t, n: 1 }
+    let next = Text("second")
+    row.name = move next
+    return row.name.length + row.n
+}
+
+i64 list() {
+    var xs = List<Text>()
+    for i in 0..4 {
+        let Text t = $"item {i}".copy()
+        xs.append(move t)
+    }
+    xs.append(Text("fresh"))
+    xs[1] = Text("overwritten")
+    var n = 0
+    for x in xs {
+        n += x.length
+    }
+    xs.clear()
+    xs.append(Text("after clear"))
+    return n + xs[0].length
+}
+
+i64 map() {
+    var m = Map<i64, Text>()
+    for i in 0..4 {
+        m[i] = Text("value")
+    }
+    m[1] = Text("overwritten")
+    let removed = m.remove(2)
+    return m.length + m[1].length + (removed ? 1 : 0)
+}
+
+i64 optional() {
+    var Text? t = Text("present")
+    var n = 0
+    if let s = t {
+        n += s.length
+    }
+    t = null
+    n += 1 if t is null
+    t = Text("again")
+    t = Text("dropped")
+    return n
+}
+
+i64 tuple() {
+    var (Text name, i64 n) pair = (name: Text("tuple"), n: 2)
+    let n = pair.name.length
+    pair = (name: Text("replaced"), n: 3)
+    return n + pair.name.length + pair.n
+}
+
+i64 payload() {
+    var Note note = .text(Text("payload"))
+    var n = 0
+    switch note {
+        case .text(let body): n += body.length
+        case .empty: n += 1
+    }
+    note = .text(Text("replaced"))
+    note = .empty
+    note = .text(Text("dropped"))
+    return n
+}
+
+void main() {
+    var total = 0
+    for _ in 0..2000 {
+        total += field()
+        total += list()
+        total += map()
+        total += optional()
+        total += tuple()
+        total += payload()
+    }
+    print($"places {total}")
+}
