@@ -343,10 +343,15 @@ string goldenProgram(
     return "" if failure != ""
     // the driver's bytes, not its path: scripts/test.sh copies it to a fresh directory each run
     let driver = t9HashFile(exe) catch exe
+    let buildFlags = goldenProgramBuildFlags(for: pkg)
     var key = StrBuf()
     key.append(
         $"{driver}\0{pkg}\0{main == "-" ? "drop" : main == "" ? "keep" : "replace"}\0{mainText}\0{addAs}\0{addText}\0{file ? "file" : "dir"}\0",
     )
+    key.append("flags\0")
+    for a in buildFlags {
+        key.append($"{a}\0")
+    }
     for f in files {
         key.append($"{f}\0")
         key.append(Io.readText(Path.combine(src, f)) catch "")
@@ -437,7 +442,7 @@ string goldenProgram(
         }
         var args = List<string>()
         args.append("build")
-        for a in goldenProgramBuildFlags() {
+        for a in buildFlags {
             args.append(a)
         }
         for a in ["--package", staged, "-o", Path.combine(stage, name)] {
@@ -602,10 +607,10 @@ string goldenProgramsRoot() uses alloc, env, fs {
     return Path.combine(goldenScratchRoot(), "golden-programs")
 }
 
-/// The flags after `build` for a golden program: `--mode fast`, or the words of `$BAYAN_GOLDEN_PROGRAM_BUILD` when set.
-List<string> goldenProgramBuildFlags() uses alloc, env {
+/// The flags after `build` for a golden program: `--mode debug` (`-O0`) for whole-compiler `emitter` programs (spec 039 T6.4 / OD3 Option A),
+/// `--mode fast` (`-O2`) for smaller packages, or the words of `given` (`$BAYAN_GOLDEN_PROGRAM_BUILD`) when non-empty.
+List<string> goldenProgramBuildFlagsOf(string given, for string pkg = "") uses alloc {
     var flags = List<string>()
-    let given = Env.get("BAYAN_GOLDEN_PROGRAM_BUILD") ?? ""
     for part in given.parts(by: " ") {
         let w = $"{part.trimmed()}"
         if w != "" {
@@ -614,9 +619,14 @@ List<string> goldenProgramBuildFlags() uses alloc, env {
     }
     if flags.length == 0 {
         flags.append("--mode")
-        flags.append("fast")
+        flags.append(pkg == "emitter" ? "debug" : "fast")
     }
     return flags
+}
+
+/// The flags after `build` for a golden program: reads `$BAYAN_GOLDEN_PROGRAM_BUILD` via `goldenProgramBuildFlagsOf`.
+List<string> goldenProgramBuildFlags(for string pkg = "") uses alloc, env {
+    return goldenProgramBuildFlagsOf(Env.get("BAYAN_GOLDEN_PROGRAM_BUILD") ?? "", for: pkg)
 }
 
 /// The entries of `root` (tmp/golden-programs) removed before a build: the staging directories `<key>.<n>` written more than a day ago,
@@ -3781,4 +3791,13 @@ test "an `expected.sections` compare reads the host target as `<host>` on both s
     ))
     assert(failures[1].contains("expected line 2: running macos-arm64\nactual line 2: running wasm32"))
     assert(failures[2].contains("expected line 2: running macos-arm64\nactual line 2: running windows-x64"))
+}
+
+test "goldenProgramBuildFlagsOf uses --mode debug (-O0) for whole-compiler emitter programs by default (039 T6.4)" {
+    let em = goldenProgramBuildFlagsOf("", for: "emitter")
+    let sem = goldenProgramBuildFlagsOf("", for: "semantics")
+    let custom = goldenProgramBuildFlagsOf("--mode fast --split-c", for: "emitter")
+    assert(em.length == 2 && em[0] == "--mode" && em[1] == "debug")
+    assert(sem.length == 2 && sem[0] == "--mode" && sem[1] == "fast")
+    assert(custom.length == 3 && custom[0] == "--mode" && custom[1] == "fast" && custom[2] == "--split-c")
 }
