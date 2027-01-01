@@ -1044,3 +1044,111 @@ test "emitter t29: a string passed as a byte span is stored first unless repeata
         """,
     )
 }
+
+test "emitter t29: a Text local is released once at scope exit" {
+    t29LxCase(
+        """
+        void f() {
+            let t = Text("a")
+            greet(t)
+        }
+
+        void greet(string s) => print(s)
+        """,
+        by: """
+        void byn_main__f(void) {
+            byn_text l0_t = {0};
+        #line 32 "t29.byn"
+            l0_t = byn_text_copy(BYN_STR("a", 1), byn_context);
+        #line 33 "t29.byn"
+            (void)byn_main__greet(byn_text_str(l0_t));
+        #line 32 "t29.byn"
+            byn_text_release(&l0_t);
+        }
+        """,
+    )
+}
+
+test "emitter t29: assigning over a Text releases its old value once the new one is made" {
+    t29LxCase(
+        """
+        void f() {
+            var t = Text("a")
+            t = Text("b")
+            greet(t)
+        }
+
+        void greet(string s) => print(s)
+        """,
+        by: """
+        void byn_main__f(void) {
+            byn_text l0_t = {0};
+            byn_text t1 = {0};
+        #line 32 "t29.byn"
+            l0_t = byn_text_copy(BYN_STR("a", 1), byn_context);
+        #line 33 "t29.byn"
+            t1 = byn_text_copy(BYN_STR("b", 1), byn_context);
+        #line 33 "t29.byn"
+            byn_text_release(&l0_t);
+        #line 33 "t29.byn"
+            l0_t = t1;
+        #line 34 "t29.byn"
+            (void)byn_main__greet(byn_text_str(l0_t));
+        #line 32 "t29.byn"
+            byn_text_release(&l0_t);
+        }
+        """,
+    )
+}
+
+test "emitter t29: a moved Text is cleared, so its release at scope exit frees nothing" {
+    t29LxCase(
+        """
+        void f() {
+            let t = Text("a")
+            keep(move t)
+        }
+
+        void keep(move Text t) => print(t)
+        """,
+        by: """
+        void byn_main__f(void) {
+            byn_text l0_t = {0};
+            byn_text t1 = {0};
+        #line 32 "t29.byn"
+            l0_t = byn_text_copy(BYN_STR("a", 1), byn_context);
+        #line 33 "t29.byn"
+            t1 = l0_t;
+        #line 33 "t29.byn"
+            l0_t = (byn_text){0};
+        #line 33 "t29.byn"
+            (void)byn_main__keep(t1);
+        #line 32 "t29.byn"
+            byn_text_release(&l0_t);
+        }
+        """,
+    )
+}
+
+test "emitter t29: a Text temporary lent as a string is released at the end of its statement" {
+    t29LxCase(
+        """
+        void f() {
+            greet(Text("a"))
+        }
+
+        void greet(string s) => print(s)
+        """,
+        by: """
+        void byn_main__f(void) {
+            byn_text t0 = {0};
+        #line 32 "t29.byn"
+            t0 = byn_text_copy(BYN_STR("a", 1), byn_context);
+        #line 32 "t29.byn"
+            (void)byn_main__greet(byn_text_str(t0));
+        #line 32 "t29.byn"
+            byn_text_release(&t0);
+        }
+        """,
+    )
+}

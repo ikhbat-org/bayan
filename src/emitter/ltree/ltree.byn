@@ -69,8 +69,10 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
         case .list or .map: return true
         // Spec 036 R1: a handle held in a struct, list or other value is dropped with it; a handle local is dropped
         // through its own cleanup (`t81NoteDrop`).
-        // Q1380: a `StrBuf` is storage, as a `List` is, not a handle: its block is released with it.
-        case .builtin or .handle or .owned: return dropsHandle(c, for: type) || isStrBuf(type)
+        // Q1380: a `StrBuf` is storage, as a `List` is, not a handle: its block is released with it. So is a `Text`
+        // (spec 033).
+        case .builtin or .handle or .owned:
+            return dropsHandle(c, for: type) || isStrBuf(type) || semantics.isText(type)
         case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
@@ -116,7 +118,7 @@ public bool verifyOwns(semantics.Ctx c, for Type type) {
     switch semantics.kindOf(type) {
         case .list or .map: return true
         case .owned: return true
-        case .builtin or .handle: return dropsHandle(c, for: type) || isStrBuf(type)
+        case .builtin or .handle: return dropsHandle(c, for: type) || isStrBuf(type) || semantics.isText(type)
         case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
