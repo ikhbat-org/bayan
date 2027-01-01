@@ -196,7 +196,7 @@ string goldenCacheExportDigest(string casesRoot) uses alloc, fs {
 }
 
 /// sha256 of the target file at `path`, memoized up to `goldenCacheInputMemoMax` entries per run; null when unreadable.
-string? goldenCacheHashTarget(string path, through ref GoldenCacheListing listing) uses alloc, fs {
+string? goldenCacheHashTarget(string path, with ref GoldenCacheListing listing) uses alloc, fs {
     return listing.inputHashes[path] if listing.inputHashes.contains(path)
     let h = t9HashFile(path) catch return null
     if listing.inputHashes.length < goldenCacheInputMemoMax {
@@ -212,7 +212,7 @@ bool goldenCacheHashInputRef(
     by string spec,
     from string casesRoot,
     to ref StrBuf buf,
-    through ref GoldenCacheListing listing,
+    with ref GoldenCacheListing listing,
     ref i64 count,
     at i64 depth
 )
@@ -227,15 +227,15 @@ bool goldenCacheHashInputRef(
     let inputs = Path.combine(casesRoot, "inputs")
     if kind is "file" or "file+x" {
         let file = Path.combine(Path.combine(inputs, "files"), sha)
-        let h = goldenCacheHashTarget(file, through: ref listing) ?? return false
+        let h = goldenCacheHashTarget(file, with: ref listing) ?? return false
         buf.append($"{name}\0{kind}\0{h}\0")
         return true
     }
     if kind == "tree" {
         let tree = Path.combine(Path.combine(inputs, "trees"), $"{sha}.tsv")
-        let h = goldenCacheHashTarget(tree, through: ref listing) ?? return false
+        let h = goldenCacheHashTarget(tree, with: ref listing) ?? return false
         buf.append($"{name}\0tree\0{h}\0")
-        return goldenCacheHashInputTsv(tree, from: casesRoot, to: ref buf, through: ref listing, count: ref count, at: depth + 1)
+        return goldenCacheHashInputTsv(tree, from: casesRoot, to: ref buf, with: ref listing, count: ref count, at: depth + 1)
     }
     return false
 }
@@ -245,7 +245,7 @@ bool goldenCacheHashInputTsv(
     string tsvPath,
     from string casesRoot,
     to ref StrBuf buf,
-    through ref GoldenCacheListing listing,
+    with ref GoldenCacheListing listing,
     ref i64 count,
     at i64 depth
 )
@@ -258,13 +258,13 @@ bool goldenCacheHashInputTsv(
         return false if tab < 0
         let name = line[0..tab]
         let spec = line[tab + 1..line.length]
-        return false if !goldenCacheHashInputRef(name, by: spec, from: casesRoot, to: ref buf, through: ref listing, count: ref count, at: depth)
+        return false if !goldenCacheHashInputRef(name, by: spec, from: casesRoot, to: ref buf, with: ref listing, count: ref count, at: depth)
     }
     return true
 }
 
 /// Cache key for an exported case directory (`goldenExported`: `emit-c`, `sem`, directory `lex`/`parse`), or "" when uncacheable.
-string goldenCacheExportedKey(string base, for in GoldenCase c, through ref GoldenCacheListing listing) uses alloc, fs {
+string goldenCacheExportedKey(string base, for in GoldenCase c, with ref GoldenCacheListing listing) uses alloc, fs {
     return "" unless t6DirectoryExists(c.input)
     let fullInput = Path.fullPath(c.input)
     let casesRoot = listing.root != "" ? listing.root
@@ -290,7 +290,7 @@ string goldenCacheExportedKey(string base, for in GoldenCase c, through ref Gold
                 Path.combine(c.input, f),
                 from: casesRoot,
                 to: ref refs,
-                through: ref listing,
+                with: ref listing,
                 count: ref resolved,
                 at: 0,
             )
@@ -302,7 +302,7 @@ string goldenCacheExportedKey(string base, for in GoldenCase c, through ref Gold
                     by: lines[0],
                     from: casesRoot,
                     to: ref refs,
-                    through: ref listing,
+                    with: ref listing,
                     count: ref resolved,
                     at: 0,
                 )
@@ -318,7 +318,7 @@ string goldenCacheExportedKey(string base, for in GoldenCase c, through ref Gold
 /// tree of `<kind>/<dir>` (its `package.byn` and `pkgs/` included); an exported case directory (`goldenExported`) hashes its directory,
 /// `<cases>/EXPORT.tsv`, `programs/`, compiler `src/`, and resolved `input.tsv` / `*.ref` targets.
 string goldenCacheCaseKey(string base, for in GoldenCase c, through ref GoldenCacheListing listing) uses alloc, fs {
-    return goldenCacheExportedKey(base, for: in c, through: ref listing) if goldenExported(c.kind, at: c.input)
+    return goldenCacheExportedKey(base, for: in c, with: ref listing) if goldenExported(c.kind, at: c.input)
     return "" if !(c.kind is "run" or "diag" or "diag-json" or "lex" or "parse" or "typed" or "manifest")
     return "" if !c.input.endsWith(".byn")
     let input = goldenSlashed(c.input)
