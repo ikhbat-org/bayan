@@ -15633,6 +15633,7 @@ file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-loop-while
 file	becf03eb39790c9b2812300b9dadfd2f3a2053c4	tests/cases/diag/region-loop-while-condition-exit.diag
 file	2d68d6c9aa0460473565b3b88bd4393d92ac0b7b	tests/cases/diag/region-loop-while-condition-outer.diag
 file	009d05058f1109a47e186abe3bdadf8d7856c4a3	tests/cases/diag/region-move-closure-capture-view.diag
+file	6914e228ce7b898fcd6e1cfc6f9b3282eee32e60	tests/cases/diag/region-move-closure-ref-store.diag
 file	3de0c4821bfd44f80754282ceec97db1aabd140d	tests/cases/diag/region-move-closure-store.diag
 file	b030dce157877a991bd3a2930b2ca5dc06992bf2	tests/cases/diag/region-move-closure-view-returned.diag
 file	7862435516b3ecbf526a5873d1d8d1db8f591a6d	tests/cases/diag/region-provide-declared.diag
