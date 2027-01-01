@@ -10,6 +10,9 @@ description: The coordination board shared with Lawh, Midad and Dalil. Use after
 ```bash
 # List Key: and Bayān's active (Open + Taken) entries
 bayan-board list --repo bayan
+# Directional / section filters (combinable): asks to Bayān, or open asks from Lawh
+bayan-board list --to bayan --section open
+bayan-board list --from lawh --section open
 
 # Add a new ask under ## Open
 bayan-board add --from bayan --to lawh --what "..." --why "..." --priority NB --date YYYY-MM-DD
