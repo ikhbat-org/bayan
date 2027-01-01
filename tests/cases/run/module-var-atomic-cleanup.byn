@@ -1,0 +1,26 @@
+// Harf B1 (spec §4.2, 027 T263): `Process.cleanup` reads and updates lock-free, signal-safe
+// module-level `var Atomic<T>` without allocation or locks.
+var Atomic<i64> phase = Atomic(0)
+var cleaned = Atomic(false)
+
+void onExit() {
+    let wasCleaned = cleaned.compareExchange(expect: false, to: true)
+    let at = phase.exchange(99)
+    if wasCleaned && at == 42 {
+        print("cleanup phase=42")
+    }
+    if cleaned.load() && phase.load() == 99 {
+        print("cleanup updated")
+    }
+}
+
+void advance(i64 step) {
+    let _ = phase.add(step)
+}
+
+void main() {
+    Process.cleanup = onExit
+    advance(40)
+    advance(2)
+    print($"before {phase.load()} {cleaned.load()}")
+}

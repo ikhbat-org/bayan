@@ -1,7 +1,7 @@
 # Reader text for the new codes
 
-Status: approved text, not published
-Release: 0.5.9 (goes live in the renumbering change, spec 038 T8)
+Status: done (published in spec 038 T8)
+Release: 0.5.9
 Sources: `038-spec.md`
 
 The published pages describe the numbers the compiler prints, so this text waits here until those change. The numbers

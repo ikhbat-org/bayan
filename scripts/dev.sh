@@ -23,11 +23,10 @@ stage1_bin() {
   s1="${s1}${exe}"
   mkdir -p "$root/tmp/bootstrap-build"
 
-  # Fast path 1: clean tree hit in stage1-cache (~0.6s).
+  # Fast path 1: clean tree hit in unified cross-worktree stage1-cache (~0.6s, Spec 039 R13).
   local sc="$root/scripts/stage1-cache.sh"
-  local cc_id="cc cc $(cc --version 2>&1 | head -n 1) zig $(zig version 2>/dev/null || echo none)"
   local ckey=""
-  ckey="$(bash "$sc" key "$cc_id" 2>/dev/null)" || ckey=""
+  ckey="$(bash "$sc" key 2>/dev/null)" || ckey=""
   if [ -n "$ckey" ] && bash "$sc" get "$ckey" "$s1"; then
     echo "$s1"
     return 0
@@ -56,8 +55,9 @@ case "$cmd" in
     echo "repo:   $root"
     echo "branch: $(git rev-parse --abbrev-ref HEAD) ($(git rev-parse --short HEAD))"
     bash "$root/scripts/hosts/env-check.sh" --zig --cc
-    if [ -d "$root/tmp/stage1-cache" ]; then
-      echo "cache:  $(find "$root/tmp/stage1-cache" -maxdepth 1 -mindepth 1 -type d | wc -l | tr -d ' ') stage-1 entry(s)"
+    cdir="$(bash "$root/scripts/stage1-cache.sh" dir)"
+    if [ -d "$cdir" ]; then
+      echo "cache:  $(find "$cdir" -maxdepth 1 -mindepth 1 -type d ! -name '.*' | wc -l | tr -d ' ') stage-1 entry(s) ($cdir)"
     else
       echo "cache:  cold (run: bash scripts/dev.sh build)"
     fi

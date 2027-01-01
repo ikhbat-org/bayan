@@ -1,0 +1,15 @@
+// Spec 040 R8: reading from `Io.openUntrusted(Untrusted<string>)` yields `Untrusted<...>` values rejected at sinks.
+void acceptTrusted(string text) {
+    print(text)
+}
+
+void check(Untrusted<string> path) uses fs, alloc, process, console fails IoError {
+    let f = try Io.openUntrusted(path)
+    let text = try f.readAll()
+    acceptTrusted(text)
+    let _ = try Io.run("echo", [text])
+}
+
+void main() {
+    check(Untrusted("note.txt")) catch {}
+}

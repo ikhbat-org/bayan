@@ -25,7 +25,7 @@ ScaffoldGitResult distGit(string git, at string dir, by in List<string> args) us
 }
 
 /// Dist.cs:18 `Run`. `kept` is the command and its arguments.
-i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var string? path = null
     var string? targetArg = null
     var string? modeArg = null
@@ -35,6 +35,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var json = false
     var depFlags = List<string>()
     var unpinned = List<string>()
+    var linkObjects = List<string>()
     let args = t2Rest(kept)
     var i64 i = 0
     while i < args.length {
@@ -54,6 +55,9 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a == "--cpu" && i + 1 < args.length {
             i += 1
             cpu = args[i]
+        } else if a == "--link-object" && i + 1 < args.length {
+            i += 1
+            linkObjects.append(args[i])
         } else if a == "--force" {
             force = true
         } else if a == "--allow-dirty" {
@@ -64,7 +68,7 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         } else if a.startsWith("-") || path is not null {
             Io.stderr.write($"bayan: unexpected argument `{a}`\n")
             Io.stderr.write(
-                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--force] [--allow-dirty]\n",
+                "usage: bayan dist [<dir>] [--target <t>|all] [--mode debug|safe|fast] [--cpu baseline|native] [--link-object <file>] [--force] [--allow-dirty]\n",
             )
             return exitUsage
         } else {
@@ -86,8 +90,10 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         Io.stderr.write($"bayan: unknown cpu `{cpu}` (expected baseline or native)\n")
         return exitUsage
     }
+    // Spec 034 B5 / Q1419: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in linkObjects) ?? return exitUsage
 
-    let o = T5Options { path: dir, mode: mode, json: json }
+    let o = T5Options { path: dir, mode: mode, json: json, linkObjects: move linkObjects }
     let symbols = t19Symbols(in d.styleErr)
     let deps = t5Deps(dir, by: in depFlags, through: in unpinned, for: "dist", as: t5T26(in o), to: in symbols)
     return deps.exit if deps.exit >= 0
@@ -95,83 +101,134 @@ i32 distCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
         return exitUsage unless distDepsPinned(in g, by: in deps)
     }
     t5DepPrint(in deps)
-    var reported = List<semantics.T26Reported>()
-    var ok = false
-    var compiled = t5Compile(
-        in o,
-        by: in symbols,
-        to: ref reported,
-        through: ref ok,
-        ascii: d.styleErr.ascii,
-        width: d.styleErr.width,
-        isTty: d.stderrTty,
-        deps: in deps.graph,
-    )
-    unless ok {
-        return exitFailure
-    }
-    if compiled.library {
-        Io.stderr.write(
-            $"bayan: `{compiled.packageName}` is a library; library distribution arrives later, with FFI export\n",
-        )
-        return exitUsage
-    }
-    var version = ""
-    var distTargets = List<string>()
-    // coverage-exempt: Q1151 a project has a manifest (`package.byn` exists, checked above); the C# `compiled.Manifest!` (Dist.cs:55) has no null branch
-    if let manifest = compiled.manifest {
-        version = manifest.version
-        if modeArg is null {
-            mode = manifest.distMode
-        }
-        for t in manifest.distTargets {
-            distTargets.append(t)
-        }
-    }
-    let targets = distResolveTargets(targetArg, by: in distTargets) ?? return exitUsage
-    for t in targets {
-        if cpu == "native" && t != targetHost() {
-            if targetArg is null {
-                Io.stderr.write($"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n")
-            } else {
-                Io.stderr.write(
-                    $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n",
-                )
+    // Plan 015 LOW: bound the frontend lifetime in an `Arena` so `compiled` and emitter temporaries are freed before
+    // `distBuild` invokes `t9Build` for each target. Only the emitted C and plan strings leave the arena via `StrBuf`.
+    var cSourceBuf = StrBuf()
+    var pool = StrBuf()
+    var nameSpan = T15Span {}
+    var programSpan = T15Span {}
+    var rootSpan = T15Span {}
+    var versionSpan = T15Span {}
+    var modeSpan = T15Span {}
+    var depsSpan = T15Span {}
+    var targetSpans = List<T15Span>()
+    var hasSource = false
+    var hasSourceCommit = false
+    var sourceCommit = T15Span {}
+    var sourceDirty = false
+    {
+        using let frontend = Arena()
+        provide allocator: frontend {
+            var distMode = mode
+            var reported = List<semantics.T26Reported>()
+            var ok = false
+            var compiled = t5Compile(
+                in o,
+                by: in symbols,
+                to: ref reported,
+                through: ref ok,
+                ascii: d.styleErr.ascii,
+                width: d.styleErr.width,
+                isTty: d.stderrTty,
+                deps: in deps.graph,
+            )
+            unless ok {
+                return exitFailure
             }
-            return exitUsage
+            if compiled.library {
+                Io.stderr.write(
+                    $"bayan: `{compiled.packageName}` is a library; library distribution arrives later, with FFI export\n",
+                )
+                return exitUsage
+            }
+            var version = ""
+            var distTargets = List<string>()
+            // coverage-exempt: Q1151 a project has a manifest (`package.byn` exists, checked above); the C# `compiled.Manifest!` (Dist.cs:55) has no null branch
+            if let manifest = compiled.manifest {
+                version = manifest.version
+                if modeArg is null {
+                    distMode = manifest.distMode
+                }
+                for t in manifest.distTargets {
+                    distTargets.append(t)
+                }
+            }
+            let targets = distResolveTargets(targetArg, by: in distTargets) ?? return exitUsage
+            for t in targets {
+                if cpu == "native" && t != targetHost() {
+                    if targetArg is null {
+                        Io.stderr.write(
+                            $"bayan: --cpu native builds for this machine; the manifest's dist.targets lists {t}\n",
+                        )
+                    } else {
+                        Io.stderr.write(
+                            $"bayan: --cpu native is the CPU of this machine; it cannot be used with --target {t}\n",
+                        )
+                    }
+                    return exitUsage
+                }
+            }
+
+            let root = Path.fullPath(compiled.displayRoot)
+            let source = distReadSource(root)
+            var dirty = false
+            if let s = source {
+                dirty = s.dirty
+                hasSource = true
+                if let commit = s.commit {
+                    hasSourceCommit = true
+                    sourceCommit = t15Save(ref pool, text: commit)
+                }
+                sourceDirty = s.dirty
+            }
+            if dirty && !allowDirty {
+                Io.stderr.write("bayan: the git tree has uncommitted changes, so this build couldn't be traced to a commit\n")
+                Io.stderr.write("  help: commit first, or pass `--allow-dirty` (recorded in BUILDINFO.json)\n")
+                return exitUsage
+            }
+
+            let distDir = Path.combine(root, "dist")
+            let versionDir = Path.combine(distDir, version)
+            if t5DirectoryExists(versionDir) && !force {
+                Io.stderr.write($"bayan: `dist/{version}/` already exists, and a released version never changes\n")
+                Io.stderr.write("  help: bump `version` in package.byn, or pass `--force` to rebuild this one\n")
+                return exitUsage
+            }
+
+            t9AppendSource(ref cSourceBuf, from: t5EmitC(ref compiled, by: distMode), by: linkLines)
+            nameSpan = t15Save(ref pool, text: compiled.packageName)
+            programSpan = t15Save(ref pool, text: semantics.programName(ref compiled, for: dir))
+            rootSpan = t15Save(ref pool, text: root)
+            versionSpan = t15Save(ref pool, text: version)
+            modeSpan = t15Save(ref pool, text: distMode)
+            depsSpan = t15Save(ref pool, text: distDepsRecord(in deps))
+            for t in targets {
+                targetSpans.append(t15Save(ref pool, text: t))
+            }
         }
     }
-
-    let root = Path.fullPath(compiled.displayRoot)
-    let source = distReadSource(root)
-    var dirty = false
-    if source is not null {
-        dirty = source.dirty
+    let cSource = cSourceBuf.finish()
+    let blob = pool.finish()
+    var targets = List<string>()
+    for ts in targetSpans {
+        targets.append(t15Read(blob, at: ts))
     }
-    if dirty && !allowDirty {
-        Io.stderr.write("bayan: the git tree has uncommitted changes, so this build couldn't be traced to a commit\n")
-        Io.stderr.write("  help: commit first, or pass `--allow-dirty` (recorded in BUILDINFO.json)\n")
-        return exitUsage
+    var DistSource? source = null
+    if hasSource {
+        source = DistSource {
+            commit: t15ReadOpt(blob, at: sourceCommit, present: hasSourceCommit),
+            dirty: sourceDirty,
+        }
     }
-
-    let distDir = Path.combine(root, "dist")
-    let versionDir = Path.combine(distDir, version)
-    if t5DirectoryExists(versionDir) && !force {
-        Io.stderr.write($"bayan: `dist/{version}/` already exists, and a released version never changes\n")
-        Io.stderr.write("  help: bump `version` in package.byn, or pass `--force` to rebuild this one\n")
-        return exitUsage
-    }
-
-    let cSource = t5EmitC(ref compiled, by: mode)
     let plan = DistPlan {
-        name: compiled.packageName,
-        program: semantics.programName(ref compiled, for: dir),
-        root: root,
-        version: version,
-        mode: mode,
+        name: t15Read(blob, at: nameSpan),
+        program: t15Read(blob, at: programSpan),
+        root: t15Read(blob, at: rootSpan),
+        version: t15Read(blob, at: versionSpan),
+        mode: t15Read(blob, at: modeSpan),
         cpu: cpu,
         json: json,
-        deps: distDepsRecord(in deps),
+        deps: t15Read(blob, at: depsSpan),
     }
     let code = distBuild(
         cSource,
@@ -208,7 +265,7 @@ i32 distBuild(
     from DistSource? source,
     through ref DCtx d,
     at in semantics.T26Symbols symbols
-) uses alloc, clock, console, env, fs, process, random fails IoError {
+) uses alloc, clock, console, env, fs, process, random, suspend fails IoError {
     let distDir = Path.combine(plan.root, "dist")
     let versionDir = Path.combine(distDir, plan.version)
     let staging = Path.combine(distDir, $".{plan.version}.tmp")

@@ -162,7 +162,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             case .errorField:
                 let v = t.errorFields[i].variant
                 let owner = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.errorFields[i].error)
-                return $"{owner}.p.e{c.errorVariants[v].code}.{fieldName(c.locals[c.errorVariants[v].fields[t.errorFields[i].index]].name)}"
+                return $"{owner}.p.{errorFieldName(cc, from: c, for: v)}.{fieldName(c.locals[c.errorVariants[v].fields[t.errorFields[i].index]].name)}"
             case .unionField:
                 let v = t.unionFields[i].variant
                 let owner = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: t.unionFields[i].unionValue)
@@ -243,7 +243,8 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
         case .symbolLiteral:
             return symbolLiteral(ref cc, for: c.bSymbolLiterals[i].text)
         case .defaultValue:
-            return $"(({cType(ref cc, from: ref c, for: c.bDefaults[i].type)}){{0}})"
+            let dt = c.bDefaults[i].type
+            return $"(({cType(ref cc, from: ref c, for: dt)}){zeroInit(in c, for: dt)})"
         case .local:
             let l = c.bLocals[i].local
             if hasSlot(ref cc, for: ref f, from: ref c, at: l) {
@@ -386,9 +387,9 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
                     return $"(({cType(ref cc, from: ref c, for: ct)}){{{{.alloc = byn_context}}, NULL, NULL}})"
                 case .array:
                     let ctype = cType(ref cc, from: ref c, for: ct)
-                    // A zero-element array has no member for `{0}` to set.
-                    return $"(({ctype}){{}})" if c.arrayTypes[i64(ct & 0xFFFFFFFF)].length == 0
-                    return $"(({ctype}){{0}})" if c.bCollections[i].elements.length == 0
+                    // A zero-element array (or array of them) has no member for `{0}` to set.
+                    return $"(({ctype}){zeroInit(in c, for: ct)})" if c.arrayTypes[i64(ct & 0xFFFFFFFF)].length == 0
+                        || c.bCollections[i].elements.length == 0
                     var parts = List<string>()
                     for k in 0..c.bCollections[i].elements.length {
                         parts.append(
@@ -406,15 +407,16 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             return slice(ref cc, for: ref f, from: ref c, through: t, at: e)
         case .errorVariant:
             let ctype = errorCType(ref cc, from: ref c)
-            let code = c.errorVariants[c.bErrorVariants[i].variant].code
-            return $"(({ctype}){{ .code = UINT32_C({code}) }})" if c.bErrorVariants[i].payload.length == 0
+            let v = c.bErrorVariants[i].variant
+            let code = errorCodeExpr(cc, from: c, for: v)
+            return $"(({ctype}){{ .code = {code} }})" if c.bErrorVariants[i].payload.length == 0
             var parts = List<string>()
             for k in 0..c.bErrorVariants[i].payload.length {
                 parts.append(
                     emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bErrorVariants[i].payload[k]),
                 )
             }
-            return $"(({ctype}){{ .code = UINT32_C({code}), .p.e{code} = {{ {t10Join(in parts)} }} }})"
+            return $"(({ctype}){{ .code = {code}, .p.{errorFieldName(cc, from: c, for: v)} = {{ {t10Join(in parts)} }} }})"
         case .enumMember:
             return $"(({cType(ref cc, from: ref c, for: c.bEnumMembers[i].type)}){c.enumMembers[c.bEnumMembers[i].member].ordinal})"
         case .enumValues:
@@ -468,6 +470,22 @@ public string call(
         case .testSkip:
             cc.testSkip = true
             return $"byn_test_skip({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
+        case .testAssertPanics or .testAssertPanicsContaining:
+            let ft = c.locals[c.functions[fn].parameters[0]].type
+            let pt = cType(ref cc, from: ref c, for: ft)
+            let body = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            let site = loc(in c, by: in f, at: c.bCalls[n].span)
+            let name = helper(
+                ref cc,
+                for: "bynh_test_assert_panics",
+                from: $"static void bynh_test_assert_panics({pt} p, bool has_expected, byn_str expected, const char* file, int line)",
+                as: "{\n    byn_panic_catch(p.fn, p.env, has_expected, expected, file, line);\n}\n",
+            )
+            if c.functions[fn].builtin == .testAssertPanicsContaining {
+                let expected = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])
+                return $"{name}({body}, true, {expected}, {site})"
+            }
+            return $"{name}({body}, false, BYN_STR(\"\", 0), {site})"
         case .arenaNew:
             return "byn_arena_new()"
         // Spec 027 R8: the `Fiber` statics; each returns 0 or `BYN_STATUS_CANCELED`.
@@ -508,8 +526,20 @@ public string call(
         case .ioStart or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
             or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead:
             return t112Call(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg, by: detail)
-        // `Io.open`, `Io.create` and the `File` members (cprint/file.byn).
-        case .ioOpen or .ioCreate or .ioCreateFile or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity:
+        // `Io.open`, `Io.create`, `Io.append` and the `File` members (cprint/file.byn).
+        case .ioOpen
+            or .ioCreate
+            or .ioCreateFile
+            or .ioAppend
+            or .ioOpenUntrusted
+            or .ioMap
+            or .fileSize
+            or .fileRead
+            or .fileWrite
+            or .fileSync
+            or .fileIdentity
+            or .fileReadAll
+            or .fileReadAllBytes:
             return fileCall(ref cc, for: ref f, from: ref c, through: t, at: e, to: outArg)
         // Spec 027 T56: `task.join()` reads the task's record (cprint/fiber.byn).
         case .taskJoin:
@@ -599,17 +629,17 @@ public string call(
         case .ioStdinReadLine:
             cc.runsFibers = true
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            var i64 tooLong = 0
+            var tooLong = "UINT32_C(0)"
             for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
                 if c.errorVariants[v].name == "lineTooLong" {
-                    tooLong = c.errorVariants[v].code
+                    tooLong = errorCodeExpr(cc, from: c, for: v)
                 }
             }
             let name = helper(
                 ref cc,
                 for: "bynh_io_stdin_read_line",
                 from: $"static uint32_t bynh_io_stdin_read_line(int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
-                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_io_stdin_read_line(max, &s, &got, {tooLong}, byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == {tooLong} && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
             )
             let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
@@ -732,18 +762,18 @@ public string call(
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])})"
         case .hexDecode:
             let list = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            let code = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[0]].code
+            let code = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[0])
             let name = helper(
                 ref cc,
                 for: "bynh_hex_decode",
                 from: $"static uint32_t bynh_hex_decode(byn_str text, {list}* out, int64_t* detail)",
-                as: $"{{\n    uint8_t* p = NULL;\n    int64_t at = byn_hex_decode(text, &p, byn_context);\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return UINT32_C({code});\n    }}\n    if (out) *out = ({list}){{p, text.len / 2, text.len / 2, byn_context}};\n    return 0;\n}}\n",
+                as: $"{{\n    uint8_t* p = NULL;\n    int64_t at = byn_hex_decode(text, &p, byn_context);\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return {code};\n    }}\n    if (out) *out = ({list}){{p, text.len / 2, text.len / 2, byn_context}};\n    return 0;\n}}\n",
             )
             return $"{name}({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg}, {detail})"
         case .intParse:
             let rt = c.functions[fn].returnType
-            let bad = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[0]].code
-            let overflow = c.errorVariants[c.errorSets[c.functions[fn].errorSets[0]].variants[1]].code
+            let bad = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[0])
+            let overflow = errorCodeExpr(cc, from: c, for: c.errorSets[c.functions[fn].errorSets[0]].variants[1])
             let name = $"bynh_parse_{key(ref c, for: rt)}"
             let ctype = cType(ref cc, from: ref c, for: rt)
             let signed = semantics.isSignedInteger(rt) ? "true" : "false"
@@ -751,7 +781,7 @@ public string call(
                 ref cc,
                 for: name,
                 from: $"static uint32_t {name}(byn_str s, byn_builtin_Radix radix, {ctype}* out, int64_t* detail)",
-                as: $"{{\n    int64_t v = 0;\n    int64_t at = byn_int_parse_at(s, {semantics.primitiveBits(semantics.primKindOf(i64(rt & 0xFFFFFFFF)))}, {signed}, radix, &v);\n    if (at == -2) return UINT32_C({overflow});\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return UINT32_C({bad});\n    }}\n    if (out) *out = ({ctype})v;\n    return 0;\n}}\n",
+                as: $"{{\n    int64_t v = 0;\n    int64_t at = byn_int_parse_at(s, {semantics.primitiveBits(semantics.primKindOf(i64(rt & 0xFFFFFFFF)))}, {signed}, radix, &v);\n    if (at == -2) return {overflow};\n    if (at >= 0) {{\n        if (detail) *detail = at;\n        return {bad};\n    }}\n    if (out) *out = ({ctype})v;\n    return 0;\n}}\n",
             )
             let text = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({text}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])}, {outArg}, {detail})"
@@ -870,6 +900,11 @@ public string call(
         case .fsClone:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_clone({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsSwap:
+            let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
+            return $"byn_fs_swap({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
+        case .fsCaseRule:
+            return $"byn_fs_case_rule({emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])}, {outArg})"
         case .fsCopy:
             let path = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"byn_fs_copy({path}, {emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[1])})"
@@ -1077,9 +1112,17 @@ public string call(
         args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: receiver)}")
         claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: receiver, to: c.bCalls[n].span)
     }
+    let fixedCount = c.functions[fn].parameters.length
+    let isVariadic = c.functions[fn].isVariadic
     for i in 0..argCount {
-        let param = c.functions[fn].parameters[i]
         let argument = c.bCalls[n].arguments[i]
+        if i >= fixedCount {
+            let argType = ltree.typeOf(in c, through: in t, for: argument)
+            let emitted = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)
+            args.append(cVariadicArg(ref cc, from: ref c, for: argType, as: emitted))
+            continue
+        }
+        let param = c.functions[fn].parameters[i]
         if semantics.paramByPointer(ref c, by: param) {
             claimAfterCall(ref cc, for: ref f, from: ref c, through: t, at: argument, to: c.bCalls[n].span)
         }
@@ -1099,7 +1142,12 @@ public string call(
         } else if semantics.paramByPointer(ref c, by: param) {
             args.append($"&{emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)}")
         } else {
-            args.append(emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument))
+            let emitted = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: argument)
+            if isVariadic && t6NullablePointee(in c, for: c.locals[param].type) is not null {
+                args.append(cNullablePointerOut(ref cc, from: ref c, for: c.locals[param].type, as: emitted))
+            } else {
+                args.append(emitted)
+            }
         }
     }
     if result is not null {
@@ -1116,7 +1164,37 @@ public string call(
     } else {
         callee = functionName(ref cc, from: ref c, for: fn)
     }
-    return $"{callee}({t10Join(in args)})"
+    let callText = $"{callee}({t10Join(in args)})"
+    if isVariadic {
+        let returns = c.functions[fn].returnType
+        if t6NullablePointee(in c, for: returns) is not null || t6PlainPointer(in c, for: returns) {
+            let message = $"`{c.functions[fn].name}` returned C NULL into `{semantics.typeDisplay(ref c, by: returns)}`; declare it `{semantics.typeDisplay(ref c, by: returns)}?`"
+            return cPointerRead(
+                ref cc,
+                from: ref c,
+                for: returns,
+                at: callText,
+                by: loc(in c, by: in f, at: c.bCalls[n].span),
+                as: message,
+            )
+        }
+    }
+    return callText
+}
+
+/// Spec §18 (C11 6.5.2.2p6): default argument promotions and nullable-pointer unwrapping for an `extern c` variadic
+/// argument (`float` -> `double`, sub-`int` integers and `bool` -> `int`, `T*?`/`cstr?` -> raw pointer or `NULL`).
+string cVariadicArg(ref CCtx cc, from ref Ctx c, for semantics.Type t, as string value) uses alloc {
+    return cNullablePointerOut(ref cc, from: ref c, for: t, as: value) if semantics.nullablePointee(in c, for: t) is not null
+    return $"((double){value})" if t == semantics.prim(.f32) || t == semantics.prim(.cFloat)
+    if t == semantics.prim(.bool)
+            || t == semantics.prim(.i8) || t == semantics.prim(.u8)
+            || t == semantics.prim(.i16) || t == semantics.prim(.u16)
+            || t == semantics.prim(.cChar) || t == semantics.prim(.cSchar) || t == semantics.prim(.cUchar)
+            || t == semantics.prim(.cShort) || t == semantics.prim(.cUshort) {
+        return $"((int){value})"
+    }
+    return value
 }
 
 /// Spec §18.1 rule 4: the C function pointer for argument `e` of an extern callback parameter of type `f`. Only a named

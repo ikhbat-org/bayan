@@ -1,0 +1,26 @@
+const u8[0] emptyConst = []
+
+struct EmptyArrHolder {
+    u8[0] a = []
+}
+
+struct LeadingEmptyArr {
+    u8[0] a = []
+    i64   b = 42
+}
+
+void main() uses alloc, console {
+    let u8[0] e = []
+    var u8[0] v = []
+    v = []
+    let h = EmptyArrHolder {}
+    let l = LeadingEmptyArr {}
+    let (u8[0], i64) tup = ([], 7)
+    let u8[0][2] nested = [[], []]
+    let u8[0]? opt = []
+    var Map<string, u8[0]> mp = []
+    mp["k"] = []
+    print(
+        $"{emptyConst.length} {e.length} {v.length} {h.a.length} {l.a.length} {l.b} {tup.item1.length} {tup.item2} {nested.length} {(opt ?? []).length} {mp.length}",
+    )
+}

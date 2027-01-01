@@ -1,0 +1,11 @@
+// Harf B5a (decision 037, Q520, Q1316): module-level `public const` is readable from other modules,
+// including typed, inferred, and static-array constants, and in constant expressions.
+import limits
+
+const i64 doubled = limits.maxGuests * 2
+
+void main() {
+    print($"{limits.maxGuests} {doubled} {limits.greeting}")
+    print($"{limits.weights[0]} {limits.weights[1]} {limits.weights[2]}")
+    print($"{limits.internalTotal()}")
+}

@@ -1,0 +1,7 @@
+// Harf B1 (spec §4.2, 027 T263): non-`public` module-level `var Atomic<T>` is rejected across
+// modules with BYN2028, and non-`Atomic` module-level `var` keeps BYN0204.
+import hidden
+
+void main() {
+    print($"{hidden.moduleOnly.load()} {hidden.privateOnly.load()}")
+}

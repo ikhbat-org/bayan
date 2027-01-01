@@ -1,0 +1,4 @@
+dist
+<repo>/tmp/bayan-cc/dist-noobj/tally
+--link-object
+glue.c

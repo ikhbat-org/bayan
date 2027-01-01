@@ -2,6 +2,8 @@
 // methods change through each other, which no golden case reaches. The expected text is the output of the self-hosted code
 // at the commit that added the test.
 
+import lexer
+
 /// The return type of the function `name` in `c`.
 Type t29s0ReturnOf(in Ctx c, by string name) {
     for f in c.functions {
@@ -81,4 +83,38 @@ test "region2 t29: process, buffer, decode and path builtins inside a `provide` 
 test "region2 t29: an interface method that writes a `ref` argument may store its receiver into it" {
     let text = "interface IPut {\n    void put(ref List<string> xs) uses alloc\n}\n\nstruct P : IPut {\n    string s\n    void put(ref List<string> xs) {\n        xs.append(s)\n    }\n}\n\nvoid fill(dyn ref IPut p, to ref List<string> xs) {\n    p.put(ref xs)\n}\n\nvoid main() {\n    var p = P { s: \"a\" }\n    var xs = List<string>()\n    fill(p, to: ref xs)\n    print($\"{xs.length}\")\n}\n"
     assert t29s0Same(t29s0Diags(text), as: "")
+}
+
+/// The diagnostics of `text` compiled with explicit `CompilationOptions`, each as `code start+length message;`.
+string t29s0DiagsWith(string text, by CompilationOptions options) uses alloc, clock, fs {
+    var bytes = List<u8>()
+    for b in text.bytes {
+        bytes.append(b)
+    }
+    var sources = List<lexer.SourceText>()
+    sources.append(lexer.SourceText.create("a.byn", from: move bytes))
+    let c = create(from: move sources, at: ".", by: options)
+    var sb = StrBuf()
+    for d in c.diagnostics {
+        sb.append($"{d.code} {d.span.start}+{d.span.length} {d.message};")
+    }
+    return $"{sb.finish()}"
+}
+
+test "region2 t29: library dyn ref calls use conformer summaries when closed (non-public or includeTests)" {
+    let pubText = "public interface IFrame {\n    void frame(ref this, string s)\n}\n\npublic struct Box : IFrame {\n    public List<string> items\n    public void frame(ref this, string s) {\n        let _ = s.length\n    }\n}\n\nvoid drive(dyn ref IFrame f, string s) {\n    f.frame(s)\n}\n\npublic void run() uses alloc {\n    var b = Box { items: [] }\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        drive(b, s: buf.view)\n    }\n    let _ = b.items.length\n}\n"
+    let internalText = "interface IFrame {\n    void frame(ref this, string s)\n}\n\nstruct Box : IFrame {\n    List<string> items\n    void frame(ref this, string s) {\n        let _ = s.length\n    }\n}\n\nvoid drive(dyn ref IFrame f, string s) {\n    f.frame(s)\n}\n\npublic void run() uses alloc {\n    var b = Box { items: [] }\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        drive(b, s: buf.view)\n    }\n    let _ = b.items.length\n}\n"
+    // Closed-world test run on a library uses conformer summaries even for public interfaces.
+    assert t29s0Same(
+        t29s0DiagsWith(pubText, by: CompilationOptions { includeTests: true, library: true }),
+        as: "",
+    )
+    // Non-public interface in a library build has closed conformers.
+    assert t29s0Same(
+        t29s0DiagsWith(internalText, by: CompilationOptions { includeTests: false, library: true }),
+        as: "",
+    )
+    // Public interface in a library build (without includeTests) remains conservative.
+    let openDiags = t29s0DiagsWith(pubText, by: CompilationOptions { includeTests: false, library: true })
+    assert openDiags.contains("BYN3305")
 }

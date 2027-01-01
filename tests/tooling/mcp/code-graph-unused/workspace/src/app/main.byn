@@ -1,0 +1,27 @@
+public i64 exportedHelper(i64 x) => x + 1
+
+i64 usedInternal(i64 x) => x * 2
+
+i64 deadInternal(i64 x) => x - 1
+
+i64 deadSelfRecursive(i64 n) {
+    return 0 if n <= 0
+    return deadSelfRecursive(n - 1)
+}
+
+struct DeadStruct {
+    i64 v
+
+    i64 get() => v
+}
+
+struct LiveStruct {
+    i64 v
+
+    i64 read() => v
+}
+
+void main() {
+    let s = LiveStruct { v: usedInternal(3) }
+    let _ = s.read()
+}

@@ -1,0 +1,58 @@
+// Spec 029 T16 / Q1372: fixed-array `assert a == b` diffs one element per line when the debug view exceeds 80 columns,
+// including nested structs/strings, and omits the diff for short <=80-column arrays.
+struct Item {
+    string label
+    i64    count
+}
+
+void main() uses console, alloc {
+    let string[4] a = [
+        "muscat-coastal-date-palm",
+        "sohar-harbor-shipyard",
+        "nizwa-mountain-fortress",
+        "salalah-monsoon-valley",
+    ]
+    let string[4] b = [
+        "muscat-coastal-date-palm",
+        "sohar-harbor-shipyard",
+        "bahla-mountain-fortress",
+        "salalah-monsoon-valley",
+    ]
+    assertPanics(
+        () => {
+            assert a == b
+        },
+        with: "- \"nizwa-mountain-fortress\"\n       + \"bahla-mountain-fortress\"",
+    )
+
+    let Item[3] s1 = [
+        Item { label: "cardamom-green-pods", count: 10 },
+        Item { label: "saffron-threads-box", count: 20 },
+        Item { label: "frankincense-resin", count: 30 },
+    ]
+    let Item[3] s2 = [
+        Item { label: "cardamom-green-pods", count: 10 },
+        Item { label: "saffron-threads-box", count: 25 },
+        Item { label: "frankincense-resin", count: 30 },
+    ]
+    assertPanics(
+        () => {
+            assert s1 == s2
+        },
+        with: "- Item { label: \"saffron-threads-box\", count: 20 }\n       + Item { label: \"saffron-threads-box\", count: 25 }",
+    )
+
+    let i64[3] short1 = [1, 2, 3]
+    let i64[3] short2 = [1, 4, 3]
+    assertPanics(
+        () => assertPanics(
+            () => {
+                assert short1 == short2
+            },
+            with: "diff (",
+        ),
+        with: "expected panic containing",
+    )
+
+    print("assert-diff-array ok")
+}

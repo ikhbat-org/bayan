@@ -1,3 +1,10 @@
+warning BYN2912: `IoError` is the name of a core type; in this module it hides `core.IoError`
+
+  1 │ union error IoError {
+    │             ^^^^^^^
+    │
+  help: use `core.IoError` in this module to name the core type, or rename this declaration
+
 error BYN4503: `try` is not allowed in `defer`
 
   10 │     defer try flush()

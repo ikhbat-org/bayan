@@ -1,0 +1,7 @@
+public const i64 maxGuests = 40
+public const greeting = "salam"
+public const i64[3] weights = [10, 20, 30]
+const i64 secret = 7
+private const i64 hidden = 9
+
+public i64 internalTotal() => secret + hidden

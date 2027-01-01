@@ -1,0 +1,24 @@
+// os: unix
+// Spec 027 T247: 8 compute workers each lock one shared Mutex<i64> 1000 times
+// and increment it by 1; the total after the scope is exact.
+void bump(Mutex<i64> m) {
+    var i = 0
+    while i < 1000 {
+        let g = m.lock()
+        g.value += 1
+        i += 1
+    }
+}
+
+void main() uses suspend {
+    let Mutex<i64> counter = Mutex(0)
+    scope(workers: .compute) {
+        var i = 0
+        while i < 8 {
+            spawn bump(counter)
+            i += 1
+        }
+    }
+    let g = counter.lock()
+    print($"{g.value}")
+}

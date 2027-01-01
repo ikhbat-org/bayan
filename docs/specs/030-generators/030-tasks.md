@@ -1,6 +1,6 @@
 # 030 — Tasks
-Status: building (owner D1–D3, 2026-12-08)
-Release: unscheduled
+Status: done (v1 shipped in 0.5.0)
+Release: 0.5.0
 Sources: ./030-plan.md
 Plan: ./030-plan.md
 

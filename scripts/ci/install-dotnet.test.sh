@@ -36,6 +36,11 @@ dir="$(DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/
 grep -qx 10.0.404 "$tmp/err" || fail "dotnet version not reported on stderr"
 [ ! -e "$tmp/good/$name.tar.gz" ] || fail "archive not removed after unpacking"
 
+# Already installed at the right version: reuses it without downloading, still prints dotnet root and version.
+dir2="$(DOTNET_BASE_URL="file://$tmp/nonexistent" "$script" "$tmp/good" 2>"$tmp/err2")" || fail "cached install was not reused: $(cat "$tmp/err2")"
+[ "$dir2" = "$dir" ] || fail "cached stdout was '$dir2', want '$dir'"
+grep -qx 10.0.404 "$tmp/err2" || fail "cached dotnet version not reported on stderr"
+
 # A destination path holding a backslash, as Windows runners' RUNNER_TEMP does.
 DOTNET_BASE_URL="file://$tmp/site" DOTNET_SHA512="$good" "$script" "$tmp/back\\slash" >/dev/null 2>"$tmp/err" || fail "backslash path refused: $(cat "$tmp/err")"
 
@@ -69,7 +74,7 @@ done
 for wf in "$root/.github/workflows/ci.yml" "$root/.github/workflows/mutation.yml" "$root/.github/workflows/release.yml"; do
   ! grep -qE "uses: actions/(checkout|setup-dotnet)@" "$wf" || fail "$wf still uses actions/checkout or actions/setup-dotnet"
   grep -q 'git fetch .*"\$GITHUB_SHA"' "$wf" || fail "$wf does not fetch GITHUB_SHA"
-  ! grep -E "uses: " "$wf" | grep -vE "uses: (actions/((upload|download)-artifact|cache)@|\./\.github/workflows/)" >/dev/null || fail "$wf uses an action other than the artifact and cache ones and the repo's own workflows"
+  ! grep -E "uses: " "$wf" | grep -vE "uses: (actions/((upload|download)-artifact|cache(/(restore|save))?)@|\./\.github/workflows/)" >/dev/null || fail "$wf uses an action other than the artifact and cache ones and the repo's own workflows"
 done
 ! grep -q "dotnet" "$root/.github/workflows/ci.yml" || fail "ci.yml still installs or runs .NET (spec 019 T41)"
 ! grep -qi "dotnet" "$root/.github/workflows/mutation.yml" || fail "mutation.yml still installs or runs .NET (spec 019 T44b)"

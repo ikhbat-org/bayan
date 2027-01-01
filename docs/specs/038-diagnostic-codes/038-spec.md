@@ -1,6 +1,6 @@
 # 038 — Diagnostic codes that can be read
 
-Status: approved (owner 2026-12-23: renumber once, in 0.5.9; keep `BYN`; naming lints to `59xx`; the last-digit rule)
+Status: done (all tasks T1–T8 landed on dev for 0.5.9)
 Release: 0.5.9 (the last change before the freeze)
 Sources: owner 2026-12-23; `docs/revisions/0017-addendum-a2-diagnostic-codes.md`; `docs/design/2026-12-04-diagnostic-code-taxonomy.md`; independent reviews by Neon and Fable, 2026-12-23
 Created: 2026-12-23

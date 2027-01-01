@@ -283,6 +283,7 @@ void walkDecl(in Decl d, through TextSpan parent, until i64 length, to ref StrBu
             enter(n.value.span, for: "typeAliasDecl", through: parent, until: length, to: ref sb)
             let s = n.value.span
             childSpan(n.value.name, for: "typeAliasDecl name", through: s, to: ref sb)
+            childSpans(in n.value.typeParams, for: "typeAliasDecl typeParams", through: s, to: ref sb)
             walkType(in n.value.target, through: s, until: length, to: ref sb)
             for r in n.value.requiresClauses {
                 walkRequiresRule(in r, through: s, until: length, to: ref sb)

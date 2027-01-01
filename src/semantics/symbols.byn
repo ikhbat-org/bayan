@@ -226,6 +226,19 @@ public enum BuiltinFunction {
     fsExtendedAttributes
     fsRemoveExtendedAttribute
     fsClone
+    /// `Io.append(path)` (Q1390).
+    ioAppend
+    /// `Test.assertPanics(body)` and `Test.assertPanics(body, containing:)`.
+    testAssertPanics
+    testAssertPanicsContaining
+    /// Spec 040 R8: `Io.openUntrusted(Untrusted<string>)` and `Untrusted<File>` read-all helpers.
+    ioOpenUntrusted
+    fileReadAll
+    fileReadAllBytes
+    /// `Fs.swap`, `Fs.caseRule`, and `Io.map`.
+    fsSwap
+    fsCaseRule
+    ioMap
 }
 
 // ── Symbols ──────────────────────────────────────────────────────────────────
@@ -305,6 +318,8 @@ public struct FunctionSymbol {
     public InterfaceId       iface           = -1
     public bool              isAbstract      = false
     public bool              isStatic        = false
+    /// Spec §18: trailing `, ...` on an `extern c` function declaration.
+    public bool              isVariadic      = false
     public List<LocalId>     parameters      = []
     public Type              returnType      = -1
     public List<ErrorSetId>  errorSets       = []
@@ -376,8 +391,9 @@ public struct LocalSymbol {
     public LocalKind kind           = .letKeyword
     public bool      isUsing        = false
     public i64       id             = -1
-    public bool      borrowsSubject = false
-    public bool      isCatch        = false
+    public bool      borrowsSubject  = false
+    public bool      isOptionalChain = false
+    public bool      isCatch         = false
     public TextSpan? keywordSpan    = null
     public TextSpan? guardSpan      = null
     public bool      written        = false
@@ -411,6 +427,8 @@ public struct ConstSymbol {
     public List<Constant> elements      = []
     /// Declared in `extern c` (`c_int kFoo`, spec §18): defined by C, no initializer, read by its C name.
     public bool           isExtern      = false
+    /// Spec §4.2 (027 T263): module-level `var Atomic<T> name = Atomic(<const>)`, static C global cell.
+    public bool           isAtomicVar   = false
     /// Q1370: the enum whose body declares this constant, or -1, and its `public`/`private` (reached only as `E.name`).
     public EnumId         enumOwner     = -1
     public Accessibility  access        = .module
@@ -539,16 +557,17 @@ public struct TypeParam {
     public bool copyable = false
 }
 
-/// A `type X = T` alias or a `union error S = A, B`; resolved to its target on first use.
+/// A `type X = T` / `type X<T> = ...` alias or a `union error S = A, B`; resolved to its target on first use.
 public struct AliasPlaceholder {
-    public string   name
-    public TextSpan nameSpan  = TextSpan { start: 0, length: 0 }
-    public TextSpan span      = TextSpan { start: 0, length: 0 }
-    public FileId   file      = -1
-    public i64      declIndex = -1
-    public i64      modifiers = 0
-    public Type     target    = -1
-    public bool     resolving = false
+    public string            name
+    public TextSpan          nameSpan   = TextSpan { start: 0, length: 0 }
+    public TextSpan          span       = TextSpan { start: 0, length: 0 }
+    public FileId            file       = -1
+    public i64               declIndex  = -1
+    public i64               modifiers  = 0
+    public List<TypeParamId> typeParams = []
+    public Type              target     = -1
+    public bool              resolving  = false
 }
 
 // ── Arena construction ───────────────────────────────────────────────────────

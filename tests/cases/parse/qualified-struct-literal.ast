@@ -1,0 +1,11 @@
+CompilationUnit
+  Import geo
+  Function main() -> void
+    Block
+      Let a = (struct geo.Spot (x 1) (y 2))
+      Let b = (struct geo.Box<i64> (value 3))
+      Let c = (struct geo.Order.paid (id 4))
+      Let d = (struct geo.Order.paid<i64> (id 5))
+      If (. geo flag)
+        Block
+          Expr (call print "on")

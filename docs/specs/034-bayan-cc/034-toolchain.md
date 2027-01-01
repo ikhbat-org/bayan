@@ -81,5 +81,5 @@ On macOS arm64, with an empty environment and no zig: `bayan build --emit-c --ta
 
 ## Owner decisions
 
-1. **Fetched on first use** (owner, 2026-12-24), checksum pinned in the Bayān release. The download stays 3.2 MB, and a user with a system compiler never needs the archive. The same archive is offered as a separate download for machines without network access.
-2. **macOS programs are built on a Mac first** (owner, 2026-12-24), after looking at how others do it. The table above shows that console programs can also be built elsewhere without Apple's SDK, as zig does. Proposed, waiting for the owner: support that too, with headers and a stub from Apple's open source; programs that use a framework stay Mac-only. Until then `--target macos-*` from Linux or Windows keeps working through zig, so D1 (dropping zig) must not land before this is settled.
+1. **Offer both release variants** (owner, 2026-12-30; supersedes 2026-12-24): ship two archives per release — one packaged with the bundled toolchain and one without (lightweight, for users with a system compiler or who fetch the toolchain separately) — so developers can download according to their needs.
+2. **Cross-compile `--target macos-*` from Linux/Windows with Apple open-source headers + `libSystem.tbd` stub** (owner, 2026-12-30): approved. Console programs cross-compile to macOS without `zig` or Apple's SDK; programs that link Apple frameworks stay Mac-only. This unblocks D1 (dropping `zig`) once Phase C holds on every target.

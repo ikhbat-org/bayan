@@ -1,12 +1,13 @@
 # Working on Bayān: rules, stack, layout and conventions
 
-Version: 0.5.9 (matches `bayan --version`)
+Version: 0.5.10 (matches `bayan --version`)
 
 How compiler work is done. The language: `docs/bayan-spec.md`; agent rules: `AGENTS.md`; this file holds only what neither says. Milestones: `docs/bayan-milestones.md`. How a change travels from decision to release, and which machine does what: `docs/bayan-dev-process.md`.
 
 ## Ground rules
 
 - The spec (`docs/bayan-spec.md`) is the source of truth; Appendix A holds settled decisions (`AGENTS.md`). Gaps go to `docs/bayan-questions.md`; implement the most conservative option until answered.
+- **Checker exemptions (spec 032 R2):** no new checker rule or checker exemption is added because a program needs it; rewrite the program, or open a spec question in `docs/bayan-questions.md` with a counterexample. Bug fixes to existing rules are not affected.
 - At the end of every working session write a progress-log fragment `docs/progress-log.d/<date>-<slug>.md`, and for a user-visible change a changelog fragment `changelog.d/<date>-<slug>.md` (first line `section: Added|Changed|Fixed|Removed`, then the bullet). Never edit `CHANGELOG.md` or `docs/bayan-progress-log.md` directly: `scripts/release/cut.sh` folds the fragments in with `scripts/docs/assemble-fragments.sh --write`, and `docs/check.sh` validates their syntax.
 - Small, test-backed steps; a milestone must pass its CI acceptance criteria.
 

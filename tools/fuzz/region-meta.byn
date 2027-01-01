@@ -45,10 +45,10 @@ const relationNames = "rename,shuffle,swap,block,dead,postread,outline"
 const taskRelationNames = "nullguard,loopwrap,rebind,refnoise,chanwrap,panicret,innerscope"
 // The codes a `--tasks` case may give (src/semantics/codes.byn); a reduced divergence gives no other error. No relation
 // escapes an `is { } x` or `for x` borrow (rebind binds only through `switch move`), so BYN3223/BYN3325 are not here;
-// BYN6213 is here: every chanwrap form refuses its `Channel<Task<i32>>` open (spec 027 R9, a task borrows its scope),
-// and chanwrap counts it as keeping the escape's error of its own function (`holdsFor`). No form gives BYN3324 (checked
-// over every form of a 2,000-case `all --tasks` run), so it is not here.
-const allowedCodes = "BYN3305,BYN3306,BYN3323,BYN3326,BYN6213,BYN6214"
+// BYN6403 (and retired BYN6213) is here: every chanwrap form refuses its `Channel<Task<i32>>` open (spec 027 R9/R16,
+// a task borrows its scope / is not sendable), and chanwrap counts it as keeping the escape's error of its own function
+// (`holdsFor`). No form gives BYN3324 (checked over every form of a 2,000-case `all --tasks` run), so it is not here.
+const allowedCodes = "BYN3305,BYN3306,BYN3323,BYN3326,BYN6213,BYN6214,BYN6403"
 
 /// The relations region-gen.byn applies to a family's cases (as its `familyRelations`).
 string familyRelations(string family) {
@@ -206,7 +206,7 @@ bool holdsFor(string name, by string got, from string want) uses alloc {
     if name == "outline" { return rejectsAgain(got, for: want) }
     if name == "chanwrap" {
         let codes = guardedCodes(name)
-        let refused = onlyCodes(got, for: "BYN6213")
+        let refused = onlyCodes(got, for: "BYN6213,BYN6403")
         var need = List<string>()
         for e in entriesOf(onlyCodes(want, for: codes)) {
             if !rejectsAgain(refused, for: e) { need.append(e) }
@@ -1021,13 +1021,15 @@ test "chanwrap: a lost escape code is a divergence even when another code still 
 
 test "chanwrap: a refused Channel<Task<i32>> open keeps the error of its own function only" {
     assert holdsFor("chanwrap", by: "scopeA:BYN6213", from: "scopeA:BYN3305")
+    assert holdsFor("chanwrap", by: "scopeA:BYN6403", from: "scopeA:BYN3305")
     assert !holdsFor("chanwrap", by: "scopeB:BYN6213", from: "scopeA:BYN3305")
+    assert !holdsFor("chanwrap", by: "scopeB:BYN6403", from: "scopeA:BYN3305")
     assert holdsFor("chanwrap", by: "scopeA:BYN6213,scopeB:BYN3305", from: "scopeA:BYN3305,scopeB:BYN3305")
     assert !holdsFor("chanwrap", by: "scopeA:BYN6213", from: "scopeA:BYN3305,scopeB:BYN3305")
 }
 
 test "a chanwrap form's refused channel open does not stop its divergence from reducing" {
-    assert holdsCode("BYN6213") && holdsCode("BYN3305") && !holdsCode("BYN3324")
+    assert holdsCode("BYN6213") && holdsCode("BYN6403") && holdsCode("BYN3305") && !holdsCode("BYN3324")
 }
 
 test "divergence class: codes lost and gained, function names dropped" {

@@ -2,7 +2,7 @@
 code: t
 errorName: t
 tea:
-main: order t t t t t t empty t t t e early t t t e removed t t t t t e bad t t t t e t t t t e paidOrder t t t t t t e
+main: order t t t t t t empty t t e early t t e removed t t t t e bad t t t e t t t e paidOrder t t t t t e
 plus: t t
 minus: t
 times:

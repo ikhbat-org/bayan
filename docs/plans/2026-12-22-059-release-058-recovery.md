@@ -1,7 +1,7 @@
 # Bayān 0.5.8 release recovery and handoff
 
-Status: proposed execution plan; no release actions taken
-Release: unscheduled
+Status: done (0.5.8 recovered and shipped in 0.5.8, 2026-12-23)
+Release: 0.5.8
 Sources: owner request 2026-12-22; GPT-6.3 Astra review; PR #26 and Actions runs linked below; `docs/RELEASING.md`, `docs/memory-leaks.md`, `docs/bayan-roadmap.md`
 
 ## Decision and evidence

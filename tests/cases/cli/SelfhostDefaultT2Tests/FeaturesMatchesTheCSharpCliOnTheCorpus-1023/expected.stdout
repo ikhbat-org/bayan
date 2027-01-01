@@ -40,5 +40,7 @@
     "Print",
     "StringIsEmpty"
   ],
-  "diagnostics": []
+  "diagnostics": [
+    "BYN2912"
+  ]
 }

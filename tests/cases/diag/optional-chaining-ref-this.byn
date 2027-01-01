@@ -1,0 +1,19 @@
+struct Cart {
+    List<i64> items
+
+    void add(ref this, i64 item) uses alloc {
+        items.append(item)
+    }
+
+    i64 consume(move this) => items.length
+}
+
+void main() uses alloc {
+    var Cart? cart = Cart { items: [] }
+    cart?.add(1)
+    var List<i64>? xs = [1]
+    xs?.append(2)
+    let _ = cart?.consume()
+    cart = null
+    xs = null
+}

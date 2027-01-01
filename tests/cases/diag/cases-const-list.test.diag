@@ -14,13 +14,6 @@ error BYN0303: `@cases` gives 1 values but the test takes 2 parameters
 
 error BYN0304: each `@cases` value must be a constant
 
-  3 │ const i32[3] mixed = [1, limit, 2]
-    │                          ^^^^^
-    │
-  help: write the value as a literal: a number, string, rune, `true`, `false`, `null` or a `.case`
-
-error BYN0304: each `@cases` value must be a constant
-
   5 │ @cases(limits)
     │        ^^^^^^ `limits` is not a `const` list declared in this file
     │

@@ -1,6 +1,6 @@
 # 017 — Plan
 
-Status: in progress
+Status: done (shipped in 0.3.0)
 Release: 0.3.0
 Sources: Q1, Q3, Q919, Q1106, Q1111, Q1112, Q1244, Q1246
 

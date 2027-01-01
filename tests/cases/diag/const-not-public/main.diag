@@ -1,0 +1,15 @@
+error BYN2028: `secret` is not visible here
+  --> main.byn:6:20
+
+  6 │     let b = limits.secret
+    │                    ^^^^^^ not `public`
+    │
+  help: mark `secret` `public` to use it from another module
+
+error BYN2028: `hidden` is not visible here
+  --> main.byn:7:20
+
+  7 │     let c = limits.hidden
+    │                    ^^^^^^ not `public`
+    │
+  help: mark `hidden` `public` to use it from another module

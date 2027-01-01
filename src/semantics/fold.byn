@@ -225,16 +225,24 @@ Big? truncatedFloat(f64 d) {
     return bigFromF64(d)
 }
 
-/// `I.saturatingFrom(x)` of a float constant: truncated toward zero, clamped to `I`'s bounds, `nan` to `0`
-/// (revision 0028 item 6); null for any other constant.
+/// `I.saturatingFrom(x)` of a float or integer constant: floats truncated toward zero (`nan` to `0`) and integers
+/// clamped to `I`'s bounds (revision 0028 item 6, Q1333); null for any other constant.
 Constant? foldSaturating(in Constant value, to Type t) {
-    return null if value.kind != .real || !isInteger(t)
-    let d = value.real
-    return t6Integer(bigZero()) if d != d
+    return null if !isInteger(t)
     let r = range(primKindOf(typeIndex(t)))
-    return t6Integer(r.min) if d <= bigToF64(r.min)
-    return t6Integer(r.max) if d >= bigToF64(r.max)
-    return t6Integer(bigFromF64(d))
+    if value.kind == .real {
+        let d = value.real
+        return t6Integer(bigZero()) if d != d
+        return t6Integer(r.min) if d <= bigToF64(r.min)
+        return t6Integer(r.max) if d >= bigToF64(r.max)
+        return t6Integer(bigFromF64(d))
+    }
+    if value.kind == .integer {
+        return t6Integer(r.min) if bigCmp(value.integer, as: r.min) < 0
+        return t6Integer(r.max) if bigCmp(value.integer, as: r.max) > 0
+        return t6Integer(value.integer)
+    }
+    return null
 }
 
 /// A cast of a constant, or null when the value does not fit (left to the run-time check).

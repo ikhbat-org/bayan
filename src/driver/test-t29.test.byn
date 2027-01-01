@@ -96,7 +96,7 @@ test "driver t29: testCommand's golden arms and its refusals before a build" {
     t29Same(t29TestRun([Path.combine(Path.combine(dir, "bad"), "bad.byn")]), as: "1")
     t29Same(t29TestRun(["--run", "r", good]), as: "2")
     t29Same(t29TestRun(["--mutate", "--coverage", good]), as: "2")
-    t29Same(t29TestRun(["--mutate", "--json", good]), as: "2")
+    t29Same(t29TestRun(["--mutate", "--json", good]), as: "0")
     t29Same(t29TestRun(["--coverage", "--only", "t29-none", "--only", "t29-other", good]), as: "2")
     deleteWorkDir(dir)
 }

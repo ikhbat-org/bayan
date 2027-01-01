@@ -1,5 +1,5 @@
 # 022 — Tasks
-Status: in progress
+Status: done (15/15 tasks done; shipped in 0.3.2)
 Release: 0.3.2
 Sources: ./022-plan.md
 Plan: ./022-plan.md

@@ -1,4 +1,6 @@
 == diags.diag/unique-const
+BYN2912 1:15 `File` is the name of a core type; in this module it hides `core.File`
+  help use `core.File` in this module to name the core type, or rename this declaration
 BYN3225 9:1 a `unique` type cannot be `const`
   label `File` is `unique`
   help declare it with `let`

@@ -34,8 +34,9 @@
 #       `Rt` excepted) and each name in readme_std_types. Skipped when lib/std does not exist.
 set -uo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$root/scripts/release/version.sh"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="${BAYAN_DOCS_ROOT:-$here}"
+. "$here/scripts/release/version.sh"
 failed=0
 fail() { echo "check: $*"; failed=1; }
 
@@ -71,7 +72,7 @@ done
 t="$(mktemp -d)"; trap 'rm -rf "$t"' EXIT
 for g in diagnostics:docs/DIAGNOSTICS.md status:docs/STATUS.md spec-index:docs/specs/README.md; do
   gen="scripts/docs/gen-${g%%:*}.sh"; doc="${g#*:}"
-  if ! bash "$root/$gen" > "$t/out" 2> "$t/err"; then fail "$gen failed: $(head -n 1 "$t/err")"
+  if ! BAYAN_DOCS_ROOT="$root" bash "$here/$gen" > "$t/out" 2> "$t/err"; then fail "$gen failed: $(head -n 1 "$t/err")"
   elif [ ! -f "$root/$doc" ]; then fail "$doc not found; run bash $gen --write"
   elif ! cmp -s "$t/out" "$root/$doc"; then fail "$doc is stale; run bash $gen --write"; fi
 done
@@ -165,16 +166,16 @@ while IFS= read -r doc; do
 done < <(cd "$root" && find docs -name '*.md' -type f | LC_ALL=C sort)
 
 # fragment syntax (changelog.d, docs/progress-log.d)
-if [ -f "$root/scripts/docs/assemble-fragments.sh" ]; then
-  out="$(BAYAN_FRAGMENTS_ROOT="$root" bash "$root/scripts/docs/assemble-fragments.sh" --check 2>&1)" || fail "$out"
+if [ -f "$here/scripts/docs/assemble-fragments.sh" ]; then
+  out="$(BAYAN_FRAGMENTS_ROOT="$root" bash "$here/scripts/docs/assemble-fragments.sh" --check 2>&1)" || fail "$out"
 fi
 
 # (i) the feature history
-while IFS= read -r line; do fail "$line"; done < <(bash "$root/scripts/docs/check-history.sh" 2>&1 || true)
+while IFS= read -r line; do fail "$line"; done < <(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/check-history.sh" 2>&1 || true)
 
 # (j) the writing rules, warn-only
-if [ -f "$root/scripts/docs/prose-check.sh" ]; then
-  n="$(bash "$root/scripts/docs/prose-check.sh" 2>&1 | grep -c '^prose: ' || true)"
+if [ -f "$here/scripts/docs/prose-check.sh" ]; then
+  n="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/prose-check.sh" 2>&1 | grep -c '^prose: ' || true)"
   [ "$n" = 0 ] || echo "warn: $n prose findings (bash scripts/docs/prose-check.sh lists them; not failing yet, plan 022)"
 fi
 

@@ -1,0 +1,3 @@
+var Atomic<i64> moduleOnly = Atomic(1)
+private var Atomic<i64> privateOnly = Atomic(2)
+var i64 plainGlobal = 3

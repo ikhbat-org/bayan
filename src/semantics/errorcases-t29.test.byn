@@ -41,7 +41,6 @@ test "errorcases t29: error case calls" {
     let expected = """
         BYN2621 `lost` is not a variant of `CarrierError`
         BYN2604 variant `rejected` carries a payload
-        BYN9200 `?.` is not supported in v0.1
 
         """
     assert t29s2bDiags(in c) == expected

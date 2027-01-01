@@ -299,7 +299,7 @@ void bindAll(ref Ctx c) {
         panic($"internal error: instantiating a generic reported {d.code} at {path}: {d.message}")
     }
     if c.modules[c.entryModule].main == -1
-            && !c.includeTests
+            && (!c.includeTests || c.requireMain)
             && !c.library
             && c.modules[c.entryModule].files.length > 0
             && !t13HasErrors(in c) {
@@ -944,6 +944,9 @@ Type instantiateType(ref Ctx c, for Type template, by in List<Type> args, from F
             })
             let instance = structTypeOf(id)
             c.instanceKeys[key] = instance
+            if c.distinct.contains(s) {
+                c.distinct[id] = 1
+            }
             let parameters = copyIds(in c.structs[s].typeParams)
             if check {
                 t13CheckConstraintsAt(ref c, from: site, at: span, for: in parameters, by: instance)

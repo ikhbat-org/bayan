@@ -1,4 +1,3 @@
-// os: unix
 // §13.11: a signal one open receiver claims cannot be claimed by a second (`IoError.alreadyExists`); after `close`
 // it can.
 void second() fails IoError {

@@ -151,16 +151,16 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
         sb.append(" {\n")
     }
     if kind == .constructor && !fe.ctorBody {
-        line(ref sb, by: in fe, for: $"{ty} self_v = {{0}};")
+        let selfZero = zeroInit(in c, for: semantics.structTypeOf(c.functions[fn].owner))
+        line(ref sb, by: in fe, for: $"{ty} self_v = {selfZero};")
         line(ref sb, by: in fe, for: $"{ty}* self = &self_v;")
     }
     for l in f.locals {
         let lt = c.locals[l].type
         continue if semantics.isVoid(lt) || semantics.isNever(lt) || f.hoisted.contains(l)
         let star = isPointerTemp(c, for: l) ? "*" : ""
-        // A zero-element array has no member for `{0}` to set.
-        let empty = semantics.kindOf(lt) == .array && c.arrayTypes[i64(lt & 0xFFFFFFFF)].length == 0
-        let zero = empty ? "{}" : "{0}"
+        // A zero-element array (or aggregate starting with one) has no member for `{0}` to set.
+        let zero = star == "" ? zeroInit(in c, for: lt) : "{0}"
         line(ref sb, by: in fe, for: $"{cType(ref cc, from: ref c, for: lt)}{star} {fe.names[l]} = {zero};")
     }
     var owned = t9Copy(c.functions[fn].parameters)
@@ -204,8 +204,9 @@ public string emitFunction(ref CCtx cc, from ref Ctx c, through in ltree.LTree t
         sb.append("\n")
     }
     if fe.ctorBody {
+        let selfZero = zeroInit(in c, for: semantics.structTypeOf(c.functions[fn].owner))
         sb.append($"{frameSignature(ref cc, for: fe, from: ref c)} {{\n")
-        sb.append($"    {ty} self_v = {{0}};\n")
+        sb.append($"    {ty} self_v = {selfZero};\n")
         sb.append($"    {bodyName}(&self_v{args.finish()});\n")
         sb.append("    return self_v;\n}\n")
     }
@@ -569,12 +570,13 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                             }
                         }
                         if held {
-                            let code = c.errorVariants[v].code
+                            let code = errorCodeExpr(cc, from: c, for: v)
+                            let ef = errorFieldName(cc, from: c, for: v)
                             let field = c.errorVariants[v].fields[0]
                             line(
                                 ref sb,
                                 by: in f,
-                                for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = ({cType(ref cc, from: ref c, for: c.locals[field].type)})detail;",
+                                for: $"if ({error}.code == {code}) {error}.p.{ef}.{fieldName(c.locals[field].name)} = ({cType(ref cc, from: ref c, for: c.locals[field].type)})detail;",
                             )
                             if run && c.errorVariants[v].fields.length == 3 {
                                 let outField = fieldName(c.locals[c.errorVariants[v].fields[1]].name)
@@ -582,7 +584,7 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                                 line(
                                     ref sb,
                                     by: in f,
-                                    for: $"if ({error}.code == UINT32_C({code})) {{ {error}.p.e{code}.{outField} = proc.out; {error}.p.e{code}.{errField} = proc.err; }}",
+                                    for: $"if ({error}.code == {code}) {{ {error}.p.{ef}.{outField} = proc.out; {error}.p.{ef}.{errField} = proc.err; }}",
                                 )
                             }
                         }
@@ -592,12 +594,13 @@ void statement(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
                     if builtin is .ioStdinReadLine or .childReaderReadLine {
                         for v in c.errorSets[c.functions[callee].errorSets[0]].variants {
                             if c.errorVariants[v].name == "lineTooLong" {
-                                let code = c.errorVariants[v].code
+                                let code = errorCodeExpr(cc, from: c, for: v)
+                                let ef = errorFieldName(cc, from: c, for: v)
                                 let field = c.errorVariants[v].fields[0]
                                 line(
                                     ref sb,
                                     by: in f,
-                                    for: $"if ({error}.code == UINT32_C({code})) {error}.p.e{code}.{fieldName(c.locals[field].name)} = detail;",
+                                    for: $"if ({error}.code == {code}) {error}.p.{ef}.{fieldName(c.locals[field].name)} = detail;",
                                 )
                             }
                         }
@@ -870,8 +873,8 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
 
 /// Spec 029 T16: the panic of a failed `assert a == b` whose sides qualify for a diff (R11): each side's one-line view
 /// (a string itself, a struct's debug view) and its lines (a string itself, a struct one `field: value` per line, R13)
-/// go to `byn_panic_with_diff` with the power-assert text in `wb` and the two source labels. The view and line texts
-/// grow from the general allocator; the panic ends the program, so they are not handed back.
+/// go to `byn_panic_with_diff` (or `byn_panic_with_diff_bufs`, which releases the temporary view/line writers before
+/// raising the panic so `assertPanics` catches do not leak them) with the power-assert text in `wb` and source labels.
 List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, at BStmt s) uses alloc {
     let i = s & 0xFFFFFFFF
     let span = t.writes[i].span
@@ -889,15 +892,20 @@ List<string> diffPanic(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltr
         )
         return r
     }
-    let fields = diffFields(ref cc, from: ref c, for: type)
-    r.append("byn_writer dl = byn_strbuf_grow(&byn_general), dr = byn_strbuf_grow(&byn_general);")
-    r.append("byn_writer fl = byn_strbuf_grow(&byn_general), fr = byn_strbuf_grow(&byn_general);")
+    var lines = ""
+    if semantics.kindOf(type) == .array {
+        lines = diffArray(ref cc, from: ref c, for: type)
+    } else {
+        lines = diffFields(ref cc, from: ref c, for: type)
+    }
+    r.append("byn_writer dl = byn_strbuf_temp(&byn_general), dr = byn_strbuf_temp(&byn_general);")
+    r.append("byn_writer fl = byn_strbuf_temp(&byn_general), fr = byn_strbuf_temp(&byn_general);")
     r.append(debug(ref cc, from: ref c, for: type, at: "dlv", to: "&dl"))
     r.append(debug(ref cc, from: ref c, for: type, at: "drv", to: "&dr"))
-    r.append($"{fields}(&fl, dlv);")
-    r.append($"{fields}(&fr, drv);")
+    r.append($"{lines}(&fl, dlv);")
+    r.append($"{lines}(&fr, drv);")
     r.append(
-        $"byn_panic_with_diff((byn_str){{wb, wv.len}}, byn_strbuf_str(dl), byn_strbuf_str(dr), byn_strbuf_str(fl), byn_strbuf_str(fr), {labels}, {loc(in c, by: in f, at: span)});",
+        $"byn_panic_with_diff_bufs((byn_str){{wb, wv.len}}, &dl, &dr, &fl, &fr, {labels}, {loc(in c, by: in f, at: span)});",
     )
     return r
 }
@@ -922,10 +930,31 @@ string diffFields(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     return name
 }
 
-/// Spec 029 R11: whether `type`, the type of both sides of an `==`, gets a diff when the `assert` fails: a string, or a
-/// struct each of whose fields the debug view prints (so `diffFields` emits). Lists and maps have no `==` (BYN2404).
+/// The `bynh_diff_` helper writing fixed array `type` one element per line, `<debug view>` (Spec 029 R13, Q1372).
+string diffArray(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
+    let a = type & 0xFFFFFFFF
+    let name = $"bynh_diff_{key(ref c, for: type)}"
+    let proto = $"static void {name}(byn_writer* w, {cType(ref cc, from: ref c, for: type)} v)"
+    if helperReserve(ref cc, for: name, from: proto) {
+        var sb = StrBuf()
+        sb.append("{\n")
+        sb.append($"    for (int64_t i = 0; i < {c.arrayTypes[a].length}; i++) {{\n        ")
+        sb.append(debug(ref cc, from: ref c, for: c.arrayTypes[a].element, at: "v.v[i]", to: "w"))
+        sb.append("\n        byn_w_char(w, '\\n');\n    }\n")
+        sb.append("}\n")
+        let _ = helperFill(ref cc, for: name, from: proto, as: $"{sb.finish()}")
+    }
+    return name
+}
+
+/// Spec 029 R11: whether `type`, the type of both sides of an `==`, gets a diff when the `assert` fails: a string, a
+/// fixed array whose element the debug view prints (Q1372), or a struct each of whose fields the debug view prints (so
+/// `diffFields` emits). Lists and maps have no `==` (BYN2404).
 public bool diffable(ref Ctx c, for Type type) uses alloc {
     return true if semantics.isString(type)
+    if semantics.kindOf(type) == .array {
+        return debugPrints(ref c, for: c.arrayTypes[type & 0xFFFFFFFF].element, at: 0)
+    }
     return false if semantics.kindOf(type) != .structType
     for fd in t9Copy(c.structs[type & 0xFFFFFFFF].fields) {
         return false unless debugPrints(ref c, for: c.fields[fd].type, at: 0)
@@ -940,6 +969,9 @@ bool debugPrints(ref Ctx c, for Type type, at i64 depth) uses alloc {
         || type == semantics.builtinType(.symbol)
         || type == semantics.prim(.char)
         || type == semantics.builtinType(.uptime)
+    if semantics.kindOf(type) == .array {
+        return debugPrints(ref c, for: c.arrayTypes[type & 0xFFFFFFFF].element, at: depth + 1)
+    }
     if semantics.kindOf(type) == .structType && formatInto(ref c, for: type & 0xFFFFFFFF) == -1 {
         for fd in t9Copy(c.structs[type & 0xFFFFFFFF].fields) {
             return false unless debugPrints(ref c, for: c.fields[fd].type, at: depth + 1)
@@ -1011,7 +1043,7 @@ string formatWithSpec(
             "{\n    uint8_t d[64];\n    int n = 0;\n    if (negative) {\n        byn_w_char(w, '-');\n        v = 0 - v;\n    }\n    do {\n        d[n++] = (uint8_t)\"0123456789abcdef\"[v % (uint64_t)base];\n        v /= (uint64_t)base;\n    } while (v > 0);\n    while (n > 0) byn_w_bytes(w, &d[--n], 1);\n}\n",
         )
     }
-    if spec.digits >= 0 {
+    if spec.digits >= 0 && semantics.isFloat(type) {
         // The float text engine (revision 0030): rounded once from the exact value, ties to even, fixed notation; an
         // f32 from its own bits.
         let _ = helper(
@@ -1024,7 +1056,7 @@ string formatWithSpec(
     }
     return formatInner(ref cc, from: ref c, for: type, at: v, by: spec, to: "w") if spec.width == 0
     // Numbers align to the end by default, everything else to the start.
-    let i64 align = spec.align >= 0 ? spec.align : semantics.isNumeric(type) ? 1 : 0
+    let i64 align = spec.align >= 0 ? spec.align : (semantics.isNumeric(type) || semantics.isDecimal(type)) ? 1 : 0
     // The 1024-byte cut drops a code point it would split.
     let pad = helper(
         ref cc,
@@ -1035,6 +1067,9 @@ string formatWithSpec(
     )
     let l = loc(in c, by: in f, at: ltree.spanOf(in c, through: in t, for: value))
     let inner = formatInner(ref cc, from: ref c, for: type, at: v, by: spec, to: "sw")
+    if spec.digits > 500 {
+        return $"{{ byn_writer sv = byn_strbuf_temp(&byn_general); byn_writer* sw = &sv; {inner} {pad}(w, byn_strbuf_text(sv), {spec.width}, {spec.fill}u, {align}); byn_strbuf_release(&sv); }}"
+    }
     return $"{{ uint8_t sb[1024]; byn_writer sv = {{sb, 1024, 0, BYN_WRITE_TRUNCATE, {l}}}; byn_writer* sw = &sv; {inner} {pad}(w, (byn_str){{sb, sv.len}}, {spec.width}, {spec.fill}u, {align}); }}"
 }
 
@@ -1049,6 +1084,7 @@ string formatInner(ref CCtx cc, from ref Ctx c, for Type type, at string v, by B
         return $"bynh_w_radix({sw}, (uint64_t)({v}), false, {spec.radix});"
     }
     if spec.digits >= 0 {
+        return $"byn_decimal_w_digits({sw}, {v}, {spec.digits});" if semantics.isDecimal(type)
         let single = type == semantics.prim(.f32) ? "true" : "false"
         return $"bynh_w_digits({sw}, (double)({v}), {single}, {spec.digits});"
     }
@@ -1088,6 +1124,22 @@ string debug(ref CCtx cc, from ref Ctx c, for Type type, at string v, to string 
     // `Uptime` has no display; its debug view is `Uptime(<n> ns)` (spec 028 D-U9).
     if type == semantics.builtinType(.uptime) {
         return $"byn_w_str({w}, {stringLiteral("Uptime(")}); byn_w_i64({w}, {v}); byn_w_str({w}, {stringLiteral(" ns)")});"
+    }
+    if semantics.kindOf(type) == .array {
+        let a = type & 0xFFFFFFFF
+        let k = key(ref c, for: type)
+        let name = $"bynh_debug_{k}"
+        let proto = $"static void {name}(byn_writer* w, {cType(ref cc, from: ref c, for: type)} v)"
+        if helperReserve(ref cc, for: name, from: proto) {
+            var sb = StrBuf()
+            sb.append("{\n    byn_w_char(w, '[');\n")
+            sb.append($"    for (int64_t i = 0; i < {c.arrayTypes[a].length}; i++) {{\n")
+            sb.append($"        if (i > 0) byn_w_str(w, {stringLiteral(", ")});\n        ")
+            sb.append(debug(ref cc, from: ref c, for: c.arrayTypes[a].element, at: "v.v[i]", to: "w"))
+            sb.append("\n    }\n    byn_w_char(w, ']');\n}\n")
+            let _ = helperFill(ref cc, for: name, from: proto, as: $"{sb.finish()}")
+        }
+        return $"{name}({w}, {v});"
     }
     return format(ref cc, from: ref c, for: type, at: v, to: w) if semantics.kindOf(type) != .structType
     let s = type & 0xFFFFFFFF

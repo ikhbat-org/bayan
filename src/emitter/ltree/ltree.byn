@@ -37,8 +37,8 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
     let i = i64(type & 0xFFFFFFFF)
     switch semantics.kindOf(type) {
         case .builtin:
-            return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file or .arena
-                or .signalReceiver
+            return semantics.builtinKindOf(i) is .cancelSource or .child or .childReader or .childStdin or .file
+                or .mappedFile or .arena or .signalReceiver
         case .handle:
             return c.handleTypes[i].kind is .sender
                 or .receiver
@@ -50,6 +50,7 @@ public bool dropsHandle(semantics.Ctx c, for Type type) {
                 or .reserved
                 or .registration
         case .owned: return true
+        case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
         default: return false
     }
 }
@@ -70,6 +71,7 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
         // through its own cleanup (`t81NoteDrop`).
         // Q1380: a `StrBuf` is storage, as a `List` is, not a handle: its block is released with it.
         case .builtin or .handle or .owned: return dropsHandle(c, for: type) || isStrBuf(type)
+        case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
@@ -115,6 +117,7 @@ public bool verifyOwns(semantics.Ctx c, for Type type) {
         case .list or .map: return true
         case .owned: return true
         case .builtin or .handle: return dropsHandle(c, for: type) || isStrBuf(type)
+        case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
                 return true if verifyOwns(c, for: c.fields[f].type)

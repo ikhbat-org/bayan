@@ -1,0 +1,31 @@
+// Harf B1 (spec §4.2, 027 T263): module-level `var Atomic<T>` (explicit and inferred, with
+// `public`/`private` visibility) lives in static storage and is shared across functions,
+// modules, borrowed parameters, and concurrent fibers.
+import state
+
+const i64 baseValue = 7
+var Atomic<i64> localCell = Atomic(baseValue + 3)
+var flags = Atomic<u32>(1)
+
+void bump(Atomic<i64> cell) {
+    let _ = cell.add(4)
+}
+
+void worker(i64 n) {
+    let _ = localCell.add(n)
+    let _ = state.sharedHits.add(n)
+}
+
+void main() {
+    state.bumpInternal()
+    bump(localCell)
+    let flipped = state.ready.compareExchange(expect: false, to: true)
+    let oldFlags = flags.exchange(9)
+    scope {
+        spawn worker(3)
+        spawn worker(5)
+    }
+    print($"shared {state.sharedHits.load()} ready {flipped} {state.ready.load()}")
+    print($"internal {state.readInternal()} small {state.readSmall()}")
+    print($"local {localCell.load()} flags {oldFlags}->{flags.load()}")
+}

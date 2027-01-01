@@ -1,0 +1,25 @@
+// Unit tests for `bayan mcp` server lookup (Q1328): `$BAYAN_MCP` wins, then `bayan-mcp` beside the running `bayan`
+// binary (or beside its resolved symlink target), then `"bayan-mcp"` on `PATH`.
+
+test "mcpServerPath: prefers BAYAN_MCP, then sibling beside bayan binary, then PATH" {
+    assert(mcpServerPath("/custom/mcp", for: "/any/bayan") == "/custom/mcp")
+    let base = Path.combine(Path.fullPath("tmp"), $"mcp-lookup-{Io.randomU64()}")
+    Io.createDirectory(Path.fullPath("tmp")) catch {}
+    Io.createDirectory(base) catch {}
+    let binDir = Path.combine(base, "bin")
+    Io.createDirectory(binDir) catch {}
+    let fakeBayan = Path.combine(binDir, Target.os is .windows ? "bayan.exe" : "bayan")
+    let fakeMcp = Path.combine(binDir, Target.os is .windows ? "bayan-mcp.exe" : "bayan-mcp")
+    Io.writeFile(fakeBayan, "".bytes) catch { panic("cannot write fake bayan") }
+    // No sibling yet -> falls back to PATH lookup `"bayan-mcp"`.
+    assert(mcpServerPath("", for: fakeBayan) == "bayan-mcp")
+    // Sibling present -> resolved beside `bayan` before PATH.
+    Io.writeFile(fakeMcp, "".bytes) catch { panic("cannot write fake bayan-mcp") }
+    assert(mcpServerPath("", for: fakeBayan) == fakeMcp)
+    // Explicit BAYAN_MCP still wins over sibling.
+    assert(mcpServerPath("/explicit/server", for: fakeBayan) == "/explicit/server")
+    Io.remove(fakeMcp) catch {}
+    Io.remove(fakeBayan) catch {}
+    Io.removeDirectory(binDir) catch {}
+    Io.removeDirectory(base) catch {}
+}

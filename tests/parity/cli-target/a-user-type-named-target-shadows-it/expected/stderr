@@ -1,1 +1,8 @@
 == 1
+warning BYN2912: `Target` is the name of a core type; in this module it hides `core.Target`
+  --> $WORK/main.byn:1:8
+
+  1 │ struct Target {
+    │        ^^^^^^
+    │
+  help: use `core.Target` in this module to name the core type, or rename this declaration

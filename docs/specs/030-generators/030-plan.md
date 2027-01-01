@@ -1,6 +1,6 @@
 # 030 — Plan
-Status: draft
-Release: unscheduled
+Status: done (v1 shipped in 0.5.0)
+Release: 0.5.0
 Sources: ./030-spec.md
 Spec: ./030-spec.md
 

@@ -1,0 +1,21 @@
+error BYN3104: cannot modify this value
+
+  13 │     cart?.add(1)
+     │     ^^^^ `add` modifies it
+     │
+  help: check for null before mutating, for example `if x is not null { … }`
+
+error BYN3104: cannot modify this value
+
+  15 │     xs?.append(2)
+     │     ^^ `append` modifies it
+     │
+  help: check for null before mutating, for example `if x is not null { … }`
+
+error BYN3204: cannot move out of `cart`
+
+  16 │     let _ = cart?.consume()
+     │             ^^^^ `consume` takes `move this`, and the optional still holds this value
+     │
+  help: take the value out first (`.take()` on an optional), or call `consume` on a local variable
+        that owns it

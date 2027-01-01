@@ -1,6 +1,8 @@
 // mutate.byn's `mutate --binary` route run in the test process (019 T29): the argument errors, `--jobs 2` through the workers of
 // `$BAYAN_EXE`, the worker itself, its outcome files and the runner fixture's helpers.
 
+import std.json
+
 /// A fresh `tmp/<name>` with a stand-in binary `prog`, its site map of sites 1 to 4 (site 3 not emitted) and `replay.sh`, the replay
 /// command: mutant 2 exits 1, the others exit 0. Returns the directory.
 string t29Fixture(string name) uses alloc, fs {
@@ -231,4 +233,55 @@ test "mutate t29: the runner fixture's helpers find a mutant by all three of its
     deleteWorkDir(dir)
     assert(dir == Path.combine(Path.fullPath("tmp"), "mutate-t29-compile"))
     assert(made && c.tests.length == 1)
+}
+
+test "mutate t29: qualityMutationResultJson emits summary, surviving span/suggestedCase, and warnings" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "mutate-t29-json")
+    deleteWorkDir(dir)
+    goldenWrite(dir, for: "package.byn", as: "Package {\n    name: \"local/mutjson\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(
+        dir,
+        for: "src/app/lib.test.byn",
+        as: "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ni64 hidden(i64 n) {\n    var y = n\n    @unobservable because \"seen by test\"\n    y += 1\n    return y\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n\ntest \"hidden\" {\n    assert hidden(4) == 5\n}\n",
+    )
+    var d = newDCtx()
+    let code = testCommand(["test", "--mutate", "--json", "--no-cache", dir], by: ref d)
+    let resultsText = Io.readText(Path.combine(dir, "out/test/results.json")) catch ""
+    let qualityText = Io.readText(Path.combine(dir, "out/test/bayan-quality.json")) catch ""
+    deleteWorkDir(dir)
+    assert(code == exitOk)
+    assert(resultsText.contains("\"kind\": \"mutation\""))
+    assert(resultsText.contains("\"package\": \"local/mutjson\""))
+    assert(resultsText.contains("\"scorePercent\": 80"))
+    assert(resultsText.contains("\"operator\": \"boundary\""))
+    assert(resultsText.contains("\"original\": \"n > 5\""))
+    assert(resultsText.contains("\"mutated\": \"n >= 5\""))
+    assert(resultsText.contains("\"suggestedCase\": \"add a case at the boundary value\""))
+    assert(resultsText.contains("\"kind\": \"markedMutantKilled\""))
+    assert(qualityText.contains("\"tool\": \"bayan test --mutate\""))
+    // Parse with std.json to guarantee well-formed JSON.
+    let parsed = json.Json.parse(resultsText) catch { panic("invalid results.json") }
+    let _ = move parsed
+}
+
+test "mutate t29: --mutate --json preserves exit 3 on minMutation failure and writes results.json" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "mutate-t29-json-gate")
+    deleteWorkDir(dir)
+    goldenWrite(
+        dir,
+        for: "package.byn",
+        as: "Package {\n    name: \"local/mutgate\",\n    version: \"0.1.0\",\n    test: Tests { mutation: 100 },\n}\n",
+    )
+    goldenWrite(
+        dir,
+        for: "src/app/lib.test.byn",
+        as: "i64 big(i64 n) {\n    if n > 5 { return 1 }\n    return 0\n}\n\ntest \"big\" {\n    assert big(9) == 1\n    assert big(2) == 0\n}\n",
+    )
+    var d = newDCtx()
+    let code = testCommand(["test", "--mutate", "--json", "--no-cache", dir], by: ref d)
+    let resultsText = Io.readText(Path.combine(dir, "out/test/results.json")) catch ""
+    deleteWorkDir(dir)
+    assert(code == exitTestFailure)
+    assert(resultsText.contains("\"survived\":"))
+    assert(resultsText.contains("\"operator\": \"boundary\""))
 }

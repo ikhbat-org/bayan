@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "nodes": [
+    "FieldDecl",
+    "GlobalStatement",
+    "LiteralExpr",
+    "LocalDecl",
+    "MemberExpr",
+    "NameExpr",
+    "StructDecl"
+  ],
+  "builtins": [],
+  "diagnostics": []
+}

@@ -1,5 +1,4 @@
 {"code":"BYN2501","severity":"error","file":"input.byn","span":{"start":71,"end":74,"line":5,"column":17,"endLine":5,"endColumn":20},"message":"`string` has no parameter `as: .hex`","label":null,"help":null,"fixes":[]}
-{"code":"BYN2313","severity":"error","file":"input.byn","span":{"start":109,"end":111,"line":6,"column":27,"endLine":6,"endColumn":29},"message":"99 does not fit in a format spec's `digits` (0 to 15)","label":null,"help":null,"fixes":[]}
 {"code":"BYN2501","severity":"error","file":"input.byn","span":{"start":131,"end":138,"line":7,"column":17,"endLine":7,"endColumn":24},"message":"`i32` has no parameter `digits`","label":null,"help":null,"fixes":[]}
 {"code":"BYN2316","severity":"error","file":"input.byn","span":{"start":167,"end":168,"line":8,"column":24,"endLine":8,"endColumn":25},"message":"a format spec's `width` must be a compile-time constant","label":null,"help":null,"fixes":[]}
 {"code":"BYN2631","severity":"error","file":"input.byn","span":{"start":195,"end":202,"line":9,"column":24,"endLine":9,"endColumn":31},"message":"`middle` is not a member of `align`","label":null,"help":null,"fixes":[]}

@@ -1,3 +1,11 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  --> tmp/t26-tests/cli/diag_interface-member-mismatch.byn/interface-member-mismatch.byn:1:13
+
+  1 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
 error BYN2715: `Square.area` is `string area()` but `IShape` requires `i64 area()`
   --> tmp/t26-tests/cli/diag_interface-member-mismatch.byn/interface-member-mismatch.byn:13:12
 
@@ -15,5 +23,5 @@ error BYN2715: `Square.parse` is `i64 parse(string text)` but `IShape` requires
      │
   help: change the signature to `i64 parse(string text) fails ParseError`
 
-✗ build failed: 2 errors, 0 warnings
+✗ build failed: 2 errors, 1 warning
   explain: bayan explain BYN2715

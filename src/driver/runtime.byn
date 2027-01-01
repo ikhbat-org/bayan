@@ -9,7 +9,7 @@ const string runtimeHeader = """/* Bayan runtime: the C support every compiled p
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 40
+#define BYN_RUNTIME_VERSION 42
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -24,6 +24,16 @@ const string runtimeHeader = """/* Bayan runtime: the C support every compiled p
 #define BYN_NORETURN _Noreturn
 #define BYN_COLD
 #define BYN_UNLIKELY(x) (x)
+#endif
+
+/* The fiber backend that runs each fiber on its own OS thread (bayan-rt.c, Fibers): chosen under Fil-C, which rejects
+ * inline assembly, and under BYN_FIBER_FORCE_THREAD, to test it on a plain compiler; Windows keeps its own fibers.
+ * Each OS thread (main or worker) owns a carrier holding its per-worker state; fibers created on it share that carrier
+ * through a thread-local pointer and take turns under the carrier's baton, so multiple workers still run concurrently. */
+#if !defined(_WIN32) && !defined(__wasm32__) && (defined(__FILC__) || defined(BYN_FIBER_FORCE_THREAD))
+#ifndef BYN_FIBER_THREAD
+#define BYN_FIBER_THREAD
+#endif
 #endif
 
 /* ── Strings ─────────────────────────────────────────────────────────────── */
@@ -103,17 +113,23 @@ typedef struct byn_panic_handler {
 #define BYN_PANIC_CATCH(h) setjmp((h)->jump)
 #endif
 
+#if defined(BYN_FIBER_THREAD)
+byn_panic_handler** byn_panic_handlers_slot(void);
+#define byn_panic_handlers (*byn_panic_handlers_slot())
+#else
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
+#endif
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
 void byn_process_cleanup_set(void (*f)(void));
 /* Runs the cleanup hook if one is set and it has not run yet. */
 void byn_process_cleanup_run(void);
-/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+/* `Signals` (§13.11): `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
  * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
  * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
- * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+ * panics under Io.Blocking with none pending. Windows: CTRL_C/CTRL_BREAK map to interrupt and CLOSE/LOGOFF/SHUTDOWN
+ * map to terminate; other cases are accepted and never fire, and stopNow does nothing. */
 typedef int32_t byn_builtin_Signal;
 typedef struct byn_sigrecv byn_sigrecv;
 uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);
@@ -140,6 +156,9 @@ byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
  * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
+/* `Test.assertPanics`: runs `fn(env)` catching any panic raised inside it; panics if `fn` returns without panicking, or
+ * if `has_expected` is true and the panic message does not contain `expected`. */
+void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_str expected, const char* file, int line);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
 
@@ -338,7 +357,12 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
  * fiber switch saves and restores it per fiber. */
+#if defined(BYN_FIBER_THREAD)
+byn_alloc** byn_context_slot(void);
+#define byn_context (*byn_context_slot())
+#else
 extern _Thread_local byn_alloc* byn_context;
+#endif
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
@@ -525,7 +549,7 @@ typedef struct byn_map_hdr {
 /* Compares a stored key with a probe key (both point at a K). */
 typedef bool (*byn_key_eq)(const void* a, const void* b);
 
-/* The entry holding `key`, or -1. */
+/* `Map.tryGet` / `Map[k]` / `Map.contains`: the entry holding `key`, or -1 (wrapped as `V?`, panic, or `bool`). */
 int64_t byn_map_find(const byn_map_hdr* h, const void* keys, int64_t ksize, const void* key, uint64_t hash, byn_key_eq eq);
 /* The entry for `key`; a new one is appended (*added set) and the caller stores the key. */
 int64_t byn_map_insert(byn_map_hdr* h, void** keys, int64_t ksize, void** vals, int64_t vsize, const void* key,
@@ -796,6 +820,18 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
         return (T)v; }
@@ -813,6 +849,18 @@ BYN_INT_TYPES(BYN_DEF_ARITH)
         if (v != v) return 0; \
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
@@ -854,9 +902,17 @@ byn_time byn_time_now(void);
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
 /* `Fs.rename(path, to:, replacing:)`: with `replacing` false the rename itself refuses an existing `dest` of any kind, in one
  * step (macOS renameatx_np RENAME_EXCL, Linux renameat2 RENAME_NOREPLACE, Windows MoveFileExW without
- * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
- * is no check followed by a rename. */
+ * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A rename onto the same file succeeds everywhere (Q1423).
+ * A system or file system without that step is `unsupported`; there is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.swap(path, with: other)`: atomically exchanges the entries at `path` and `other` in one step (macOS
+ * renameatx_np RENAME_SWAP, Linux renameat2 RENAME_EXCHANGE). Both must exist on the same device; a system or file
+ * system without that step is `unsupported`. */
+uint32_t byn_fs_swap(byn_str path, byn_str other);
+/* `Fs.caseRule(of: dir)`: whether names in `dir` compare case-sensitively (`CaseRule`'s ordinal). */
+typedef int32_t byn_builtin_CaseRule;
+enum { BYN_CASE_SENSITIVE = 0, BYN_CASE_INSENSITIVE = 1, BYN_CASE_UNKNOWN = 2 };
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
  * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
  * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
@@ -954,6 +1010,9 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
 /* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
  * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
 uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
+/* `Io.append(path)` (Q1390): read and write, opened for appending (created if missing, existing bytes kept; POSIX
+ * O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC, Windows OPEN_ALWAYS with atomic end-of-file writes). */
+uint32_t byn_file_append(byn_str path, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
@@ -970,6 +1029,15 @@ uint32_t byn_file_sync(byn_file* f);
 uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
 /* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
 void byn_file_drop(byn_file* f);
+
+/* `MappedFile` (`Io.map`): a read-only memory mapping of a file on the runtime heap, freed by byn_mapped_file_drop.
+ * An empty file maps nothing (`ptr == NULL, len == 0`). A path holding NUL fails BYN_IO_INVALID_INPUT, a directory
+ * BYN_IO_IS_DIRECTORY. */
+typedef struct byn_mapped_file byn_mapped_file;
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out);
+byn_str byn_mapped_file_bytes(byn_mapped_file* m);
+int64_t byn_mapped_file_size(byn_mapped_file* m);
+void byn_mapped_file_drop(byn_mapped_file* m);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
@@ -1006,8 +1074,10 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 /* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
 
 /* A fiber: its own 1 MiB stack (main's: the thread's stack size, byn_fiber_main_stack), run by switching to it from the thread or another fiber of the same thread. On
- * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
- * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * x86-64 and AArch64 outside Windows and Fil-C the stack is mmap'd with one PROT_NONE guard page below it and the
+ * switch is the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber; under Fil-C (or
+ * BYN_FIBER_FORCE_THREAD) each fiber is an OS thread that runs only while it holds its carrier's baton
+ * (BYN_FIBER_THREAD). Elsewhere (wasm32) creating one panics.
  * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
  * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
  * handlers, and with its creator's byn_context. */
@@ -1638,6 +1708,11 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+/* Like byn_panic_with_diff for struct/array sides built in temporary writers: formats the diff, releases all four
+   writers before raising the panic (so `assertPanics` catches do not leak them), then panics. */
+BYN_NORETURN void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view,
+                                           byn_writer* left, byn_writer* right, byn_str left_label, byn_str right_label,
+                                           const char* file, int line);
 
 
 /* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
@@ -1687,6 +1762,9 @@ byn_decimal byn_decimal_ceiling(byn_decimal d);
 bool byn_decimal_parse(byn_str s, byn_decimal* out);
 /* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
 void byn_w_decimal(byn_writer* w, byn_decimal d);
+/* `{d, digits: n}` (Q1378): rounded to `digits` fractional digits (nearest, ties away from zero) when `d`'s scale is
+ * larger, then zero-padded to `digits` fractional digits; never prints `-0`. */
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits);
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
 
@@ -1800,16 +1878,29 @@ const string runtimeSource = """/* Bayan runtime implementation. See bayan-rt.h.
 #include <signal.h>
 #include <spawn.h>
 #include <sys/file.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #ifdef __linux__
+#ifndef __FILC__
+#include <linux/fs.h>
+#endif
+#include <sys/ioctl.h>
 #include <sys/prctl.h>
 #include <sys/random.h>
 #include <sys/syscall.h>
 #include <sys/vfs.h>
 #include <sys/xattr.h>
+#ifdef FS_IOC_GETFLAGS
+#define BYN_FS_IOC_GETFLAGS FS_IOC_GETFLAGS
+#else
+#define BYN_FS_IOC_GETFLAGS ((unsigned long)((2u << 30) | ((unsigned long)'f' << 8) | 1u | ((unsigned long)sizeof(long) << 16)))
+#endif
+#ifndef FS_CASEFOLD_FL
+#define FS_CASEFOLD_FL 0x40000000
+#endif
 #else
 /* In <stdlib.h>, but hidden by _POSIX_C_SOURCE on macOS. */
 void arc4random_buf(void* buf, size_t n);
@@ -1823,8 +1914,14 @@ int flock(int fd, int op);
 #define _SC_NPROCESSORS_ONLN 58
 #endif
 #ifdef __APPLE__
+#ifndef _PC_CASE_SENSITIVE
+#define _PC_CASE_SENSITIVE 11
+#endif
 /* In <sys/stdio.h>, hidden the same way. */
 int renameatx_np(int fromfd, const char* from, int tofd, const char* to, unsigned int flags);
+#ifndef RENAME_SWAP
+#define RENAME_SWAP 0x00000002
+#endif
 #ifndef RENAME_EXCL
 #define RENAME_EXCL 0x00000004
 #endif
@@ -1923,6 +2020,160 @@ static void byn_lock_fini(byn_lock* l) {
 
 /* ── Panics ──────────────────────────────────────────────────────────────── */
 
+#if defined(BYN_FIBER_THREAD)
+/* Per-carrier state for the thread-per-fiber backend (Plan 030, spec 027 P2W1-3): each OS worker thread (and main)
+ * owns one carrier; every fiber pthread spawned on it sets byn_carrier_self to that carrier on entry and runs only
+ * while holding carrier->baton, so all per-worker state behaves as _Thread_local on ASM while distinct workers still
+ * run concurrently. */
+struct byn_sched_state;
+struct byn_worker;
+struct byn_worker_set;
+struct byn_loop_wait;
+struct byn_loop_child;
+
+typedef struct byn_panic_catch_frame {
+    struct byn_panic_catch_frame* prev;
+#ifndef __wasi__
+    jmp_buf jump;
+#endif
+    byn_panic_handler* saved_handlers;
+    char message[1024];
+    int64_t message_len;
+} byn_panic_catch_frame;
+
+typedef struct byn_fiber_carrier {
+    bool inited;
+    pthread_mutex_t baton;
+    /* Panics */
+    bool panicking;
+    char panic_text[1024];
+    byn_panic_info panic_now;
+    const char* panic_file;
+    int panic_line;
+    byn_panic_handler* panic_handlers;
+    byn_panic_catch_frame* panic_catch;
+    uint8_t* panic_long;
+    bool aborting_here;
+    /* Memory limit */
+    int64_t mem_count;
+    int64_t mem_step;
+    bool mem_checking;
+    /* Context allocator */
+    byn_alloc* context;
+    /* Callback thread anchor (address identifies the worker) */
+    int cb_thread_anchor;
+    /* Fibers */
+    byn_fiber* fiber_thread;
+    byn_fiber* fiber_now;
+    /* Scheduler & workers */
+    struct byn_sched_state* sched_outermost;
+    struct byn_sched_state* sched_current;
+    struct byn_worker* worker_now;
+    struct byn_worker_set* worker_set_now;
+    bool sched_seeded;
+    uint64_t sched_rng;
+    /* POSIX event loop */
+    struct pollfd* loop_pfds;
+    struct byn_loop_wait* loop_waits;
+    int64_t loop_nfds;
+    int64_t loop_fdcap;
+    struct byn_loop_child* loop_children;
+    int64_t loop_nchildren;
+    int64_t loop_childcap;
+    int64_t loop_child_waiters;
+    int loop_wake[2];
+    /* Io.Hosted */
+    void* hosted_next;
+    void (*hosted_next_wake)(void*);
+    void (*hosted_next_drop)(void*);
+    /* Streamed children */
+    byn_child* children_live;
+    /* Mutex holder token (address identifies the worker) */
+    char mutex_token;
+} byn_fiber_carrier;
+
+static _Thread_local byn_fiber_carrier byn_carrier_home;
+static _Thread_local byn_fiber_carrier* byn_carrier_self;
+static pthread_key_t byn_carrier_key;
+static pthread_once_t byn_carrier_key_once = PTHREAD_ONCE_INIT;
+
+static void byn_fiber_thread_free(byn_fiber* f);
+
+static void byn_carrier_destroy(void* p) {
+    byn_fiber_carrier* c = p;
+    if (!c || !c->inited) return;
+    if (c->fiber_thread) {
+        byn_fiber_thread_free(c->fiber_thread);
+        c->fiber_thread = NULL;
+    }
+    free(c->sched_outermost);
+    c->sched_outermost = NULL;
+    pthread_mutex_destroy(&c->baton);
+    c->inited = false;
+}
+
+static void byn_carrier_key_make(void) {
+    if (pthread_key_create(&byn_carrier_key, byn_carrier_destroy) != 0) abort();
+}
+
+static byn_fiber_carrier* byn_carrier_now(void) {
+    byn_fiber_carrier* c = byn_carrier_self;
+    if (c) return c;
+    c = &byn_carrier_home;
+    if (!c->inited) {
+        c->inited = true;
+        c->context = &byn_general;
+        c->loop_wake[0] = -1;
+        c->loop_wake[1] = -1;
+        if (pthread_mutex_init(&c->baton, NULL) != 0) abort();
+        pthread_once(&byn_carrier_key_once, byn_carrier_key_make);
+        pthread_setspecific(byn_carrier_key, c);
+    }
+    byn_carrier_self = c;
+    return c;
+}
+
+static byn_fiber* byn_fiber_thread_ptr(void);
+static struct byn_sched_state* byn_sched_outermost_ptr(void);
+
+byn_panic_handler** byn_panic_handlers_slot(void) { return &byn_carrier_now()->panic_handlers; }
+byn_alloc** byn_context_slot(void) { return &byn_carrier_now()->context; }
+
+#define byn_panicking (byn_carrier_now()->panicking)
+#define byn_panic_text (byn_carrier_now()->panic_text)
+#define byn_panic_now (byn_carrier_now()->panic_now)
+#define byn_panic_file (byn_carrier_now()->panic_file)
+#define byn_panic_line (byn_carrier_now()->panic_line)
+#define byn_panic_catch_top (byn_carrier_now()->panic_catch)
+#define byn_panic_long (byn_carrier_now()->panic_long)
+#define byn_aborting_here (byn_carrier_now()->aborting_here)
+#define byn_mem_count (byn_carrier_now()->mem_count)
+#define byn_mem_step (byn_carrier_now()->mem_step)
+#define byn_mem_checking (byn_carrier_now()->mem_checking)
+#define byn_cb_thread_anchor (byn_carrier_now()->cb_thread_anchor)
+#define byn_fiber_thread (*byn_fiber_thread_ptr())
+#define byn_fiber_now (byn_carrier_now()->fiber_now)
+#define byn_sched_outermost (*byn_sched_outermost_ptr())
+#define byn_sched_current (byn_carrier_now()->sched_current)
+#define byn_worker_now (byn_carrier_now()->worker_now)
+#define byn_worker_set_now (byn_carrier_now()->worker_set_now)
+#define byn_sched_seeded (byn_carrier_now()->sched_seeded)
+#define byn_sched_rng (byn_carrier_now()->sched_rng)
+#define byn_loop_pfds (byn_carrier_now()->loop_pfds)
+#define byn_loop_waits (byn_carrier_now()->loop_waits)
+#define byn_loop_nfds (byn_carrier_now()->loop_nfds)
+#define byn_loop_fdcap (byn_carrier_now()->loop_fdcap)
+#define byn_loop_children (byn_carrier_now()->loop_children)
+#define byn_loop_nchildren (byn_carrier_now()->loop_nchildren)
+#define byn_loop_childcap (byn_carrier_now()->loop_childcap)
+#define byn_loop_child_waiters (byn_carrier_now()->loop_child_waiters)
+#define byn_loop_wake (byn_carrier_now()->loop_wake)
+#define byn_hosted_next (byn_carrier_now()->hosted_next)
+#define byn_hosted_next_wake (byn_carrier_now()->hosted_next_wake)
+#define byn_hosted_next_drop (byn_carrier_now()->hosted_next_drop)
+#define byn_children_live (byn_carrier_now()->children_live)
+#define byn_mutex_token (byn_carrier_now()->mutex_token)
+#else
 /* The panic in progress: its message (copied, since it may live in the panicking frame the handlers jump over) and
  * location. A second panic while it is set comes from a handler or `Panic.handler`, and aborts at once with both. */
 static _Thread_local bool byn_panicking;
@@ -1931,6 +2182,17 @@ static _Thread_local byn_panic_info byn_panic_now;
 static _Thread_local const char* byn_panic_file;
 static _Thread_local int byn_panic_line;
 _Thread_local byn_panic_handler* byn_panic_handlers;
+typedef struct byn_panic_catch_frame {
+    struct byn_panic_catch_frame* prev;
+#ifndef __wasi__
+    jmp_buf jump;
+#endif
+    byn_panic_handler* saved_handlers;
+    char message[1024];
+    int64_t message_len;
+} byn_panic_catch_frame;
+static _Thread_local byn_panic_catch_frame* byn_panic_catch_top;
+#endif
 void (*byn_on_panic)(byn_panic_info);
 void (*byn_cov_flush)(void);
 
@@ -1947,10 +2209,12 @@ void byn_process_cleanup_run(void) {
 }
 
 #if defined(_WIN32)
-/* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) runs the cleanup, then the default
- * handler ends the process. */
+static bool byn_win_signal_deliver(DWORD type);
+static void byn_console_ctrl_install(void);
+/* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) goes to an open SignalReceiver
+ * claiming it (§13.11, Q1406); otherwise it runs the cleanup, then the default handler ends the process. */
 static BOOL WINAPI byn_console_ctrl(DWORD type) {
-    (void)type;
+    if (byn_win_signal_deliver(type)) return TRUE;
     byn_process_cleanup_run();
     return FALSE;
 }
@@ -1958,34 +2222,10 @@ static BOOL WINAPI byn_console_ctrl(DWORD type) {
 static void byn_forward_install(void);
 #endif
 
-#if defined(_WIN32)
-/* §13.11 on Windows: not built yet (Q1406); `stopNow` does nothing there by design. */
-uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
-    (void)cases;
-    (void)capacity;
-    *out = NULL;
-    byn_panic("`Signals.open` is not built on Windows yet", file, line);
-    return 0;
-}
-int64_t byn_sigrecv_take(byn_sigrecv* r) {
-    (void)r;
-    return -1;
-}
-int64_t byn_sigrecv_receive(byn_sigrecv* r) {
-    (void)r;
-    return -1;
-}
-void byn_sigrecv_close(byn_sigrecv* r) {
-    (void)r;
-}
-void byn_signals_stop_now(void) {
-}
-#endif
-
 void byn_process_cleanup_set(void (*f)(void)) {
     byn_process_cleanup = f;
 #if defined(_WIN32)
-    SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+    byn_console_ctrl_install();
 #elif !defined(__wasi__)
     byn_forward_install();
 #endif
@@ -2009,13 +2249,17 @@ static void byn_shield_drop_all(void);
 
 /* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
  * held here so it stays reachable. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local uint8_t* byn_panic_long;
+#endif
 
 static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, const char* file, int line, uint8_t* owned);
 /* Set by the first panic of the process, on whichever worker (spec 027 P7). */
 static int64_t byn_aborting;
 /* Set on the thread whose panic set byn_aborting: its other fibers' panics run as before instead of waiting. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local bool byn_aborting_here;
+#endif
 
 /* A second worker's panic: parks this thread until the first one's abort ends the process. */
 static BYN_NORETURN void byn_abort_wait(void) {
@@ -2047,6 +2291,19 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
         byn_process_cleanup_run(); /* not again when the panic came from inside it */
         byn_cov_flush_once();
         abort();
+    }
+    if (byn_panic_catch_top) {
+        byn_panicking = true;
+        if (len > sizeof byn_panic_text) {
+            len = sizeof byn_panic_text;
+            while (len > 0 && (msg[len] & 0xC0) == 0x80) len--;
+        }
+        memcpy(byn_panic_text, msg, len);
+        if (owned) free(owned);
+        byn_panic_now.message = (byn_str){(const uint8_t*)byn_panic_text, (int64_t)len};
+        byn_panic_file = file;
+        byn_panic_line = line;
+        byn_panic_resume();
     }
     /* One abort for the process (spec 027 P7, R12c): the first worker to panic sets the flag and goes on; a worker
      * that panics meanwhile runs none of its handlers and waits for that abort. Another fiber of the first worker
@@ -2083,6 +2340,21 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
 byn_panic_info byn_panic_current(void) { return byn_panic_now; }
 
 void byn_panic_resume(void) {
+#ifndef __wasi__
+    byn_panic_catch_frame* cf = byn_panic_catch_top;
+    if (cf) {
+        byn_panic_handler* h = byn_panic_handlers;
+        if (h && h != cf->saved_handlers) {
+            byn_panic_handlers = h->prev;
+            longjmp(h->jump, 1);
+        }
+        int64_t n = byn_panic_now.message.len;
+        if (n > (int64_t)sizeof cf->message) n = (int64_t)sizeof cf->message;
+        if (n > 0) memcpy(cf->message, byn_panic_now.message.ptr, (size_t)n);
+        cf->message_len = n;
+        longjmp(cf->jump, 1);
+    }
+#endif
     byn_cb_close_at_exit(); /* rule 20: on abort the registry closes before any handler, the hook or a flush runs */
 #ifndef __wasi__
     byn_panic_handler* h = byn_panic_handlers;
@@ -2101,6 +2373,49 @@ void byn_panic_resume(void) {
     fflush(stderr);
     byn_cov_flush_once();
     abort();
+}
+
+static bool byn_bytes_contains(const char* hay, int64_t hay_len, const uint8_t* needle, int64_t needle_len) {
+    if (needle_len <= 0) return true;
+    if (hay_len < needle_len) return false;
+    for (int64_t i = 0; i <= hay_len - needle_len; i++) {
+        if (memcmp(hay + i, needle, (size_t)needle_len) == 0) return true;
+    }
+    return false;
+}
+
+void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_str expected, const char* file, int line) {
+#ifdef __wasi__
+    (void)byn_fn;
+    (void)env;
+    (void)has_expected;
+    (void)expected;
+    byn_panic("Test.assertPanics is not supported on wasm32-wasi", file, line);
+#else
+    byn_panic_catch_frame frame;
+    frame.prev = byn_panic_catch_top;
+    frame.saved_handlers = byn_panic_handlers;
+    frame.message_len = 0;
+    byn_panic_catch_top = &frame;
+    if (setjmp(frame.jump) == 0) {
+        byn_fn(env);
+        byn_panic_catch_top = frame.prev;
+        byn_panic("expected a panic, but none occurred", file, line);
+    }
+    byn_panic_catch_top = frame.prev;
+    byn_panic_handlers = frame.saved_handlers;
+    byn_panicking = false;
+    if (has_expected && !byn_bytes_contains(frame.message, frame.message_len, expected.ptr, expected.len)) {
+        char buf[1024];
+        int64_t elen = expected.len > 300 ? 300 : expected.len;
+        int64_t glen = frame.message_len > 500 ? 500 : frame.message_len;
+        int n = snprintf(buf, sizeof buf, "expected panic containing \"%.*s\", got \"%.*s\"",
+                         (int)elen, (const char*)expected.ptr, (int)glen, frame.message);
+        if (n < 0) n = 0;
+        if ((size_t)n >= sizeof buf) n = (int)(sizeof buf - 1);
+        byn_panic_str((byn_str){(const uint8_t*)buf, (int64_t)n}, file, line);
+    }
+#endif
 }
 
 void byn_panic(const char* msg, const char* file, int line) {
@@ -2275,9 +2590,20 @@ static byn_lock byn_out_lock = BYN_LOCK_INIT;
 
 static void byn_stdout_flush_locked(void) {
     byn_stdio_binary();
-    if (byn_out_len > 0) fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout);
+    bool epipe = false;
+    if (byn_out_len > 0) {
+        errno = 0;
+        if (fwrite(byn_out_buf, 1, (size_t)byn_out_len, stdout) != (size_t)byn_out_len && errno == EPIPE) epipe = true;
+    }
     byn_out_len = 0;
-    fflush(stdout);
+    errno = 0;
+    if (fflush(stdout) != 0 && errno == EPIPE) epipe = true;
+#if defined(BYN_FIBER_THREAD) && defined(__APPLE__)
+    /* macOS sends SIGPIPE to the process, so a parked thread may take it after this one has gone on (to abort()). */
+    if (epipe) raise(SIGPIPE);
+#else
+    (void)epipe;
+#endif
 }
 
 /* C `exit()` runs atexit handlers but not byn_out_buf's flush: this one does, unless another thread holds the lock
@@ -3742,6 +4068,7 @@ static void byn_fp_w_fixed(byn_writer* w, bool neg, const uint8_t* dig, int nd, 
 /* The value rounded to `digits` fractional digits, written fixed. exact forces the decimal-buffer path (the tests'
  * fast-vs-exact differential). Go's ftoa 'f': the fast path when the estimated significant digits are at most 18. */
 static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_t digits, bool exact) {
+    if (digits < 0) digits = 0;
     const byn_fp_kind* k = single ? &byn_fp_f32 : &byn_fp_f64;
     byn_fp_parts f;
     byn_fp_split(bits, k, &f);
@@ -3750,22 +4077,25 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
         return;
     }
     /* An upper bound on the significant digits: the integer digits plus `digits`. At most 0 means the value is below
-     * half a unit in the last place: all zeros. */
-    int64_t sig = f.exp >= 0 ? 1 + byn_fp_log10_pow2(1 + f.exp) + digits : 1 + digits - byn_fp_log10_pow2(-f.exp);
-    if (!exact && sig <= 18) {
-        uint8_t dig[20];
-        int nd = 0, dp = 0;
-        if (sig > 0) {
-            int s = 64 - byn_fp_len64(f.mant), p;
-            uint64_t d = byn_fp_fixed_width(f.mant << s, f.exp - s - k->mant_bits, (int)sig, (int)digits, true, &p);
-            if (d != 0) {
-                nd = byn_fp_num_digits(d);
-                byn_fp_put_digits(dig, d, nd);
-                dp = nd - p;
+     * half a unit in the last place: all zeros. Past 1100 fractional digits every binary float is exact, so skipping
+     * `sig` and `cut` avoids int64/int32 overflow for very large `digits`. */
+    if (digits <= 1100) {
+        int64_t sig = f.exp >= 0 ? 1 + byn_fp_log10_pow2(1 + f.exp) + digits : 1 + digits - byn_fp_log10_pow2(-f.exp);
+        if (!exact && sig <= 18) {
+            uint8_t dig[20];
+            int nd = 0, dp = 0;
+            if (sig > 0) {
+                int s = 64 - byn_fp_len64(f.mant), p;
+                uint64_t d = byn_fp_fixed_width(f.mant << s, f.exp - s - k->mant_bits, (int)sig, (int)digits, true, &p);
+                if (d != 0) {
+                    nd = byn_fp_num_digits(d);
+                    byn_fp_put_digits(dig, d, nd);
+                    dp = nd - p;
+                }
             }
+            byn_fp_w_fixed(w, f.neg, dig, nd, dp, digits);
+            return;
         }
-        byn_fp_w_fixed(w, f.neg, dig, nd, dp, digits);
-        return;
     }
     byn_fp_dec a;
     a.neg = f.neg;
@@ -3773,8 +4103,10 @@ static void byn_fp_w_digits_by(byn_writer* w, uint64_t bits, bool single, int64_
     byn_fp_dec_assign(&a, f.mant);
     byn_fp_dec_shift(&a, f.exp - k->mant_bits);
     /* Every digit of the exact value is at a fractional place <= 1074 (f32: 149): a larger `digits` rounds nothing. */
-    int64_t cut = (int64_t)a.dp + digits;
-    if (cut < a.nd) byn_fp_dec_round(&a, (int)cut, byn_fp_digits_ties_even);
+    if (digits <= 1100) {
+        int64_t cut = (int64_t)a.dp + digits;
+        if (cut < a.nd) byn_fp_dec_round(&a, (int)cut, byn_fp_digits_ties_even);
+    }
     byn_fp_w_fixed(w, f.neg, a.d, a.nd, a.dp, digits);
 }
 
@@ -4980,9 +5312,11 @@ static int64_t byn_mem_limit = -1; /* bytes, 0 for none; -1 until the first chec
 static int64_t byn_mem_read;       /* set by the first thread to warn about a malformed $BAYAN_MAX_MEMORY */
 static int64_t byn_mem_baked = -1; /* the package's `memoryLimit` in bytes, -1 when it sets none */
 static int64_t byn_mem_by_call;    /* set once `Memory.setLimit` chose the limit */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local int64_t byn_mem_count; /* bytes asked for since this thread's last check */
 static _Thread_local int64_t byn_mem_step;  /* 0 until this thread's first check */
 static _Thread_local bool byn_mem_checking;
+#endif
 
 /* `s` ($BAYAN_MAX_MEMORY) in bytes; null or empty is the default. Anything else that is not a size, or one past
  * INT64_MAX, clears *ok and gives the default. */
@@ -5179,7 +5513,9 @@ static void* byn_general_resize(byn_alloc* self, void* old, int64_t old_size, in
 }
 
 byn_alloc byn_general = {byn_general_resize};
+#ifndef BYN_FIBER_THREAD
 _Thread_local byn_alloc* byn_context = &byn_general;
+#endif
 
 void byn_release(byn_alloc* from, void* p) {
     if (from != &byn_general) return;
@@ -5296,7 +5632,9 @@ static bool byn_cb_at_exit_set;
  * its panic without racing the owner. It is never held across a handler call, a handler drop or a panic. */
 static byn_lock byn_cb_lock = BYN_LOCK_INIT;
 /* Its address names the calling thread; it is never read. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local int byn_cb_thread_anchor;
+#endif
 #define BYN_CB_THIS_THREAD ((const void*)&byn_cb_thread_anchor)
 
 static uint64_t byn_cb_key_index(void* key) { return (uint64_t)(uintptr_t)key >> BYN_CB_KEY_BITS; }
@@ -6966,12 +7304,13 @@ uint32_t byn_io_read(byn_str path, uint8_t** ptr, int64_t* len, byn_alloc* alloc
             buf = (uint8_t*)alloc->resize(alloc, buf, cap, grown);
             cap = grown;
         }
+        errno = 0;
         size_t got = fread(buf + n, 1, (size_t)(cap - n), f);
         n += (int64_t)got;
         if (got == 0) break;
     }
     bool failed = ferror(f) != 0;
-    int e = errno;
+    int e = failed ? errno : 0;
     if (fclose(f) != 0 && !failed) failed = true, e = errno;
     if (failed) {
         byn_release(alloc, buf);
@@ -7093,9 +7432,10 @@ uint32_t byn_io_read_stdin_some(uint8_t* ptr, int64_t len, int64_t* got) {
 uint32_t byn_io_write_file(byn_str path, const uint8_t* ptr, int64_t len) {
     FILE* f = byn_io_open(path, "wb");
     if (!f) return byn_io_error(errno);
+    errno = 0;
     size_t put = len > 0 ? fwrite(ptr, 1, (size_t)len, f) : 0;
     bool failed = (int64_t)put != len;
-    int e = errno;
+    int e = failed ? errno : 0;
     if (fclose(f) != 0 && !failed) failed = true, e = errno;
     if (failed) return byn_io_error(e);
     return 0;
@@ -7112,6 +7452,7 @@ static void byn_bytes_reserve(byn_bytes* b, int64_t more) {
     if (b->len + more <= b->cap) return;
     int64_t grown = b->cap < 4096 ? 4096 : b->cap * 2;
     while (grown < b->len + more) grown *= 2;
+    byn_mem_note(grown);
     uint8_t* p = (uint8_t*)realloc(b->ptr, (size_t)grown);
     if (!p) byn_panic("out of memory", NULL, 0);
     b->ptr = p;
@@ -7241,6 +7582,8 @@ static bool byn_env_hidden(byn_str name) {
 
 bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
     if (byn_env_hidden(name)) return false;
+    /* Plan 006 W1: reject an interior NUL instead of silently truncating the variable name at `\0`. */
+    if (name.len > 0 && memchr(name.ptr, 0, (size_t)name.len)) return false;
 #ifdef _WIN32
     wchar_t* w = byn_wide(name.ptr, name.len);
     DWORD n = 128;
@@ -7271,9 +7614,7 @@ bool byn_env_get(byn_str name, byn_str* out, byn_alloc* to) {
     free(u);
     return true;
 #else
-    /* .NET passes the name as a C string, so a NUL ends it; a name with `=` is never found. */
-    const uint8_t* nul = name.len > 0 ? memchr(name.ptr, 0, (size_t)name.len) : NULL;
-    if (nul) name.len = nul - name.ptr;
+    /* A name with `=` is never found (interior NUL already rejected above). */
     if (name.len > 0 && memchr(name.ptr, '=', (size_t)name.len)) return false;
     char* c = byn_cstr(name);
     const char* v = getenv(c);
@@ -7593,6 +7934,87 @@ static uint32_t byn_fs_close(HANDLE h, uint32_t r) {
 }
 #endif
 
+#ifdef _WIN32
+/* Whether `wfrom` and `wto` name the same directory entry (same file/dir object, not two distinct hard links). */
+static bool byn_fs_same_win_entry(const wchar_t* wfrom, const wchar_t* wto, bool* is_dir) {
+    HANDLE hf = CreateFileW(wfrom, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (hf == INVALID_HANDLE_VALUE) return false;
+    HANDLE ht = CreateFileW(wto, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (ht == INVALID_HANDLE_VALUE) {
+        CloseHandle(hf);
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION ifrom, ito;
+    BOOL okf = GetFileInformationByHandle(hf, &ifrom);
+    BOOL okt = GetFileInformationByHandle(ht, &ito);
+    CloseHandle(hf);
+    CloseHandle(ht);
+    if (!okf || !okt) return false;
+    if (ifrom.dwVolumeSerialNumber != ito.dwVolumeSerialNumber || ifrom.nFileIndexHigh != ito.nFileIndexHigh ||
+        ifrom.nFileIndexLow != ito.nFileIndexLow)
+        return false;
+    *is_dir = (ifrom.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    if (*is_dir || ifrom.nNumberOfLinks <= 1) return true;
+    return CompareStringOrdinal(wfrom, -1, wto, -1, TRUE) == CSTR_EQUAL;
+}
+#elif defined(__linux__) && defined(SYS_renameat2)
+/* Splits `p` (trailing slashes trimmed, except root) into parent directory slice and basename slice. */
+static void byn_fs_split_parent(const char* p, const char** dir, size_t* dir_len, const char** base, size_t* base_len) {
+    size_t n = strlen(p);
+    while (n > 1 && p[n - 1] == '/') n--;
+    size_t slash = n;
+    while (slash > 0 && p[slash - 1] != '/') slash--;
+    if (slash == 0) {
+        *dir = ".";
+        *dir_len = 1;
+        *base = p;
+        *base_len = n;
+    } else if (slash == 1) {
+        *dir = "/";
+        *dir_len = 1;
+        *base = p + 1;
+        *base_len = n - 1;
+    } else {
+        *dir = p;
+        *dir_len = slash - 1;
+        *base = p + slash;
+        *base_len = n - slash;
+    }
+}
+
+/* Whether `from` and `to` name the same directory entry (Q1423): identical inode, and either no other hard links
+ * exist (covers case-only rename on a case-insensitive mount) or both resolve to the same parent dir and basename. */
+static bool byn_fs_same_entry(const char* from, const char* to, bool* same_name) {
+    *same_name = false;
+    struct stat sf, st;
+    if (lstat(from, &sf) != 0 || lstat(to, &st) != 0) return false;
+    if (sf.st_dev != st.st_dev || sf.st_ino != st.st_ino) return false;
+    const char *df, *bf, *dt, *bt;
+    size_t dfl, bfl, dtl, btl;
+    byn_fs_split_parent(from, &df, &dfl, &bf, &bfl);
+    byn_fs_split_parent(to, &dt, &dtl, &bt, &btl);
+    bool same_parent = false;
+    char* pdf = (char*)malloc(dfl + 1);
+    char* pdt = (char*)malloc(dtl + 1);
+    if (pdf && pdt) {
+        memcpy(pdf, df, dfl);
+        pdf[dfl] = 0;
+        memcpy(pdt, dt, dtl);
+        pdt[dtl] = 0;
+        struct stat spf, spt;
+        if (stat(pdf, &spf) == 0 && stat(pdt, &spt) == 0 && spf.st_dev == spt.st_dev && spf.st_ino == spt.st_ino)
+            same_parent = true;
+    }
+    free(pdf);
+    free(pdt);
+    *same_name = same_parent && bfl == btl && memcmp(bf, bt, bfl) == 0;
+    if (*same_name) return true;
+    return same_parent && ((sf.st_mode & S_IFMT) == S_IFDIR || sf.st_nlink <= 1);
+}
+#endif
+
 uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     if (byn_has_nul(path) || byn_has_nul(dest)) return BYN_IO_INVALID_INPUT;
 #ifdef _WIN32
@@ -7600,9 +8022,12 @@ uint32_t byn_fs_rename(byn_str path, byn_str dest) {
     wchar_t* wto = byn_wide(dest.ptr, dest.len);
     BOOL ok = MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING);
     DWORD e = ok ? 0 : GetLastError();
+    bool same = false;
+    bool is_dir = false;
+    if (!ok && e == ERROR_ACCESS_DENIED) same = byn_fs_same_win_entry(wfrom, wto, &is_dir);
     free(wfrom);
     free(wto);
-    if (ok) return 0;
+    if (ok || same) return 0;
     if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS || e == ERROR_DIR_NOT_EMPTY) return BYN_IO_ALREADY_EXISTS;
     if (e == ERROR_ACCESS_DENIED) {
         /* MoveFileExW does not replace a directory; it fails access denied when `dest` is one. */
@@ -7634,6 +8059,18 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     wchar_t* wto = byn_wide(dest.ptr, dest.len);
     BOOL ok = MoveFileExW(wfrom, wto, 0);
     DWORD e = ok ? 0 : GetLastError();
+    if (!ok && (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS || e == ERROR_ACCESS_DENIED)) {
+        bool is_dir = false;
+        if (byn_fs_same_win_entry(wfrom, wto, &is_dir)) {
+            if (is_dir) {
+                ok = TRUE;
+                e = 0;
+            } else {
+                ok = MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING);
+                e = ok ? 0 : GetLastError();
+            }
+        }
+    }
     free(wfrom);
     free(wto);
     if (ok) return 0;
@@ -7651,6 +8088,18 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     /* The system call itself: glibc before 2.28 and older musl have no renameat2. The flag is RENAME_NOREPLACE. */
     rc = (int)syscall(SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 1u);
     e = rc == 0 ? 0 : errno;
+    if (rc != 0 && e == EEXIST) {
+        bool same_name = false;
+        if (byn_fs_same_entry(from, to, &same_name)) {
+            if (same_name) {
+                rc = 0;
+                e = 0;
+            } else {
+                rc = rename(from, to);
+                e = rc == 0 ? 0 : errno;
+            }
+        }
+    }
     /* EINVAL is a file system without the flag, and also a directory moved into itself, which stays EINVAL as on macOS
      * when the paths show it; ENOSYS is a kernel before 3.15. */
     size_t held = strlen(from);
@@ -7663,6 +8112,107 @@ uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing) {
     if (e == EEXIST || e == ENOTEMPTY) return BYN_IO_ALREADY_EXISTS;
     if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
     return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_swap(byn_str path, byn_str other) {
+    if (byn_has_nul(path) || byn_has_nul(other)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    return BYN_IO_UNSUPPORTED;
+#else
+    char* a = byn_cstr(path);
+    char* b = byn_cstr(other);
+    int rc = -1;
+    int e = ENOTSUP;
+#ifdef __APPLE__
+    rc = renameatx_np(AT_FDCWD, a, AT_FDCWD, b, RENAME_SWAP);
+    e = rc == 0 ? 0 : errno;
+#elif defined(__linux__) && defined(SYS_renameat2)
+    /* RENAME_EXCHANGE = 2u. */
+    rc = (int)syscall(SYS_renameat2, AT_FDCWD, a, AT_FDCWD, b, 2u);
+    e = rc == 0 ? 0 : errno;
+    if (e == EINVAL || e == ENOSYS) e = ENOTSUP;
+#endif
+    free(a);
+    free(b);
+    if (rc == 0) return 0;
+    if (e == ENOTSUP || e == EOPNOTSUPP) return BYN_IO_UNSUPPORTED;
+    return e == EXDEV ? BYN_IO_CROSS_DEVICE : byn_io_error(e);
+#endif
+}
+
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out) {
+    if (byn_has_nul(dir)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(dir.ptr, dir.len);
+    HANDLE h = CreateFileW(
+        w,
+        FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        NULL,
+        OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS,
+        NULL
+    );
+    DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    free(w);
+    if (h == INVALID_HANDLE_VALUE) return byn_win_error(e);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    /* FileCaseSensitiveInfo = 23, FILE_CS_FLAG_CASE_SENSITIVE_DIR = 0x1 (Windows 10 1803+). */
+    struct { ULONG Flags; } info = {0};
+    if (GetFileInformationByHandleEx(h, (FILE_INFO_BY_HANDLE_CLASS)23, &info, (DWORD)sizeof(info))) {
+        rule = (info.Flags & 0x1u) ? BYN_CASE_SENSITIVE : BYN_CASE_INSENSITIVE;
+    }
+    CloseHandle(h);
+    if (out) *out = rule;
+    return 0;
+#elif defined(__APPLE__)
+    char* c = byn_cstr(dir);
+    struct stat st;
+    if (stat(c, &st) != 0) {
+        int e = errno;
+        free(c);
+        return byn_io_error(e);
+    }
+    errno = 0;
+    long v = pathconf(c, _PC_CASE_SENSITIVE);
+    int e = errno;
+    free(c);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    if (v > 0) rule = BYN_CASE_SENSITIVE;
+    else if (v == 0) rule = BYN_CASE_INSENSITIVE;
+    else if (e != 0 && e != EINVAL && e != ENOTSUP && e != EOPNOTSUPP) return byn_io_error(e);
+    if (out) *out = rule;
+    return 0;
+#elif defined(__linux__)
+    char* c = byn_cstr(dir);
+    int fd;
+    do fd = open(c, O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return byn_io_error(e);
+    int flags = 0;
+    int rc = ioctl(fd, BYN_FS_IOC_GETFLAGS, &flags);
+    e = rc == 0 ? 0 : errno;
+    close(fd);
+    int32_t rule = BYN_CASE_UNKNOWN;
+    if (rc == 0) {
+        rule = (flags & FS_CASEFOLD_FL) ? BYN_CASE_INSENSITIVE : BYN_CASE_SENSITIVE;
+    } else if (e != ENOTTY && e != EOPNOTSUPP && e != ENOSYS && e != EINVAL) {
+        return byn_io_error(e);
+    }
+    if (out) *out = rule;
+    return 0;
+#else
+    char* c = byn_cstr(dir);
+    struct stat st;
+    int rc = stat(c, &st);
+    int e = rc == 0 ? 0 : errno;
+    free(c);
+    if (rc != 0) return byn_io_error(e);
+    if (out) *out = BYN_CASE_UNKNOWN;
+    return 0;
 #endif
 }
 
@@ -8724,11 +9274,12 @@ struct byn_file {
     int fd;
 #endif
     bool writable;
-    int64_t at; /* where the next write goes */
+    bool append;
+    int64_t at; /* where the next write goes (when !append) */
 };
 
 /* What byn_file_open_as does with a file that is there and one that is not. */
-enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW };
+enum { BYN_FILE_READ, BYN_FILE_CREATE, BYN_FILE_CREATE_NEW, BYN_FILE_APPEND };
 
 static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
     bool create = how != BYN_FILE_READ;
@@ -8736,8 +9287,11 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
 #ifdef _WIN32
     wchar_t* w = byn_wide(path.ptr, path.len);
     DWORD access = create ? GENERIC_READ | GENERIC_WRITE : GENERIC_READ;
-    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
-                           how == BYN_FILE_CREATE_NEW ? CREATE_NEW : create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD disp = how == BYN_FILE_CREATE_NEW ? CREATE_NEW
+               : how == BYN_FILE_APPEND     ? OPEN_ALWAYS
+               : create                     ? CREATE_ALWAYS
+                                            : OPEN_EXISTING;
+    HANDLE h = CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, disp, FILE_ATTRIBUTE_NORMAL, NULL);
     DWORD e = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     /* A directory is refused with access denied; say what it is, as POSIX does. */
     DWORD attrs = h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
@@ -8751,7 +9305,11 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
 #else
     char* c = byn_cstr(path);
     int fd;
-    do fd = create ? open(c, O_RDWR | O_CREAT | (how == BYN_FILE_CREATE_NEW ? O_EXCL : O_TRUNC) | O_CLOEXEC, 0666) : open(c, O_RDONLY | O_CLOEXEC);
+    int flags = how == BYN_FILE_READ       ? (O_RDONLY | O_CLOEXEC)
+              : how == BYN_FILE_CREATE_NEW ? (O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC)
+              : how == BYN_FILE_APPEND     ? (O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC)
+                                           : (O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC);
+    do fd = create ? open(c, flags, 0666) : open(c, flags);
     while (fd < 0 && errno == EINTR);
     int e = fd < 0 ? errno : 0;
     free(c);
@@ -8775,6 +9333,7 @@ static uint32_t byn_file_open_as(byn_str path, int how, byn_file** out) {
     f->fd = fd;
 #endif
     f->writable = create;
+    f->append = how == BYN_FILE_APPEND;
     f->at = 0;
     if (out) *out = f;
     else byn_file_drop(f);
@@ -8787,6 +9346,10 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out) {
 
 uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out) {
     return byn_file_open_as(path, replacing ? BYN_FILE_CREATE : BYN_FILE_CREATE_NEW, out);
+}
+
+uint32_t byn_file_append(byn_str path, byn_file** out) {
+    return byn_file_open_as(path, BYN_FILE_APPEND, out);
 }
 
 uint32_t byn_file_size(byn_file* f, int64_t* out) {
@@ -8845,7 +9408,7 @@ uint32_t byn_file_read_at(byn_file* f, int64_t offset, uint8_t* ptr, int64_t len
 uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
     if (!f->writable) return BYN_IO_INVALID_INPUT;
     /* A write whose end would pass INT64_MAX writes nothing (f->at only grows, so f->at + len cannot overflow below). */
-    if (len < 0 || len > INT64_MAX - f->at) return BYN_IO_INVALID_INPUT;
+    if (len < 0 || (!f->append && len > INT64_MAX - f->at)) return BYN_IO_INVALID_INPUT;
     int64_t n = 0;
     while (n < len) {
         int64_t want = len - n > ((int64_t)1 << 30) ? ((int64_t)1 << 30) : len - n;
@@ -8853,20 +9416,30 @@ uint32_t byn_file_write(byn_file* f, const uint8_t* ptr, int64_t len) {
 #ifdef _WIN32
         OVERLAPPED o;
         memset(&o, 0, sizeof o);
-        o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
-        o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        if (f->append) {
+            o.Offset = 0xFFFFFFFFu;
+            o.OffsetHigh = 0xFFFFFFFFu;
+        } else {
+            o.Offset = (DWORD)((uint64_t)at & 0xFFFFFFFFu);
+            o.OffsetHigh = (DWORD)((uint64_t)at >> 32);
+        }
         DWORD one = 0;
         if (!WriteFile(f->h, ptr + n, (DWORD)want, &one, &o)) return byn_win_error(GetLastError());
 #else
-        if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
         ssize_t one;
-        do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
-        while (one < 0 && errno == EINTR);
+        if (f->append) {
+            do one = write(f->fd, ptr + n, (size_t)want);
+            while (one < 0 && errno == EINTR);
+        } else {
+            if (sizeof(off_t) < 8 && at > (int64_t)INT32_MAX) return BYN_IO_INVALID_INPUT;
+            do one = pwrite(f->fd, ptr + n, (size_t)want, (off_t)at);
+            while (one < 0 && errno == EINTR);
+        }
         if (one < 0) return byn_io_error(errno);
 #endif
         if (one == 0) return BYN_IO_OTHER;
         n += (int64_t)one;
-        f->at += (int64_t)one;
+        if (!f->append) f->at += (int64_t)one;
     }
     return 0;
 }
@@ -8926,6 +9499,131 @@ void byn_file_drop(byn_file* f) {
     close(f->fd);
 #endif
     free(f);
+}
+
+/* ── MappedFile (Io.map) ─────────────────────────────────────────────────── */
+
+struct byn_mapped_file {
+    void* ptr;
+    int64_t len;
+#ifdef _WIN32
+    HANDLE file;
+    HANDLE mapping;
+#endif
+};
+
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out) {
+    if (byn_has_nul(path)) return BYN_IO_INVALID_INPUT;
+#ifdef _WIN32
+    wchar_t* w = byn_wide(path.ptr, path.len);
+    HANDLE fh = CreateFileW(
+        w,
+        GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        NULL,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+    DWORD e = fh == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    DWORD attrs = fh == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED ? GetFileAttributesW(w) : INVALID_FILE_ATTRIBUTES;
+    free(w);
+    if (fh == INVALID_HANDLE_VALUE) {
+        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) return BYN_IO_IS_DIRECTORY;
+        return byn_win_error(e);
+    }
+    LARGE_INTEGER sz;
+    if (!GetFileSizeEx(fh, &sz)) {
+        e = GetLastError();
+        CloseHandle(fh);
+        return byn_win_error(e);
+    }
+    void* p = NULL;
+    HANDLE mh = NULL;
+    if (sz.QuadPart == 0) {
+        CloseHandle(fh);
+        fh = INVALID_HANDLE_VALUE;
+    } else {
+        mh = CreateFileMappingW(fh, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (!mh) {
+            e = GetLastError();
+            CloseHandle(fh);
+            return byn_win_error(e);
+        }
+        p = MapViewOfFile(mh, FILE_MAP_READ, 0, 0, 0);
+        if (!p) {
+            e = GetLastError();
+            CloseHandle(mh);
+            CloseHandle(fh);
+            return byn_win_error(e);
+        }
+    }
+    byn_mapped_file* m = (byn_mapped_file*)malloc(sizeof(byn_mapped_file));
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->ptr = p;
+    m->len = (int64_t)sz.QuadPart;
+    m->file = fh;
+    m->mapping = mh;
+#else
+    char* c = byn_cstr(path);
+    int fd;
+    do fd = open(c, O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    int e = fd < 0 ? errno : 0;
+    free(c);
+    if (fd < 0) return e == EISDIR ? BYN_IO_IS_DIRECTORY : byn_io_error(e);
+    struct stat st;
+    int rc;
+    do rc = fstat(fd, &st);
+    while (rc != 0 && errno == EINTR);
+    if (rc != 0 || S_ISDIR(st.st_mode)) {
+        uint32_t r = rc != 0 ? byn_io_error(errno) : BYN_IO_IS_DIRECTORY;
+        close(fd);
+        return r;
+    }
+    if (st.st_size < 0 || (uint64_t)st.st_size > (uint64_t)SIZE_MAX) {
+        close(fd);
+        return BYN_IO_INVALID_INPUT;
+    }
+    void* p = NULL;
+    if (st.st_size > 0) {
+        p = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (p == MAP_FAILED) {
+            e = errno;
+            close(fd);
+            return byn_io_error(e);
+        }
+    }
+    close(fd);
+    byn_mapped_file* m = (byn_mapped_file*)malloc(sizeof(byn_mapped_file));
+    if (!m) byn_panic("out of memory", NULL, 0);
+    m->ptr = p;
+    m->len = (int64_t)st.st_size;
+#endif
+    if (out) *out = m;
+    else byn_mapped_file_drop(m);
+    return 0;
+}
+
+byn_str byn_mapped_file_bytes(byn_mapped_file* m) {
+    if (!m || !m->ptr || m->len <= 0) return (byn_str){NULL, 0};
+    return (byn_str){(const uint8_t*)m->ptr, m->len};
+}
+
+int64_t byn_mapped_file_size(byn_mapped_file* m) {
+    return m ? m->len : 0;
+}
+
+void byn_mapped_file_drop(byn_mapped_file* m) {
+    if (!m) return;
+#ifdef _WIN32
+    if (m->ptr) UnmapViewOfFile(m->ptr);
+    if (m->mapping) CloseHandle(m->mapping);
+    if (m->file != INVALID_HANDLE_VALUE) CloseHandle(m->file);
+#else
+    if (m->ptr && m->len > 0) munmap(m->ptr, (size_t)m->len);
+#endif
+    free(m);
 }
 
 bool byn_rt_executable_path(byn_str* out, byn_alloc* alloc) {
@@ -9242,15 +9940,20 @@ typedef struct byn_capture {
     int64_t tail_start, tail_len, total, keep;
 } byn_capture;
 
-/* BoundedCapture.cs `Append`. */
+/* BoundedCapture.cs `Append`. Untimed `Io.run` (`keep < 0`) accounts captured bytes through `byn_mem_note` so
+ * `BAYAN_MAX_MEMORY` still caps child output growth between power-of-2 reallocs as pages are touched. */
 static void byn_capture_add(byn_capture* c, const uint8_t* p, int64_t n) {
     c->total += n;
     int64_t take = c->keep < 0 || n <= c->keep - c->head.len ? n : c->keep - c->head.len;
-    if (take > 0) byn_bytes_add(&c->head, p, take);
+    if (take > 0) {
+        byn_mem_note(take);
+        byn_bytes_add(&c->head, p, take);
+    }
     p += take;
     n -= take;
     if (n == 0) return;
     if (!c->tail) {
+        byn_mem_note(c->keep);
         c->tail = (uint8_t*)malloc((size_t)c->keep);
         if (!c->tail) byn_panic("out of memory", NULL, 0);
     }
@@ -9914,7 +10617,7 @@ static void byn_forward_set(sigset_t* set) {
 
 static int64_t byn_handler_ms(void) {
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
@@ -11101,16 +11804,17 @@ void byn_io_write(int32_t fd, byn_str s) {
 
 int64_t byn_io_monotonic_nanos(void) {
 #ifdef _WIN32
+    /* QueryPerformanceCounter and QueryPerformanceFrequency cannot fail on Windows XP and later. */
     LARGE_INTEGER count;
     LARGE_INTEGER freq;
-    QueryPerformanceCounter(&count);
-    QueryPerformanceFrequency(&freq);
+    if (!QueryPerformanceCounter(&count) || !QueryPerformanceFrequency(&freq) || freq.QuadPart <= 0)
+        byn_panic("cannot read the monotonic clock", NULL, 0);
     int64_t c = count.QuadPart;
     int64_t f = freq.QuadPart;
     return c / f * 1000000000 + c % f * 1000000000 / f;
 #else
     struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) byn_panic("cannot read the monotonic clock", NULL, 0);
     return (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
 #endif
 }
@@ -11176,9 +11880,12 @@ byn_time byn_time_now(void) {
 
 #if defined(_WIN32)
 #define BYN_FIBER_WINDOWS
-#elif (defined(__x86_64__) || defined(__aarch64__)) && !defined(__FILC__)
-/* Fil-C rejects inline assembly and has no ucontext: under it the runtime falls to the stub below, so the Fil-C gate
-   (scripts/hardening/filc.sh) builds every case and lists the fiber cases as unchecked until a Fil-C backend exists. */
+#elif defined(BYN_FIBER_THREAD)
+/* Fil-C rejects inline assembly and has no ucontext, so under it (and under BYN_FIBER_FORCE_THREAD) each fiber is an OS
+ * thread that runs only while it holds its carrier's baton; bayan-rt.h decides it, and bayan-rt.c keeps per-worker
+ * state in byn_fiber_carrier so multiple workers still run concurrently. */
+#include <sys/resource.h>
+#elif defined(__x86_64__) || defined(__aarch64__)
 #define BYN_FIBER_ASM
 #include <sys/mman.h>
 #include <sys/resource.h>
@@ -11224,6 +11931,7 @@ typedef struct byn_fiber_saved {
     const char* panic_file;
     int panic_line;
     byn_panic_handler* panic_handlers;
+    byn_panic_catch_frame* panic_catch;
     byn_alloc* context;
 } byn_fiber_saved;
 
@@ -11384,6 +12092,54 @@ static size_t byn_fiber_page(void) {
     return got;
 }
 
+#elif defined(BYN_FIBER_THREAD)
+
+/* A fiber is an OS thread with `size` bytes of stack. It runs while its `run` is set and waits on `turn` otherwise;
+ * `run` and `dead` are read and written only under carrier->baton, which only a handoff holds. */
+struct byn_fiber {
+    byn_fiber* creator;
+    byn_fiber_fn* fn;
+    void* arg;
+    bool done;
+    byn_fiber_carrier* carrier;
+    pthread_t thread;
+    pthread_cond_t turn;
+    bool run;
+    bool dead; /* destroyed before it was done: it leaves when woken */
+    BYN_FIBER_SCHED_FIELDS
+};
+
+static size_t byn_fiber_page(void) {
+    static size_t page;
+    size_t got = __atomic_load_n(&page, __ATOMIC_RELAXED);
+    if (!got) {
+        long n = sysconf(_SC_PAGESIZE);
+        got = n > 0 ? (size_t)n : 4096;
+        __atomic_store_n(&page, got, __ATOMIC_RELAXED);
+    }
+    return got;
+}
+
+static byn_fiber* byn_fiber_thread_ptr(void) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    if (!c->fiber_thread) {
+        byn_fiber* ft = calloc(1, sizeof *ft);
+        if (!ft) byn_panic("out of memory", NULL, 0);
+        if (pthread_cond_init(&ft->turn, NULL) != 0) {
+            free(ft);
+            byn_panic("out of memory", NULL, 0);
+        }
+        ft->carrier = c;
+        c->fiber_thread = ft;
+    }
+    return c->fiber_thread;
+}
+
+static void byn_fiber_thread_free(byn_fiber* f) {
+    pthread_cond_destroy(&f->turn);
+    free(f);
+}
+
 #else
 
 struct byn_fiber {
@@ -11395,8 +12151,10 @@ struct byn_fiber {
 #endif
 
 /* The thread itself, as the creator of the fibers it creates; byn_fiber_now is NULL while it runs. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_fiber byn_fiber_thread;
 static _Thread_local byn_fiber* byn_fiber_now;
+#endif
 
 static byn_fiber* byn_fiber_self(void) {
     return byn_fiber_now ? byn_fiber_now : &byn_fiber_thread;
@@ -11413,6 +12171,7 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     s->panic_file = byn_panic_file;
     s->panic_line = byn_panic_line;
     s->panic_handlers = byn_panic_handlers;
+    s->panic_catch = byn_panic_catch_top;
     s->context = byn_context;
     s = &to->saved;
     byn_panicking = s->panicking;
@@ -11422,6 +12181,7 @@ static void byn_fiber_swap_state(byn_fiber* from, byn_fiber* to) {
     byn_panic_file = s->panic_file;
     byn_panic_line = s->panic_line;
     byn_panic_handlers = s->panic_handlers;
+    byn_panic_catch_top = s->panic_catch;
     byn_context = s->context;
 }
 
@@ -11621,6 +12381,107 @@ void* byn_fiber_guard(const byn_fiber* f) {
     return f->base;
 }
 
+#elif defined(BYN_FIBER_THREAD)
+
+/* With carrier->baton held: waits until it is f's turn; a fiber destroyed before it was done leaves its thread here,
+ * touching nothing shared, its stack dropped unwound as the ASM backend drops one. */
+static void byn_fiber_wait(byn_fiber* f) {
+    byn_fiber_carrier* c = f->carrier;
+    while (!f->run) pthread_cond_wait(&f->turn, &c->baton);
+    if (f->dead) {
+        pthread_mutex_unlock(&c->baton);
+        pthread_exit(NULL);
+    }
+}
+
+static void* byn_fiber_start(void* p) {
+    byn_fiber* f = p;
+    byn_carrier_self = f->carrier;
+    pthread_mutex_lock(&f->carrier->baton);
+    byn_fiber_wait(f);
+    pthread_mutex_unlock(&f->carrier->baton);
+    f->fn(f->arg);
+    f->done = true;
+    byn_fiber_return(); /* hands off without waiting, as f is done */
+    return NULL;
+}
+
+size_t byn_fiber_main_stack(void) {
+    struct rlimit rl;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY && rl.rlim_cur > BYN_FIBER_MAIN_STACK)
+        return ((size_t)rl.rlim_cur + byn_fiber_page() - 1) & ~(byn_fiber_page() - 1);
+    return BYN_FIBER_MAIN_STACK;
+}
+
+byn_fiber* byn_fiber_create_sized(byn_fiber_fn* fn, void* arg, size_t size) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    (void)byn_fiber_thread_ptr(); /* ensure the carrier's root fiber and its turn condvar exist */
+    byn_fiber* f = calloc(1, sizeof *f);
+    if (!f) byn_panic("out of memory", NULL, 0);
+    f->creator = byn_fiber_self();
+    f->fn = fn;
+    f->arg = arg;
+    f->carrier = c;
+    f->saved = (byn_fiber_saved){.context = byn_context};
+    if (pthread_cond_init(&f->turn, NULL) != 0) {
+        free(f);
+        byn_panic("out of memory", NULL, 0);
+    }
+    pthread_attr_t attr;
+    int rc = pthread_attr_init(&attr);
+    if (rc == 0) {
+        size_t page = byn_fiber_page();
+        size_t stack = (size + page - 1) & ~(page - 1);
+#ifdef PTHREAD_STACK_MIN
+        if (stack < (size_t)PTHREAD_STACK_MIN) stack = (size_t)PTHREAD_STACK_MIN;
+#endif
+        rc = pthread_attr_setstacksize(&attr, stack);
+        if (rc == 0) rc = pthread_create(&f->thread, &attr, byn_fiber_start, f);
+        pthread_attr_destroy(&attr);
+    }
+    if (rc != 0) {
+        pthread_cond_destroy(&f->turn);
+        free(f);
+        byn_panic("cannot start a thread for a fiber", NULL, 0);
+    }
+    return f;
+}
+
+void byn_fiber_switch(byn_fiber* to) {
+    byn_fiber* from = byn_fiber_self();
+    if (to == from) return;
+    if (to->done) byn_panic("switch to a finished fiber", NULL, 0);
+    byn_fiber_carrier* c = from->carrier;
+    byn_fiber_swap_state(from, to);
+    byn_fiber_now = to == &byn_fiber_thread ? NULL : to;
+    pthread_mutex_lock(&c->baton);
+    to->run = true;
+    pthread_cond_signal(&to->turn);
+    from->run = false;
+    if (!from->done) byn_fiber_wait(from);
+    pthread_mutex_unlock(&c->baton);
+}
+
+void byn_fiber_destroy(byn_fiber* f) {
+    if (f == byn_fiber_self()) byn_panic("destroy of the running fiber", NULL, 0);
+    byn_fiber_carrier* c = f->carrier;
+    if (!f->done) {
+        pthread_mutex_lock(&c->baton);
+        f->dead = true;
+        f->run = true;
+        pthread_cond_signal(&f->turn);
+        pthread_mutex_unlock(&c->baton);
+    }
+    pthread_join(f->thread, NULL);
+    pthread_cond_destroy(&f->turn);
+    free(f);
+}
+
+void* byn_fiber_guard(const byn_fiber* f) {
+    (void)f;
+    return NULL;
+}
+
 #else
 
 size_t byn_fiber_main_stack(void) {
@@ -11690,8 +12551,19 @@ typedef struct byn_sched_state {
     byn_fiber* turn_caller;
 } byn_sched_state;
 
+#if defined(BYN_FIBER_THREAD)
+static byn_sched_state* byn_sched_outermost_ptr(void) {
+    byn_fiber_carrier* c = byn_carrier_now();
+    if (!c->sched_outermost) {
+        c->sched_outermost = calloc(1, sizeof *c->sched_outermost);
+        if (!c->sched_outermost) byn_panic("out of memory", NULL, 0);
+    }
+    return c->sched_outermost;
+}
+#else
 static _Thread_local byn_sched_state byn_sched_outermost;
 static _Thread_local byn_sched_state* byn_sched_current;
+#endif
 
 static byn_sched_state* byn_sched_state_now(void) {
     return byn_sched_current ? byn_sched_current : &byn_sched_outermost;
@@ -11723,6 +12595,7 @@ static byn_sched_state* byn_sched_state_now(void) {
 #define BYN_PARK_PROVIDE 9 /* the end of a `provide io:` block, waiting for the block's other fibers (T95) */
 #define BYN_PARK_POST 10 /* byn_sched_await_post: a wake message from another worker (spec 027 P1) */
 #define BYN_PARK_LOCK 11 /* byn_async_mutex_lock: its turn at an AsyncMutex (spec 027 P14); chan_wait is its node */
+#define BYN_PARK_SIGNAL 12 /* SignalReceiver.receive on Windows (Q1406) */
 
 static int64_t byn_sched_now(void) {
     byn_sched_state* st = byn_sched_state_now();
@@ -11739,6 +12612,9 @@ static void byn_loop_unpark(byn_fiber* f);
 static void byn_stdin_unpark(byn_fiber* f);
 static void byn_stdin_release(void);
 static void byn_async_mutex_unpark(byn_fiber* f);
+#ifdef _WIN32
+static void byn_sigrecv_unpark(byn_fiber* f);
+#endif
 
 /* The one wait while no fiber is runnable: until the earliest wake, or INT64_MAX when no fiber sleeps. It is the
  * event loop's wait (poll on POSIX, T27; the completion port on Windows, T28), which also returns when a parked
@@ -11801,7 +12677,10 @@ struct byn_worker {
     int64_t resident; /* atomic: fibers placed here and not yet ended */
     int64_t delivered; /* atomic, for tests */
     int64_t dropped;
-#ifndef _WIN32
+#ifdef _WIN32
+    HANDLE thread;
+    HANDLE iocp; /* its completion port; worker 0's is its thread's byn_loop_iocp */
+#else
     pthread_t thread;
     int wake[2]; /* its wake pipe; worker 0's is its thread's byn_loop_wake */
 #endif
@@ -11812,8 +12691,10 @@ struct byn_worker {
 };
 
 /* This thread's worker (NULL outside any set) and its innermost set. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_worker* byn_worker_now;
 static _Thread_local struct byn_worker_set* byn_worker_set_now;
+#endif
 static uint64_t byn_fiber_next_id;
 static int64_t byn_worker_alive;
 void (*byn_worker_exit_hook)(int64_t index, bool compute, int cached_before, int cached_after);
@@ -11910,8 +12791,10 @@ static void byn_sched_push(byn_fiber* f) {
 /* The interleaving fuzz's schedule seed (spec 027, tools/fuzz/region-gen-check.sh): BAYAN_SCHED_SEED, read when the
  * outermost scheduler starts (byn_sched_run_io). Set, byn_sched_pop takes a ready fiber picked by splitmix64 from it
  * instead of the queue head, so one seed replays one order; unset or empty, the queue stays FIFO. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local bool byn_sched_seeded;
 static _Thread_local uint64_t byn_sched_rng;
+#endif
 
 static uint64_t byn_sched_rng_next(void) {
     uint64_t z = (byn_sched_rng += 0x9E3779B97F4A7C15ull);
@@ -12196,6 +13079,7 @@ typedef struct byn_loop_child {
 
 /* byn_loop_pfds[0] is the wake pipe's read end (-1, which poll skips, until it exists); byn_loop_pfds[i + 1] is the
  * descriptor byn_loop_waits[i] is parked on. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local struct pollfd* byn_loop_pfds;
 static _Thread_local byn_loop_wait* byn_loop_waits;
 static _Thread_local int64_t byn_loop_nfds;
@@ -12208,6 +13092,7 @@ static _Thread_local int64_t byn_loop_child_waiters;
  * byte. Opened on the thread's first need, or handed over from a stopped worker's (byn_wake_pool): a wake pipe is never
  * closed, so the SIGCHLD handler, which writes every one ever opened, never writes to a reused descriptor. */
 static _Thread_local int byn_loop_wake[2] = {-1, -1};
+#endif
 static bool byn_loop_sigchld;
 
 /* Every wake pipe's write end, in chunks that are never freed; a slot is written once (release) before the handler can
@@ -12578,9 +13463,17 @@ static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
 #define BYN_LOOP_KEY_IO 3
 /* The stdin reader thread finished a read (T105; no OVERLAPPED). */
 #define BYN_LOOP_KEY_STDIN 4
+/* A Windows console signal arrived for an open SignalReceiver (Q1406; no OVERLAPPED). */
+#define BYN_LOOP_KEY_SIGNAL 5
+/* Io.Hosted helper thread control wake (Q1403; no OVERLAPPED). */
+#define BYN_LOOP_KEY_HOSTED_CTL 6
+/* A failed overlapped I/O packet re-posted by the Io.Hosted helper (err stored in byn_loop_io.err). */
+#define BYN_LOOP_KEY_IO_ERR 7
 
 static void byn_stdin_win_dispatch(void);
 static bool byn_stdin_win_busy(void);
+static void byn_sigrecv_win_dispatch(void);
+static _Thread_local int64_t byn_loop_signal_waiters;
 
 /* A pending overlapped operation on a handle, on its caller's stack: the OVERLAPPED, the handle, where the
  * BYN_WAIT_* result goes, whether its packet has been dequeued, and that packet's outcome (ok, err, bytes moved). f is
@@ -12605,13 +13498,16 @@ typedef struct byn_loop_child {
     int pid;
     HANDLE process;
     HANDLE wait;
+    HANDLE iocp;
     volatile LONG posted;
     bool exited;
     int status;
     byn_fiber* f;
 } byn_loop_child;
 
-static void* volatile byn_loop_iocp;
+static HANDLE byn_loop_main_iocp;
+static volatile LONG byn_loop_main_claimed;
+static _Thread_local HANDLE byn_loop_iocp;
 static _Thread_local byn_loop_io* byn_loop_ios;
 static _Thread_local int64_t byn_loop_nios;
 static _Thread_local byn_loop_child** byn_loop_children;
@@ -12619,31 +13515,39 @@ static _Thread_local int64_t byn_loop_nchildren;
 static _Thread_local int64_t byn_loop_childcap;
 static _Thread_local int64_t byn_loop_child_waiters;
 
-static void byn_loop_port_close(void) {
-    CloseHandle(byn_loop_iocp);
+/* The primary loop's completion port, shared so another thread's byn_sched_wake() reaches it. */
+static HANDLE byn_loop_main_port(void) {
+    HANDLE p = (HANDLE)InterlockedCompareExchangePointer((PVOID volatile*)&byn_loop_main_iocp, NULL, NULL);
+    if (p) return p;
+    HANDLE fresh = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!fresh) byn_panic("cannot create the completion port", NULL, 0);
+    HANDLE prev = (HANDLE)InterlockedCompareExchangePointer((PVOID volatile*)&byn_loop_main_iocp, fresh, NULL);
+    if (prev) {
+        CloseHandle(fresh);
+        return prev;
+    }
+    return fresh;
 }
 
-/* The port, created by the first caller on any thread; closed at exit. */
+/* The thread's completion port, created on first use; worker threads close theirs on join. */
 static HANDLE byn_loop_port(void) {
-    HANDLE p = byn_loop_iocp;
-    if (p) return p;
-    p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
-    if (!p) byn_panic("cannot create the completion port", NULL, 0);
-    HANDLE had = InterlockedCompareExchangePointer((void* volatile*)&byn_loop_iocp, p, NULL);
-    if (had) {
-        CloseHandle(p);
-        return had;
+    if (byn_loop_iocp) return byn_loop_iocp;
+    if ((!byn_worker_now || !byn_worker_now->own) && InterlockedCompareExchange(&byn_loop_main_claimed, 1, 0) == 0) {
+        byn_loop_iocp = byn_loop_main_port();
+        return byn_loop_iocp;
     }
-    atexit(byn_loop_port_close);
+    HANDLE p = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+    if (!p) byn_panic("cannot create the completion port", NULL, 0);
+    byn_loop_iocp = p;
     return p;
 }
 
 void byn_sched_wake(void) {
-    if (!PostQueuedCompletionStatus(byn_loop_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
+    if (!PostQueuedCompletionStatus(byn_loop_main_port(), 0, BYN_LOOP_KEY_WAKE, NULL)) byn_panic("cannot post a wake", NULL, 0);
 }
 
 static bool byn_loop_busy(void) {
-    return byn_loop_nios > 0 || byn_loop_child_waiters > 0 || byn_stdin_win_busy();
+    return byn_loop_nios > 0 || byn_loop_child_waiters > 0 || byn_stdin_win_busy() || byn_loop_signal_waiters > 0;
 }
 
 /* The BYN_WAIT_* bits of a finished zero-byte read: data, end of stream, or an error. */
@@ -12656,8 +13560,12 @@ static int byn_loop_io_result(BOOL ok, DWORD err) {
 /* Acts on one dequeued packet: a read's fiber gets its result, a child's exit code is read and its registration
  * released, a wake does nothing more. */
 static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err, DWORD bytes) {
-    if (key == BYN_LOOP_KEY_IO) {
+    if (key == BYN_LOOP_KEY_IO || key == BYN_LOOP_KEY_IO_ERR) {
         byn_loop_io* w = (byn_loop_io*)ov;
+        if (key == BYN_LOOP_KEY_IO_ERR) {
+            ok = FALSE;
+            err = w->err;
+        }
         for (byn_loop_io** p = &byn_loop_ios; *p; p = &(*p)->next)
             if (*p == w) {
                 *p = w->next;
@@ -12687,6 +13595,8 @@ static void byn_loop_dispatch(ULONG_PTR key, OVERLAPPED* ov, BOOL ok, DWORD err,
         }
     } else if (key == BYN_LOOP_KEY_STDIN) {
         byn_stdin_win_dispatch();
+    } else if (key == BYN_LOOP_KEY_SIGNAL) {
+        byn_sigrecv_win_dispatch();
     }
 }
 
@@ -12821,7 +13731,7 @@ static void CALLBACK byn_loop_on_exit(void* ctx, BOOLEAN timed_out) {
     (void)timed_out;
     byn_loop_child* c = ctx;
     InterlockedExchange(&c->posted, 1);
-    PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
+    PostQueuedCompletionStatus(c->iocp, 0, BYN_LOOP_KEY_CHILD, (OVERLAPPED*)c);
 }
 
 uint32_t byn_sched_wait_child(int pid, int* status) {
@@ -12830,7 +13740,7 @@ uint32_t byn_sched_wait_child(int pid, int* status) {
     byn_loop_child* c = byn_loop_children[byn_loop_find_child(pid)];
     if (!c->exited) {
         if (c->f) byn_panic("two waits for one child", NULL, 0);
-        byn_loop_port();
+        c->iocp = byn_loop_port();
         c->posted = 0;
         if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
             byn_panic("cannot wait for a child", NULL, 0);
@@ -12869,7 +13779,7 @@ static bool byn_sched_child_wait_until(int pid, int64_t until, int* status) {
     }
     if (!c->exited && byn_sched_now() < until) {
         if (c->f) byn_panic("two waits for one child", NULL, 0);
-        byn_loop_port();
+        c->iocp = byn_loop_port();
         c->posted = 0;
         if (!RegisterWaitForSingleObject(&c->wait, c->process, byn_loop_on_exit, c, INFINITE, WT_EXECUTEONLYONCE))
             byn_panic("cannot wait for a child", NULL, 0);
@@ -12917,6 +13827,238 @@ static void byn_loop_unpark(byn_fiber* f) {
         }
     }
 }
+
+/* ── Signals on Windows (§13.11, Q1406) ─────────────────────────────────── */
+/* Console events map CTRL_C_EVENT / CTRL_BREAK_EVENT -> Signal.interrupt (3) and
+ * CTRL_CLOSE_EVENT / CTRL_LOGOFF_EVENT / CTRL_SHUTDOWN_EVENT -> Signal.terminate (4).
+ * Other cases (including resize = 0) are accepted and exclusively claimed across open
+ * receivers, even though Windows console events do not raise them. */
+struct byn_sigrecv {
+    uint32_t claimed; /* bit k: this receiver owns case k (0..6) */
+    HANDLE iocp;      /* owning worker thread's completion port */
+    int8_t* ring;     /* ring buffer of pending Signal ordinals (0..6) */
+    int64_t cap;
+    int64_t head;
+    int64_t len;
+    byn_fiber* waiter; /* parked fiber waiting in receive(), or NULL */
+    bool closed;
+    struct byn_sigrecv* wait_next; /* link in thread-local byn_sig_waiters while parked */
+};
+
+static byn_lock byn_signal_lock = BYN_LOCK_INIT;
+static byn_sigrecv* byn_signal_owner[7];
+static bool byn_console_ctrl_installed;
+static _Thread_local byn_sigrecv* byn_sig_waiters;
+
+static void byn_console_ctrl_install(void) {
+    byn_lock_take(&byn_signal_lock);
+    if (!byn_console_ctrl_installed) {
+        SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+        byn_console_ctrl_installed = true;
+    }
+    byn_lock_give(&byn_signal_lock);
+}
+
+static int byn_win_signal_case(DWORD type) {
+    switch (type) {
+    case CTRL_C_EVENT:
+    case CTRL_BREAK_EVENT:
+        return 3; /* Signal.interrupt */
+    case CTRL_CLOSE_EVENT:
+    case CTRL_LOGOFF_EVENT:
+    case CTRL_SHUTDOWN_EVENT:
+        return 4; /* Signal.terminate */
+    default:
+        return -1;
+    }
+}
+
+static bool byn_win_signal_deliver(DWORD type) {
+    int k = byn_win_signal_case(type);
+    if (k < 0) return false;
+    HANDLE wake_iocp = NULL;
+    byn_lock_take(&byn_signal_lock);
+    byn_sigrecv* r = byn_signal_owner[k];
+    if (!r || r->closed) {
+        byn_lock_give(&byn_signal_lock);
+        return false;
+    }
+    if (r->len == r->cap) {
+        /* Drop oldest when full. */
+        r->head = (r->head + 1) % r->cap;
+        r->len--;
+    }
+    r->ring[(r->head + r->len) % r->cap] = (int8_t)k;
+    r->len++;
+    wake_iocp = r->iocp;
+    byn_lock_give(&byn_signal_lock);
+    if (wake_iocp) PostQueuedCompletionStatus(wake_iocp, 0, BYN_LOOP_KEY_SIGNAL, NULL);
+    return true;
+}
+
+uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line) {
+    if (capacity < 1) byn_panic("a signal receiver's capacity must be at least 1", file, line);
+    *out = NULL;
+    uint32_t want = cases & 0x7Fu;
+    HANDLE port = byn_loop_port();
+    int64_t cap = capacity > 65536 ? 65536 : capacity;
+    byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
+    if (!r) byn_panic("out of memory", NULL, 0);
+    r->ring = (int8_t*)malloc((size_t)cap);
+    if (!r->ring) {
+        free(r);
+        byn_panic("out of memory", NULL, 0);
+    }
+    r->cap = cap;
+    r->claimed = want;
+    r->iocp = port;
+
+    byn_lock_take(&byn_signal_lock);
+    for (int k = 0; k < 7; k++) {
+        if ((want & (1u << k)) && byn_signal_owner[k]) {
+            byn_lock_give(&byn_signal_lock);
+            free(r->ring);
+            free(r);
+            return BYN_IO_ALREADY_EXISTS;
+        }
+    }
+    for (int k = 0; k < 7; k++) {
+        if (want & (1u << k)) byn_signal_owner[k] = r;
+    }
+    if (!byn_console_ctrl_installed) {
+        SetConsoleCtrlHandler(byn_console_ctrl, TRUE);
+        byn_console_ctrl_installed = true;
+    }
+    byn_lock_give(&byn_signal_lock);
+    *out = r;
+    return 0;
+}
+
+int64_t byn_sigrecv_take(byn_sigrecv* r) {
+    if (!r) return -1;
+    byn_lock_take(&byn_signal_lock);
+    int64_t k = -1;
+    if (r->len > 0) {
+        k = (int64_t)r->ring[r->head];
+        r->head = (r->head + 1) % r->cap;
+        r->len--;
+    }
+    byn_lock_give(&byn_signal_lock);
+    return k;
+}
+
+static void byn_sigrecv_waiter_unlink(byn_sigrecv* r) {
+    for (byn_sigrecv** p = &byn_sig_waiters; *p; p = &(*p)->wait_next) {
+        if (*p == r) {
+            *p = r->wait_next;
+            r->wait_next = NULL;
+            byn_loop_signal_waiters--;
+            return;
+        }
+    }
+}
+
+static void byn_sigrecv_win_dispatch(void) {
+    byn_fiber* to_wake[8];
+    for (;;) {
+        int nwake = 0;
+        byn_lock_take(&byn_signal_lock);
+        byn_sigrecv** p = &byn_sig_waiters;
+        while (*p && nwake < 8) {
+            byn_sigrecv* r = *p;
+            if (r->len > 0 || r->closed) {
+                *p = r->wait_next;
+                r->wait_next = NULL;
+                byn_loop_signal_waiters--;
+                if (r->waiter) {
+                    to_wake[nwake++] = r->waiter;
+                    r->waiter = NULL;
+                }
+            } else {
+                p = &r->wait_next;
+            }
+        }
+        byn_lock_give(&byn_signal_lock);
+        for (int i = 0; i < nwake; i++) {
+            if (to_wake[i]->parked == BYN_PARK_SIGNAL) byn_sched_push(to_wake[i]);
+        }
+        if (nwake < 8) break;
+    }
+}
+
+static void byn_sigrecv_unpark(byn_fiber* f) {
+    for (byn_sigrecv** p = &byn_sig_waiters; *p; p = &(*p)->wait_next) {
+        byn_sigrecv* r = *p;
+        if (r->waiter == f) {
+            *p = r->wait_next;
+            r->wait_next = NULL;
+            byn_loop_signal_waiters--;
+            byn_lock_take(&byn_signal_lock);
+            if (r->waiter == f) r->waiter = NULL;
+            byn_lock_give(&byn_signal_lock);
+            return;
+        }
+    }
+}
+
+int64_t byn_sigrecv_receive(byn_sigrecv* r) {
+    if (!r) return -1;
+    for (;;) {
+        int64_t k = byn_sigrecv_take(r);
+        if (k >= 0) return k;
+        if (byn_sched_state_now()->kind == BYN_IO_BLOCKING) {
+            byn_fiber* f = byn_fiber_self();
+            f->waits_on = "SignalReceiver.receive";
+            byn_sched_deadlock(f);
+        }
+        byn_sched_check("signal wait outside a scheduled fiber");
+        byn_fiber* f = byn_fiber_self();
+        if (f->cancel) return -2;
+        HANDLE port = byn_loop_port();
+        byn_lock_take(&byn_signal_lock);
+        if (r->len > 0) {
+            k = (int64_t)r->ring[r->head];
+            r->head = (r->head + 1) % r->cap;
+            r->len--;
+            byn_lock_give(&byn_signal_lock);
+            return k;
+        }
+        r->iocp = port;
+        r->waiter = f;
+        byn_lock_give(&byn_signal_lock);
+
+        r->wait_next = byn_sig_waiters;
+        byn_sig_waiters = r;
+        byn_loop_signal_waiters++;
+
+        uint32_t st = byn_sched_park_on(BYN_PARK_SIGNAL, "SignalReceiver.receive");
+        byn_sigrecv_waiter_unlink(r);
+        byn_lock_take(&byn_signal_lock);
+        if (r->waiter == f) r->waiter = NULL;
+        byn_lock_give(&byn_signal_lock);
+        if (st != 0) return -2;
+    }
+}
+
+void byn_sigrecv_close(byn_sigrecv* r) {
+    if (!r) return;
+    byn_sigrecv_waiter_unlink(r);
+    byn_lock_take(&byn_signal_lock);
+    for (int k = 0; k < 7; k++) {
+        if ((r->claimed & (1u << k)) && byn_signal_owner[k] == r) {
+            byn_signal_owner[k] = NULL;
+        }
+    }
+    r->closed = true;
+    r->waiter = NULL;
+    byn_lock_give(&byn_signal_lock);
+    free(r->ring);
+    free(r);
+}
+
+void byn_signals_stop_now(void) {
+    /* No SIGSTOP on Windows; a no-op by design (§13.11). */
+}
 #endif
 
 /* ── Workers: sets, threads, inboxes, placement (spec 027 P1, P2) ────────── */
@@ -12962,8 +14104,7 @@ static void byn_worker_free(byn_worker* w) {
 /* Wakes w's loop: one byte to its wake pipe (EAGAIN: full, so a wake is pending), or a packet on Windows. */
 static void byn_worker_wake(byn_worker* w) {
 #ifdef _WIN32
-    (void)w;
-    byn_sched_wake();
+    if (w->iocp) PostQueuedCompletionStatus(w->iocp, 0, BYN_LOOP_KEY_WAKE, NULL);
 #else
     char b = 0;
     ssize_t put = write(w->wake[1], &b, 1);
@@ -12971,7 +14112,39 @@ static void byn_worker_wake(byn_worker* w) {
 #endif
 }
 
-#ifndef _WIN32
+static void byn_sched_run_worker(void);
+
+#ifdef _WIN32
+/* Frees the calling thread's fiber cache and event-loop tables, as its thread ends. */
+static void byn_worker_thread_release(void) {
+    while (byn_fiber_cache) {
+        byn_fiber* f = byn_fiber_cache;
+        byn_fiber_cache = f->next;
+        byn_fiber_cached--;
+        DeleteFiber(f->handle);
+        free(f);
+    }
+    if (IsThreadAFiber()) {
+        ConvertFiberToThread();
+        byn_fiber_thread.handle = NULL;
+    }
+    free(byn_loop_children);
+    byn_loop_children = NULL;
+    byn_loop_nchildren = byn_loop_childcap = 0;
+}
+
+static DWORD WINAPI byn_worker_main(void* p) {
+    byn_worker* w = p;
+    byn_worker_now = w;
+    byn_worker_set_now = w->set;
+    byn_loop_iocp = w->iocp;
+    byn_sched_run_worker();
+    int cached = byn_fiber_cache_count();
+    byn_worker_thread_release();
+    if (byn_worker_exit_hook) byn_worker_exit_hook(w->index, w->compute, cached, byn_fiber_cache_count());
+    return 0;
+}
+#else
 static void byn_sched_loop(void);
 
 /* Frees the calling thread's stack cache and event-loop tables, as its thread ends. */
@@ -12987,8 +14160,6 @@ static void byn_worker_thread_release(void) {
     byn_loop_children = NULL;
     byn_loop_nfds = byn_loop_fdcap = byn_loop_nchildren = byn_loop_childcap = 0;
 }
-
-static void byn_sched_run_worker(void);
 
 static void* byn_worker_main(void* p) {
     byn_worker* w = p;
@@ -13011,8 +14182,21 @@ static void byn_worker_ensure(byn_worker* w) {
     byn_lock_take(&w->lock);
     if (!w->started) {
 #ifdef _WIN32
-        byn_lock_give(&w->lock);
-        byn_panic("worker threads beyond worker 0 are not supported on Windows yet (spec 027 phase 2)", NULL, 0);
+        w->iocp = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 1);
+        if (!w->iocp) {
+            byn_lock_give(&w->lock);
+            byn_panic("cannot create the completion port", NULL, 0);
+        }
+        w->own = true;
+        w->thread = CreateThread(NULL, 0, byn_worker_main, w, 0, NULL);
+        if (!w->thread) {
+            CloseHandle(w->iocp);
+            w->iocp = NULL;
+            byn_lock_give(&w->lock);
+            byn_panic("cannot start a worker thread", NULL, 0);
+        }
+        byn_atomic_add(&byn_worker_alive, 1);
+        byn_atomic_store(&w->started, 1);
 #else
         byn_wake_take(w->wake);
         w->own = true;
@@ -13147,11 +14331,9 @@ static bool byn_worker_waits(const byn_sched_state* st) {
     return false;
 }
 
-#ifndef _WIN32
 static void byn_sched_run_worker(void) {
     byn_sched_run();
 }
-#endif
 
 void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     if (io < 1) byn_panic("a worker set needs at least one I/O worker", NULL, 0);
@@ -13167,7 +14349,9 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
     if (!byn_worker_now) { /* this thread becomes a worker: kept until it ends (one per thread that starts a set) */
         byn_worker_now = byn_worker_new(0, false, s);
         byn_worker_now->started = 1;
-#ifndef _WIN32
+#ifdef _WIN32
+        byn_worker_now->iocp = byn_loop_port();
+#else
         byn_loop_wake_open();
         byn_loop_grow();
         byn_worker_now->wake[0] = byn_loop_wake[0];
@@ -13190,7 +14374,18 @@ void byn_worker_start(int64_t io, int64_t compute, int64_t blocking) {
 /* Stops and joins w if it started, then frees it. */
 static void byn_worker_join(byn_worker* w) {
     if (byn_atomic_load(&w->started)) {
-#ifndef _WIN32
+#ifdef _WIN32
+        byn_atomic_store(&w->stop, 1);
+        byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
+        if (WaitForSingleObject(w->thread, INFINITE) != WAIT_OBJECT_0) byn_panic("cannot join a worker thread", NULL, 0);
+        CloseHandle(w->thread);
+        w->thread = NULL;
+        if (w->iocp) {
+            CloseHandle(w->iocp);
+            w->iocp = NULL;
+        }
+        byn_atomic_add(&byn_worker_alive, -1);
+#else
         byn_atomic_store(&w->stop, 1);
         byn_worker_post_msg(w, byn_msg_new(BYN_MSG_STOP, 0));
         if (pthread_join(w->thread, NULL) != 0) byn_panic("cannot join a worker thread", NULL, 0);
@@ -13540,9 +14735,11 @@ void byn_io_provide_exit(byn_io_frame* fr) {
 /* ── Io.Hosted (spec §18.1 rules 23, 24) ─────────────────────────────────── */
 
 /* The host of the next Io.Hosted enter (byn_io_hosted_prepare). */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local void* byn_hosted_next;
 static _Thread_local void (*byn_hosted_next_wake)(void*);
 static _Thread_local void (*byn_hosted_next_drop)(void*);
+#endif
 
 void byn_io_hosted_prepare(void* host, void (*wake)(void*), void (*drop)(void*)) {
     if (byn_hosted_next && byn_hosted_next_drop) byn_hosted_next_drop(byn_hosted_next); /* an Io.Hosted never entered */
@@ -13695,6 +14892,7 @@ void byn_io_turn(void) {
     if (st->turning || self == st->home || self->sched != st)
         byn_panic("`Io.turn()` from a fiber that a turn runs", NULL, 0);
     byn_loop_poll(0); /* the ready descriptors' fibers, the wake pipe, the exited children */
+    byn_worker_drain(); /* messages from .compute workers (Harf B6) */
     if (!byn_loop_pfds && byn_loop_wake[0] >= 0) {
         char buf[64];
         while (read(byn_loop_wake[0], buf, sizeof buf) > 0) {}
@@ -13707,25 +14905,162 @@ void byn_io_turn(void) {
     byn_fiber_switch(st->home);
 }
 #else
+/* Windows Io.Hosted helper thread (spec §18.1 rules 23-24, Q1403): waits on the owning thread's IOCP
+ * up to the earliest timer deadline. Any non-control packet dequeued by the helper is re-posted to the
+ * IOCP (preserving failed overlapped I/O errors via BYN_LOOP_KEY_IO_ERR) before calling h->wake(h->host),
+ * so byn_io_turn() -> byn_loop_poll(0) processes every real I/O, child, stdin, worker, and signal packet. */
 typedef struct byn_hosted {
-    int unused;
+    void* host;
+    void (*wake)(void*);
+    void (*drop)(void*);
+    HANDLE thread;
+    HANDLE iocp;
+    CRITICAL_SECTION lock;
+    CONDITION_VARIABLE cond;
+    CONDITION_VARIABLE idle_cond;
+    bool armed;
+    bool waiting; /* helper is inside GetQueuedCompletionStatus */
+    bool stop;
+    int64_t deadline;
 } byn_hosted;
 
+static DWORD WINAPI byn_hosted_main(void* p) {
+    byn_hosted* h = p;
+    EnterCriticalSection(&h->lock);
+    for (;;) {
+        while (!h->armed && !h->stop) SleepConditionVariableCS(&h->cond, &h->lock, INFINITE);
+        if (h->stop) break;
+        DWORD timeout = INFINITE;
+        if (h->deadline != INT64_MAX) {
+            int64_t d = h->deadline - byn_io_monotonic_nanos();
+            int64_t ms = d <= 0 ? 0 : d / 1000000 + (d % 1000000 != 0);
+            timeout = ms >= (int64_t)INFINITE ? INFINITE - 1 : (DWORD)ms;
+        }
+        h->waiting = true;
+        LeaveCriticalSection(&h->lock);
+
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        OVERLAPPED* ov = NULL;
+        BOOL ok = GetQueuedCompletionStatus(h->iocp, &bytes, &key, &ov, timeout);
+        DWORD err = ok ? 0 : GetLastError();
+
+        bool real_packet = false;
+        if (ok || ov) {
+            if (key != BYN_LOOP_KEY_HOSTED_CTL) {
+                real_packet = true;
+                if (!ok && key == BYN_LOOP_KEY_IO && ov) {
+                    ((byn_loop_io*)ov)->err = err;
+                    PostQueuedCompletionStatus(h->iocp, bytes, BYN_LOOP_KEY_IO_ERR, ov);
+                } else {
+                    PostQueuedCompletionStatus(h->iocp, bytes, key, ov);
+                }
+            }
+        }
+
+        EnterCriticalSection(&h->lock);
+        h->waiting = false;
+        WakeAllConditionVariable(&h->idle_cond);
+        if (h->stop) break;
+        if (!h->armed) continue; /* disarmed while waiting (Io.turn() started) */
+        if (!real_packet && (ok || ov)) continue; /* control packet while still armed: re-read deadline */
+        if (!real_packet && !ok && !ov && err != WAIT_TIMEOUT) continue;
+        h->armed = false;
+        LeaveCriticalSection(&h->lock);
+        h->wake(h->host); /* a completion packet is queued, or a timer is due */
+        EnterCriticalSection(&h->lock);
+    }
+    h->waiting = false;
+    WakeAllConditionVariable(&h->idle_cond);
+    LeaveCriticalSection(&h->lock);
+    return 0;
+}
+
+/* Arms the helper with the earliest deadline (owning thread, outside a turn). */
+static void byn_io_hosted_arm(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    int64_t next = byn_sched_next_wake(st);
+    EnterCriticalSection(&h->lock);
+    h->deadline = next == INT64_MAX ? INT64_MAX : byn_io_monotonic_nanos() + (next - byn_sched_now());
+    h->armed = true;
+    if (h->waiting) PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+    WakeConditionVariable(&h->cond);
+    LeaveCriticalSection(&h->lock);
+}
+
+/* Disarms the helper and waits until it leaves GetQueuedCompletionStatus so Io.turn() owns the IOCP. */
+static void byn_io_hosted_disarm(byn_sched_state* st) {
+    byn_hosted* h = st->hosted;
+    EnterCriticalSection(&h->lock);
+    h->armed = false;
+    if (h->waiting) {
+        PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+        while (h->waiting) SleepConditionVariableCS(&h->idle_cond, &h->lock, INFINITE);
+    }
+    LeaveCriticalSection(&h->lock);
+}
+
 static void byn_io_hosted_start(byn_sched_state* st) {
-    (void)st;
-    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+    if (!byn_hosted_next) byn_panic("`provide io: Io.Hosted(…)` without its host", NULL, 0);
+    byn_hosted* h = calloc(1, sizeof *h);
+    if (!h) byn_panic("out of memory", NULL, 0);
+    h->host = byn_hosted_next;
+    h->wake = byn_hosted_next_wake;
+    h->drop = byn_hosted_next_drop;
+    byn_hosted_next = NULL;
+    h->iocp = byn_loop_port();
+    InitializeCriticalSection(&h->lock);
+    InitializeConditionVariable(&h->cond);
+    InitializeConditionVariable(&h->idle_cond);
+    st->hosted = h;
+    h->thread = CreateThread(NULL, 0, byn_hosted_main, h, 0, NULL);
+    if (!h->thread) {
+        st->hosted = NULL;
+        DeleteCriticalSection(&h->lock);
+        free(h);
+        byn_panic("cannot start the Io.Hosted helper thread", NULL, 0);
+    }
+    byn_io_hosted_arm(st);
 }
 
 static void byn_io_hosted_stop(byn_sched_state* st) {
-    (void)st;
+    byn_hosted* h = st->hosted;
+    st->hosted = NULL;
+    EnterCriticalSection(&h->lock);
+    h->stop = true;
+    h->armed = false;
+    if (h->waiting) PostQueuedCompletionStatus(h->iocp, 0, BYN_LOOP_KEY_HOSTED_CTL, NULL);
+    WakeConditionVariable(&h->cond);
+    LeaveCriticalSection(&h->lock);
+    WaitForSingleObject(h->thread, INFINITE);
+    CloseHandle(h->thread);
+    DeleteCriticalSection(&h->lock);
+    if (h->drop) h->drop(h->host);
+    free(h);
 }
 
 static void byn_io_hosted_turn_end(byn_sched_state* st) {
-    (void)st;
+    st->turning = false;
+    if (st->head) st->hosted->wake(st->hosted->host); /* fibers still ready: another turn (rule 23) */
+    byn_io_hosted_arm(st);
+    byn_fiber_switch(st->turn_caller);
 }
 
 void byn_io_turn(void) {
-    byn_panic("`Io.Hosted` is not built on Windows yet", NULL, 0);
+    byn_sched_state* st = byn_sched_state_now();
+    if (st->kind != BYN_IO_HOSTED || !st->hosted) byn_panic("`Io.turn()` outside a `provide io: Io.Hosted(…)` block", NULL, 0);
+    byn_fiber* self = byn_fiber_self();
+    if (st->turning || self == st->home || self->sched != st)
+        byn_panic("`Io.turn()` from a fiber that a turn runs", NULL, 0);
+    byn_io_hosted_disarm(st);
+    byn_loop_poll(0); /* ready I/O, child exits, stdin, signals, and worker wakes */
+    byn_worker_drain(); /* messages from .compute workers (Harf B6) */
+    for (byn_sched_state* a = st; a; a = a->outer)
+        if (a == st || byn_sched_shares_clock(a, st)) byn_sched_fire(a);
+    st->turn_caller = self;
+    st->turn_left = BYN_IO_TURN_BUDGET;
+    st->turning = true;
+    byn_fiber_switch(st->home);
 }
 #endif
 
@@ -13771,7 +15106,9 @@ struct byn_child_pipe {
 /* Every started child of this worker not yet waited for or dropped, newest first (spec 027 P7: each worker keeps its
  * own). The abort path and the fatal-signal handler, which may run on any thread and take no lock, read the process's
  * slot table instead (POSIX; Windows runs one worker, so its abort path walks this list). */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local byn_child* byn_children_live;
+#endif
 
 #ifndef _WIN32
 /* The child slot table (P7): chunks of slots, never freed, so a reader in a signal handler never touches freed memory.
@@ -15081,6 +16418,7 @@ static CONDITION_VARIABLE byn_stdin_read_done = CONDITION_VARIABLE_INIT;
 static struct {
     HANDLE h;
     HANDLE thread; /* kept for CancelSynchronousIo; never joined or waited on at exit */
+    HANDLE iocp;
     uint8_t* buf; /* BYN_CHILD_CHUNK bytes, the thread's; freed at the end */
     int state; /* under the lock */
     DWORD want, got, err; /* under the lock */
@@ -15102,7 +16440,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
             byn_stdin_win.state = BYN_STDIN_IDLE;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         DWORD want = byn_stdin_win.want;
@@ -15116,7 +16454,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
             byn_stdin_win.state = BYN_STDIN_IDLE;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         byn_stdin_win.got = ok ? got : 0;
@@ -15124,7 +16462,7 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
         byn_stdin_win.state = BYN_STDIN_DONE;
         WakeAllConditionVariable(&byn_stdin_read_done);
         ReleaseSRWLockExclusive(&byn_stdin_lock);
-        PostQueuedCompletionStatus(byn_loop_iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
+        PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
         if ((ok && got == 0) || err == ERROR_BROKEN_PIPE) return 0;
     }
 }
@@ -15172,7 +16510,7 @@ static bool byn_stdin_win_start(void) {
     if (!buf) byn_panic("out of memory", NULL, 0);
     byn_stdin_win.h = h;
     byn_stdin_win.buf = buf;
-    byn_loop_port(); /* the thread posts to it */
+    byn_stdin_win.iocp = byn_loop_port(); /* the thread posts to it */
     HANDLE t = CreateThread(NULL, 64 * 1024, byn_stdin_thread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!t) {
         free(buf);
@@ -15426,6 +16764,11 @@ static void byn_sched_unpark(byn_fiber* f) {
     case BYN_PARK_LOCK:
         byn_async_mutex_unpark(f);
         break;
+#ifdef _WIN32
+    case BYN_PARK_SIGNAL:
+        byn_sigrecv_unpark(f);
+        break;
+#endif
     default:
         return; /* running or already ready */
     }
@@ -15571,9 +16914,10 @@ uint32_t byn_scope_spawn(byn_scope* s, byn_scope_fn* fn, void* arg) {
     return 0;
 }
 
-/* The compute pool of the innermost worker set, when this thread runs Io.Evented in one; else NULL. */
+/* The compute pool of the innermost worker set, when this thread runs Io.Evented or Io.Hosted in one; else NULL. */
 static byn_worker* byn_compute_place(void) {
-    if (byn_sched_state_now()->kind != BYN_IO_EVENTED || !byn_worker_now) return NULL;
+    int kind = byn_sched_state_now()->kind;
+    if ((kind != BYN_IO_EVENTED && kind != BYN_IO_HOSTED) || !byn_worker_now) return NULL;
     byn_worker_set* set = byn_worker_set_now;
     if (!set || set->ncompute == 0) return NULL;
     return byn_worker_place(true);
@@ -16781,21 +18125,40 @@ static bool byn_diff_wanted(byn_str side, bool backslash) {
     return cols > 80;
 }
 
-void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
-                         byn_str left_label, byn_str right_label, const char* file, int line) {
-    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
-    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
-    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) byn_panic_str(message, file, line);
+static byn_diff_text byn_diff_format_panic(byn_str message, byn_str left_view, byn_str right_view, byn_str left,
+                                           byn_str right, byn_str left_label, byn_str right_label, bool backslash) {
+    byn_diff_text t = {NULL, 0, 0};
+    if (!byn_diff_wanted(left_view, backslash) && !byn_diff_wanted(right_view, backslash)) return t;
     byn_str d = byn_diff_run(left, right, left_label, right_label, backslash);
     if (d.len == 0) {
         byn_assert_diff_free(d);
-        byn_panic_str(message, file, line);
+        return t;
     }
-    byn_diff_text t = {NULL, 0, 0};
     byn_diff_put(&t, message.ptr, message.len);
     byn_diff_puts(&t, "\n");
     byn_diff_put(&t, d.ptr, d.len);
     byn_assert_diff_free(d);
+    return t;
+}
+
+void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
+                         byn_str left_label, byn_str right_label, const char* file, int line) {
+    /* A string side is its own view (cprint diffPanic passes it twice); a struct's view and lines are debug text. */
+    bool backslash = left.ptr == left_view.ptr && left.len == left_view.len;
+    byn_diff_text t = byn_diff_format_panic(message, left_view, right_view, left, right, left_label, right_label, backslash);
+    if (!t.buf) byn_panic_str(message, file, line);
+    byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
+}
+
+void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view, byn_writer* left,
+                              byn_writer* right, byn_str left_label, byn_str right_label, const char* file, int line) {
+    byn_diff_text t = byn_diff_format_panic(message, byn_strbuf_text(*left_view), byn_strbuf_text(*right_view),
+                                            byn_strbuf_text(*left), byn_strbuf_text(*right), left_label, right_label, false);
+    byn_strbuf_release(left_view);
+    byn_strbuf_release(right_view);
+    byn_strbuf_release(left);
+    byn_strbuf_release(right);
+    if (!t.buf) byn_panic_str(message, file, line);
     byn_panic_raise_as(t.buf, (size_t)t.len, file, line, t.buf);
 }
 
@@ -17262,6 +18625,21 @@ void byn_w_decimal(byn_writer* w, byn_decimal d) {
     byn_w_bytes(w, buf + n, (int64_t)sizeof buf - n);
 }
 
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits) {
+    if (digits < 0) digits = 0;
+    int scale = byn_dec_scale(d);
+    if (scale > digits) {
+        d = byn_decimal_rounded(d, digits, NULL, 0);
+        scale = byn_dec_scale(d);
+    }
+    if (d.lo == 0 && d.hi == 0) d.flags &= ~BYN_DEC_SIGN;
+    byn_w_decimal(w, d);
+    if (digits > scale) {
+        if (scale == 0) byn_w_bytes(w, (const uint8_t*)".", 1);
+        byn_fp_w_zeros(w, digits - scale);
+    }
+}
+
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
     uint8_t buf[48];
     byn_writer w = {buf, (int64_t)sizeof buf, 0, BYN_WRITE_STRICT, NULL, 0, NULL};
@@ -17275,7 +18653,9 @@ byn_str byn_decimal_string(byn_decimal d, byn_alloc* to) {
 #define BYN_LOCK_PAYLOAD(T) (((int64_t)sizeof(T) + 15) & ~(int64_t)15)
 
 /* A token per thread, its address: what byn_mutex records as the holder, so a second lock on the same thread is seen. */
+#ifndef BYN_FIBER_THREAD
 static _Thread_local char byn_mutex_token;
+#endif
 
 struct byn_mutex {
     byn_lock lock;

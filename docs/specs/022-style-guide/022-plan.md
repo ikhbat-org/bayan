@@ -1,5 +1,5 @@
 # 022 — Plan
-Status: approved (unattended run, user 2026-11-15)
+Status: done (shipped in 0.3.2)
 Release: 0.3.2
 Sources: ./022-spec.md
 Spec: ./022-spec.md

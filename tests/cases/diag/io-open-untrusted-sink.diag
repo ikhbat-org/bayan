@@ -1,0 +1,11 @@
+error BYN2300: expected `string`, found `Untrusted<string>`
+
+  9 │     acceptTrusted(text)
+    │                   ^^^^
+
+error BYN8103: `Untrusted<string>` cannot be passed to `Io.run`: it is `Untrusted`
+
+  10 │     let _ = try Io.run("echo", [text])
+     │                                 ^^^^
+     │
+  help: check the value, then clear the mark with `x.trustUnchecked() because "…"`

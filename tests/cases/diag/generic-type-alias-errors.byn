@@ -1,0 +1,14 @@
+type Predicate<T> = T -> bool
+type Loop<T> = Loop<T>
+
+void takeBare(Predicate p) {
+}
+
+void takeTwo(Predicate<i64, bool> p) {
+}
+
+void takeCycle(Loop<i64> x) {
+}
+
+void main() {
+}

@@ -185,6 +185,8 @@ void rejectModifiers(ref Parser p, for Modifiers modifiers, by Modifiers allowed
 
 /// `.none` is the C# `null`; `structName` is the enclosing struct's name, or null (Q448).
 Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
+    return .none if !p.enterDepth()
+    defer p.leaveDepth()
     let first = p.current()
     var doc = docOf(ref p, for: first)
     let startIndex = p.pos
@@ -291,10 +293,10 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         d.doc = doc
         d.attributes = move attributes
         decl = Decl.extensionDecl(Owned(move d))
-    } else if kind == .typeKeyword && p.peek(1) == .identifier && p.peek(2) == .equals
+    } else if kind == .typeKeyword && p.peek(1) == .identifier && isTypeAliasEquals(ref p, at: p.pos + 2)
             || (kind is .typeKeyword or .distinctKeyword)
             && (p.peek(1) == .distinctKeyword || p.peek(1) == .typeKeyword)
-            && p.peek(1) != kind && isName(p.peek(2)) && p.peek(3) == .equals {
+            && p.peek(1) != kind && isName(p.peek(2)) && isTypeAliasEquals(ref p, at: p.pos + 3) {
         rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
         var d = parseTypeAlias(ref p, at: start, by: modifiers)
         d.doc = doc
@@ -374,6 +376,18 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         decl = Decl.functionDecl(Owned(move d))
     } else if structName is not null {
         decl = parseFieldOrProperty(ref p, at: start, by: modifiers, through: move attributes, doc: doc)
+    } else if (kind == .constKeyword || kind == .varKeyword) && topLevel && modifiers != modifierNone {
+        rejectModifiers(ref p, for: modifiers, by: modifierPublic | modifierPrivate, at: startIndex)
+        let statement = parseLocal(ref p, from: p.current().start)
+        decl = Decl.globalStatement(
+            Owned(GlobalStatement {
+                span: p.spanFrom(start),
+                statement: move statement,
+                doc: doc,
+                attributes: move attributes,
+                modifiers: modifiers,
+            }),
+        )
     } else if modifiers != modifierNone {
         let _ = p.report(
             .expected,
@@ -777,6 +791,21 @@ List<TextSpan> parseTypeParams(ref Parser p) {
     }
     let _ = p.expect(.greater)
     return names
+}
+
+/// Whether `index` (right after a type alias's name) is `=` or `<T, ...> =`.
+bool isTypeAliasEquals(ref Parser p, at i64 index) {
+    return true if p.kindAt(index) == .equals
+    return false if p.kindAt(index) != .less
+    var i = index + 1
+    return false if !isName(p.kindAt(i))
+    i += 1
+    while p.kindAt(i) == .comma {
+        i += 1
+        return false if !isName(p.kindAt(i))
+        i += 1
+    }
+    return p.kindAt(i) == .greater && p.kindAt(i + 1) == .equals
 }
 
 ImportDecl parseImport(ref Parser p, at i64 start) {
@@ -1216,7 +1245,15 @@ FunctionDecl parseFunction(
     var TextSpan? refThis = null
     var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
-    let parameters = parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates)
+    var isVariadic = false
+    let parameters = parseParamsWith(
+        ref p,
+        to: ref refThis,
+        through: ref moveThis,
+        for: ref receiverStates,
+        with: ref isVariadic,
+        allowVariadic: (modifiers & modifierExtern) != 0,
+    )
     let paramsEnd = p.prevEnd
     if nameFirst {
         returnType = parseNameFirstReturn(ref p, for: name, at: paramsEnd)
@@ -1471,6 +1508,7 @@ FunctionDecl parseFunction(
         where : move where,
         becomes: becomes,
         usesKeyword: move usesClause,
+        isVariadic: isVariadic,
     }
 }
 
@@ -1621,22 +1659,35 @@ List<Param> parseParams(ref Parser p) {
     var TextSpan? refThis = null
     var TextSpan? moveThis = null
     var receiverStates = List<TextSpan>()
-    return parseParamsWith(ref p, to: ref refThis, through: ref moveThis, for: ref receiverStates, allowRefThis: false)
+    var isVariadic = false
+    return parseParamsWith(
+        ref p,
+        to: ref refThis,
+        through: ref moveThis,
+        for: ref receiverStates,
+        with: ref isVariadic,
+        allowRefThis: false,
+    )
 }
 
 /// A member's parameters; `ref this` is accepted only first (BYN3115) and returned in `refThis`, a
 /// first `move this` in `moveThis`. A first receiver `this is .s`, `ref this is .s` or `move this is .s`
-/// returns its states in `receiverStates`; a bare `this` is BYN7803.
+/// returns its states in `receiverStates`; a bare `this` is BYN7803. Trailing `...` is accepted only
+/// in `extern c` signatures (`allowVariadic`) after at least one fixed parameter and returned in `isVariadic`.
 List<Param> parseParamsWith(
     ref Parser p,
     to ref TextSpan? refThis,
     through ref TextSpan? moveThis,
     for ref List<TextSpan> receiverStates,
-    bool allowRefThis = true
+    with ref bool isVariadic,
+    bool allowRefThis = true,
+    bool allowVariadic = false
 ) {
     refThis = null
     moveThis = null
     receiverStates = List<TextSpan>()
+    isVariadic = false
+    var sawVariadic = false
     let _ = p.expect(.openParen)
     var list = List<Param>()
     if p.kind() != .closeParen {
@@ -1697,6 +1748,42 @@ List<Param> parseParamsWith(
                     label: "the default receiver",
                     help: "remove `this`, or add a state: `this is .s`",
                 )
+            } else if p.kind() == .dotDot && p.peek(1) == .dot && !p.peekToken(1).hasTriviaBefore {
+                let _ = p.advance()
+                let _ = p.advance()
+                let span = p.spanFrom(start)
+                if !allowVariadic {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "a parameter",
+                        arg1: "`...`",
+                        label: "C variadic `...` outside `extern c`",
+                        help: "use `rest ReadOnlySpan<T> name` for a Bayan variadic parameter; `...` is allowed only in `extern c`",
+                    )
+                } else if list.length == 0 {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "at least one fixed parameter before `...`",
+                        arg1: "`...`",
+                        label: "no fixed parameter before `...`",
+                        help: "declare at least one fixed parameter before `...`",
+                    )
+                    sawVariadic = true
+                } else if sawVariadic {
+                    let _ = p.report(
+                        .expected,
+                        at: span,
+                        arg0: "`)` after `...`",
+                        arg1: "`...`",
+                        label: "a second `...`",
+                        help: "write `...` once as the last parameter",
+                    )
+                } else {
+                    isVariadic = true
+                    sawVariadic = true
+                }
             } else {
                 let rest = atContextual(ref p, as: "rest") && isTypeThenName(ref p, at: p.pos + 1)
                 if rest {
@@ -1765,6 +1852,16 @@ List<Param> parseParamsWith(
                                     : "give it a default value, or move it before the `rest` parameter",
                             )
                         }
+                        if sawVariadic {
+                            let _ = p.report(
+                                .expected,
+                                at: span,
+                                arg0: "`)` after `...`",
+                                arg1: $"`{p.lexed.source.getText(span)}`",
+                                label: "parameter after `...`",
+                                help: "`...` must be the last parameter in an `extern c` signature",
+                            )
+                        }
                         list.append(Param {
                             span: span,
                             modifier: modifier,
@@ -1780,6 +1877,8 @@ List<Param> parseParamsWith(
             unless p.accept(.comma) {
                 break
             }
+            // Q1280: allow a trailing comma before `)` in parameter lists.
+            break if p.kind() == .closeParen
         }
     }
     let _ = p.expect(.closeParen)

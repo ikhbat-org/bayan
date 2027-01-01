@@ -55,6 +55,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 as: $"{{\n    return ({span}){{(uint8_t*)s.ptr, s.len}};\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .mappedFileBytes:
+            let span = cType(ref cc, from: ref c, for: bType)
+            let name = helper(
+                ref cc,
+                for: "bynh_mapped_file_bytes",
+                from: $"static {span} bynh_mapped_file_bytes(byn_mapped_file* m)",
+                as: $"{{\n    byn_str s = byn_mapped_file_bytes(m);\n    return ({span}){{(uint8_t*)s.ptr, s.len}};\n}}\n",
+            )
+            return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
+        case .mappedFileSize:
+            return $"byn_mapped_file_size({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .stringCopy:
             return $"byn_str_copy({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {args.length > 0 ? $"byn_arena_alloc({arg})" : "byn_context"})"
         case .stringStartsWith:
@@ -345,6 +356,17 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
             }
             return $"({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}.len = 0)"
+        case .listRemoveFirst:
+            let lt = cType(ref cc, from: ref c, for: rt)
+            let et = cType(ref cc, from: ref c, for: bType)
+            let name = $"bynh_shift_{key(ref c, for: rt)}"
+            let _ = helper(
+                ref cc,
+                for: name,
+                from: $"static {et} {name}({lt}* l, const char* file, int line)",
+                as: $"{{\n    if (l->len == 0) byn_panic(\"removeFirst on an empty list\", file, line);\n    {et} first = l->ptr[0];\n    if (l->len > 1) memmove(l->ptr, l->ptr + 1, (size_t)(l->len - 1) * sizeof(*l->ptr));\n    l->len--;\n    return first;\n}}\n",
+            )
+            return $"{name}(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {loc(in c, by: in f, at: syntax)})"
         case .listRemoveLast:
             let lt = cType(ref cc, from: ref c, for: rt)
             let et = cType(ref cc, from: ref c, for: bType)
@@ -553,6 +575,14 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return claimed(ref cc, for: ref f, from: ref c, through: t, at: text, by: r, to: syntax)
         case .ioWrite:
             return $"byn_io_write({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
+        case .ioFlush:
+            let name = helper(
+                ref cc,
+                for: "bynh_io_flush",
+                from: "static void bynh_io_flush(int32_t fd)",
+                as: "{\n    if (fd == 1) byn_stdout_flush();\n    else byn_io_write(fd, BYN_STR(\"\", 0));\n}\n",
+            )
+            return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)})"
         case .ioReadAll:
             let res = cType(ref cc, from: ref c, for: bType)
             let name = helper(
@@ -740,6 +770,7 @@ public string binary(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree
             default: {}
         }
     }
+    return $"byn_addw_u32({l}, {r})" if type == semantics.prim(.char) && op == .addWrap
     return type == semantics.prim(.f32) ? $"fmodf({l}, {r})" : $"fmod({l}, {r})" if semantics.isFloat(type)
         && op == .rem
     let ordering = op is .lt or .gt or .le or .ge
@@ -832,8 +863,12 @@ public string conversion(ref CCtx cc, for ref CFunc f, from ref Ctx c, through l
         let signed = semantics.isSignedInteger(to) ? "true" : "false"
         return $"(({ct})byn_decimal_to_int({v}, {bits}, {signed}, {loc(in c, by: in f, at: span)}))"
     }
-    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps (revision 0028 item 6).
-    return $"byn_f2i_{intSuffix(to)}((double){v})" if kind == .saturatingCast
+    // `I(x)` from a float traps on `nan` and out of range; `I.saturatingFrom(x)` clamps floats and integers (revision 0028 item 6, Q1333).
+    if kind == .saturatingCast {
+        return $"byn_f2i_{intSuffix(to)}((double){v})" if semantics.isFloat(from)
+        return $"byn_sat_{intSuffix(to)}_i((int64_t){v})" if semantics.isSignedInteger(from)
+        return $"byn_sat_{intSuffix(to)}_u((uint64_t){v})"
+    }
     return $"byn_f2ic_{intSuffix(to)}((double){v}, {loc(in c, by: in f, at: span)})" if kind == .numericCast
         && semantics.isInteger(to)
         && semantics.isFloat(from)

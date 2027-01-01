@@ -2,6 +2,77 @@
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-31
+
+Bayan 0.5.10 refines `dyn ref` borrow checking, adds optional chaining, `extern "C"` variadics, module-level `var Atomic<T>`, Win32 hosted runtime parity, `bayan-mcp` code-graph tools, and closes compiler/runtime memory leaks across the release gate.
+
+### Highlights
+
+- **Borrow checker (`dyn ref` precision):** `dyn ref` interface calls now summarize actual implementing methods instead of conservatively merging every `ref` and value parameter, removing false-positive BYN3305/BYN3326/BYN3327 rejections across dynamic interface dispatch.
+- **Language & stdlib polish:** Optional chaining (`?.`), `extern "C"` variadic functions, module-level `var Atomic<T>`, and Wave 3.3 language/stdlib ergonomics.
+- **Runtime & platform:** Win32 hosted signals, multi-worker compute pool, and hosted runtime parity.
+- **Tooling & MCP:** `bayan-mcp` code-graph tools and bundled distribution, `bayan test --mutate` JSON/fix-it improvements, and `format`/`fix` arena hardening.
+- **Memory safety & leaks:** Closed four LeakSanitizer leaks in the compiler/runtime, fixed golden runner RSS regression, and hardened the Linux, macOS, and Windows release memory gates.
+
+### Before you upgrade
+
+Nothing. Code that compiles on 0.5.9 continues to compile on 0.5.10, and some `dyn ref` call patterns rejected by 0.5.9 are now accepted.
+
+### Known limits
+
+- Generic methods remain unimplemented (BYN9200).
+- Strings stored in containers and non-fresh string results still leak by design until 0.6.0.
+- `bayan bundle --dev` builds ad-hoc-signed macOS apps only; release signing/notarization is not built yet.
+
+### Added
+- `bayan-mcp` (`tools/mcp/`) now supports the standard MCP `initialize` / `notifications/initialized` handshake (revisions `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, plus `ping`) alongside stateless `2026-07-28` (`server/discover`), adds four compiler-backed read-only code-graph tools (`symbols`, `definition`, `references`, `callees`) backed by `bayan query` with deterministic JSON and `limit`/`maxBytes` caps, and exits 1 on stdin read errors. `bayan mcp` now looks for `bayan-mcp` beside the running `bayan` binary before `PATH` (Q1328).
+- `std.collections` (`import std.collections`): `Set<T>` (`where T : struct`), an insertion-ordered set of unique keys with `empty`, `create(from:)`, `add`, `addAll`, `remove`, `clear`, `contains`, `containsAll`, `containsAny`, `equals`, `merge`/`merged`, `filter`/`filtered`, `subtract`/`subtracted`, `elements`, `copy`, and `copy(to: arena)`.
+- `assertPanics(() -> void body)` and `assertPanics(() -> void body, with: string text)` (also spelled `Test.assertPanics`): runs `body` and verifies that it panics (and optionally that the panic message contains `text`), after running inner `defer panicking` handlers.
+- `File Io.append(string path)` (Q1390): opens or creates a file for appending without truncating existing contents, with atomic end-of-file writes (`O_APPEND` on POSIX, `OVERLAPPED` `0xFFFFFFFF`/`0xFFFFFFFF` on Windows).
+- `Fs.rename(path, to: target, replacing: false)` (and `replacing: true`) now succeeds everywhere when `path` and `target` name the same file or directory entry, including case-only renames on case-insensitive file systems (Q1423).
+- Trailing commas are now accepted before `)` in parameter lists (`void book(i64 room, i64 nights,)`, Q1280).
+- Unsuffixed whole-number literals now adopt `dec` from their context (`let dec total = 0`, `price * 3`, `3 * price`, Q1377).
+- `I.saturatingFrom(x)` on integer types now accepts integer operands as well as floats, clamping to `I`'s bounds at compile time and run time (Q1333).
+- `dec(x)` on a runtime float (or suffixed float literal) now reports BYN2304 with help text naming `dec.fromF64(x, digits: n)` and no placeholder fix-it; unsuffixed float literals keep their `0.1dec` fix-it (Q1376).
+- Optional chaining `?.` (spec §3.6, T31 B1): evaluates the receiver once, short-circuits the rest of the postfix chain and its arguments when null, flattens `V?` (never `V??`), covers `try` across the full postfix chain, allows `void` non-`ref this` members as statements, rejects `ref this` mutation through `?.` (`BYN3104`) and `move this` (`BYN3204`), and warns `BYN2921` with a machine-applicable fix-it to `.` on provably non-null receivers.
+- Zero-length array clang initialization (`src/emitter/cprint/`): aggregates whose first C member is a zero-length array (`u8[0] = []`, structs/tuples/nested arrays starting with a zero-length array, `BDefault`, constructors, release helpers, map slots, and task joins) now emit `{}` instead of `{0}`, fixing `BYN9003` C compilation failures under clang.
+- `bayan check` in a project (`src/driver/commands.byn`, `src/semantics/`): now compiles and checks `tests/` (and module `*.test.byn` / `test` blocks) alongside `src/` while continuing to require `main` (`BYN0203`) for app packages.
+- `bayan test --mutate --json`: prints one structured JSON mutation report (`summary`, `surviving` with byte/line spans and `suggestedCase`, and structured `warnings` such as `markedMutantKilled`) to stdout, writes `out/test/results.json` alongside `out/test/bayan-quality.json` inside packages, preserves default text output without `--json`, and preserves non-zero exit codes on `minMutation` threshold misses (Spec 040 R1).
+- Deterministic call-site wrong-label replacement fix-its (`src/semantics/calls.byn`): passing a wrong particle or own-name label in an unambiguous positional slot now emits structured `mismatch` (`kind: "label"`, `expected`, `actual`) and a machine-applicable `fixes` replacement span (`BYN2501`), and omitted-label `BYN5104` diagnostics also carry `mismatch` (`kind: "label"`) in `--diagnostics json` (Spec 040 R2).
+Bundled `bayan-mcp` (and `bayan-mcp.exe` on Windows) alongside `bayan` and `bayan-lsp` in release archives, added incremental workspace code-graph index caching (`<BAYAN_CACHE>/v1/query/` plus a bounded in-memory response cache in `bayan-mcp`), and added the read-only `unused` code-graph tool (`bayan query unused` and MCP `unused`).
+Added C variadic `...` declarations and calls in `extern c` blocks (spec §18, Harf B2), allowing trailing `, ...` after at least one fixed parameter, validating C-ABI variadic arguments with C default argument promotions (`f32`/`c_float` to `double`, sub-`int` integers and `bool` to `int`), and emitting direct C variadic prototypes and call sites without `static inline` wrappers.
+Added module-level `public const` and `private const` visibility (decision 037, Q520, Q1316) so modules can export constants while unmarked and `private` constants remain module-private; added `List.removeFirst()`, which removes and returns the first element by shifting the remaining elements left and panics on an empty list (matching `List.removeLast()`); and added `Io.stdout.flush()` (and `Io.stderr.flush()`, requiring `uses console`), which works under `Io.Hosted` by draining the 16 KiB stdout buffer and calling `fflush` synchronously under `byn_out_lock` (failure policy: returns `void`, matching `print`/`Io.stdout.write`, discarding buffered bytes on write error or terminating via `SIGPIPE` on a closed Unix pipe; backpressure policy: blocks the calling OS thread—including the active `Io.turn()` / host thread under `Io.Hosted`—until the OS accepts the bytes rather than suspending).
+Implemented module-level `var Atomic<T>` storage (spec §4.2, 027 T263) with explicit or inferred `Atomic<T>(constExpr)` initializers and optional `public`/`private` visibility, emitted as lock-free static C globals usable across functions, modules, concurrent fibers, and `Process.cleanup` handlers without heap allocation or locks.
+Added Spec 040 Phase 0–1 AI-era tooling runway: `bayan query` operations `sig`, `members [--include-derived]`, `effects`, `state-graph`, and `callers` with `--budget <tokens>` truncation; suppressible typestate reachability (`BYN7902`) and dead-sink (`BYN7903`) warnings on `private` and `@sealed` structs with `@allow(BYN####) because "…"`; `Io.openUntrusted(Untrusted<string>)` returning `Untrusted<File>` with tainted read methods (`size`, `read`, `readAll`, `readAllBytes`, `identity`); `tools/llm-eval.byn` `--mode plain|oracle`, `--max-turns`, `--surface code|prose`, `errorHistogram`, and anti-hack guardrails; and the deterministic `tools/eval/bayan-extract.byn` AST/source harvester.
+- Warning `BYN8901` (`needlessUnsafe`) with a machine-applicable fix-it removing `unsafe because "…" { … }` wrappers that contain no unsafe operation (Spec 032 R1).
+- `--sanitize [address|undefined|thread|leak,...]` flag on `bayan build`, `bayan run`, and `bayan test`, plus `BAYAN_CFLAGS_EXTRA` environment variable support with isolated build-cache keys (Plan 020 step 11).
+- Emitted-C static linter `tools/clint.byn` and `-O2` clang/gcc non-null trap verifier `scripts/hardening/nonnull-o2.sh` (Plan 020 step 9, Spec 032 R10).
+- Complete runtime libc boundary audit (`docs/security/runtime-libc-audit.md`) with automated libc/Zig pin, `setlocale`, and sentinel-surface checks (`scripts/ci/runtime-libc-audit.test.sh`), interior-NUL rejection in `Env.get`, and tightened `errno`/clock checks in `runtime/bayan-rt.c` (Plan 006 W1).
+Implemented Windows `Io.Hosted` (Q1403) with a helper thread watching the owning worker's IOCP and re-posting non-control packets for `Io.turn()`, and Windows `Signals.open` (Q1406) mapping console control events (`CTRL_C`/`CTRL_BREAK` to `.interrupt`, `CTRL_CLOSE`/`CTRL_LOGOFF`/`CTRL_SHUTDOWN` to `.terminate`) into a bounded ring buffer with IOCP wakeups.
+- `--link-object <file>` on `bayan run`, `bayan test` and `bayan dist` links an extra object file (Q1419).
+- Qualified struct literals `geo.Spot { … }` (Q431) and generic type aliases (`type Predicate<T> = …`).
+- `core.<Name>` names a `core` type even when your module declares the same name (Q1313); such a declaration draws the warning BYN2912.
+- `@cases` accepts any `const` list (Q1329); `assert` on arrays shows the first differing element (Q1372).
+- `{d, digits: n}` for `dec` interpolation (Q1378); float `digits:` is no longer capped at 15 (BYN2313).
+- `Fs.swap`, `Fs.caseRule` and `Io.map`.
+
+### Fixed
+- Reduced `bayan format` peak RSS by scoping `restyle` operator probes, `layout` rounds/checks, and `packageNames` scans in `Arena`s (`src/semantics/types.byn` alone: 247.8 MB -> 19.8 MB; in `src/`: 414.3 MB -> 71.7 MB), and wrapped `bayan fix` per-file and per-root processing in `Arena`s.
+- Fixed per-message memory leaks in `bayan lsp` by reading, handling, and framing each JSON-RPC message inside a per-message `Arena` and removing dead retained document storage.
+`.compute` tasks spawned inside `provide io: Io.Hosted(…)` now run on the compute worker pool and wake the host when complete instead of running inline on `Io.turn()`.
+Enforced workspace file/character budgets in `bayan-lsp` `open()`, capped and evicted `tooLargeKeys`/`tooLargeArena`, and fixed `Workspace` arena teardown/reset ordering; accounted untimed `Io.run` capture buffers against `BAYAN_MAX_MEMORY`; added `Library`/`target`/`out`/`build` skips and file/byte/directory budgets to the driver walk (`bayan format`/`audit`); and capped parser recursion depth with diagnostic `BYN1305` instead of overflowing the stack.
+Windows programs can now start multiple worker threads (I/O and `.compute` pools) with per-worker I/O completion ports instead of panicking on worker 1+.
+- `dyn ref` calls in library packages now use conformer borrow summaries for non-public interfaces and during `bayan test` (`includeTests: true`), avoiding false `BYN3305`/`BYN3326`/`BYN3327` borrow errors when all conformers are closed.
+- Fixed memory leaks in `assert` array-diff panic formatting (`byn_panic_with_diff_bufs`), temporary `Set<T>` arguments passed to `Set.subtract`, temporary subjects of optional chains (`?.`), and temporary `Utf8.decode` text values.
+- A `for` over a local `Range` variable no longer panics.
+- `Owned<S>` converts to `Owned<dyn I>?`.
+
+### Revisions
+- none
+
+### Status changes
+- none
+
 ## [0.5.9] - 2026-12-29
 
 Bayān 0.5.9 closes memory-safety holes in views and borrows, and changes a few parts of the language that let mistakes through. Code that 0.5.8 accepted may need small edits.

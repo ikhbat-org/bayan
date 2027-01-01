@@ -38,12 +38,14 @@ struct T5Options {
     /// `--split-c` or `BAYAN_SPLIT_C=1` (design 2026-12-19-per-module-c-cache, not in `usageText`): one C unit per module,
     /// each object cached under `objects/`.
     bool         split         = false
-    /// `--link-object <file>` (`build` only, spec 034 B5), repeatable: object files and static libraries the link takes, as given.
+    /// `--link-object <file>` (`build`, `run`, `test`, `dist` and `bundle`, spec 034 B5 / Q1419), repeatable: object files and static libraries the link takes, as given.
     List<string> linkObjects   = []
     /// `--allow-holes` (`bayan check` only, D4): exit 0 when typed holes (BYN2365) are the only errors.
     bool         allowHoles    = false
     /// `--count-lint <name>` (`bayan check` only, decision 033 P3): print how often the style lint fires, whatever its severity.
     string?      countLint     = null
+    /// `--sanitize [address|undefined|thread|leak,...]` (plan 020 step 11): pass `-fsanitize=…` to the C compiler.
+    string?      sanitize      = null
 }
 
 /// The C# `Directory.Exists`: `path` lists.
@@ -77,6 +79,7 @@ T5Options? t5ParseBuildOptions(
     var split = false
     var allowHoles = false
     var string? countLint = null
+    var string? sanitize = null
     var programArgs = List<string>()
     var deps = List<string>()
     var unpinned = List<string>()
@@ -134,7 +137,7 @@ T5Options? t5ParseBuildOptions(
                 Io.stderr.write($"bayan: unknown target `{args[i]}` (expected host, {t5Join(in targetNames())})\n")
                 return null
             }
-        } else if a == "--link-object" && allowOutput && i + 1 < args.length {
+        } else if a == "--link-object" && i + 1 < args.length {
             i += 1
             linkObjects.append(args[i])
         } else if a == "--schemata-files" && allowOutput && i + 1 < args.length {
@@ -159,6 +162,22 @@ T5Options? t5ParseBuildOptions(
         } else if a == "--package" && i + 1 < args.length {
             i += 1
             package = args[i]
+        } else if a == "--sanitize" {
+            if i + 1 < args.length && !args[i + 1].startsWith("-") && ccParseSanitize(args[i + 1]) is not null {
+                i += 1
+                sanitize = ccParseSanitize(args[i])
+            } else {
+                sanitize = "address,undefined"
+            }
+        } else if a.startsWith("--sanitize=") {
+            let parsed = ccParseSanitize(a[11..a.length])
+            if parsed is null {
+                Io.stderr.write(
+                    $"bayan: unknown sanitizer `{a[11..a.length]}` (expected address, undefined, thread or leak)\n",
+                )
+                return null
+            }
+            sanitize = parsed
         } else {
             if path is not null || a.startsWith("-") {
                 Io.stderr.write($"bayan: unexpected argument `{a}`\n")
@@ -224,6 +243,7 @@ T5Options? t5ParseBuildOptions(
         split: split,
         allowHoles: allowHoles,
         countLint: countLint,
+        sanitize: sanitize,
     }
 }
 
@@ -295,7 +315,8 @@ semantics.Ctx t5Compile(
     bool styleLints = false,
     in List<u8>? script = null,
     in semantics.DepGraph? deps = null,
-    bool doctests = false
+    bool doctests = false,
+    bool requireMain = false
 ) uses alloc, clock, console, env, fs {
     let style = DStyle { ascii: ascii, width: width }
     var progress = start(in style, by: isTty, through: o.json, for: "compiling")
@@ -358,6 +379,7 @@ semantics.Ctx t5Compile(
             styleLints: styleLints,
             deps: in deps,
             doctests: doctests,
+            requireMain: requireMain,
         )
         done(ref progress)
         return compiled
@@ -533,21 +555,25 @@ void t5WriteIfChanged(string path, from string text) uses alloc, fs {
 /// Plan 026: a project `build` or `run`'s key before the front end (cache.byn `projectKey`) and what `t5ProjectHolds` compares after
 /// it. `key` is "" for a build that is never keyed.
 struct T5Key {
-    string key      = ""
-    /// The project root, full.
-    string root     = ""
-    /// The sha256 of the `package.byn` bytes the key was taken from.
-    string manifest = ""
-    /// `t9TreeHash` of `<root>/src` before the front end.
-    string tree     = ""
+    string key       = ""
+    /// The project root (or `--package` root), full.
+    string root      = ""
+    /// The source tree directory hashed (`<root>/src` for a project, `<root>` for `--package`).
+    string srcRoot   = ""
+    /// Whether this key came from `--package <root>`.
+    bool   isPackage = false
+    /// The sha256 of the `package.byn` bytes the key was taken from ("" when `--package` has none).
+    string manifest  = ""
+    /// `t9TreeHash` of `srcRoot` before the front end.
+    string tree      = ""
     /// The dependencies' part of the key (deps.byn `t5DepKey`); "" without dependencies.
-    string deps     = ""
+    string deps      = ""
 }
 
-/// Plan 026: the key of the project `o` names; none (`key` "") for `--emit-c`, `--diagnostics json`, `--coverage`,
-/// `--schemata-files`, `--counters` or `--package`, whose output is more than the executable, for `--link-object`, whose files are not
-/// in the key, for a path that is not a project, an
-/// unknown compiler build, an unreadable `package.byn` or a source tree with no key.
+/// Plan 026 + Decision 026 item 8 (Spec 039 R15): the path-free key of the project or `--package` build `o` names;
+/// none (`key` "") for `--emit-c`, `--diagnostics json`, `--coverage`, `--schemata-files`, `--counters` or `--link-object`,
+/// for a path that is neither a project nor a `--package` build, an unknown compiler build, an unreadable `package.byn`,
+/// or a source tree with no key.
 T5Key t5ProjectKey(in T5Options o, by string command, for string target, through ref DCtx d, string deps = "")
         uses alloc, clock, console, env, fs, random {
     let none = T5Key {}
@@ -555,43 +581,96 @@ T5Key t5ProjectKey(in T5Options o, by string command, for string target, through
     return none if deps == "?"
     let depKey = deps
     return none if o.emitC || o.json || o.coverage || (o.schemataFiles is not null) || (o.counters is not null)
-    return none if o.package is not null || o.linkObjects.length > 0
-    return none if !(t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn")))
-    let head = t9KeyHead(command, by: o.mode, for: target, as: o.all, through: ref d, cpu: o.cpu)
+    return none if o.linkObjects.length > 0
+    let head = t9KeyHead(
+        command,
+        by: o.mode,
+        for: target,
+        as: o.all,
+        through: ref d,
+        cpu: o.cpu,
+        split: o.split,
+        sanitize: o.sanitize,
+    )
     return none if head == ""
+    let isProjectDir = t5DirectoryExists(o.path) && t1FileExists(Path.combine(o.path, "package.byn"))
+    if let package = o.package {
+        if !isProjectDir {
+            let pkgRoot = Path.fullPath(package)
+            return none if !t5DirectoryExists(pkgRoot)
+            let entryFull = Path.fullPath(o.path)
+            let entryRel = Path.relative(pkgRoot, to: entryFull).replaced("\\", by: "/")
+            return none if entryRel.startsWith("..")
+            var manifest = ""
+            let mfPath = Path.combine(pkgRoot, "package.byn")
+            if t1FileExists(mfPath) {
+                let bytes = Io.readFile(mfPath) catch return none
+                manifest = t9HexSha(bytes.span)
+            }
+            let Map<string, string> known = []
+            let tree = t9TreeHash(pkgRoot, by: in known) ?? return none
+            let mfKey = depKey == "" ? manifest : $"{manifest} deps {depKey}"
+            return T5Key {
+                key: projectKey(head, from: mfKey, by: tree, entry: $"pkg:{entryRel}"),
+                root: pkgRoot,
+                srcRoot: pkgRoot,
+                isPackage: true,
+                manifest: manifest,
+                tree: tree,
+                deps: depKey,
+            }
+        }
+    }
+    return none if !isProjectDir
     let root = Path.fullPath(o.path)
+    let srcRoot = Path.combine(root, "src")
     let bytes = Io.readFile(Path.combine(root, "package.byn")) catch return none
     let manifest = t9HexSha(bytes.span)
     let Map<string, string> known = []
-    let tree = t9TreeHash(Path.combine(root, "src"), by: in known) ?? return none
+    let tree = t9TreeHash(srcRoot, by: in known) ?? return none
     return T5Key {
-        key: projectKey(head, at: root, from: depKey == "" ? manifest : $"{manifest} deps {depKey}", by: tree),
+        key: projectKey(head, from: depKey == "" ? manifest : $"{manifest} deps {depKey}", by: tree),
         root: root,
+        srcRoot: srcRoot,
+        isPackage: false,
         manifest: manifest,
         tree: tree,
         deps: depKey,
     }
 }
 
-/// Plan 026: the project `c` was compiled from the inputs `k` keyed: its `package.byn` bytes read again, and its source tree hashed
-/// again with the front end's buffers for the files it read and the disk for the rest, are unchanged. Else it is not remembered.
+/// Plan 026 (Spec 039 R15): the project or `--package` build `c` was compiled from the inputs `k` keyed: its `package.byn`
+/// bytes and source tree hashed in a single pass from the front end's `SourceText` buffers (`known`, 0 disk reads for
+/// front-end source files) plus directory listings for any non-source entries are unchanged. Else it is not remembered.
 bool t5ProjectHolds(in semantics.Ctx c, by in T5Key k, in T5Deps? deps = null) uses alloc, console, fs {
     var Map<string, string> known = []
     for f in c.files {
         continue if f.path == "<builtin>" || c.modules[f.module].directory.startsWith("<std>/")
         // A dependency's files are keyed by its tree, hashed again below (spec §19.2).
         continue if c.packages.length > 0 && c.modules[f.module].package != 0
-        return false if !f.path.startsWith("src/")
-        known[f.path[4..f.path.length]] = t9HexSha(f.text.span)
+        if k.isPackage {
+            let full = Path.isRooted(f.path) ? f.path : Path.fullPath(Path.combine(k.srcRoot, f.path))
+            let rel = Path.relative(k.srcRoot, to: full).replaced("\\", by: "/")
+            return false if rel.startsWith("..")
+            known[rel] = t9HexSha(f.text.span)
+        } else {
+            return false if !f.path.startsWith("src/")
+            known[f.path[4..f.path.length]] = t9HexSha(f.text.span)
+        }
     }
-    let bytes = Io.readFile(Path.combine(k.root, "package.byn")) catch return false
-    return false if t9HexSha(bytes.span) != k.manifest
+    let mfPath = Path.combine(k.root, "package.byn")
+    if k.manifest != "" {
+        let bytes = Io.readFile(mfPath) catch return false
+        return false if t9HexSha(bytes.span) != k.manifest
+    } else if t1FileExists(mfPath) {
+        return false
+    }
     if let s = deps {
         if let g = s.graph {
             return false if (t5DepKey(in g, by: in s) ?? "-") != k.deps
         }
     }
-    return (t9TreeHash(Path.combine(k.root, "src"), by: in known) ?? "") == k.tree
+    return (t9TreeHash(k.srcRoot, by: in known) ?? "") == k.tree
 }
 
 /// Plan 026: the manifest rows (cache.byn `t9Row`) of the script at the full path `script` that `c` compiled: a `file` row per source
@@ -649,12 +728,24 @@ bool t5ScriptRows(in semantics.Ctx c, at string script, to ref StrBuf rows, thro
 /// without `-o` also needs the `c/main.c` beside its output, the C of the last front-end run, which a hit does not write: without
 /// it the build misses and the front end writes it. A project manifest's `file` row for that `c/main.c` holds only when it is
 /// the C the build emitted; a `-o` build's manifest has no output and no row, so it hits only with `-o`.
-T9Remembered? t5Recall(string key, by string exeName, to string? given, for bool project, through ref DCtx d)
+T9Remembered? t5Recall(
+    string key,
+    by string exeName,
+    to string? given,
+    for bool project,
+    through ref DCtx d,
+    string base = "",
+    bool runDirect = false
+)
         uses alloc, clock, env, fs, random {
-    var r = recall(key, by: exeName, through: ref d, project: project) ?? return null
+    var r = recall(key, by: exeName, through: ref d, project: project, base: base) ?? return null
     return r if !project
-    let output = given ?? r.output
-    return null if output == ""
+    let rawOut = given ?? r.output
+    if rawOut == "" {
+        return r if runDirect
+        return null
+    }
+    let output = (given is null && base != "" && !Path.isRooted(rawOut)) ? Path.combine(base, rawOut) : rawOut
     if given is null {
         let main = Path.combine(Path.combine(Path.directoryName(output) ?? "", "c"), "main.c")
         return null if !Fs.fileExists(main)
@@ -675,7 +766,23 @@ string t5ProgramName(string? target) uses alloc {
 string t5HostTarget() uses alloc => targetHost() ?? "host"
 
 /// CliApp.cs:458 `Build`. `kept` is the command and its arguments.
-i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+/// Plan 015: byte slice inside a pre-arena `StrBuf` so strings leave a frontend `Arena` with zero dangling pointers.
+struct T15Span {
+    i64 start = 0
+    i64 len   = 0
+}
+
+T15Span t15Save(ref StrBuf pool, string text) uses alloc {
+    let start = pool.length
+    pool.append(text)
+    return T15Span { start: start, len: text.length }
+}
+
+string t15Read(string blob, at T15Span span) => blob[span.start..span.start + span.len]
+
+string? t15ReadOpt(string blob, at T15Span span, bool present) => present ? t15Read(blob, at: span) : null
+
+i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     let clock = Io.monotonicNanos()
     let args = t2Rest(kept)
     var o = t5ParseBuildOptions(in args, by: true, for: true) ?? return exitUsage
@@ -693,6 +800,9 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     )
     return deps.exit if deps.exit >= 0
     t5DepPrint(in deps)
+    // Plan 015 LOW (assessed & closed): `--emit-c` intentionally stays in `General` outside the frontend `Arena`.
+    // No C compiler child runs after `--emit-c`, and `Arena` never shrinks grown buffers, so an arena here only raises
+    // peak RSS (~689 MB in `General` vs ~1,038 MB in an arena on the stage-2 driver).
     if o.emitC {
         var reported = List<semantics.T26Reported>()
         var ok = false
@@ -711,7 +821,7 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
         }
         return exitUsage if refuseLibrary(compiled, by: "build")
         compiled.verifyOwnership = t5VerifyOwnership()
-        Io.stdout.write(t5EmitC(ref compiled, by: o.mode))
+        Io.stdout.write(t5EmitC(ref compiled, by: o.mode, split: o.split))
         return exitOk
     }
     // Spec 034 B5: read before the front end runs, so a wrong name fails at once.
@@ -720,7 +830,14 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     // Plan 026: a project keyed before the front end; a hit copies the cached executable to `-o` or the stored output.
     let project = t5ProjectKey(in o, by: "build", for: target, through: ref d, deps: deps.key ?? "?")
     if project.key != "" {
-        if let hit = t5Recall(project.key, by: t5ProgramName(o.target), to: o.output, for: true, through: ref d) {
+        if let hit = t5Recall(
+            project.key,
+            by: t5ProgramName(o.target),
+            to: o.output,
+            for: true,
+            through: ref d,
+            base: project.root,
+        ) {
             if o.verbose {
                 // The front end and the C compiler were skipped: every phase is `from cache`.
                 for phase in ["parse", "check", "emit", "compile"] {
@@ -805,17 +922,20 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
             // only another `-o` build (`t5Recall`'s `given`) hits it.
             if project.key != "" && reported.length == 0 {
                 holds = t5ProjectHolds(in compiled, by: in project, deps: in deps)
-                if o.output is null {
-                    let outDir = Path.combine(Path.combine(Path.combine(compiled.displayRoot, "out"), o.mode), target)
-                    let main = Path.fullPath(Path.combine(Path.combine(outDir, "c"), "main.c"))
-                    t9Row(ref rowsBuf, for: "file", at: main, by: t9HexSha(source.bytes))
+                if o.output is null && !project.isPackage {
+                    let relOut = Path.combine(Path.combine("out", o.mode), target)
+                    let relMain = Path.combine(Path.combine(relOut, "c"), "main.c")
+                    t9Row(ref rowsBuf, for: "file", at: relMain, by: t9HexSha(source.bytes))
                     rows += 1
                     storedBuf.append(
                         Path.combine(
-                            outDir,
+                            relOut,
                             targetExecutableName(semantics.programName(ref compiled, for: o.path), for: target),
                         ),
                     )
+                } else if o.output is null && project.isPackage {
+                    // Without `-o`, a `--package` build writes the executable to cwd; only `-o` builds share the key.
+                    holds = false
                 }
             }
         }
@@ -825,7 +945,15 @@ i32 buildCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console
     let name = nameBuf.finish()
     let native = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: o.target, through: ref d, cpu: o.cpu)
+    let built = t9Build(
+        source,
+        by: o.mode,
+        to: output,
+        for: o.target,
+        through: ref d,
+        cpu: o.cpu,
+        sanitize: o.sanitize,
+    )
     done(ref progress)
     let nativeTime = Io.monotonicNanos() - native
     unless built.result.succeeded {
@@ -910,9 +1038,11 @@ string t5Phase(string name, by string value) uses alloc {
 }
 
 /// CliApp.cs:544 `RunProgram`. `args` is what follows `run` (a script run passes `[file, "--", ..rest]`, CliApp.cs:99).
-i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random {
+i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, env, fs, process, random, suspend {
     var o = t5ParseBuildOptions(in args, by: false, for: false) ?? return exitUsage
     o.split = o.split || (Env.get("BAYAN_SPLIT_C") ?? "") == "1"
+    // Spec 034 B5 / Q1419: read before the front end runs, so a wrong name fails at once.
+    let linkLines = t9LinkObjectLines(in o.linkObjects) ?? return exitUsage
     let host = t5HostTarget()
     let deps = t5Deps(
         o.path,
@@ -930,10 +1060,20 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
     let project = t5ProjectKey(in o, by: "run", for: host, through: ref d, deps: deps.key ?? "?")
     var key = project.key
     var List<u8>? script = null
-    if key == "" && (o.package is null) && !o.json && Fs.fileExists(o.path) {
+    if key == "" && (o.package is null) && !o.json && o.linkObjects.length == 0 && Fs.fileExists(o.path) {
         let bytes = Io.readFile(o.path) catch List<u8>()
         if bytes.length >= 2 && bytes[0] == 0x23 && bytes[1] == 0x21 {
-            let head = t9KeyHead("run", by: o.mode, for: host, as: o.all, through: ref d, cc: false, cpu: o.cpu)
+            let head = t9KeyHead(
+                "run",
+                by: o.mode,
+                for: host,
+                as: o.all,
+                through: ref d,
+                cc: false,
+                cpu: o.cpu,
+                split: o.split,
+                sanitize: o.sanitize,
+            )
             if head != "" && deps.key is not null {
                 // Spec §19.2: the dependencies' commits and trees are part of the key.
                 let depKey = deps.key ?? ""
@@ -944,7 +1084,15 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         }
     }
     if key != "" {
-        if let hit = t5Recall(key, by: t5ProgramName(null), to: null, for: project.key != "", through: ref d) {
+        if let hit = t5Recall(
+            key,
+            by: t5ProgramName(null),
+            to: null,
+            for: project.key != "",
+            through: ref d,
+            base: project.root,
+            runDirect: project.isPackage,
+        ) {
             return t5Start(hit.exe, by: in o.programArgs)
         }
     }
@@ -997,21 +1145,18 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             compiled.verifyOwnership = t5VerifyOwnership()
             let source = t5EmitC(ref compiled, by: o.mode, split: o.split)
             if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
-                // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from.
+                // Plan 026: as in `buildCommand`, a project's hit holds only beside the C it was built from (stored relative to project root).
+                let progName = targetExecutableName(semantics.programName(ref compiled, for: o.path), for: host)
                 if holds && project.key != "" {
-                    let main = Path.fullPath(Path.combine(Path.combine(dir, "c"), "main.c"))
-                    t9Row(ref rowsBuf, for: "file", at: main, by: t9HexSha(source.bytes))
+                    let relOut = Path.combine(Path.combine("out", o.mode), host)
+                    let relMain = Path.combine(Path.combine(relOut, "c"), "main.c")
+                    t9Row(ref rowsBuf, for: "file", at: relMain, by: t9HexSha(source.bytes))
                     rows += 1
                 }
-                outputBuf.append(
-                    Path.combine(
-                        dir,
-                        targetExecutableName(semantics.programName(ref compiled, for: o.path), for: host),
-                    ),
-                )
+                outputBuf.append(Path.combine(dir, progName))
                 hasOutput = true
             }
-            sourceBuf.append(source)
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
         }
     }
     let source = sourceBuf.finish()
@@ -1020,7 +1165,7 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
         output = outputBuf.finish()
     }
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
+    let built = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu, sanitize: o.sanitize)
     done(ref progress)
     unless built.result.succeeded {
         t5ReportToolchain(built.result, by: o.json, for: symbols)
@@ -1033,9 +1178,13 @@ i32 runProgram(in List<string> args, by ref DCtx d) uses alloc, clock, console, 
             t9Row(ref rowsBuf, for: "cc", at: ccJoin(in compiler), by: t9CompilerStamp(in compiler))
             rows += 1
         }
+        var storedOut = output ?? ""
+        if project.key != "" && !project.isPackage && storedOut != "" {
+            storedOut = Path.relative(project.root, to: storedOut).replaced("\\", by: "/")
+        }
         remember(
             key,
-            by: t9Manifest(built.key, as: output ?? "", by: "", from: rowsBuf.finish(), at: rows),
+            by: t9Manifest(built.key, as: storedOut, by: "", from: rowsBuf.finish(), at: rows),
             through: ref d,
             project: project.key != "",
         )

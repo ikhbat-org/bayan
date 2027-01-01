@@ -1,3 +1,5 @@
 == diags.diag/try-in-defer
+BYN2912 1:13 `IoError` is the name of a core type; in this module it hides `core.IoError`
+  help use `core.IoError` in this module to name the core type, or rename this declaration
 BYN4503 10:11 `try` is not allowed in `defer`
   help handle the error here with `catch`; cleanup cannot fail

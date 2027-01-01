@@ -1,3 +1,5 @@
 == diags.diag/catch-block-completes
+BYN2912 1:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
 BYN4403 19:36 this `catch` block can complete normally; end it with `return`, `break`, `continue` or a panic
   help leave the block instead of falling through; `parse` returns a value

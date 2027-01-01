@@ -15,8 +15,9 @@
 # PROSE_VERSION overrides VERSION (tests).
 set -uo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-words="$root/scripts/docs/prose-words.txt"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="${BAYAN_DOCS_ROOT:-$here}"
+words="$here/scripts/docs/prose-words.txt"
 version="${PROSE_VERSION:-$(tr -d '[:space:]' < "$root/VERSION")}"
 
 if [ $# -gt 0 ]; then

@@ -1,0 +1,49 @@
+// Spec §18: trailing `, ...` in an `extern c` declaration calls a C variadic function directly, applying C default
+// argument promotions (`f32` -> `double`, sub-`int` integers and `bool` -> `int`) and unwrapping nullable pointers.
+extern c {
+    c_int snprintf(u8*? buf, c_size n, cstr fmt, ...)
+}
+
+void main() uses console, alloc fails Utf8Error {
+    var List<u8> buf = []
+    for _ in 0..128 {
+        buf.append(0)
+    }
+    unsafe because "buf holds 128 writable bytes and the format strings match the arguments" {
+        let n0 = snprintf(buf.mutableSpan().pointer, c_size(128), c"plain")
+        print($"{i64(n0)}:{try Utf8.decode(buf.span[0..i64(n0)])}")
+
+        let n1 = snprintf(
+            buf.mutableSpan().pointer,
+            c_size(128),
+            c"i=%d u=%u ll=%lld s=%s f=%.2f",
+            c_int(-7),
+            u32(42),
+            c_longlong(10000000000),
+            c"bayan",
+            3.25,
+        )
+        print($"{i64(n1)}:{try Utf8.decode(buf.span[0..i64(n1)])}")
+
+        // C default argument promotions: u8/i8/i16/u16/bool -> int, f32 -> double.
+        let cstr? optWord = c"ok"
+        let n2 = snprintf(
+            buf.mutableSpan().pointer,
+            c_size(128),
+            c"%d %d %d %d %d %d %.2f %s",
+            u8(65),
+            i8(-5),
+            i16(-300),
+            u16(500),
+            true,
+            false,
+            f32(1.5),
+            optWord,
+        )
+        print($"{i64(n2)}:{try Utf8.decode(buf.span[0..i64(n2)])}")
+
+        // Nullable fixed pointer parameter (`u8*?`) passes NULL when `null`.
+        let needed = snprintf(null, c_size(0), c"%d:%s", i32(123), c"abc")
+        print($"needed:{i64(needed)}")
+    }
+}

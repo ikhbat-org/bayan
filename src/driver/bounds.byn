@@ -1638,3 +1638,390 @@ test "bound: a child streaming 100 MB through readLine stays under 10 MB" {
     assert(run.peakKb > 0)
     assert(run.peakKb < 10 * 1024)
 }
+
+/// Generates an LSP session with `initialize`, `didOpen`, 500x64 KB `didChange`, `didClose`, `shutdown`, and `exit`.
+const string boundLspGen = "#!/bin/sh\nset -eu\nframe() { printf 'Content-Length: %d\\r\\n\\r\\n%s' \"${#1}\" \"$1\"; }\npad=$(head -c 65450 /dev/zero | tr '\\0' 'a')\nsrc=\"// ${pad}\\\\nvoid main() {\\\\n    let x = 1\\\\n    assert(x == 1)\\\\n}\\\\n\"\ninit='{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"processId\":null,\"rootUri\":null,\"capabilities\":{}}}'\nopen=\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"method\\\":\\\"textDocument/didOpen\\\",\\\"params\\\":{\\\"textDocument\\\":{\\\"uri\\\":\\\"file:///tmp/bound.byn\\\",\\\"languageId\\\":\\\"bayan\\\",\\\"version\\\":1,\\\"text\\\":\\\"${src}\\\"}}}\"\nclose='{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{\"textDocument\":{\"uri\":\"file:///tmp/bound.byn\"}}}'\nshut='{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}'\nex='{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}'\n{\n  frame \"$init\"\n  frame \"$open\"\n  i=2\n  while [ \"$i\" -le 501 ]; do\n    change=\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"method\\\":\\\"textDocument/didChange\\\",\\\"params\\\":{\\\"textDocument\\\":{\\\"uri\\\":\\\"file:///tmp/bound.byn\\\",\\\"version\\\":${i}},\\\"contentChanges\\\":[{\\\"text\\\":\\\"${src}\\\"}]}}\"\n    frame \"$change\"\n    i=$((i + 1))\n  done\n  frame \"$close\"\n  frame \"$shut\"\n  frame \"$ex\"\n} > \"$1\"\n"
+
+// Memory-gate audit P0 (2026-12-28): 500x64 KB `textDocument/didChange` messages through `bayan lsp`.
+// Each message is read, handled, and framed in its own `Arena` with no document text retained between messages;
+// without per-message arenas, 500x64 KB leaks >150 MB over the session.
+test "bound: bayan lsp handles 500x64 KB didChange messages under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("lsp-didchange")
+    goldenWrite(root, for: "gen.sh", as: boundLspGen)
+    boundSh("sh \"$1/gen.sh\" \"$1/session.in\"", at: root)
+    let run = boundStart(
+        boundList(["sh", "-c", "exec \"$1\" lsp < session.in > session.out", "sh", exe]),
+        at: root,
+        as: List<string>(),
+    )
+    let text = Io.readText(Path.combine(root, "session.out")) catch ""
+    deleteWorkDir(root)
+    var i64 replies = 0
+    var i64 clean = 0
+    for line in text.parts(by: "\r\n") {
+        if line.contains("Content-Length: ") {
+            replies += 1
+        }
+        if line.contains("\"diagnostics\":[]") {
+            clean += 1
+        }
+    }
+    print(
+        $"bayan lsp 500x64 KB didChange peaked at {run.peakKb} KB ({replies} replies, {clean} clean), bound 64 MB\n{run.stderr}",
+    )
+    assert(run.exit == 0)
+    assert(replies == 504)
+    assert(clean == 502)
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+// Wave 0.3f (2026-12-29): `bayan format --check` on `src/semantics/types.byn` (53 KB, ~70 pattern `or`/`not` tokens)
+// previously peaked at ~248 MB (253,760 KB on macOS arm64) because `restyle` ran every candidate parse and AST dump in
+// the outer per-file arena. With per-probe arenas in `restyle` and per-round/check arenas in `layout`, it peaks at ~20 MB.
+test "bound: format on a file with many pattern or/not tokens stays under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("format-types-bound")
+    let source = Io.readText(Path.fullPath("src/semantics/types.byn")) catch {
+        panic("cannot read src/semantics/types.byn")
+    }
+    goldenWrite(root, for: "types.byn", as: source)
+    let run = boundStart(
+        boundList([exe, "format", "--check", "types.byn"]),
+        at: root,
+        as: boundList(["BAYAN_MAX_MEMORY=512M"]),
+    )
+    deleteWorkDir(root)
+    print($"format --check types.byn peaked at {run.peakKb} KB, bound 64 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+// Wave 0.3f (2026-12-29): `bayan fix` runs each module's `typedFixes` root trial, each per-file parse/rewrite/check, and
+// each final BYN1844 scan in its own `Arena`, keeping peak RSS bounded across multiple modules and files.
+test "bound: bayan fix across multiple modules stays under 64 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("fix-multi-module-bound")
+    let sample = """
+        i32? valueOf(i32 n) => n > 0 ? n : null
+
+        i32 readValue(i32 n) {
+            switch valueOf(n) {
+                case { } k: return k
+                case null: return 0
+            }
+        }
+
+        """
+    for m in 0..8 {
+        goldenWrite(root, for: $"m{m}/a.byn", as: sample)
+        goldenWrite(
+            root,
+            for: $"m{m}/b.byn",
+            as: sample.replaced("valueOf", by: "otherOf").replaced("readValue", by: "readOther"),
+        )
+    }
+    let run = boundStart(
+        boundList([exe, "fix", "."]),
+        at: root,
+        as: boundList(["BAYAN_MAX_MEMORY=512M"]),
+    )
+    let fixed = Io.readText(Path.combine(root, "m0/a.byn")) catch ""
+    deleteWorkDir(root)
+    print($"bayan fix across 8 modules peaked at {run.peakKb} KB, bound 64 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout.contains("fixed "))
+    assert(fixed.contains("case not null let k:"))
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 64 * 1024)
+}
+
+// Spec 039 R12 (docs/memory-leaks.md rule 3): `objects/` enforces its entry cap and shares `$BAYAN_CACHE_MAX_MB` with
+// `programs/` and `runtime/`, evicting oldest objects first while keeping `keep` and recently touched entries.
+test "bound: objects/ eviction enforces entry and shared byte caps (Spec 039 R12)" {
+    let root = boundFresh("evict-objects")
+    let data = Path.combine(root, "v1")
+    var d = newDCtx()
+    let now = Instant.now().nanos
+    let i64 sec = 1000000000
+    let old = Instant.fromNanos(now - i64(3600) * sec)
+    // Seed 6 aged objects (1000 bytes each) plus 1 young object and 1 program (2500 bytes).
+    var chunk = StrBuf()
+    for _ in 0..1000 {
+        chunk.append("x")
+    }
+    let payload = chunk.finish()
+    goldenWrite(data, for: "programs/p0/program", as: $"{payload}{payload}12345")
+    Fs.setModified(Path.combine(data, "programs/p0"), to: old) catch { panic("age p0") }
+    for i in 0..6 {
+        let name = $"objects/o{i}"
+        goldenWrite(data, for: $"{name}/unit.o", as: payload)
+        let dir = Path.combine(data, name)
+        Fs.setModified(dir, to: Instant.fromNanos(now - i64(60 - i) * i64(60) * sec)) catch { panic("age o") }
+    }
+    goldenWrite(data, for: "objects/oyoung/unit.o", as: payload)
+    // 1. Entry cap test: cap objects at 3 (with generous bytes), minAge 10m -> oyoung + o5 + o4 survive, oldest o0..o3 evicted.
+    t9Evict(
+        "o0",
+        to: 1000000,
+        by: 100,
+        until: i64(600) * sec,
+        at: data,
+        through: ref d,
+        objectEntries: 3,
+    ) catch { panic("evict entry cap") }
+    assert(t3DirectoryExists(Path.combine(data, "objects/o0")))
+    assert(t3DirectoryExists(Path.combine(data, "objects/oyoung")))
+    assert(t3DirectoryExists(Path.combine(data, "objects/o5")))
+    assert(!t3DirectoryExists(Path.combine(data, "objects/o1")))
+    assert(!t3DirectoryExists(Path.combine(data, "objects/o2")))
+    assert(!t3DirectoryExists(Path.combine(data, "objects/o3")))
+    // 2. Shared byte cap test: program uses ~2005 bytes, maxBytes = 4200 -> room ~2195 -> at most 2 aged objects fit.
+    t9Evict(
+        "",
+        to: 4200,
+        by: 100,
+        until: 0,
+        at: data,
+        through: ref d,
+        objectEntries: 100,
+    ) catch { panic("evict byte cap") }
+    let left = Io.listDir(Path.combine(data, "objects")) catch { panic("list objects") }
+    assert(left.length <= 2)
+    assert(t3DirectoryExists(Path.combine(data, "objects/oyoung")))
+    assert(!t3DirectoryExists(Path.combine(data, "objects/o0")))
+    assert(t9ObjectEntries == 20000)
+    deleteWorkDir(root)
+}
+
+// Spec 039 R12: `--split-c` Phase 2 emits content-named symbols (`byn_sym_<hash>`), path-hashed files (`byn_file_<hash>`),
+// and symbolic error constants (`BYN_ERR_*`), keeps untouched module units byte-identical after editing another module's body
+// (including adding a new symbol literal), compiles in parallel matching whole-TU output, and reports/cleans `objects/`.
+test "spec-039: --split-c Phase 2 content-hashed globals, parallel compile, cache stats/clean, and whole-TU parity (R12)" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("split-c-p2")
+    let cache = Path.combine(root, "cache")
+    goldenWrite(root, for: "p/package.byn", as: "Package {\n    name: \"local/splitp2\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(
+        root,
+        for: "p/src/moda/a.byn",
+        as: "public union error AErr { bad(i64 code) }\npublic string runA() fails AErr {\n    let Symbol s = \"alpha\"\n    let Symbol other = \"other\"\n    fail .bad(7) if s == other\n    return \"a1\"\n}\n",
+    )
+    goldenWrite(
+        root,
+        for: "p/src/modb/b.byn",
+        as: "public union error BErr { nope(string why) }\npublic string runB() fails BErr {\n    let Symbol s = \"beta\"\n    let Symbol zzz = \"zzz\"\n    fail .nope(\"x\") if s == zzz\n    return \"b-ok\"\n}\n",
+    )
+    goldenWrite(
+        root,
+        for: "p/src/app/main.byn",
+        as: "import moda\nimport modb\nlet a = moda.runA() catch \"errA\"\nlet b = modb.runB() catch \"errB\"\nprint($\"{a}:{b}\")\n",
+    )
+    let env = boundList([$"BAYAN_CACHE={cache}", "BAYAN_JOBS=2"])
+    let emit1 = boundStart(boundList([exe, "build", "--emit-c", "--split-c", "p"]), at: root, as: in env)
+    assert(emit1.exit == 0)
+    assert(emit1.stdout.contains("byn_sym_"))
+    assert(emit1.stdout.contains("byn_file_"))
+    assert(emit1.stdout.contains("BYN_ERR_"))
+    let u1 = t9SplitUnits(emit1.stdout)
+    var modB1 = ""
+    for i in 0..u1.names.length {
+        if u1.names[i] == "m-modb.c" {
+            modB1 = u1.texts[i]
+        }
+    }
+    assert(modB1 != "")
+    // Edit moda's body AND add a brand-new symbol literal `"aaa_first"` that sorts before `"beta"`.
+    goldenWrite(
+        root,
+        for: "p/src/moda/a.byn",
+        as: "public union error AErr { bad(i64 code) }\npublic string runA() fails AErr {\n    let Symbol s = \"aaa_first\"\n    let Symbol other = \"other\"\n    fail .bad(9) if s == other\n    return \"a2\"\n}\n",
+    )
+    let emit2 = boundStart(boundList([exe, "build", "--emit-c", "--split-c", "p"]), at: root, as: in env)
+    assert(emit2.exit == 0)
+    let u2 = t9SplitUnits(emit2.stdout)
+    var modB2 = ""
+    for i in 0..u2.names.length {
+        if u2.names[i] == "m-modb.c" {
+            modB2 = u2.texts[i]
+        }
+    }
+    assert(modB2 == modB1)
+    // Build whole-TU and parallel `--split-c` executables and verify identical runtime output.
+    let wholeBin = Path.combine(root, "whole-bin")
+    let splitBin = Path.combine(root, "split-bin")
+    let bWhole = boundStart(boundList([exe, "build", "p", "-o", wholeBin]), at: root, as: in env)
+    assert(bWhole.exit == 0)
+    let bSplit = boundStart(boundList([exe, "build", "--split-c", "p", "-o", splitBin]), at: root, as: in env)
+    assert(bSplit.exit == 0)
+    let rWhole = boundStart(boundList([wholeBin]), at: root, as: in env)
+    let rSplit = boundStart(boundList([splitBin]), at: root, as: in env)
+    assert(rWhole.exit == 0 && rSplit.exit == 0)
+    assert(rWhole.stdout == "a2:b-ok\n")
+    assert(rSplit.stdout == rWhole.stdout)
+    // `bayan cache stats` counts `objects/` and `bayan cache clean` removes them.
+    let st1 = boundStart(boundList([exe, "cache", "stats"]), at: root, as: in env)
+    assert(st1.exit == 0 && st1.stdout.contains("objects:"))
+    let cl = boundStart(boundList([exe, "cache", "clean"]), at: root, as: in env)
+    assert(cl.exit == 0)
+    let st2 = boundStart(boundList([exe, "cache", "stats"]), at: root, as: in env)
+    assert(st2.exit == 0 && st2.stdout.contains("programs: 0") && !st2.stdout.contains("objects:"))
+    deleteWorkDir(root)
+}
+
+// Spec 039 R15 (Decision 026 item 8 + Plan 026 canary): identical projects and `--package` builds in two different
+// worktree paths share `projectKey` hits and produce identical runtime output.
+test "spec-039: path-free projectKey and --package builds share cache across two worktrees with cold/warm parity (R15)" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = Path.fullPath(boundExe())
+    let root = boundFresh("worktree-key")
+    let cache = Path.combine(root, "cache")
+    let env = boundList([$"BAYAN_CACHE={cache}"])
+    for wt in ["wt1", "wt2"] {
+        goldenWrite(root, for: $"{wt}/p/package.byn", as: "Package {\n    name: \"local/wtkey\",\n    version: \"0.1.0\",\n}\n")
+        goldenWrite(root, for: $"{wt}/p/src/util/u.byn", as: "public string msg() => \"shared-ok\"\n")
+        goldenWrite(root, for: $"{wt}/p/src/app/main.byn", as: "import util\nprint(util.msg())\n")
+        goldenWrite(root, for: $"{wt}/pkg/util/u.byn", as: "public string msg() => \"pkg-ok\"\n")
+        goldenWrite(root, for: $"{wt}/pkg/app/main.byn", as: "import util\nprint(util.msg())\n")
+    }
+    let o1 = Path.combine(root, "out1")
+    let o2 = Path.combine(root, "out2")
+    let cold = boundStart(boundList([exe, "build", "--verbose", Path.combine(root, "wt1/p"), "-o", o1]), at: root, as: in env)
+    assert(cold.exit == 0 && !cold.stdout.contains("from cache"))
+    let warm = boundStart(boundList([exe, "build", "--verbose", Path.combine(root, "wt2/p"), "-o", o2]), at: root, as: in env)
+    assert(warm.exit == 0 && warm.stdout.contains("from cache"))
+    let run1 = boundStart(boundList([o1]), at: root, as: in env)
+    let run2 = boundStart(boundList([o2]), at: root, as: in env)
+    assert(run1.exit == 0 && run2.exit == 0 && run1.stdout == "shared-ok\n" && run2.stdout == run1.stdout)
+    // `--package` builds share cache hits across two worktrees too.
+    let p1 = Path.combine(root, "pkg1")
+    let p2 = Path.combine(root, "pkg2")
+    let pcold = boundStart(
+        boundList([exe, "build", "--verbose", "--package", Path.combine(root, "wt1/pkg"), Path.combine(root, "wt1/pkg/app"), "-o", p1]),
+        at: root,
+        as: in env,
+    )
+    assert(pcold.exit == 0 && !pcold.stdout.contains("from cache"))
+    let pwarm = boundStart(
+        boundList([exe, "build", "--verbose", "--package", Path.combine(root, "wt2/pkg"), Path.combine(root, "wt2/pkg/app"), "-o", p2]),
+        at: root,
+        as: in env,
+    )
+    assert(pwarm.exit == 0 && pwarm.stdout.contains("from cache"))
+    let pr1 = boundStart(boundList([p1]), at: root, as: in env)
+    let pr2 = boundStart(boundList([p2]), at: root, as: in env)
+    assert(pr1.exit == 0 && pr2.exit == 0 && pr1.stdout == "pkg-ok\n" && pr2.stdout == pr1.stdout)
+    deleteWorkDir(root)
+}
+
+/// Spec 027 T259: 10,000 `.compute` children under `scope(workers: .compute, limit: 8)`; each touches a 16 KiB
+/// `stackalloc` buffer and builds 64 strings in its child arena, verifying compute worker stack caches, inboxes, and
+/// child arenas stay bounded.
+const string boundComputeSpawns = "void work(i64 i) {\n    let stack = stackalloc u8[16384]\n    for k in 0..stack.length {\n        stack[k] = u8((i + k) % 251 + 1)\n    }\n    var i64 sum = 0\n    for k in 0..stack.length {\n        sum += i64(stack[k])\n    }\n    var items = List<string>()\n    for k in 0..64 {\n        items.append($\"item {i} {k}\")\n    }\n    print(\"lost a write\") if sum == 0\n}\n\nvoid main() {\n    scope(workers: .compute, limit: 8) {\n        for i in 0..10000 {\n            spawn work(i)\n        }\n    }\n    print(\"10000 compute spawned\")\n}\n"
+
+test "bound: 10,000 .compute spawns under limit: 8 stay under 32 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("compute-spawns")
+    goldenWrite(root, for: "compute_spawns.byn", as: boundComputeSpawns)
+    let program = Path.combine(root, "compute_spawns")
+    let built = boundStart(boundList([exe, "build", "-o", program, "compute_spawns.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"10,000 .compute spawns under limit: 8 peaked at {run.peakKb} KB, bound 32 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "10000 compute spawned\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 32 * 1024)
+}
+
+/// Spec 027 T259: 100 MiB (1,600 x 64 KiB `List<u8>`) streamed through a bounded channel from a `.compute` child.
+const string boundComputeChannel = "void produce(move Sender<List<u8>> sink) fails ChannelError {\n    using var scratch = Arena()\n    for r in 0..1600 {\n        scratch.reset()\n        provide allocator: scratch {\n            var chunk = List<u8>()\n            for k in 0..65536 {\n                chunk.append(u8((r + k) & 255))\n            }\n            try sink.send(move chunk)\n        }\n    }\n}\n\nvoid main() fails ChannelError {\n    let ends = Channel<List<u8>>.open(capacity: 4)\n    var i64 total = 0\n    switch move ends {\n        case (let tx, let rx):\n            scope(workers: .compute) {\n                spawn produce(move tx)\n                while let got = rx.receive() {\n                    total += got.length\n                }\n            }\n    }\n    print($\"{total} bytes\")\n}\n"
+
+test "bound: 100 MB through a channel from a compute child stays under 32 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("compute-channel")
+    goldenWrite(root, for: "compute_channel.byn", as: boundComputeChannel)
+    let program = Path.combine(root, "compute_channel")
+    let built = boundStart(boundList([exe, "build", "-o", program, "compute_channel.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"100 MB through compute channel peaked at {run.peakKb} KB, bound 32 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "104857600 bytes\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 32 * 1024)
+}
+
+/// Memory-gate audit P2 / T259: 5,000 rounds of `Mutex`, `AsyncMutex`, and `Arc` each holding an 8 KiB `List<i64>`
+/// (~120 MB total if any handle or payload leaks).
+const string boundLockArcChurn = "List<i64> makeBlock(i64 seed) {\n    var xs = List<i64>()\n    for k in 0..1024 {\n        xs.append(seed + k)\n    }\n    return xs\n}\n\nvoid main() {\n    var i64 total = 0\n    for i in 0..5000 {\n        let Mutex<List<i64>> m = Mutex(makeBlock(i))\n        {\n            let g = m.lock()\n            total += g.value[0]\n        }\n        let AsyncMutex<List<i64>> am = AsyncMutex(makeBlock(i))\n        {\n            let g = am.lock()\n            Fiber.yieldNow()\n            total += g.value[1]\n        }\n        let Arc<List<i64>> a = Arc(makeBlock(i))\n        let b = a.share()\n        total += b.value[2]\n    }\n    print($\"churn ok 5000 {total > 0}\")\n}\n"
+
+test "bound: Mutex, AsyncMutex and Arc churn stays under 16 MB" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("lock-arc-churn")
+    goldenWrite(root, for: "lock_arc_churn.byn", as: boundLockArcChurn)
+    let program = Path.combine(root, "lock_arc_churn")
+    let built = boundStart(boundList([exe, "build", "-o", program, "lock_arc_churn.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: List<string>())
+    deleteWorkDir(root)
+    print($"Mutex/AsyncMutex/Arc churn peaked at {run.peakKb} KB, bound 16 MB\n{run.stderr}")
+    assert(run.exit == 0)
+    assert(run.stdout == "churn ok 5000 true\n")
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 16 * 1024)
+}
+
+/// Memory-gate audit P1: untimed `Io.run` accounts captured output through `byn_mem_note` so `BAYAN_MAX_MEMORY` trips
+/// instead of letting `byn_capture_add` grow past the process ceiling.
+const string boundUntimedCaptureCeiling = "void main() fails IoError {\n    let string[2] args = [\"-c\", \"head -c 268435456 /dev/zero | tr '\\\\0' 'a'\"]\n    let r = try Io.run(\"sh\", args.span)\n    print($\"len={r.stdout.length}\")\n}\n"
+
+test "bound: untimed Io.run capture respects BAYAN_MAX_MEMORY" {
+    if Target.os is .windows {
+        todo("`sh` and `ps` sample the resident set; Windows has neither")
+    }
+    let exe = boundExe()
+    let root = boundFresh("untimed-capture-ceiling")
+    goldenWrite(root, for: "capture.byn", as: boundUntimedCaptureCeiling)
+    let program = Path.combine(root, "capture")
+    let built = boundStart(boundList([exe, "build", "-o", program, "capture.byn"]), at: root, as: List<string>())
+    print(built.stderr)
+    assert(built.exit == 0)
+    let run = boundStart(boundList([program]), at: root, as: boundList(["BAYAN_MAX_MEMORY=64M"]))
+    deleteWorkDir(root)
+    print($"untimed Io.run under BAYAN_MAX_MEMORY=64M peaked at {run.peakKb} KB, exit {run.exit}\n{run.stderr}")
+    assert(run.exit != 0)
+    assert(run.stderr.contains("memory limit exceeded"))
+    assert(run.peakKb > 0)
+    assert(run.peakKb < 200 * 1024)
+}

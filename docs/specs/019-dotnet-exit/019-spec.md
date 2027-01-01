@@ -1,6 +1,6 @@
 # 019 — The .NET exit: goldens, a Bayān language server, CI from the bootstrap, and the C# archive
-Status: approved as amended through 2026-11-18 (owner, 2026-11-18)
-Release: unscheduled
+Status: done (019a landed 2026-11-23; 019b landed 2026-11-24, commit 930ba7deb)
+Release: 0.4.0
 Sources: docs/bayan-milestones.md (Target: zero dependencies; user 2026-11-13); docs/decisions/2026-11-16-006-after-022-roadmap-decisions.md (§1 order, §2 freeze E1–E3, §3 option (c), §4 ratchet, C# archive plan; user 2026-11-16); docs/decisions/2026-11-16-007-additional-concepts-review.md (Q9, syntax freeze until 019a); docs/bayan-roadmap.md (row 3)
 Created: 2026-11-17
 Landed: 019a on `dev` at 3a58221a1, 2026-11-23; the syntax freeze of revision 0023 is over (R29).

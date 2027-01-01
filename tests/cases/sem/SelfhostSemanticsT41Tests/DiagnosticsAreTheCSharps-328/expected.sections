@@ -1,4 +1,6 @@
 == diags.diag/interface-member-mismatch
+BYN2912 1:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
 BYN2715 13:12 `Square.area` is `string area()` but `IShape` requires `i64 area()`
   label does not match `IShape`
   help change the signature to `i64 area()`

@@ -853,6 +853,265 @@ bool qualityInMark(
 /// QualityReport.cs:307 `Where`.
 string qualityWhere(in ExternalSite s) uses alloc => $"{s.file}:{s.line}:{s.column}"
 
+/// One structured warning of a mutation JSON report (`bayan test --mutate --json` / `out/test/results.json`, spec 040 R1).
+struct MutationWarning {
+    string kind
+    string file    = ""
+    i64    line    = 0
+    i64    column  = 0
+    i64?   id      = null
+    string message = ""
+}
+
+/// Byte offset of 1-based `(line, column)` (columns in UTF-8 runes) in `bytes`, clamped to `bytes.length`.
+i64 qualityByteOffset(in List<u8> bytes, at i64 line, by i64 column) {
+    var i64 curLine = 1
+    var i64 offset = 0
+    while offset < bytes.length && curLine < line {
+        if bytes[offset] == 10 {
+            curLine += 1
+        }
+        offset += 1
+    }
+    var i64 curCol = 1
+    while offset < bytes.length && curCol < column {
+        if bytes[offset] == 10 {
+            break
+        }
+        offset += 1
+        while offset < bytes.length && (bytes[offset] & 0xC0) == 0x80 {
+            offset += 1
+        }
+        curCol += 1
+    }
+    return offset
+}
+
+/// 1-based `(line, column)` reached after `text` starting from `(line, column)`.
+(i64 line, i64 column) qualityEndPosition(i64 line, by i64 column, for string text) {
+    var el = line
+    var ec = column
+    for r in text.runes {
+        if u32(r) == 10 {
+            el += 1
+            ec = 1
+        } else {
+            ec += 1
+        }
+    }
+    return (el, ec)
+}
+
+/// Structured mutation warnings for `bayan test --mutate --json` (spec 040 R1): killed `@unobservable` marks,
+/// marks covering no mutant, and tests that failed unmutated.
+List<MutationWarning> qualityStructuredWarnings(
+    in MutationResult result,
+    by in emitter.Schema schema,
+    for in semantics.Ctx c,
+    from in List<i64> programTests
+) uses alloc {
+    var warnings = List<MutationWarning>()
+    for m in result.mutants {
+        if let u = m.site.unobservable {
+            if m.status is .killed or .timeout {
+                warnings.append(
+                    MutationWarning {
+                        kind: "markedMutantKilled",
+                        file: m.site.file,
+                        line: m.site.line,
+                        column: m.site.column,
+                        id: m.site.id,
+                        message: $"the mark is wrong: a test sees this ({m.site.original} → {m.site.mutated}, `{u}`)",
+                    },
+                )
+            }
+        }
+    }
+    for mark in c.unobservable {
+        var i64 found = -1
+        for i in 0..c.files.length {
+            if found < 0 && c.files[i].path == mark.file {
+                found = i
+            }
+        }
+        if found < 0 {
+            warnings.append(
+                MutationWarning {
+                    kind: "markCoversNoMutant",
+                    file: mark.file,
+                    line: 0,
+                    column: 0,
+                    message: $"the mark covers no mutant (`{mark.reason}`)",
+                },
+            )
+            continue
+        }
+        var source = lexer.SourceText.create(c.files[found].path, from: c.files[found].text.copy())
+        var covered = false
+        for s in schema.sites {
+            if qualityInMark(in mark, for: in s.site, through: ref source) {
+                covered = true
+            }
+        }
+        continue if covered
+        let at = source.getLinePosition(mark.span.start)
+        warnings.append(
+            MutationWarning {
+                kind: "markCoversNoMutant",
+                file: mark.file,
+                line: at.line,
+                column: at.column,
+                message: $"the mark covers no mutant (`{mark.reason}`)",
+            },
+        )
+    }
+    for t in result.excluded {
+        var file = ""
+        var i64 line = 0
+        var title = ""
+        if t >= 0 && t < programTests.length {
+            let tid = programTests[t]
+            title = c.tests[tid].title
+            let f = c.tests[tid].file
+            if f != -1 {
+                file = c.files[f].path
+                line = t11Line(in c.files[f].text, at: c.tests[tid].span.start)
+            }
+        }
+        warnings.append(
+            MutationWarning {
+                kind: "testFailedUnmutated",
+                file: file,
+                line: line,
+                column: 1,
+                message: $"test {title} does not pass unmutated; left out",
+            },
+        )
+    }
+    return warnings
+}
+
+/// Structured mutation warnings for an external-mode run (`bayan test --mutate --run`).
+List<MutationWarning> qualityExternalWarnings(in List<ExternalResult> results) uses alloc {
+    var warnings = List<MutationWarning>()
+    for r in results {
+        if let u = r.site.unobservable {
+            if r.status is .killed or .timeout {
+                warnings.append(
+                    MutationWarning {
+                        kind: "markedMutantKilled",
+                        file: r.site.file,
+                        line: r.site.line,
+                        column: r.site.column,
+                        id: r.site.id,
+                        message: $"the mark is wrong: a test sees this ({r.site.original} → {r.site.mutated}, `{u}`)",
+                    },
+                )
+            }
+        }
+    }
+    return warnings
+}
+
+/// Spec 040 R1: structured JSON report for `bayan test --mutate --json` and `out/test/results.json`.
+string qualityMutationResultJson(
+    in MutationReport r,
+    by in List<MutationWarning> warnings,
+    from in List<semantics.SourceFile> files,
+    string? package = null,
+    string mode = "safe",
+    string target = ""
+) uses alloc {
+    let killed = r.totals[0]
+    let survived = r.totals[1]
+    let timedOut = r.totals[2]
+    let marked = r.totals[3]
+    let notReached = r.totals[4]
+    let notEmitted = r.totals[5]
+    let total = killed + survived + timedOut + marked + notReached + notEmitted
+    let scored = killed + timedOut + survived
+    let score = scored == 0 ? "100" : gatesFmt(killed + timedOut, by: scored)
+    var w = T11Json {}
+    t11JsonOpen(ref w, for: null, by: "{")
+    t11JsonValue(ref w, for: "version", by: "1")
+    t11JsonValue(ref w, for: "kind", by: t11JsonString("mutation"))
+    t11JsonValue(ref w, for: "tool", by: t11JsonString(r.tool))
+    if let pkg = package {
+        t11JsonValue(ref w, for: "package", by: t11JsonString(pkg))
+    } else {
+        t11JsonValue(ref w, for: "package", by: "null")
+    }
+    t11JsonValue(ref w, for: "mode", by: t11JsonString(mode))
+    t11JsonValue(ref w, for: "target", by: t11JsonString(target))
+    t11JsonOpen(ref w, for: "summary", by: "{")
+    t11JsonValue(ref w, for: "total", by: $"{total}")
+    t11JsonValue(ref w, for: "killed", by: $"{killed}")
+    t11JsonValue(ref w, for: "survived", by: $"{survived}")
+    t11JsonValue(ref w, for: "timedOut", by: $"{timedOut}")
+    t11JsonValue(ref w, for: "notReached", by: $"{notReached}")
+    t11JsonValue(ref w, for: "marked", by: $"{marked}")
+    t11JsonValue(ref w, for: "notEmitted", by: $"{notEmitted}")
+    t11JsonValue(ref w, for: "scorePercent", by: score)
+    t11JsonValue(ref w, for: "buildMs", by: t11JsonMilliseconds(r.buildNanos))
+    t11JsonValue(ref w, for: "meanMutantMs", by: t11JsonMilliseconds(i64(r.mean * 1e9 + 0.5)))
+    t11JsonValue(ref w, for: "maxMutantMs", by: t11JsonMilliseconds(i64(r.max * 1e9 + 0.5)))
+    t11JsonClose(ref w, by: "}")
+    t11JsonOpen(ref w, for: "surviving", by: "[")
+    for f in r.files {
+        for m in f.mutants {
+            continue if m.status != "survived"
+            let s = m.site
+            t11JsonOpen(ref w, for: null, by: "{")
+            t11JsonValue(ref w, for: "id", by: $"{s.id}")
+            t11JsonValue(ref w, for: "file", by: t11JsonString(s.file))
+            t11JsonOpen(ref w, for: "span", by: "{")
+            var i64 fileIdx = -1
+            for fi in 0..files.length {
+                if fileIdx < 0 && (files[fi].path == s.file || files[fi].displayPath == s.file) {
+                    fileIdx = fi
+                }
+            }
+            if fileIdx >= 0 {
+                let start = qualityByteOffset(in files[fileIdx].text, at: s.line, by: s.column)
+                var end = start + s.original.bytes.length
+                if end > files[fileIdx].text.length {
+                    end = files[fileIdx].text.length
+                }
+                t11JsonValue(ref w, for: "start", by: $"{start}")
+                t11JsonValue(ref w, for: "end", by: $"{end}")
+            }
+            let endPos = qualityEndPosition(s.line, by: s.column, for: s.original)
+            t11JsonValue(ref w, for: "line", by: $"{s.line}")
+            t11JsonValue(ref w, for: "column", by: $"{s.column}")
+            t11JsonValue(ref w, for: "endLine", by: $"{endPos.line}")
+            t11JsonValue(ref w, for: "endColumn", by: $"{endPos.column}")
+            t11JsonClose(ref w, by: "}")
+            t11JsonValue(ref w, for: "operator", by: t11JsonString(s.op))
+            t11JsonValue(ref w, for: "original", by: t11JsonString(s.original))
+            t11JsonValue(ref w, for: "mutated", by: t11JsonString(s.mutated))
+            t11JsonValue(ref w, for: "suggestedCase", by: t11JsonString(m.suggestion ?? qualitySuggest(s.op)))
+            t11JsonClose(ref w, by: "}")
+        }
+    }
+    t11JsonClose(ref w, by: "]")
+    t11JsonOpen(ref w, for: "warnings", by: "[")
+    for warn in warnings {
+        t11JsonOpen(ref w, for: null, by: "{")
+        t11JsonValue(ref w, for: "kind", by: t11JsonString(warn.kind))
+        if let id = warn.id {
+            t11JsonValue(ref w, for: "id", by: $"{id}")
+        }
+        t11JsonValue(ref w, for: "file", by: t11JsonString(warn.file))
+        t11JsonValue(ref w, for: "line", by: $"{warn.line}")
+        t11JsonValue(ref w, for: "column", by: $"{warn.column}")
+        t11JsonValue(ref w, for: "message", by: t11JsonString(warn.message))
+        t11JsonClose(ref w, by: "}")
+    }
+    t11JsonClose(ref w, by: "]")
+    t11JsonClose(ref w, by: "}")
+    return $"{t11JsonText(in w)}\n"
+}
+
 /// GatesTests.cs:12 `Cov`: a coverage report of the one file `a.byn`.
 QualityReport gatesCov(
     move List<i64> covered,

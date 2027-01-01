@@ -1,7 +1,7 @@
 # In-band errors and C-boundary safety (sshole lessons)
 
-Status: open (W0 landed through plan 007; W1 to W3 are not recorded as merged).
-Release: unscheduled
+Status: in progress (W0 landed through plan 007; W1 landed in 0.5.10 Wave 2.4; W2–W7 deferred to 0.6.0+).
+Release: 0.5.10 (W1)
 Sources: Q711
 
 Date: 2026-11-07. Plan only: no code, spec or test edits. Spec gaps below are proposals for handoff Questions.

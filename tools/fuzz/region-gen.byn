@@ -4085,48 +4085,54 @@ string relatedSampleWith(string name, for string needle) uses alloc {
 }
 
 /// The error codes `check` ($BAYAN_EXE, default `bayan`) gives program `text` (written to
-/// tmp/fuzz/region-gen-test/<name>/main.byn) outside the `--tasks` region codes, comma-separated; "" when none.
-string otherCodes(string text, as string name) uses fs, process, env, alloc {
-    let dir = Path.combine("tmp/fuzz/region-gen-test", name)
-    makeDirs(dir)
+/// `<root>/<name>/main.byn`) outside the `--tasks` region codes, comma-separated; "" when none.
+string otherCodes(string text, as string name, at string root) uses fs, process, env, alloc {
+    let dir = Path.combine(root, name)
+    Io.createDirectory(dir) catch { }
     let path = Path.combine(dir, "main.byn")
     Io.writeFile(path, text.bytes) catch { return "cannot write" }
     var args = List<string>()
     for a in ["check", path, "--all", "--diagnostics", "json"] { args.append(a) }
     let p = Io.run(Env.get("BAYAN_EXE") ?? "bayan", args.span) catch { return "cannot run" }
     if p.exitCode != 0 && p.exitCode != 1 { return $"exit {p.exitCode}" }
-    var other = ""
+    var other = StrBuf(capacity: 32)
     for row in p.stderr.parts(by: "\n") {
         let k = row.position("\"code\":\"") ?? -1
         if k < 0 || !row.contains("\"severity\":\"error\"") { continue }
         let rest = row[k + 8..]
         let code = rest[..(rest.position("\"") ?? rest.length)]
-        if !"BYN3305,BYN3306,BYN3323,BYN3326,BYN3324,BYN3327,BYN6213,BYN6214".contains(code) { other = $"{other}{code}," }
+        if !"BYN3305,BYN3306,BYN3323,BYN3326,BYN3324,BYN3327,BYN6213,BYN6214,BYN6403".contains(code) {
+            other.append(code)
+            other.append(",")
+        }
     }
-    return other
+    return other.finish()
 }
 
 test "channel of tasks: generated send sink and chanwrap forms check with only region codes" {
+    let root = Test.tempDir()
     let sink = taskSampleWith(".item1.send(move t")
-    assert sink.contains(" = Channel<Task<i32>>.open(capacity: 1)\n") && otherCodes(sink, as: "send") == ""
+    assert sink.contains(" = Channel<Task<i32>>.open(capacity: 1)\n") && otherCodes(sink, as: "send", at: root) == ""
     let inner = relatedSampleWith("chanwrap", for: ".item1.share()\n        try ")
-    assert inner.length > 0 && otherCodes(inner, as: "chanwrap-inner") == ""
+    assert inner.length > 0 && otherCodes(inner, as: "chanwrap-inner", at: root) == ""
     let outer = relatedSampleWith("chanwrap", for: ".item1.share()\n    scope {")
-    assert outer.length > 0 && otherCodes(outer, as: "chanwrap-outer") == ""
+    assert outer.length > 0 && otherCodes(outer, as: "chanwrap-outer", at: root) == ""
 }
 
 test "return panic in a task function: generated panicret forms check with only region codes" {
+    let root = Test.tempDir()
     let inside = relatedSampleWith("panicret", for: "    scope {\n        if b {\n            return panic(\"x\")")
-    assert inside.length > 0 && otherCodes(inside, as: "panicret-inside") == ""
+    assert inside.length > 0 && otherCodes(inside, as: "panicret-inside", at: root) == ""
     let outside = relatedSampleWith("panicret", for: "{\n    if b {\n        return panic(\"x\")")
-    assert outside.length > 0 && otherCodes(outside, as: "panicret-outside") == ""
+    assert outside.length > 0 && otherCodes(outside, as: "panicret-outside", at: root) == ""
 }
 
 test "peek helpers: generated refnoise peek and peekList forms check with only region codes" {
+    let root = Test.tempDir()
     let one = relatedSampleWith("refnoise", for: "(ref i64 n, by Task<i32> t) {\n    n += i64(t.join())")
-    assert one.length > 0 && otherCodes(one, as: "refnoise-peek") == ""
+    assert one.length > 0 && otherCodes(one, as: "refnoise-peek", at: root) == ""
     let list = relatedSampleWith("refnoise", for: "(ref List<i64> xs, by Task<i32> t) {\n    xs.append(i64(t.join()))")
-    assert list.length > 0 && otherCodes(list, as: "refnoise-peeklist") == ""
+    assert list.length > 0 && otherCodes(list, as: "refnoise-peeklist", at: root) == ""
 }
 
 // ---------- Families ----------

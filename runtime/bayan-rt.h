@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 40
+#define BYN_RUNTIME_VERSION 42
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,6 +22,16 @@
 #define BYN_NORETURN _Noreturn
 #define BYN_COLD
 #define BYN_UNLIKELY(x) (x)
+#endif
+
+/* The fiber backend that runs each fiber on its own OS thread (bayan-rt.c, Fibers): chosen under Fil-C, which rejects
+ * inline assembly, and under BYN_FIBER_FORCE_THREAD, to test it on a plain compiler; Windows keeps its own fibers.
+ * Each OS thread (main or worker) owns a carrier holding its per-worker state; fibers created on it share that carrier
+ * through a thread-local pointer and take turns under the carrier's baton, so multiple workers still run concurrently. */
+#if !defined(_WIN32) && !defined(__wasm32__) && (defined(__FILC__) || defined(BYN_FIBER_FORCE_THREAD))
+#ifndef BYN_FIBER_THREAD
+#define BYN_FIBER_THREAD
+#endif
 #endif
 
 /* ── Strings ─────────────────────────────────────────────────────────────── */
@@ -101,17 +111,23 @@ typedef struct byn_panic_handler {
 #define BYN_PANIC_CATCH(h) setjmp((h)->jump)
 #endif
 
+#if defined(BYN_FIBER_THREAD)
+byn_panic_handler** byn_panic_handlers_slot(void);
+#define byn_panic_handlers (*byn_panic_handlers_slot())
+#else
 extern _Thread_local byn_panic_handler* byn_panic_handlers;
+#endif
 /* Set by `Panic.handler = f`, the first statement of `main`; runs after the handlers and before the trace. */
 extern void (*byn_on_panic)(byn_panic_info);
 /* `Process.cleanup = f` (§7.6): set from a leading statement of `main`; installs the fatal-signal handler. */
 void byn_process_cleanup_set(void (*f)(void));
 /* Runs the cleanup hook if one is set and it has not run yet. */
 void byn_process_cleanup_run(void);
-/* `Signals` (§13.11), POSIX: `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
+/* `Signals` (§13.11): `Signal` ordinals (resize, stop, resume, interrupt, terminate, hangup, quit). `cases` is a
  * bit mask of them. byn_signals_open traps a capacity below 1 and returns BYN_IO_ALREADY_EXISTS when an open receiver
  * claims one of the cases; byn_sigrecv_receive parks until a case is pending and returns it, or -2 when canceled, and
- * panics under Io.Blocking with none pending. Windows: open panics (not built yet). */
+ * panics under Io.Blocking with none pending. Windows: CTRL_C/CTRL_BREAK map to interrupt and CLOSE/LOGOFF/SHUTDOWN
+ * map to terminate; other cases are accepted and never fire, and stopNow does nothing. */
 typedef int32_t byn_builtin_Signal;
 typedef struct byn_sigrecv byn_sigrecv;
 uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, const char* file, int line);
@@ -138,6 +154,9 @@ byn_panic_info byn_panic_current(void);
 /* Ends a handler: runs the next one of the running fiber's chain; at its end kills every live streamed child's tree
  * (byn_kill_all_children), then runs `Panic.handler`, prints the trace and aborts. */
 BYN_NORETURN void byn_panic_resume(void);
+/* `Test.assertPanics`: runs `fn(env)` catching any panic raised inside it; panics if `fn` returns without panicking, or
+ * if `has_expected` is true and the panic message does not contain `expected`. */
+void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_str expected, const char* file, int line);
 
 /* ── Ownership checker (debug builds) ────────────────────────────────────── */
 
@@ -336,7 +355,12 @@ struct byn_alloc {
 extern byn_alloc byn_general;
 /* `context.allocator`; set by `context (allocator: …)`. One per thread (spec 027 P7): each worker has its own, and the
  * fiber switch saves and restores it per fiber. */
+#if defined(BYN_FIBER_THREAD)
+byn_alloc** byn_context_slot(void);
+#define byn_context (*byn_context_slot())
+#else
 extern _Thread_local byn_alloc* byn_context;
+#endif
 /* Frees a scratch block taken from `from` where it can: General's; an arena's stays until reset. Only those two allocators
  * exist; a new one whose blocks must be freed one by one needs a case here, or every release-on-replace site (ListReplace)
  * leaks under it. */
@@ -523,7 +547,7 @@ typedef struct byn_map_hdr {
 /* Compares a stored key with a probe key (both point at a K). */
 typedef bool (*byn_key_eq)(const void* a, const void* b);
 
-/* The entry holding `key`, or -1. */
+/* `Map.tryGet` / `Map[k]` / `Map.contains`: the entry holding `key`, or -1 (wrapped as `V?`, panic, or `bool`). */
 int64_t byn_map_find(const byn_map_hdr* h, const void* keys, int64_t ksize, const void* key, uint64_t hash, byn_key_eq eq);
 /* The entry for `key`; a new one is appended (*added set) and the caller stores the key. */
 int64_t byn_map_insert(byn_map_hdr* h, void** keys, int64_t ksize, void** vals, int64_t vsize, const void* key,
@@ -794,6 +818,18 @@ static inline uint32_t byn_to_char_u(uint64_t v, const char* file, int line) {
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
         return (T)v; }
@@ -811,6 +847,18 @@ BYN_INT_TYPES(BYN_DEF_ARITH)
         if (v != v) return 0; \
         if (v <= (double)BYN_MIN(T, S)) return BYN_MIN(T, S); \
         if (v >= (double)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_i(int64_t v) { \
+        if (S) { \
+            if (v < (int64_t)BYN_MIN(T, S)) return BYN_MIN(T, S); \
+            if (v > (int64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+            return (T)v; \
+        } \
+        if (v <= 0) return (T)0; \
+        if ((uint64_t)v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
+        return (T)v; } \
+    static inline T byn_sat_##N##_u(uint64_t v) { \
+        if (v > (uint64_t)BYN_MAX(T, S)) return BYN_MAX(T, S); \
         return (T)v; } \
     static inline T byn_f2ic_##N(double v, const char* f, int l) { \
         if (BYN_UNLIKELY(!(v - (double)BYN_MIN(T, S) > -1.0 && v < (double)BYN_MAX(T, S) + 1.0))) bayan_trap_range(f, l); \
@@ -852,9 +900,17 @@ byn_time byn_time_now(void);
 uint32_t byn_fs_rename(byn_str path, byn_str dest);
 /* `Fs.rename(path, to:, replacing:)`: with `replacing` false the rename itself refuses an existing `dest` of any kind, in one
  * step (macOS renameatx_np RENAME_EXCL, Linux renameat2 RENAME_NOREPLACE, Windows MoveFileExW without
- * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A system or file system without that step is `unsupported`; there
- * is no check followed by a rename. */
+ * MOVEFILE_REPLACE_EXISTING): `alreadyExists`, nothing moved. A rename onto the same file succeeds everywhere (Q1423).
+ * A system or file system without that step is `unsupported`; there is no check followed by a rename. */
 uint32_t byn_fs_rename_to(byn_str path, byn_str dest, bool replacing);
+/* `Fs.swap(path, with: other)`: atomically exchanges the entries at `path` and `other` in one step (macOS
+ * renameatx_np RENAME_SWAP, Linux renameat2 RENAME_EXCHANGE). Both must exist on the same device; a system or file
+ * system without that step is `unsupported`. */
+uint32_t byn_fs_swap(byn_str path, byn_str other);
+/* `Fs.caseRule(of: dir)`: whether names in `dir` compare case-sensitively (`CaseRule`'s ordinal). */
+typedef int32_t byn_builtin_CaseRule;
+enum { BYN_CASE_SENSITIVE = 0, BYN_CASE_INSENSITIVE = 1, BYN_CASE_UNKNOWN = 2 };
+uint32_t byn_fs_case_rule(byn_str dir, int32_t* out);
 /* `Fs.clone`: a new file `dest` sharing the blocks of the file `path` until one of them is written, with its bytes, mode,
  * times and extended attributes (macOS fclonefileat, on APFS). A taken `dest` is `alreadyExists`, a directory `isDirectory`,
  * another volume `crossDevice`; a file system that cannot, and any other system, is `unsupported`. It never copies the bytes. */
@@ -952,6 +1008,9 @@ uint32_t byn_file_open(byn_str path, bool create, byn_file** out);
 /* `Io.create(path, replacing:)`: with `replacing` true as `Io.create(path)`; with it false the file is made only if nothing has
  * the name, a dangling link included (O_CREAT | O_EXCL, CREATE_NEW), and one that is there fails `alreadyExists`, untouched. */
 uint32_t byn_file_create(byn_str path, bool replacing, byn_file** out);
+/* `Io.append(path)` (Q1390): read and write, opened for appending (created if missing, existing bytes kept; POSIX
+ * O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC, Windows OPEN_ALWAYS with atomic end-of-file writes). */
+uint32_t byn_file_append(byn_str path, byn_file** out);
 /* `File.size()`: the size now (fstat, GetFileSizeEx). `out` may be NULL. */
 uint32_t byn_file_size(byn_file* f, int64_t* out);
 /* `File.read(at:, to:)`: up to len bytes from offset into ptr, looping over short reads until len bytes or the end of
@@ -968,6 +1027,15 @@ uint32_t byn_file_sync(byn_file* f);
 uint32_t byn_file_identity_of(byn_file* f, byn_file_identity* out);
 /* A `File`'s drop: closes the file and frees f; NULL does nothing. A close error is dropped (`sync()` reports one). */
 void byn_file_drop(byn_file* f);
+
+/* `MappedFile` (`Io.map`): a read-only memory mapping of a file on the runtime heap, freed by byn_mapped_file_drop.
+ * An empty file maps nothing (`ptr == NULL, len == 0`). A path holding NUL fails BYN_IO_INVALID_INPUT, a directory
+ * BYN_IO_IS_DIRECTORY. */
+typedef struct byn_mapped_file byn_mapped_file;
+uint32_t byn_io_map(byn_str path, byn_mapped_file** out);
+byn_str byn_mapped_file_bytes(byn_mapped_file* m);
+int64_t byn_mapped_file_size(byn_mapped_file* m);
+void byn_mapped_file_drop(byn_mapped_file* m);
 
 /* `Rt.Internal.executablePath`: the absolute path of the running executable, copied into `*out` from `alloc`. False, where the
    builtin gives null, when the OS cannot say or the path is not valid UTF-8. */
@@ -1004,8 +1072,10 @@ bool byn_rt_flock_holds_on(int64_t f_type);
 /* ── Fibers (internal, spec 027 T25) ─────────────────────────────────────── */
 
 /* A fiber: its own 1 MiB stack (main's: the thread's stack size, byn_fiber_main_stack), run by switching to it from the thread or another fiber of the same thread. On
- * x86-64 and AArch64 outside Windows the stack is mmap'd with one PROT_NONE guard page below it and the switch is
- * the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber. Elsewhere (wasm32) creating one panics.
+ * x86-64 and AArch64 outside Windows and Fil-C the stack is mmap'd with one PROT_NONE guard page below it and the
+ * switch is the runtime's own assembly; on Windows it is CreateFiberEx/SwitchToFiber; under Fil-C (or
+ * BYN_FIBER_FORCE_THREAD) each fiber is an OS thread that runs only while it holds its carrier's baton
+ * (BYN_FIBER_THREAD). Elsewhere (wasm32) creating one panics.
  * Each switch also saves the 027 T24 per-fiber items (the panic in flight, byn_panic_handlers, byn_context) into the
  * outgoing fiber, or the thread, and restores them from the incoming one; a new fiber starts with no panic and no
  * handlers, and with its creator's byn_context. */
@@ -1636,6 +1706,11 @@ void byn_assert_diff_free(byn_str diff);
    message is kept whole, past the 1024 bytes a panic message otherwise keeps. */
 BYN_NORETURN void byn_panic_with_diff(byn_str message, byn_str left_view, byn_str right_view, byn_str left, byn_str right,
                                       byn_str left_label, byn_str right_label, const char* file, int line);
+/* Like byn_panic_with_diff for struct/array sides built in temporary writers: formats the diff, releases all four
+   writers before raising the panic (so `assertPanics` catches do not leak them), then panics. */
+BYN_NORETURN void byn_panic_with_diff_bufs(byn_str message, byn_writer* left_view, byn_writer* right_view,
+                                           byn_writer* left, byn_writer* right, byn_str left_label, byn_str right_label,
+                                           const char* file, int line);
 
 
 /* ── Decimal (`dec`, spec §3.1, revision 0024) ───────────────────────────── */
@@ -1685,6 +1760,9 @@ byn_decimal byn_decimal_ceiling(byn_decimal d);
 bool byn_decimal_parse(byn_str s, byn_decimal* out);
 /* The digits with the scale's fractional digits after a `.` (`1.50`, `-0.025`); no exponent. */
 void byn_w_decimal(byn_writer* w, byn_decimal d);
+/* `{d, digits: n}` (Q1378): rounded to `digits` fractional digits (nearest, ties away from zero) when `d`'s scale is
+ * larger, then zero-padded to `digits` fractional digits; never prints `-0`. */
+void byn_decimal_w_digits(byn_writer* w, byn_decimal d, int64_t digits);
 byn_str byn_decimal_string(byn_decimal d, byn_alloc* to);
 
 

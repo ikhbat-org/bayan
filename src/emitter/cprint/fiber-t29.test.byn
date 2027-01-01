@@ -73,3 +73,59 @@ test "fiber t29: a child with a relocatable channel or sender parameter gets an 
     assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "receiveRef"))
     assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "taskValue"))
 }
+
+test "fiber t29: spec 036 R5 t68Writable covers every concurrency handle, builtin value, and data union" {
+    let text = """
+        import std.time
+
+        union Event {
+            tick(i64 n)
+            note(string text)
+        }
+
+        void mutexRef(ref Mutex<string> m) {}
+
+        void asyncMutexRef(ref AsyncMutex<string> m) {}
+
+        void arcRef(ref Arc<string> a) {}
+
+        void atomicRef(ref Atomic<i64> a) {}
+
+        void uptimeVal(Uptime u) {}
+
+        void eventVal(Event e) {}
+
+        void main() {}
+        """
+    var c = fbCompile(text)
+    assert fbErrors(in c) == ""
+    let str = semantics.prim(.string)
+    let nonReloc = semantics.internOwned(ref c, by: semantics.prim(.i64))
+    // Relocatable concurrency handles do not expose child-arena pointers.
+    assert !t68Writable(ref c, for: semantics.internHandle(ref c, by: .mutex, for: str), at: 0)
+    assert !t68Writable(ref c, for: semantics.internHandle(ref c, by: .asyncMutex, for: str), at: 0)
+    assert !t68Writable(ref c, for: semantics.internHandle(ref c, by: .arc, for: str), at: 0)
+    assert !t68Writable(ref c, for: semantics.internHandle(ref c, by: .atomic, for: semantics.prim(.i64)), at: 0)
+    assert !t68Writable(ref c, for: semantics.internHandle(ref c, by: .receiver, for: str), at: 0)
+    // Non-relocatable payloads in locks/channels, lock guards, and callback handles stay writable.
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .mutex, for: nonReloc), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .asyncMutex, for: nonReloc), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .mutexGuard, for: str), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .asyncMutexGuard, for: str), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .reserved, for: str), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .registration, for: str), at: 0)
+    assert t68Writable(ref c, for: semantics.internHandle(ref c, by: .arc, for: semantics.internSpan(ref c, by: semantics.prim(.u8), readOnly: false)), at: 0)
+    // Immutable value builtins (`Uptime`, `Symbol`) are not writable; `Arena` and `StrBuf` are.
+    assert !t68Writable(ref c, for: semantics.builtinType(.uptime), at: 0)
+    assert !t68Writable(ref c, for: semantics.builtinType(.symbol), at: 0)
+    assert t68Writable(ref c, for: semantics.builtinType(.arena), at: 0)
+    assert t68Writable(ref c, for: semantics.builtinType(.strBuf), at: 0)
+    // Spawned children with these parameters get their own child arena.
+    var cc = CCtx {}
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "mutexRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "asyncMutexRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "arcRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "atomicRef"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "uptimeVal"))
+    assert t68OwnArena(ref cc, from: ref c, for: fbNamed(in c, for: "eventVal"))
+}

@@ -19,5 +19,7 @@
   "builtins": [
     "Print"
   ],
-  "diagnostics": []
+  "diagnostics": [
+    "BYN2912"
+  ]
 }

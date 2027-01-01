@@ -4,7 +4,7 @@
 #   bash scripts/test.sh [--jobs N] [--only golden|bayan|parity|scripts|repo|runtime|docs] [--skip <part>]... [--shard i/n] [--coverage]
 # Parts, in order:
 #   golden   $BAYAN_EXE test tests/cases --jobs N (the self-hosted golden runner, src/driver/golden.byn)
-#   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module
+#   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module, and tools/fuzz/region-gen.byn
 #   parity   scripts/parity/run.sh <tool> --impl $BAYAN_EXE for each tests/parity/cli-<tool> (spec 019 T25); skipped on Windows
 #   scripts  scripts/ci/script-tests.sh: unix on macOS and Linux; SCRIPT_TESTS_GROUPS replaces the groups
 #            (ci.yml: `fast` or `fast docs` in the other-parts job, `slow` in the slow job), less the docs group (its own
@@ -32,8 +32,8 @@
 # BAYAN_RESULT_CACHE=off|on|record (spec 020 T9, R25; default off, anything else is a usage error): off prints `result cache: off`
 # and nothing else changes. on and record compute the one whole-suite key once (`key` of tools/selfhost/result-cache.byn, run by
 # $BAYAN_EXE); a host where it cannot be computed prints the tool's `result cache: key unavailable: ...` line and runs every part
-# as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env` rows of
-# scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
+# as off does, recording nothing (R12). With the key, every part that runs gets only the allow-listed variables (the `env`,
+# `env-file` and `env-out` rows of scripts/selfhost/result-cache.tsv, R4; HOME is one of them) and a new empty BAYAN_CACHE in the log
 # directory (R6), and `store` is handed its units.tsv row. on also calls `lookup` once per asked part before any runs: a hit is
 # reported from its entry and not started, except the sample (R16, Q1291 (b): each hit whose sha256 of HEAD's commit + part falls in the first 5% of the range; a run may rerun none), which reruns, and fails the run with a
 # SOUNDNESS: line when it does not pass; barred parts and misses run. record never calls `lookup`. The cache never picks parts:
@@ -160,11 +160,21 @@ need_driver() {
   else
     local exe="$logs/bayan" pinned
     [ $os = windows ] && exe="$logs/bayan.exe"
-    # the pinned bayan builds src/driver; its output is cached by tree hash (scripts/stage1-cache.sh), so a clean tree that was
-    # built before copies it, and a dirty src, bootstrap, lib or runtime builds as before. Not with PINNED_BAYAN (tests).
-    local ckey=""
+    # the pinned bayan builds src/driver; its output is cached by unified cross-worktree key (scripts/stage1-cache.sh, Spec 039 R13),
+    # sharing hits with bootstrap-build.sh and dev.sh when the pinned ref's bootstrap/ matches HEAD:bootstrap. Not with PINNED_BAYAN (tests).
+    local ckey="" pin_ref pin_boot head_boot
     if pinned="$(bash scripts/pinned-bayan.sh 2>"$logs/driver.log")"; then
-      [ -n "${PINNED_BAYAN:-}" ] || ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(cc_identity)")" || ckey=""
+      if [ -z "${PINNED_BAYAN:-}" ]; then
+        pin_ref="${PINNED_BAYAN_REF:-dev}"
+        [ -n "${PINNED_BAYAN_REF:-}" ] || git rev-parse -q --verify "dev^{commit}" >/dev/null 2>&1 || pin_ref=origin/dev
+        pin_boot="$(git rev-parse -q --verify "$pin_ref:bootstrap" 2>/dev/null || true)"
+        head_boot="$(git rev-parse -q --verify "HEAD:bootstrap" 2>/dev/null || true)"
+        if [ -z "$pin_boot" ] || [ "$pin_boot" = "$head_boot" ]; then
+          ckey="$(bash scripts/stage1-cache.sh key)" || ckey=""
+        else
+          ckey="$(bash scripts/stage1-cache.sh key "pinned $pinned $(bash scripts/stage1-cache.sh identity)")" || ckey=""
+        fi
+      fi
       if [ -n "$ckey" ] && bash scripts/stage1-cache.sh get "$ckey" "$exe"; then driver=$exe
       elif "$pinned" build --mode safe --package src -o "$exe" src/driver >>"$logs/driver.log" 2>&1; then
         driver=$exe; [ -z "$ckey" ] || bash scripts/stage1-cache.sh put "$ckey" "$exe"
@@ -189,19 +199,21 @@ bayan_tests() {
   # L025 (bayan-emit --many in three modes over the seed corpora) runs 100-200 s on a loaded host: past the 60 s default
   # per-test timeout, well inside its own 120 s-per-run bound. Five minutes per test block; a caller's value wins.
   export BAYAN_TEST_TIMEOUT_MS=${BAYAN_TEST_TIMEOUT_MS:-300000}
+  # Plan 062 item 1.1: every src/, lib/std/, and fuzz test block runs the lowering's ownership verifier.
   if [ $coverage = 1 ]; then
-    bash scripts/quality/coverage.sh || rc=1
+    BAYAN_VERIFY_OWNERSHIP=1 bash scripts/quality/coverage.sh || rc=1
   else
     for d in src/*/; do
       d=${d%/}
       grep -lq '^test "' "$d"/*.byn 2>/dev/null || continue
-      echo "== $d"; "$driver" test --package src "$d" || rc=1
+      echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test --package src "$d" || rc=1
     done
   fi
   for d in lib/std/*/; do
     d=${d%/}
-    echo "== $d"; "$driver" test "$d" || rc=1
+    echo "== $d"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test "$d" || rc=1
   done
+  echo "== tools/fuzz/region-gen.byn"; BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tools/fuzz/region-gen.byn || rc=1
   return $rc
 }
 
@@ -347,7 +359,7 @@ if [ $rcache != off ]; then
     kline=$(printf '%s\n' "$kout" | grep '^result cache: key unavailable: ' | head -n 1)
     echo "${kline:-result cache: key unavailable: key exited $krc: $(printf '%s\n' "$kout" | head -n 1)}"
   else
-    allow=" $(awk -F '\t' '$1 == "env" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
+    allow=" $(awk -F '\t' '$1 == "env" || $1 == "env-file" || $1 == "env-out" { printf "%s ", $2 }' scripts/selfhost/result-cache.tsv) "
     mkdir -p "$logs/bayan-cache"
   fi
 fi
@@ -372,8 +384,8 @@ if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden case
 else part golden "" "bayan test tests/cases --jobs $jobs$shard_detail" with_shard golden_run; fi
 
 if [ -n "${TEST_SH_BAYAN:-}" ]; then part bayan "$TEST_SH_BAYAN" "Bayān tests" "$TEST_SH_BAYAN"
-elif [ $coverage = 1 ]; then part bayan "" "test blocks of src/ under coverage and the ratchet, and of lib/std/" bayan_tests
-else part bayan "" "test blocks of src/ and lib/std/" bayan_tests; fi
+elif [ $coverage = 1 ]; then part bayan "" "test blocks of src/ under coverage and the ratchet, lib/std/ and tools/fuzz/region-gen.byn" bayan_tests
+else part bayan "" "test blocks of src/, lib/std/ and tools/fuzz/region-gen.byn" bayan_tests; fi
 
 if [ -n "${TEST_SH_PARITY:-}" ]; then part parity "$TEST_SH_PARITY" "CLI parity cases" "$TEST_SH_PARITY"
 elif [ $os = windows ]; then skip parity "the CLI parity cases run on Linux and macOS only (bash steps, symlinks)"

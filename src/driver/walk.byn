@@ -11,13 +11,20 @@ struct T6Pending {
     string canonical
 }
 
-/// Format.cs:183 `IsSkippedDirectory`: dot-directories and `node_modules` or `obj` anywhere, `bin`, `dist` and `tmp` only directly under the walk root.
+/// Format.cs:183 `IsSkippedDirectory` plus `docs/memory-leaks.md` rule 1: dot-directories and
+/// `node_modules`/`obj`/`Library`/`target`/`out`/`build` anywhere, `bin`, `dist` and `tmp` only directly under the walk root.
 bool t6IsSkippedDirectory(string name, bool atRoot) =>
     name.startsWith(".") || name.equals("node_modules", as: .caseless) || name.equals("obj", as: .caseless)
+    || name.equals("Library", as: .caseless) || name.equals("target", as: .caseless)
+    || name.equals("out", as: .caseless) || name.equals("build", as: .caseless)
     || (atRoot
         && (name.equals("bin", as: .caseless)
             || name.equals("dist", as: .caseless)
             || name.equals("tmp", as: .caseless)))
+
+const i64 walkMaxFiles = 20000
+const i64 walkMaxBytes = 268435456
+const i64 walkMaxDirs = 200000
 
 /// Format.cs:121-122 `Inside`: `real` is `within` or lies under it; every path is inside without a bound. The separator is
 /// `Path.DirectorySeparatorChar`, and `Path.EndsInDirectorySeparator` takes `/` or `\` on Windows and `/` elsewhere.
@@ -47,19 +54,25 @@ string realPath(string path) uses alloc, fs fails IoError => try Fs.realPath(pat
 
 /// Format.cs:119 `BynFiles`: every `.byn` file under `dir`. A directory that cannot be listed is reported to stderr (not when `silent`, the
 /// `TextWriter.Null` of `PackageNames`), sets `exit` to 1, and is skipped. With `within`, a file or directory whose real path lies outside it is
-/// neither listed nor entered. With `flat`, no directory below `dir` is entered.
+/// neither listed nor entered. With `flat`, no directory below `dir` is entered. Enforces `maxFiles`, `maxBytes` and `maxDirs`
+/// (`docs/memory-leaks.md` rule 1): crossing a budget stops the walk, logs one line (unless `silent`) and sets `exit` to 1.
 List<string> bynFiles(
     string dir,
     through ref i32 exit,
     by string? within = null,
     for bool silent = false,
-    bool flat = false
+    bool flat = false,
+    i64 maxFiles = walkMaxFiles,
+    i64 maxBytes = walkMaxBytes,
+    i64 maxDirs = walkMaxDirs
 )
         uses alloc, console, fs {
     var files = List<string>()
     var Map<string, bool> seenFiles = []
     var Map<string, bool> seenDirs = []
     var failed = false
+    var stopped = false
+    var i64 totalBytes = 0
     var pending = List<T6Pending>()
     let root = realPath(dir) catch switch {
         // coverage-exempt: Q1106 through `            return files` (the arm's own, by its indentation)
@@ -70,11 +83,17 @@ List<string> bynFiles(
         }
     }
     pending.append(T6Pending { path: dir, canonical: root })
-    while pending.length > 0 {
+    while pending.length > 0 && !stopped {
         let at = pending[pending.length - 1]
         pending.remove(at: pending.length - 1)
         let canonical = at.canonical
         continue if seenDirs.contains(canonical)
+        if seenDirs.length >= maxDirs {
+            unless silent { Io.stderr.write($"bayan: {dir}: walk stopped at {maxDirs} directories\n") }
+            failed = true
+            stopped = true
+            break
+        }
         seenDirs[canonical] = true
         let names = Io.listDir(canonical) catch switch {
             IoError e => {
@@ -96,10 +115,25 @@ List<string> bynFiles(
                 }
             }
             if t6Inside(real, by: within) && !seenFiles.contains(real) {
+                if files.length >= maxFiles {
+                    unless silent { Io.stderr.write($"bayan: {dir}: walk stopped at {maxFiles} files\n") }
+                    failed = true
+                    stopped = true
+                    break
+                }
+                let size = Fs.fileSize(real) catch 0
+                if totalBytes + size > maxBytes {
+                    unless silent { Io.stderr.write($"bayan: {dir}: walk stopped at {maxBytes} bytes\n") }
+                    failed = true
+                    stopped = true
+                    break
+                }
+                totalBytes += size
                 seenFiles[real] = true
                 files.append(file)
             }
         }
+        break if stopped
         for name in names {
             break if flat
             continue if Fs.fileExists(Path.combine(canonical, name))
@@ -197,18 +231,38 @@ Map<string, bool> packageNames(string dir) uses alloc, console, fs {
     let root = realPath(dir) catch return names
     for file in bynFiles(dir, through: ref ignored, by: root, for: true) {
         continue if Path.fileName(file) == "package.byn"
-        let bytes = Io.readFile(file) catch continue
-        var copy = List<u8>()
-        for b in bytes {
-            copy.append(b)
+        // Per-file arena: lexing and parsing every file of a package stays bounded instead of leaking ASTs into General.
+        var added = StrBuf()
+        {
+            using let scratch = Arena()
+            provide allocator: scratch {
+                let bytes = Io.readFile(file) catch List<u8>()
+                unless bytes.length == 0 {
+                    var copy = List<u8>()
+                    for b in bytes {
+                        copy.append(b)
+                    }
+                    var p = parser.Parser.create(
+                        lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build()),
+                    )
+                    let tree = parser.parseCompilationUnit(ref p)
+                    let others = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
+                    for (name, _) in others {
+                        unless names.contains(name) {
+                            added.append(name)
+                            added.append("\n")
+                        }
+                    }
+                }
+            }
         }
-        var p = parser.Parser.create(
-            lexer.lex(lexer.SourceText.create(file, from: move copy), by: lexer.Keywords.build()),
-        )
-        let tree = parser.parseCompilationUnit(ref p)
-        let others = t6OtherUses(file, from: in bytes, by: in tree, through: ref p)
-        for (name, _) in others {
-            names[name] = true
+        let packed = added.finish()
+        unless packed.isEmpty {
+            for name in packed.parts(by: "\n") {
+                unless name.isEmpty {
+                    names[name] = true
+                }
+            }
         }
     }
     return names

@@ -49,7 +49,7 @@ bool t246IsOwned(in Ctx c, for BExpr e) {
         case .conversion:
             return t246IsOwned(in c, for: c.bConversions[i].operand)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .listRemoveLast
+            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .listRemoveFirst or .listRemoveLast
         default:
             return false
     }
@@ -216,7 +216,7 @@ string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc 
                 body.append("    (void)p;\n")
             } else {
                 body.append($"    for (int64_t k = {c.arrayTypes[i].length} - 1; k >= 0; k--) {inner}(&p->v[k]);\n")
-                body.append($"    *p = ({ct}){{0}};\n")
+                body.append($"    *p = ({ct}){zeroInit(in c, for: type)};\n")
             }
         case .tuple:
             var k = c.tupleTypes[i].length - 1
@@ -227,7 +227,7 @@ string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc 
                 }
                 k -= 1
             }
-            body.append($"    *p = ({ct}){{0}};\n")
+            body.append($"    *p = ({ct}){zeroInit(in c, for: type)};\n")
         case .unionType:
             body.append("    switch (p->tag) {\n")
             for j in 0..c.unions[i].variants.length {

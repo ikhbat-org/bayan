@@ -1,0 +1,45 @@
+// Plan 006 W1: interior NUL rejection across all 4 runtime API families (open/read, listDir, Io.run argv, Env.get/fileExists).
+bool readFileFails(string path) uses alloc, fs {
+    let _ = Io.readFile(path) catch return true
+    return false
+}
+
+bool openFileFails(string path) uses alloc, fs {
+    let _ = Io.open(path) catch return true
+    return false
+}
+
+bool listDirFails(string path) uses alloc, fs {
+    let _ = Io.listDir(path) catch return true
+    return false
+}
+
+bool runFails(string program, by ReadOnlySpan<string> args, string? directory = null) uses alloc, process {
+    let _ = Io.run(program, args, directory: directory) catch return true
+    return false
+}
+
+void main() uses alloc, console, env, fs, process {
+    let badPath = "a\u{0}b"
+
+    // 1. Open / read rejects interior NUL with IoError.
+    let readErr = (Io.readText(badPath) catch "err") == "err"
+    let readBytesErr = readFileFails(badPath)
+    let fileOpenErr = openFileFails(badPath)
+
+    // 2. Directory listing rejects interior NUL with IoError.
+    let listErr = listDirFails(badPath)
+
+    // 3. Process execution rejects interior NUL in program, argv, and directory.
+    let emptyArgs = List<string>()
+    let runProgErr = runFails("echo\u{0}x", by: emptyArgs.span)
+    let badArgs = ["ok", "bad\u{0}arg"]
+    let runArgErr = runFails("echo", by: badArgs.span)
+    let runDirErr = runFails("echo", by: emptyArgs.span, directory: badPath)
+
+    // 4. Env.get rejects interior NUL (does not truncate "PATH\0ignored" to "PATH") and Fs.fileExists returns false.
+    let envNul = Env.get("PATH\u{0}ignored") is null
+    let existsNul = !Fs.fileExists(badPath)
+
+    print($"read:{readErr},{readBytesErr},{fileOpenErr} list:{listErr} run:{runProgErr},{runArgErr},{runDirErr} env:{envNul} exists:{existsNul}")
+}

@@ -56,8 +56,9 @@ out="$(bash "$k/in-clone.sh" --mem 14G check 2>&1)"
 grep -q -- '--mem-gb 12$' <<<"$out" && grep -q '^result check rc=0 ' <<<"$out" || fail "in-clone memory floor: $out"
 # golden runs every selector in one invocation with --jobs; the zig cache is shared and capped; the disk auto-prune exists
 grep -q -- '"\$BAYAN_EXE" test tests/cases --jobs "\$jobs" "\${sel\[@\]}"' "$root/scripts/hosts/in-clone.sh" || fail "golden is not one --jobs run"
-grep -q 'zcache=\$HOME/code/.hosts/zig-cache' "$root/scripts/hosts/in-clone.sh" && grep -q -- '-gt 4096' "$root/scripts/hosts/in-clone.sh" || fail "zig cache not shared and capped"
-grep -q -- '"\${lmb:-0}" -gt 8192' "$root/scripts/hosts/in-clone.sh" || fail "the clone's local zig cache is not capped"
+grep -q 'zcache=\$HOME/code/.hosts/zig-cache' "$root/scripts/hosts/in-clone.sh" && grep -q 'IN_CLONE_ZIG_CAP_MB:-4096' "$root/scripts/hosts/in-clone.sh" || fail "zig cache not shared and LRU-capped"
+grep -q 'IN_CLONE_ZIG_LOCAL_CAP_MB:-8192' "$root/scripts/hosts/in-clone.sh" || fail "the clone's local zig cache is not LRU-capped"
+grep -q 'BAYAN_PINNED_CACHE=\$HOME/code/.hosts/pinned-bayan' "$root/scripts/hosts/in-clone.sh" || fail "BAYAN_PINNED_CACHE not wired in in-clone.sh"
 grep -q -- '--all-idle --idle-hours 24' "$root/scripts/hosts/in-clone.sh" || fail "no disk auto-prune"
 grep -q -- '"\${gmb:-0}" -gt 12288' "$root/scripts/hosts/in-clone.sh" || fail "the golden program cache is not capped"
 rc=0; bash "$root/scripts/cleanup/remote-test-clones.sh" --host local --root "$tmp" --all-idle >/dev/null 2>&1 || rc=$?
@@ -82,7 +83,7 @@ host_conf wp1; host_conf nowhere || echo "conf rc=\$?"
 EOF
 out="$(bash "$tmp/lib-probe.sh")"
 grep -qF "[wp1][wsl -d Debian -- bash -lc 'echo hi']" <<<"$out" || fail "wp1 transport: $out"
-grep -qF "[wlt1][wsl -- bash -lc 'echo hi']" <<<"$out" || fail "wlt1 transport: $out"
+grep -qF "[wlt1][wsl -u sy -- bash -lc 'echo hi']" <<<"$out" || fail "wlt1 transport: $out"
 grep -qF "[ghosthive][incus exec bayan-test01 -- su - bt -c 'echo hi']" <<<"$out" || fail "bayan-test01 transport: $out"
 grep -q 'a command with a single quote cannot be sent' <<<"$out" && grep -q '^rc=2$' <<<"$out" || fail "a quote was not refused: $out"
 grep -q "unknown host 'nowhere'" <<<"$out" || fail "an unknown host was not refused: $out"
@@ -165,5 +166,95 @@ for c in $ca $cb; do
 done
 [ -z "$(git -C "$cr" for-each-ref refs/hosts)" ] || fail "run.sh left a ref: $(git -C "$cr" for-each-ref refs/hosts)"
 [ -z "$(ls "$cr/tmp/hosts"/*.bundle 2>/dev/null)" ] || fail "run.sh left a bundle file"
+
+# Spec 039 R16: incremental bundle, zero-change no-bundle, fresh-clone fallback, and prepush --have-origin-refs
+ir="$tmp/irepo"; mkdir -p "$ir"; cp -R "$root/scripts" "$ir/scripts"; cp "$root/.zig-version" "$ir/"
+git -C "$ir" init -q -b dev
+git -C "$ir" -c user.name=t -c user.email=t@example.com add -A >/dev/null
+git -C "$ir" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -q -m c1
+c1=$(git -C "$ir" rev-parse HEAD)
+git -C "$ir" update-ref refs/remotes/origin/dev "$c1"
+git -C "$ir" update-ref refs/remotes/origin/main "$c1"
+
+# Fake remote home with a stub ssh that runs probe/put/in-clone commands locally against $ih
+ih="$tmp/ihome"; mkdir -p "$ih/code/.hosts" "$tmp/igot"
+cat > "$tmp/issh" <<EOS
+#!/bin/bash
+cmd="\${*: -1}"
+case "\$cmd" in
+  *"cat > "*.bundle.part*)
+    cat > "$tmp/igot/last.bundle"
+    echo sent >> "$tmp/igot/bundles.log" ;;
+  *"cat > "*)
+    cat >/dev/null ;;
+  *"REMOTE_HEAD="*)
+    if [ -d "$ih/code/warm/.git" ]; then
+      git -C "$ih/code/warm" rev-parse -q --verify HEAD 2>/dev/null | sed 's/^/REMOTE_HEAD=/'
+      git -C "$ih/code/warm" rev-parse -q --verify refs/heads/dev 2>/dev/null | sed 's/^/REMOTE_DEV=/'
+      git -C "$ih/code/warm" rev-parse -q --verify refs/remotes/origin/dev 2>/dev/null | sed 's/^/REMOTE_ODEV=/'
+      git -C "$ih/code/warm" rev-parse -q --verify refs/remotes/origin/main 2>/dev/null | sed 's/^/REMOTE_OMAIN=/'
+    fi ;;
+  *in-clone.sh*)
+    echo "\$cmd" >> "$tmp/igot/inclone.log"
+    echo "result suite rc=0 1s" ;;
+  *) : ;;
+esac
+EOS
+chmod +x "$tmp/issh"
+
+# 1. Fresh clone: remote has no repo -> full bundle (no prerequisite)
+(cd "$ir" && HOSTS_SSH="$tmp/issh" bash scripts/hosts/run.sh --host wp1 --ref "$c1" --log "$tmp/i1.log" suite >/dev/null 2>&1) || fail "fresh-clone run.sh failed"
+[ "$(wc -l < "$tmp/igot/bundles.log" | tr -d ' ')" = 1 ] || fail "fresh clone did not send 1 bundle"
+# Verify the bundle has no prerequisites (full bundle) and works to populate remote clone
+git -C "$ir" bundle verify "$tmp/igot/last.bundle" >/dev/null 2>&1 || fail "fresh bundle failed verify"
+git init -q "$ih/code/warm"
+git -C "$ih/code/warm" fetch -q -f "$tmp/igot/last.bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*'
+git -C "$ih/code/warm" checkout -q -f --detach "$c1"
+git -C "$ih/code/warm" update-ref refs/heads/dev "$c1"
+
+# 2. Incremental: remote is at c1 (HEAD & dev), local advances to c2 -> incremental bundle with prerequisite c1
+echo change2 > "$ir/f2.txt"; git -C "$ir" add f2.txt
+git -C "$ir" -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -q -m c2
+c2=$(git -C "$ir" rev-parse HEAD)
+(cd "$ir" && HOSTS_SSH="$tmp/issh" bash scripts/hosts/run.sh --host wp1 --ref "$c2" --log "$tmp/i2.log" suite >/dev/null 2>&1) || fail "incremental run.sh failed"
+[ "$(wc -l < "$tmp/igot/bundles.log" | tr -d ' ')" = 2 ] || fail "incremental did not send bundle"
+# Remote clone at c1 can fetch incremental bundle and reach c2!
+git -C "$ih/code/warm" fetch -q -f "$tmp/igot/last.bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*' || fail "remote clone could not fetch incremental bundle"
+git -C "$ih/code/warm" checkout -q -f --detach "$c2"
+[ "$(git -C "$ih/code/warm" rev-parse HEAD)" = "$c2" ] || fail "remote clone did not reach c2"
+# An empty repo CANNOT verify the incremental bundle (proving it truly excluded c1)
+git init -q "$tmp/empty-verify"
+if git -C "$tmp/empty-verify" bundle verify "$tmp/igot/last.bundle" >/dev/null 2>&1; then
+  fail "incremental bundle verified on an empty repo (was not incremental)"
+fi
+
+# 3. Zero-change: remote already has HEAD=c2 and dev=c2 -> no bundle sent, --bundle none passed
+(cd "$ir" && HOSTS_SSH="$tmp/issh" bash scripts/hosts/run.sh --host wp1 --ref "$c2" --log "$tmp/i3.log" suite >/dev/null 2>&1) || fail "zero-change run.sh failed"
+[ "$(wc -l < "$tmp/igot/bundles.log" | tr -d ' ')" = 2 ] || fail "zero-change sent a redundant bundle"
+tail -n 1 "$tmp/igot/inclone.log" | grep -q -- '--bundle none' || fail "zero-change did not pass --bundle none: $(tail -n 1 "$tmp/igot/inclone.log")"
+
+# 4. Prepush: bundles origin/dev and origin/main and passes --have-origin-refs
+(cd "$ir" && HOSTS_SSH="$tmp/issh" bash scripts/hosts/run.sh --host wp1 --ref "$c2" --log "$tmp/i4.log" prepush >/dev/null 2>&1) || fail "prepush run.sh failed"
+tail -n 1 "$tmp/igot/inclone.log" | grep -q -- '--have-origin-refs' || fail "prepush did not pass --have-origin-refs: $(tail -n 1 "$tmp/igot/inclone.log")"
+git bundle list-heads "$tmp/igot/last.bundle" | grep -q 'refs/remotes/origin/dev' || fail "prepush bundle missing refs/remotes/origin/dev"
+git bundle list-heads "$tmp/igot/last.bundle" | grep -q 'refs/remotes/origin/main' || fail "prepush bundle missing refs/remotes/origin/main"
+
+# Spec 039 R17: LRU zig cache trim evicts oldest entries down to 75% watermark while keeping newest
+lh="$tmp/lru-home"; mkdir -p "$lh/code/.hosts/zig-cache/o"
+for i in 1 2 3 4 5 6; do
+  mkdir -p "$lh/code/.hosts/zig-cache/o/e$i"
+  dd if=/dev/zero of="$lh/code/.hosts/zig-cache/o/e$i/data" bs=1048576 count=1 2>/dev/null
+  touch -t "20200101000$i" "$lh/code/.hosts/zig-cache/o/e$i"
+done
+# Extract and run lru_trim_dir from in-clone.sh against our 6 MB dir with cap=4 MB -> target=3 MB
+lru_out=$(HOME="$lh" bash -c "
+  eval \"\$(sed -n '/^lru_trim_dir()/,/^}/p' '$root/scripts/hosts/in-clone.sh')\"
+  lru_trim_dir '$lh/code/.hosts/zig-cache' 4 3 '$lh/code/.hosts/zig-cache.lock' 'zig cache'
+")
+grep -q 'LRU-trimming to 3 MB' <<<"$lru_out" || fail "lru_trim_dir did not trim: $lru_out"
+[ ! -e "$lh/code/.hosts/zig-cache/o/e1" ] && [ ! -e "$lh/code/.hosts/zig-cache/o/e2" ] || fail "oldest entries were not evicted"
+[ -e "$lh/code/.hosts/zig-cache/o/e5" ] && [ -e "$lh/code/.hosts/zig-cache/o/e6" ] || fail "newest entries did not survive LRU trim"
+after_mb=$(du -sm "$lh/code/.hosts/zig-cache" | awk '{print $1}')
+[ "${after_mb:-99}" -le 3 ] || fail "zig-cache after trim is $after_mb MB, want <= 3 MB"
 
 echo "hosts tests passed"

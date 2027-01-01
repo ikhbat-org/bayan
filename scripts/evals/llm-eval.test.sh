@@ -668,9 +668,23 @@ markit small-902-bare
 recheck mk
 check "recheck: MARKER present, every heldout task marked passes" "$code $(grep -c '^PASS' "$root/rec/rc-mk")" "0 3"
 
+# Stub model answering its n-th request with the n-th planned candidate and recording each prompt; with no n-th candidate it
+# answers nothing.
+#   sh retry.sh <dir>
+cat > "$root/retry.sh" <<'EOF'
+n=$(( $(cat "$1/count" 2> /dev/null || echo 0) + 1 ))
+echo "$n" > "$1/count"
+cat > "$1/prompt.$n"
+cat "$1/$n.byn" 2> /dev/null
+EOF
+
 # One tools directory per scorer process (T44): a run of two samples starts zig from one copy, outside both samples, and
-# removes the copy at the end. The zig processes are seen in `ps` while the run goes; each names its sample's directory.
-bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/model.sh $root/reply-none $root/rec/t44.prompt" \
+# removes the copy at the end. The zig processes are seen in `ps` while the run goes, and both distinct candidates
+# compile and score (with Spec 039 R15 shared build cache, zig's command line names the shared cache rather than per-sample dirs).
+mkdir -p "$root/rq/t44"
+cp "$root/cand/right.byn" "$root/rq/t44/1.byn"
+cp "$root/cand/wrong-code.byn" "$root/rq/t44/2.byn"
+bash scripts/bayan-tool.sh llm-eval run "$root/sets/run" --model "sh $root/retry.sh $root/rq/t44" \
   --samples 2 --out "$root/out/t44" --machine m > "$root/rec/t44" 2> "$root/rec/t44.err" &
 scorer=$!
 : > "$root/rec/t44.ps"
@@ -680,20 +694,11 @@ done
 wait "$scorer"
 code=$?
 zigs=$(sed -n 's#^\([^ ]*/zig\) .*#\1#p' "$root/rec/t44.ps" | sort -u)
-seen() { grep -c "/work/small-900-salam/$1/" "$root/rec/t44.ps"; }
 check "run: two samples start zig from one tools directory, removed at the end" \
-  "$code $zigs $([ "$(seen 1)" -gt 0 ] && [ "$(seen 2)" -gt 0 ] && echo both) $([ -e "$root/out/t44/1/tools" ] && echo left || echo gone)" \
+  "$code $zigs $([ "$(grep -c '"outcome": "pass"' "$root/out/t44/1/records.jsonl")" -eq 1 ] && [ "$(grep -c '"outcome": "fail"' "$root/out/t44/1/records.jsonl")" -eq 1 ] && echo both) $([ -e "$root/out/t44/1/tools" ] && echo left || echo gone)" \
   "0 $root/out/t44/1/tools/zig/zig both gone"
 
-# Retry with diagnostics (T45, R42). A stub model answers its n-th request with the n-th planned candidate and records each
-# prompt; with no n-th candidate it answers nothing.
-#   sh retry.sh <dir>
-cat > "$root/retry.sh" <<'EOF'
-n=$(( $(cat "$1/count" 2> /dev/null || echo 0) + 1 ))
-echo "$n" > "$1/count"
-cat > "$1/prompt.$n"
-cat "$1/$n.byn" 2> /dev/null
-EOF
+# Retry with diagnostics (T45, R42).
 good retry small-900-salam small
 # A tests task whose hidden checks/entry.byn holds the entry point: a candidate with a main of its own compiles alone and fails
 # to compile only beside the hidden file.

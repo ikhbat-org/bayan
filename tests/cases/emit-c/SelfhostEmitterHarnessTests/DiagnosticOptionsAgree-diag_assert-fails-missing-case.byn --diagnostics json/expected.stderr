@@ -1,1 +1,2 @@
+{"code":"BYN2912","severity":"warning","file":"input.byn","span":{"start":12,"end":22,"line":1,"column":13,"endLine":1,"endColumn":23},"message":"`ParseError` is the name of a core type; in this module it hides `core.ParseError`","label":null,"help":"use `core.ParseError` in this module to name the core type, or rename this declaration","fixes":[]}
 {"code":"BYN4103","severity":"error","file":"input.byn","span":{"start":149,"end":165,"line":11,"column":20,"endLine":11,"endColumn":36},"message":"`ParseError.blank` cannot match `ParseError`","label":null,"help":null,"fixes":[]}

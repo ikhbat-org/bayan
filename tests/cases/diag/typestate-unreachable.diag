@@ -1,0 +1,7 @@
+warning BYN7902: state `.orphan` of `Order` is unreachable from any entry state
+
+  8 │         orphan
+    │         ^^^^^^
+    │
+  help: add a transition or factory reaching `.orphan`, or silence with
+        `@allow(BYN7902) because "…"`

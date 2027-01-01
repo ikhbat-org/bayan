@@ -1,0 +1,7 @@
+warning BYN7903: state `.stuck` of `Job` has no outgoing transitions and no read-only observers
+
+  7 │         stuck
+    │         ^^^^^
+    │
+  help: add an outgoing transition or a read-only observer for `.stuck`, or silence with
+        `@allow(BYN7903) because "…"`

@@ -186,6 +186,16 @@ error BYN3305: arena `a` does not live as long as `items`, which borrows it
   help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
         enough
 
+warning BYN8901: this `unsafe` block contains no unsafe operation
+
+  154 │         unsafe because "the list is not read after the arena ends" {
+      │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `extern`, `bitcast`,
+      │                                                                      pointer type or
+      │                                                                      `.pointer`/`.value`
+      │                                                                      inside
+      │
+  help: remove the `unsafe` block and keep its body
+
 error BYN3305: arena `a` does not live as long as `xs`, which borrows it
 
    36 │     xs.append($"built text number {7}")

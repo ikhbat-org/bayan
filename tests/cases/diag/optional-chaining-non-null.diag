@@ -1,0 +1,19 @@
+warning BYN2921: `order` always holds a value here, so `?.` is never null
+
+  7 │     let a = order?.code ?? ""
+    │             ^^^^^
+    │
+  help: use `.` instead of `?.`
+    │ 7 │     let a = order?.code ?? ""
+    │   │                  -
+
+warning BYN2921: `maybe` always holds a value here, so `?.` is never null
+
+  8 │     return if maybe is null
+    │               ------------- holds a value from here
+    │
+  9 │     let b = maybe?.code ?? ""
+    │             ^^^^^
+    │
+    │ 9 │     let b = maybe?.code ?? ""
+    │   │                  -

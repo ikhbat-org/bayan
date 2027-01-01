@@ -1803,7 +1803,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
     // L072, as in `callBorrow`: the receiver of a member that changes it is lent by `ref`, the rest by value.
     if r.reporting {
         let writes = member is .listReplace or .listAdd or .mapIndexSet or .mapSlot or .listTake or .mapTake
-            or .strBufTake or .optionalTake or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
+            or .strBufTake or .optionalTake or .listRemoveFirst or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
             or .listAppendAll or .listReserve
             or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
             or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
@@ -1860,7 +1860,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
         return lent(receiver, for: buffer, at: span.end) if buffer != -1
     }
     switch member {
-        case .listAsSpan or .arrayAsSpan or .strBufAsString or .listMutableSpan or .arrayMutableSpan:
+        case .listAsSpan or .arrayAsSpan or .strBufAsString or .listMutableSpan or .arrayMutableSpan or .mappedFileBytes:
             r.viewBases[e] = t37CopyBorrow(in receiver) if member != .strBufAsString
             var view = lendBorrow(ref r, through: ref c, for: receiverExpr, by: in receiver, at: span.end)
             if member is .listMutableSpan or .arrayMutableSpan {
@@ -1957,7 +1957,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             // moved out of it borrows neither the lock nor its guard.
             return t25None() if t246SharedPlace(ref c, for: receiverExpr)
             return move receiver
-        case .listRemoveLast:
+        case .listRemoveLast or .listRemoveFirst:
             mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
             return t25None() if t246SharedPlace(ref c, for: receiverExpr)
             return itemBorrow(ref c, for: receiver, as: exprType(c, for: e))

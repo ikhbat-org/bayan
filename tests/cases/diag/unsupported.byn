@@ -1,6 +1,2 @@
-struct Box {
-    i64 value
-}
-
-let Box? b = null
-let v = b?.value
+let xs = [1, 2]
+let ok = xs is [1, 2]

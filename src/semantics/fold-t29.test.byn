@@ -159,18 +159,28 @@ test "fold t29: casts of constants" {
     )
 }
 
-test "fold t29: saturating casts of float constants" {
+test "fold t29: saturating casts of float and integer constants" {
     let z = 0.0
     let nan = z / z
     var sb = StrBuf()
-    let List<Constant> values = [t6Real(nan), t6Real(-1e30), t6Real(1e30), t6Real(-0.5), t6Real(255.9), t29s0Int(7)]
+    let List<Constant> values = [
+        t6Real(nan),
+        t6Real(-1e30),
+        t6Real(1e30),
+        t6Real(-0.5),
+        t6Real(255.9),
+        t29s0Int(7),
+        t29s0Int(-5),
+        t29s0Int(300),
+        t6Flag(flag: true),
+    ]
     for v in values {
         sb.append($"{t29s0K(foldSaturating(in v, to: prim(.u8)))} {t29s0K(foldSaturating(in v, to: prim(.i64)))} ;")
     }
     sb.append(t29s0K(foldSaturating(in t6Real(1.5), to: prim(.f64))))
     assert t29s0Same(
         $"{sb.finish()}",
-        as: "integer:0 integer:0 ;integer:0 integer:-9223372036854775808 ;integer:255 integer:9223372036854775807 ;integer:0 integer:0 ;integer:255 integer:255 ;null null ;null",
+        as: "integer:0 integer:0 ;integer:0 integer:-9223372036854775808 ;integer:255 integer:9223372036854775807 ;integer:0 integer:0 ;integer:255 integer:255 ;integer:7 integer:7 ;integer:0 integer:-5 ;integer:255 integer:300 ;null null ;null",
     )
 }
 

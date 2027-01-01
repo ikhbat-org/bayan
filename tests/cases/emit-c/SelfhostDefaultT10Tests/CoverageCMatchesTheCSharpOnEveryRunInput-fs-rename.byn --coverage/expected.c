@@ -133,9 +133,9 @@ byn_err byn_main__main(void) {
     byn_str t6 = {0};
     byn_err t7 = {0};
     byn_err t8 = {0};
+    byn_err t9 = {0};
     byn_err t10 = {0};
     byn_err t11 = {0};
-    byn_err t13 = {0};
 #line 3 "fs-rename.byn"
     (void)byn_cov[0]++;
 #line 3 "fs-rename.byn"
@@ -504,13 +504,13 @@ byn_err byn_main__main(void) {
 #line 14 "fs-rename.byn"
     (void)byn_cov[64]++;
 #line 14 "fs-rename.byn"
-    t10 = (byn_err){ .code = byn_fs_rename(BYN_STR("fs-rename\000.tmp", 14), BYN_STR("fs-rename-c.tmp", 15)) };
+    t9 = (byn_err){ .code = byn_fs_rename(BYN_STR("fs-rename\000.tmp", 14), BYN_STR("fs-rename-c.tmp", 15)) };
 #line 14 "fs-rename.byn"
-    if ((!(t10.code == ((uint32_t)0)))) {
+    if ((!(t9.code == ((uint32_t)0)))) {
 #line 14 "fs-rename.byn"
-        t11 = t10;
+        t10 = t9;
 #line 15 "fs-rename.byn"
-        if (bynh_eq_err(t11, ((byn_err){ .code = UINT32_C(6) }))) {
+        if (bynh_eq_err(t10, ((byn_err){ .code = UINT32_C(6) }))) {
 #line 15 "fs-rename.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("nul: invalid input", 18));
 #line 15 "fs-rename.byn"
@@ -530,81 +530,81 @@ byn_err byn_main__main(void) {
 #line 18 "fs-rename.byn"
     (void)byn_cov[65]++;
 #line 18 "fs-rename.byn"
-    t13 = (byn_err){ .code = byn_io_remove(BYN_STR("fs-rename-b.tmp", 15)) };
+    t11 = (byn_err){ .code = byn_io_remove(BYN_STR("fs-rename-b.tmp", 15)) };
 #line 18 "fs-rename.byn"
-    if ((!(t13.code == ((uint32_t)0)))) {
+    if ((!(t11.code == ((uint32_t)0)))) {
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)1))) {
+        if ((t11.code == ((uint32_t)1))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[66]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)2))) {
+        if ((t11.code == ((uint32_t)2))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[67]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)3))) {
+        if ((t11.code == ((uint32_t)3))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[68]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)4))) {
+        if ((t11.code == ((uint32_t)4))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[69]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)5))) {
+        if ((t11.code == ((uint32_t)5))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[70]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)6))) {
+        if ((t11.code == ((uint32_t)6))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[71]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)7))) {
+        if ((t11.code == ((uint32_t)7))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[72]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)8))) {
+        if ((t11.code == ((uint32_t)8))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[73]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)9))) {
+        if ((t11.code == ((uint32_t)9))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[74]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)10))) {
+        if ((t11.code == ((uint32_t)10))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[75]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)11))) {
+        if ((t11.code == ((uint32_t)11))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[76]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)12))) {
+        if ((t11.code == ((uint32_t)12))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[77]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)13))) {
+        if ((t11.code == ((uint32_t)13))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[78]++;
         }
 #line 18 "fs-rename.byn"
-        if ((t13.code == ((uint32_t)14))) {
+        if ((t11.code == ((uint32_t)14))) {
 #line 18 "fs-rename.byn"
             (void)byn_cov[79]++;
         }
 #line 18 "fs-rename.byn"
-        return t13;
+        return t11;
     }
     return (byn_err){0};
 }

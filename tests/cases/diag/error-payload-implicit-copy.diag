@@ -1,3 +1,10 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+
+  4 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
 error BYN3223: implicit copy of a unique value: `List<i64>` is unique: it owns its storage
 
   14 │     let ParseError e = .bad(xs)

@@ -1,0 +1,3255 @@
+// Compiler-backed code-graph queries (`bayan query <op> <path> [options]`, Wave 3.1).
+// Compiles a Bayan project, directory, or file with `semantics`, extracts compiler-resolved
+// declarations, call edges, and symbol/type references, and prints compact deterministic JSON
+// bounded by `--limit` and `--max-bytes`. Shared by `bayan-mcp` read-only code-graph tools.
+
+import lexer
+import parser
+import semantics
+
+const i64    qDefaultLimit       = 50
+const i64    qDefaultDefLimit    = 20
+const i64    qMaxLimit           = 200
+const i64    qMinMaxBytes        = 256
+const i64    qDefaultMaxBytes    = 16384
+const i64    qMaxMaxBytes        = 65536
+const i64    qMaxDepth           = 8
+const i64    qMaxBudgetTokens    = 65536
+const string qIndexSchema        = "bayan-query-index-v2"
+const i64    qCacheMaxEntries    = 64
+const i64    qWalkMaxFiles       = 20000
+const i64    qWalkMaxDirs        = 4096
+const i64    qWalkMaxFileBytes   = 4 * 1024 * 1024
+const i64    qWalkMaxTotalBytes  = 8 * 1024 * 1024
+const i64    qStaleTempNanos     = 24 * 60 * 60 * 1000000000
+
+struct QPos {
+    i64 line
+    i64 col
+}
+
+struct QRange {
+    i64 start
+    i64 end
+}
+
+struct QOptions {
+    string op
+    string path
+    string symbol         = ""
+    string query          = ""
+    string kind           = ""
+    string file           = ""
+    i64    depth          = 1
+    i64    limit          = qDefaultLimit
+    i64    maxBytes       = qDefaultMaxBytes
+    bool   hasMaxBytes    = false
+    i64    budgetTokens   = 0
+    bool   hasBudget      = false
+    bool   includeDerived = false
+}
+
+struct QFileInfo {
+    bool      isUser
+    string    relPath
+    List<i64> lineStarts
+}
+
+struct QSymbol {
+    string name
+    string qualified
+    string kind
+    string container
+    string visibility
+    string file
+    i64    line
+    i64    endLine
+    string signature
+    i64    funcId     = -1
+    i64    structId   = -1
+    i64    fieldId    = -1
+    i64    ifaceId    = -1
+    i64    enumId     = -1
+    i64    unionId    = -1
+    i64    errorSetId = -1
+    i64    constId    = -1
+    i64    funcNode        = -1
+    i64    ownerSym        = -1
+    bool   skipUnused      = false
+    string effects         = ""
+    string declaredEffects = ""
+    string failSets        = ""
+    string becomesState    = ""
+    string bases           = ""
+}
+
+struct QStateEdge {
+    string fromState
+    string toState
+    string method
+    string kind
+}
+
+struct QStateGraph {
+    i64              structSym
+    string           qualified
+    List<string>     states
+    List<string>     entryStates
+    List<QStateEdge> edges
+    List<string>     observers
+    List<string>     unreachable
+    List<string>     deadSinks
+}
+
+struct QFuncNode {
+    i64    symIdx
+    i64    ownerSym
+    string qualified
+    string kind
+    string file
+    i64    line
+    i64    endLine
+}
+
+struct QIndexEdge {
+    i64    callerNode
+    i64    calleeNode
+    string file
+    i64    line
+    i64    col
+    string kind
+}
+
+struct QStaticRef {
+    i64    targetSym
+    string kind
+    string from
+    string file
+    i64    line
+    i64    col
+    bool   fromSelf
+}
+
+struct QIndex {
+    string            displayRoot
+    bool              hasCompileErrors = false
+    List<QSymbol>     symbols
+    List<QFuncNode>   funcNodes
+    List<QIndexEdge>  edges
+    List<QStaticRef>  staticRefs
+    List<QStateGraph> stateGraphs      = []
+}
+
+struct QCallEdge {
+    i64    caller
+    i64    callee
+    string file
+    i64    line
+    i64    col
+    string kind
+}
+
+struct QRefItem {
+    string kind
+    i64    depth
+    string from
+    string file
+    i64    line
+    i64    col
+    string target
+}
+
+struct QCalleeItem {
+    i64    depth
+    string from
+    string target
+    string kind
+    string file
+    i64    line
+    i64    endLine
+    string callFile
+    i64    callLine
+    i64    callCol
+}
+
+/// Entry point for `bayan query <op> <path|symbol> [options]`.
+i32 queryCommand(List<string> kept) uses alloc, clock, console, env, fs, random {
+    let args = t2Rest(kept)
+    let opt = qParseOptions(args) ?? return exitUsage
+    using let arena = Arena()
+    provide allocator: arena {
+        var err = ""
+        var i32 code = exitOk
+        let res = qExecuteWithCode(opt, to: ref err, by: ref code)
+        if res is null {
+            Io.stderr.write(err)
+            return code
+        }
+        Io.stdout.write(res)
+        return code
+    }
+}
+
+bool qIsSpec040Op(string op) => op is "sig" or "members" or "effects" or "state-graph" or "callers"
+
+/// Effective byte budget: `min(maxBytes, budgetTokens * 4)` when `--budget` is set (`ceil(bytes/4) <= budgetTokens`).
+i64 qEffectiveMaxBytes(QOptions opt) {
+    return opt.maxBytes if !opt.hasBudget
+    let budgetBytes = opt.budgetTokens * 4
+    return opt.hasMaxBytes && opt.maxBytes < budgetBytes ? opt.maxBytes : budgetBytes
+}
+
+/// Parses `bayan query <op> <path> [options]` and `bayan query <op> <symbol> [<path>] [--json] [--budget <tokens>]`.
+/// Returns null after writing a usage error to stderr.
+QOptions? qParseOptions(List<string> args) uses alloc, console, fs {
+    if args.length < 2 {
+        Io.stderr.write(
+            "usage: bayan query <symbols|definition|references|callees|callers|sig|members|effects|state-graph|unused> <path|symbol> [options]\n",
+        )
+        return null
+    }
+    let op = args[0]
+    unless op is "symbols" or "definition" or "references" or "callees" or "unused"
+            or "sig" or "members" or "effects" or "state-graph" or "callers" {
+        Io.stderr.write(
+            $"bayan query: unknown operation `{op}` (expected symbols, definition, references, callees, callers, sig, members, effects, state-graph or unused)\n",
+        )
+        return null
+    }
+    var hasExplicitSymbolFlag = false
+    for k in 2..args.length {
+        if args[k] == "--symbol" {
+            hasExplicitSymbolFlag = true
+            break
+        }
+    }
+    var path = ""
+    var initialSymbol = ""
+    var i64 i = 2
+    let needsSymbol = op != "symbols" && op != "unused"
+    if !needsSymbol || hasExplicitSymbolFlag {
+        path = args[1]
+    } else if t1FileExists(args[1]) || t5DirectoryExists(args[1]) {
+        path = args[1]
+        if args.length >= 3 && !args[2].startsWith("-") {
+            initialSymbol = args[2]
+            i = 3
+        }
+    } else {
+        initialSymbol = args[1]
+        if args.length >= 3 && !args[2].startsWith("-") {
+            path = args[2]
+            i = 3
+        } else {
+            path = "."
+            i = 2
+        }
+    }
+    if !t1FileExists(path) && !t5DirectoryExists(path) {
+        Io.stderr.write($"bayan query: not found: {path}\n")
+        return null
+    }
+    var opt = QOptions {
+        op: op,
+        path: path,
+        symbol: initialSymbol,
+        limit: op == "definition" ? qDefaultDefLimit : qDefaultLimit,
+    }
+    while i < args.length {
+        let a = args[i]
+        i += 1
+        if a == "--symbol" && i < args.length {
+            opt.symbol = args[i]
+            i += 1
+        } else if a == "--query" && i < args.length {
+            opt.query = args[i]
+            i += 1
+        } else if a == "--kind" && i < args.length {
+            opt.kind = args[i]
+            i += 1
+        } else if a == "--file" && i < args.length {
+            opt.file = args[i]
+            i += 1
+        } else if a == "--json" {
+            // Query output is always compact JSON; accepted for Spec 040 CLI parity.
+            continue
+        } else if a == "--include-derived" {
+            opt.includeDerived = true
+        } else if a == "--depth" && i < args.length {
+            let n = i64.tryParse(args[i]) ?? -1
+            if n < 1 || n > qMaxDepth {
+                Io.stderr.write($"bayan query: `--depth` must be an integer from 1 to {qMaxDepth}, not `{args[i]}`\n")
+                return null
+            }
+            opt.depth = n
+            i += 1
+        } else if a == "--limit" && i < args.length {
+            let n = i64.tryParse(args[i]) ?? -1
+            if n < 1 || n > qMaxLimit {
+                Io.stderr.write($"bayan query: `--limit` must be an integer from 1 to {qMaxLimit}, not `{args[i]}`\n")
+                return null
+            }
+            opt.limit = n
+            i += 1
+        } else if a == "--max-bytes" && i < args.length {
+            let n = i64.tryParse(args[i]) ?? -1
+            if n < qMinMaxBytes || n > qMaxMaxBytes {
+                Io.stderr.write(
+                    $"bayan query: `--max-bytes` must be an integer from {qMinMaxBytes} to {qMaxMaxBytes}, not `{args[i]}`\n",
+                )
+                return null
+            }
+            opt.maxBytes = n
+            opt.hasMaxBytes = true
+            i += 1
+        } else if a == "--budget" && i < args.length {
+            let n = i64.tryParse(args[i]) ?? -1
+            if n < 1 || n > qMaxBudgetTokens {
+                Io.stderr.write(
+                    $"bayan query: `--budget` must be an integer from 1 to {qMaxBudgetTokens}, not `{args[i]}`\n",
+                )
+                return null
+            }
+            opt.budgetTokens = n
+            opt.hasBudget = true
+            i += 1
+        } else {
+            Io.stderr.write($"bayan query: unexpected argument `{a}`\n")
+            return null
+        }
+    }
+    if needsSymbol && opt.symbol.length == 0 {
+        Io.stderr.write($"bayan query: `{op}` requires `--symbol <name>`\n")
+        return null
+    }
+    return opt
+}
+
+/// Dispatches a query operation against a loaded or freshly built `QIndex`.
+string? qDispatchIndex(
+    QOptions opt,
+    from QIndex index,
+    as string singleFile,
+    to ref string err,
+    by ref i32 exitCode
+) uses alloc {
+    if qIsSpec040Op(opt.op) && index.hasCompileErrors {
+        err = "bayan query: compile error in queried module\n"
+        exitCode = exitFailure
+        return null
+    }
+    if opt.op == "symbols" {
+        var fileFilter = opt.file
+        if fileFilter.length == 0 && singleFile.length > 0 {
+            fileFilter = qRelativeSlash(index.displayRoot, to: singleFile)
+        }
+        return qRunSymbols(opt, from: index.symbols, as: fileFilter)
+    }
+    if opt.op == "unused" {
+        var fileFilter = opt.file
+        if fileFilter.length == 0 && singleFile.length > 0 {
+            fileFilter = qRelativeSlash(index.displayRoot, to: singleFile)
+        }
+        return qRunUnused(opt, from: index, as: fileFilter)
+    }
+    if opt.op == "definition" {
+        return qRunDefinition(opt, from: index.symbols)
+    }
+    if opt.op == "references" {
+        return qRunReferencesIndex(opt, from: index)
+    }
+    if opt.op == "callees" {
+        return qRunCalleesIndex(opt, from: index)
+    }
+    if opt.op == "sig" {
+        return qRunSig(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "members" {
+        return qRunMembers(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "effects" {
+        return qRunEffects(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    if opt.op == "state-graph" {
+        return qRunStateGraph(opt, from: index, to: ref err, by: ref exitCode)
+    }
+    return qRunCallers(opt, from: index, to: ref err, by: ref exitCode)
+}
+
+/// Runs compilation (or loads the incremental on-disk index cache) and executes the query.
+string? qExecute(QOptions opt, to ref string err) uses alloc, clock, env, fs, random {
+    var i32 code = exitOk
+    return qExecuteWithCode(opt, to: ref err, by: ref code)
+}
+
+string? qExecuteWithCode(QOptions opt, to ref string err, by ref i32 exitCode) uses alloc, clock, env, fs, random {
+    err = ""
+    exitCode = exitOk
+    let full = Path.fullPath(opt.path)
+    let isDir = t5DirectoryExists(full)
+    let singleFile = isDir ? "" : full
+    let cacheKey = qWorkspaceFingerprint(full, by: isDir)
+    if let key = cacheKey {
+        if let cached = qLoadCache(key) {
+            return qDispatchIndex(opt, from: cached, as: singleFile, to: ref err, by: ref exitCode)
+        }
+    }
+    var displayRoot = ""
+    var compiledSingle = ""
+    var compiled = qCompile(full, to: ref displayRoot, as: ref compiledSingle, for: ref err)
+    if err.length > 0 {
+        exitCode = exitUsage
+        return null
+    }
+    let files = qBuildFileInfos(compiled, at: displayRoot)
+    let index = qBuildIndex(ref compiled, from: files, at: displayRoot)
+    if let key = cacheKey {
+        qSaveCache(key, for: index)
+    }
+    return qDispatchIndex(opt, from: index, as: singleFile, to: ref err, by: ref exitCode)
+}
+
+/// Whether `path` lies inside directory `dir` (after `/` normalization).
+bool qPathUnder(string path, at string dir) uses alloc {
+    let p = path.replaced("\\", by: "/")
+    let d = dir.replaced("\\", by: "/")
+    return true if p == d
+    let prefix = d.endsWith("/") ? d : $"{d}/"
+    return p.startsWith(prefix)
+}
+
+/// Relative path from `root` to `target` using `/` separators.
+string qRelativeSlash(string root, to string target) uses alloc {
+    let r = root.replaced("\\", by: "/")
+    let t = target.replaced("\\", by: "/")
+    return "." if t == r
+    let prefix = r.endsWith("/") ? r : $"{r}/"
+    return t[prefix.length..t.length] if t.startsWith(prefix)
+    return Path.relative(root, to: target).replaced("\\", by: "/")
+}
+
+/// Compiles `full` (project directory, module directory, or `.byn` file) quietly into a `semantics.Ctx`.
+semantics.Ctx qCompile(
+    string full,
+    to ref string displayRoot,
+    as ref string singleFile,
+    for ref string err
+) uses alloc, clock, fs {
+    let isDir = t5DirectoryExists(full)
+    if isDir && t1FileExists(Path.combine(full, "package.byn")) {
+        if let manifest = t5PackageManifest(full) {
+            let entry = manifest.kind == .lib ? "lib" : "app"
+            let entryDir = Path.combine(Path.combine(full, "src"), entry)
+            if t5DirectoryExists(entryDir) {
+                var List<string>? capabilities = null
+                if let caps = manifest.capabilities {
+                    var copied = List<string>()
+                    for cap in caps {
+                        copied.append(cap.copy())
+                    }
+                    capabilities = move copied
+                }
+                let none = List<semantics.DepOverride>()
+                let graph = semantics.depGraph(full, from: in manifest, by: in none, through: in none)
+                let packages = semantics.depCtxPackages(in graph)
+                let options = CompilationOptions {
+                    includeTests: true,
+                    library: manifest.kind == .lib,
+                    capabilities: move capabilities,
+                    packageName: manifest.name,
+                    packages: move packages,
+                }
+                displayRoot = full
+                return semantics.fromProject(full, for: entry, by: in options)
+            }
+        }
+    }
+    let dir = isDir ? full : (Path.directoryName(full) ?? ".")
+    unless isDir {
+        singleFile = full
+    }
+    let options = CompilationOptions { includeTests: true, library: true }
+    if let nearest = semantics.depNearestManifest(dir) {
+        let pkgDir = Path.directoryName(nearest) ?? dir
+        let srcDir = Path.combine(pkgDir, "src")
+        let useSrc = t5DirectoryExists(srcDir) && qPathUnder(dir, at: srcDir)
+        let pkgRoot = useSrc ? srcDir : pkgDir
+        displayRoot = pkgDir
+        var fileList = List<string>()
+        if isDir || !t1IsScript(full) {
+            fileList = t5ModuleFiles(dir, includeTests: true)
+        } else {
+            fileList.append(full)
+        }
+        if !isDir {
+            var found = false
+            for f in fileList {
+                if f == full {
+                    found = true
+                }
+            }
+            if !found {
+                fileList.append(full)
+            }
+        }
+        var sources = List<lexer.SourceText>()
+        for f in fileList {
+            let bytes = Io.readFile(f) catch List<u8>()
+            sources.append(lexer.SourceText.create(qRelativeSlash(displayRoot, to: f), from: move bytes))
+        }
+        return semantics.create(from: move sources, at: pkgRoot, by: in options, displayRoot: displayRoot)
+    }
+    displayRoot = dir
+    return semantics.fromPath(full, by: in options, wholeDirectory: !t1IsScript(full))
+}
+
+/// Whether module `m` is the builtin module or a shipped `std.*` module.
+bool qIsBuiltinOrStd(semantics.Ctx c, for i64 m) {
+    return true if m < 0 || m >= c.modules.length
+    let name = c.modules[m].name
+    let dir = c.modules[m].directory
+    return true if name == "builtin" && dir == ""
+    return true if name.startsWith("std.") || dir.startsWith("std/")
+    return false
+}
+
+/// Builds per-file metadata (user-file flag, relative display path, and line-start offsets).
+List<QFileInfo> qBuildFileInfos(semantics.Ctx c, at string displayRoot) uses alloc {
+    var infos = List<QFileInfo>()
+    for f in 0..c.files.length {
+        let isUser = c.files[f].path != "<builtin>"
+            && c.files[f].doctestOf < 0
+            && !qIsBuiltinOrStd(c, for: c.files[f].module)
+        var rel = c.files[f].displayPath.length > 0 ? c.files[f].displayPath.replaced(
+            "\\",
+            by: "/",
+        ) : c.files[f].path.replaced("\\", by: "/")
+        if Path.isRooted(rel) && displayRoot.length > 0 {
+            rel = qRelativeSlash(displayRoot, to: rel)
+        }
+        var starts = List<i64>()
+        starts.append(0)
+        if isUser {
+            for i in 0..c.files[f].text.length {
+                if c.files[f].text[i] == 10 {
+                    starts.append(i + 1)
+                }
+            }
+        }
+        infos.append(QFileInfo { isUser: isUser, relPath: rel, lineStarts: move starts })
+    }
+    return infos
+}
+
+/// 1-based `(line, col)` of byte offset `offset` using precomputed `lineStarts`.
+QPos qLineCol(List<i64> lineStarts, at i64 offset) {
+    return QPos { line: 1, col: 1 } if lineStarts.length == 0
+    let pos = offset < 0 ? 0 : offset
+    var i64 lo = 0
+    var i64 hi = lineStarts.length - 1
+    while lo < hi {
+        let mid = (lo + hi + 1) / 2
+        if lineStarts[mid] <= pos {
+            lo = mid
+        } else {
+            hi = mid - 1
+        }
+    }
+    return QPos { line: lo + 1, col: pos - lineStarts[lo] + 1 }
+}
+
+/// 1-based `(start, end)` lines for `span` in `file`.
+QRange qSpanLines(List<QFileInfo> files, at i64 file, for lexer.TextSpan span) {
+    return QRange { start: 1, end: 1 } if file < 0 || file >= files.length
+    let startPos = qLineCol(files[file].lineStarts, at: span.start)
+    let endOffset = span.length > 0 ? span.start + span.length - 1 : span.start
+    let endPos = qLineCol(files[file].lineStarts, at: endOffset)
+    return QRange { start: startPos.line, end: endPos.line < startPos.line ? startPos.line : endPos.line }
+}
+
+/// Full AST span of a `parser.Decl`, or `fallback` when the variant has none.
+lexer.TextSpan qOneDeclSpan(parser.Decl decl, by lexer.TextSpan fallback) {
+    switch decl {
+        case .functionDecl(let n): return n.value.span
+        case .structDecl(let n): return n.value.span
+        case .interfaceDecl(let n): return n.value.span
+        case .fieldDecl(let n): return n.value.span
+        case .propertyDecl(let n): return n.value.span
+        case .constructorDecl(let n): return n.value.span
+        case .enumDecl(let n): return n.value.span
+        case .unionDecl(let n): return n.value.span
+        case .errorEnumDecl(let n): return n.value.span
+        case .errorSetDecl(let n): return n.value.span
+        case .testDecl(let n): return n.value.span
+        case .getterDecl(let n): return n.value.span
+        default: return fallback
+    }
+}
+
+/// Full AST declaration span of `(file, declIndex, memberIndex)`, falling back to `fallback`.
+lexer.TextSpan qDeclSpan(
+    semantics.Ctx c,
+    at i64 file,
+    by i64 declIndex,
+    for i64 memberIndex,
+    as lexer.TextSpan fallback
+) {
+    return fallback if file < 0 || file >= c.files.length
+    return fallback if declIndex < 0 || declIndex >= c.files[file].unit.members.length
+    if memberIndex >= 0 {
+        switch c.files[file].unit.members[declIndex] {
+            case .structDecl(let n):
+                if memberIndex < n.value.members.length {
+                    return qOneDeclSpan(n.value.members[memberIndex], by: fallback)
+                }
+            case .interfaceDecl(let n):
+                if memberIndex < n.value.members.length {
+                    return qOneDeclSpan(n.value.members[memberIndex], by: fallback)
+                }
+            default:
+                return fallback
+        }
+    }
+    return qOneDeclSpan(c.files[file].unit.members[declIndex], by: fallback)
+}
+
+/// Canonical module prefix for `m`, or empty when unnamed.
+string qModName(semantics.Ctx c, for i64 m) {
+    return "" if m < 0 || m >= c.modules.length
+    return c.modules[m].name
+}
+
+/// Visibility label for JSON output.
+string qVisibility(semantics.Accessibility access) {
+    switch access {
+        case .publicKeyword: return "public"
+        case .privateKeyword: return "private"
+        case .module: return "module"
+    }
+}
+
+/// Qualified symbol name joining non-empty `mod`, `container`, and `name` with `.`.
+string qQualify(string mod, by string container, for string name) uses alloc {
+    if mod.length > 0 && container.length > 0 {
+        return $"{mod}.{container}.{name}"
+    }
+    if mod.length > 0 {
+        return $"{mod}.{name}"
+    }
+    if container.length > 0 {
+        return $"{container}.{name}"
+    }
+    return name
+}
+
+/// Compact signature of function `fn`.
+string qFuncSignature(ref semantics.Ctx c, for i64 fn) uses alloc {
+    var sb = StrBuf()
+    let vis = qVisibility(c.functions[fn].access)
+    if vis != "module" {
+        sb.append($"{vis} ")
+    }
+    if c.functions[fn].isStatic {
+        sb.append("static ")
+    }
+    if c.functions[fn].kind != .constructor && c.functions[fn].returnType >= 0 {
+        sb.append($"{semantics.typeDisplay(ref c, by: c.functions[fn].returnType)} ")
+    }
+    sb.append($"{c.functions[fn].name}(")
+    let paramCount = c.functions[fn].parameters.length
+    for i in 0..paramCount {
+        if i > 0 {
+            sb.append(", ")
+        }
+        let pid = c.functions[fn].parameters[i]
+        let mod = c.locals[pid].modifier
+        if mod == .refKeyword {
+            sb.append("ref ")
+        } else if mod == .outKeyword {
+            sb.append("out ")
+        } else if mod == .moveKeyword {
+            sb.append("move ")
+        }
+        let ptype = c.locals[pid].type
+        if ptype >= 0 {
+            sb.append($"{semantics.typeDisplay(ref c, by: ptype)} ")
+        }
+        sb.append(c.locals[pid].name)
+    }
+    sb.append(")")
+    if c.functions[fn].hasFails {
+        sb.append(" fails")
+    }
+    return $"{sb.finish()}"
+}
+
+/// Canonical template function id (unwrapping generic instantiations).
+i64 qCanonicalFunc(semantics.Ctx c, for i64 fn) {
+    return -1 if fn < 0 || fn >= c.functions.length
+    var cur = fn
+    var i64 guard = 0
+    while c.functions[cur].template >= 0 && guard < 16 {
+        cur = c.functions[cur].template
+        guard += 1
+    }
+    return cur
+}
+
+/// Canonical template struct id (unwrapping generic instantiations).
+i64 qCanonicalStruct(semantics.Ctx c, for i64 s) {
+    return -1 if s < 0 || s >= c.structs.length
+    var cur = s
+    var i64 guard = 0
+    while c.structs[cur].template >= 0 && guard < 16 {
+        cur = c.structs[cur].template
+        guard += 1
+    }
+    return cur
+}
+
+/// Canonical template union id (unwrapping generic instantiations).
+i64 qCanonicalUnion(semantics.Ctx c, for i64 u) {
+    return -1 if u < 0 || u >= c.unions.length
+    var cur = u
+    var i64 guard = 0
+    while c.unions[cur].template >= 0 && guard < 16 {
+        cur = c.unions[cur].template
+        guard += 1
+    }
+    return cur
+}
+
+/// Canonical template interface id (unwrapping generic instantiations).
+i64 qCanonicalIface(semantics.Ctx c, for i64 iface) {
+    return -1 if iface < 0 || iface >= c.interfaces.length
+    var cur = iface
+    var i64 guard = 0
+    while c.interfaces[cur].template >= 0 && guard < 16 {
+        cur = c.interfaces[cur].template
+        guard += 1
+    }
+    return cur
+}
+
+/// Collects all user-declared symbols across compiled modules, sorted deterministically.
+List<QSymbol> qCollectSymbols(ref semantics.Ctx c, from List<QFileInfo> files) uses alloc {
+    var result = List<QSymbol>()
+    let modCount = c.modules.length
+    for m in 0..modCount {
+        continue if qIsBuiltinOrStd(c, for: m)
+        let modName = qModName(c, for: m)
+        // Structs and their members
+        let structCount = c.modules[m].structs.length
+        for si in 0..structCount {
+            let sId = c.modules[m].structs[si]
+            let sFile = c.structs[sId].file
+            let sName = c.structs[sId].name
+            continue if c.structs[sId].template >= 0 || sFile < 0 || sFile >= files.length || !files[sFile].isUser
+            continue if sName.startsWith("__")
+            let sr = qSpanLines(
+                files,
+                at: sFile,
+                for: qDeclSpan(
+                    c,
+                    at: sFile,
+                    by: c.structs[sId].declIndex,
+                    for: c.structs[sId].memberIndex,
+                    as: c.structs[sId].span,
+                ),
+            )
+            let vis = qVisibility(c.structs[sId].access)
+            let sigPrefix = vis == "module" ? "" : $"{vis} "
+            result.append(QSymbol {
+                name: sName,
+                qualified: qQualify(modName, by: "", for: sName),
+                kind: "struct",
+                container: "",
+                visibility: vis,
+                file: files[sFile].relPath,
+                line: sr.start,
+                endLine: sr.end,
+                signature: $"{sigPrefix}struct {semantics.structDisplayName(ref c, by: sId)}",
+                structId: sId,
+            })
+            let fieldCount = c.structs[sId].fields.length
+            for fi in 0..fieldCount {
+                let fId = c.structs[sId].fields[fi]
+                let fFile = c.fields[fId].file
+                continue if fFile < 0 || fFile >= files.length || !files[fFile].isUser
+                let fr = qSpanLines(
+                    files,
+                    at: fFile,
+                    for: qDeclSpan(
+                        c,
+                        at: fFile,
+                        by: c.fields[fId].declIndex,
+                        for: c.fields[fId].memberIndex,
+                        as: c.fields[fId].span,
+                    ),
+                )
+                let fvis = qVisibility(c.fields[fId].access)
+                let fpre = fvis == "module" ? "" : $"{fvis} "
+                let ftype = c.fields[fId].type >= 0 ? semantics.typeDisplay(ref c, by: c.fields[fId].type) : ""
+                let fname = c.fields[fId].name
+                result.append(QSymbol {
+                    name: fname,
+                    qualified: qQualify(modName, by: sName, for: fname),
+                    kind: "field",
+                    container: sName,
+                    visibility: fvis,
+                    file: files[fFile].relPath,
+                    line: fr.start,
+                    endLine: fr.end,
+                    signature: $"{fpre}{ftype} {fname}",
+                    fieldId: fId,
+                    structId: sId,
+                    skipUnused: true,
+                })
+            }
+            let propCount = c.structs[sId].properties.length
+            for pi in 0..propCount {
+                let pId = c.structs[sId].properties[pi]
+                let pFile = c.properties[pId].file
+                continue if pFile < 0 || pFile >= files.length || !files[pFile].isUser
+                let pr = qSpanLines(
+                    files,
+                    at: pFile,
+                    for: qDeclSpan(
+                        c,
+                        at: pFile,
+                        by: c.properties[pId].declIndex,
+                        for: c.properties[pId].memberIndex,
+                        as: c.properties[pId].span,
+                    ),
+                )
+                let pvis = qVisibility(c.properties[pId].access)
+                let ppre = pvis == "module" ? "" : $"{pvis} "
+                let ptype = c.properties[pId].type >= 0 ? semantics.typeDisplay(ref c, by: c.properties[pId].type) : ""
+                let pname = c.properties[pId].name
+                result.append(QSymbol {
+                    name: pname,
+                    qualified: qQualify(modName, by: sName, for: pname),
+                    kind: "property",
+                    container: sName,
+                    visibility: pvis,
+                    file: files[pFile].relPath,
+                    line: pr.start,
+                    endLine: pr.end,
+                    signature: $"{ppre}{ptype} {pname}",
+                    funcId: c.properties[pId].getter,
+                    structId: sId,
+                    skipUnused: true,
+                })
+            }
+            let ctorCount = c.structs[sId].constructors.length
+            for ci in 0..ctorCount {
+                let fnId = c.structs[sId].constructors[ci]
+                let fnFile = c.functions[fnId].file
+                continue if c.functions[fnId].template >= 0
+                    || fnFile < 0
+                    || fnFile >= files.length
+                    || !files[fnFile].isUser
+                continue if c.functions[fnId].span.length == 0
+                let mr = qSpanLines(
+                    files,
+                    at: fnFile,
+                    for: qDeclSpan(
+                        c,
+                        at: fnFile,
+                        by: c.functions[fnId].declIndex,
+                        for: c.functions[fnId].memberIndex,
+                        as: c.functions[fnId].span,
+                    ),
+                )
+                let fnName = c.functions[fnId].name
+                result.append(QSymbol {
+                    name: fnName,
+                    qualified: qQualify(modName, by: sName, for: fnName),
+                    kind: "constructor",
+                    container: sName,
+                    visibility: qVisibility(c.functions[fnId].access),
+                    file: files[fnFile].relPath,
+                    line: mr.start,
+                    endLine: mr.end,
+                    signature: qFuncSignature(ref c, for: fnId),
+                    funcId: fnId,
+                    structId: sId,
+                    skipUnused: true,
+                })
+            }
+            let methodCount = c.structs[sId].methods.length
+            for mi in 0..methodCount {
+                let fnId = c.structs[sId].methods[mi]
+                let fnFile = c.functions[fnId].file
+                continue if c.functions[fnId].template >= 0
+                    || fnFile < 0
+                    || fnFile >= files.length
+                    || !files[fnFile].isUser
+                continue if c.functions[fnId].span.length == 0 || c.functions[fnId].kind == .getter
+                let mr = qSpanLines(
+                    files,
+                    at: fnFile,
+                    for: qDeclSpan(
+                        c,
+                        at: fnFile,
+                        by: c.functions[fnId].declIndex,
+                        for: c.functions[fnId].memberIndex,
+                        as: c.functions[fnId].span,
+                    ),
+                )
+                let fnName = c.functions[fnId].name
+                result.append(QSymbol {
+                    name: fnName,
+                    qualified: qQualify(modName, by: sName, for: fnName),
+                    kind: "method",
+                    container: sName,
+                    visibility: qVisibility(c.functions[fnId].access),
+                    file: files[fnFile].relPath,
+                    line: mr.start,
+                    endLine: mr.end,
+                    signature: qFuncSignature(ref c, for: fnId),
+                    funcId: fnId,
+                    structId: sId,
+                    skipUnused: c.structs[sId].bases.length > 0 || c.structs[sId].conformances.length > 0,
+                })
+            }
+        }
+        // Interfaces and their methods
+        let ifaceCount = c.modules[m].interfaces.length
+        for ii in 0..ifaceCount {
+            let iId = c.modules[m].interfaces[ii]
+            let iFile = c.interfaces[iId].file
+            let iName = c.interfaces[iId].name
+            continue if c.interfaces[iId].template >= 0 || c.interfaces[iId].closureFunction != -1
+            continue if iFile < 0 || iFile >= files.length || !files[iFile].isUser
+            let ir = qSpanLines(
+                files,
+                at: iFile,
+                for: qDeclSpan(
+                    c,
+                    at: iFile,
+                    by: c.interfaces[iId].declIndex,
+                    for: c.interfaces[iId].memberIndex,
+                    as: c.interfaces[iId].span,
+                ),
+            )
+            let vis = qVisibility(c.interfaces[iId].access)
+            let pre = vis == "module" ? "" : $"{vis} "
+            result.append(QSymbol {
+                name: iName,
+                qualified: qQualify(modName, by: "", for: iName),
+                kind: "interface",
+                container: "",
+                visibility: vis,
+                file: files[iFile].relPath,
+                line: ir.start,
+                endLine: ir.end,
+                signature: $"{pre}interface {semantics.interfaceDisplayName(ref c, by: iId)}",
+                ifaceId: iId,
+            })
+            let imCount = c.interfaces[iId].methods.length
+            for mi in 0..imCount {
+                let fnId = c.interfaces[iId].methods[mi]
+                let fnFile = c.functions[fnId].file
+                continue if c.functions[fnId].template >= 0
+                    || fnFile < 0
+                    || fnFile >= files.length
+                    || !files[fnFile].isUser
+                continue if c.functions[fnId].span.length == 0
+                let mr = qSpanLines(
+                    files,
+                    at: fnFile,
+                    for: qDeclSpan(
+                        c,
+                        at: fnFile,
+                        by: c.functions[fnId].declIndex,
+                        for: c.functions[fnId].memberIndex,
+                        as: c.functions[fnId].span,
+                    ),
+                )
+                let fnName = c.functions[fnId].name
+                result.append(QSymbol {
+                    name: fnName,
+                    qualified: qQualify(modName, by: iName, for: fnName),
+                    kind: "method",
+                    container: iName,
+                    visibility: qVisibility(c.functions[fnId].access),
+                    file: files[fnFile].relPath,
+                    line: mr.start,
+                    endLine: mr.end,
+                    signature: qFuncSignature(ref c, for: fnId),
+                    funcId: fnId,
+                    ifaceId: iId,
+                    skipUnused: true,
+                })
+            }
+        }
+        // Enums and their statics
+        let enumCount = c.modules[m].enums.length
+        for ei in 0..enumCount {
+            let eId = c.modules[m].enums[ei]
+            let eFile = c.enums[eId].file
+            let eName = c.enums[eId].name
+            continue if c.enums[eId].fieldsOf >= 0 || eFile < 0 || eFile >= files.length || !files[eFile].isUser
+            let er = qSpanLines(
+                files,
+                at: eFile,
+                for: qDeclSpan(
+                    c,
+                    at: eFile,
+                    by: c.enums[eId].declIndex,
+                    for: c.enums[eId].memberIndex,
+                    as: c.enums[eId].span,
+                ),
+            )
+            let vis = qVisibility(c.enums[eId].access)
+            let pre = vis == "module" ? "" : $"{vis} "
+            result.append(QSymbol {
+                name: eName,
+                qualified: qQualify(modName, by: "", for: eName),
+                kind: "enum",
+                container: "",
+                visibility: vis,
+                file: files[eFile].relPath,
+                line: er.start,
+                endLine: er.end,
+                signature: $"{pre}enum {eName}",
+                enumId: eId,
+            })
+            let stCount = c.enums[eId].statics.length
+            for si in 0..stCount {
+                let fnId = c.enums[eId].statics[si]
+                let fnFile = c.functions[fnId].file
+                continue if c.functions[fnId].template >= 0
+                    || fnFile < 0
+                    || fnFile >= files.length
+                    || !files[fnFile].isUser
+                continue if c.functions[fnId].span.length == 0
+                let mr = qSpanLines(
+                    files,
+                    at: fnFile,
+                    for: qDeclSpan(
+                        c,
+                        at: fnFile,
+                        by: c.functions[fnId].declIndex,
+                        for: c.functions[fnId].memberIndex,
+                        as: c.functions[fnId].span,
+                    ),
+                )
+                let fnName = c.functions[fnId].name
+                result.append(QSymbol {
+                    name: fnName,
+                    qualified: qQualify(modName, by: eName, for: fnName),
+                    kind: "method",
+                    container: eName,
+                    visibility: qVisibility(c.functions[fnId].access),
+                    file: files[fnFile].relPath,
+                    line: mr.start,
+                    endLine: mr.end,
+                    signature: qFuncSignature(ref c, for: fnId),
+                    funcId: fnId,
+                    enumId: eId,
+                })
+            }
+        }
+        // Unions
+        let unionCount = c.modules[m].unions.length
+        for ui in 0..unionCount {
+            let uId = c.modules[m].unions[ui]
+            let uFile = c.unions[uId].file
+            let uName = c.unions[uId].name
+            continue if c.unions[uId].template >= 0 || uFile < 0 || uFile >= files.length || !files[uFile].isUser
+            let ur = qSpanLines(
+                files,
+                at: uFile,
+                for: qDeclSpan(
+                    c,
+                    at: uFile,
+                    by: c.unions[uId].declIndex,
+                    for: c.unions[uId].memberIndex,
+                    as: c.unions[uId].span,
+                ),
+            )
+            let vis = qVisibility(c.unions[uId].access)
+            let pre = vis == "module" ? "" : $"{vis} "
+            result.append(QSymbol {
+                name: uName,
+                qualified: qQualify(modName, by: "", for: uName),
+                kind: "union",
+                container: "",
+                visibility: vis,
+                file: files[uFile].relPath,
+                line: ur.start,
+                endLine: ur.end,
+                signature: $"{pre}union {semantics.unionDisplayName(ref c, by: uId)}",
+                unionId: uId,
+            })
+        }
+        // Error sets / error unions
+        let esCount = c.modules[m].errorSets.length
+        for ei in 0..esCount {
+            let esId = c.modules[m].errorSets[ei]
+            let esFile = c.errorSets[esId].file
+            let esName = c.errorSets[esId].name
+            continue if c.errorSets[esId].of >= 0 || esFile < 0 || esFile >= files.length || !files[esFile].isUser
+            let er = qSpanLines(
+                files,
+                at: esFile,
+                for: qDeclSpan(
+                    c,
+                    at: esFile,
+                    by: c.errorSets[esId].declIndex,
+                    for: c.errorSets[esId].memberIndex,
+                    as: c.errorSets[esId].span,
+                ),
+            )
+            let vis = qVisibility(c.errorSets[esId].access)
+            let pre = vis == "module" ? "" : $"{vis} "
+            result.append(QSymbol {
+                name: esName,
+                qualified: qQualify(modName, by: "", for: esName),
+                kind: "error_union",
+                container: "",
+                visibility: vis,
+                file: files[esFile].relPath,
+                line: er.start,
+                endLine: er.end,
+                signature: $"{pre}union error {esName}",
+                errorSetId: esId,
+            })
+        }
+        // Top-level functions
+        let fnCount = c.modules[m].allFunctions.length
+        for fi in 0..fnCount {
+            let fnId = c.modules[m].allFunctions[fi]
+            let fnFile = c.functions[fnId].file
+            continue if c.functions[fnId].owner >= 0 || c.functions[fnId].enumOwner >= 0 || c.functions[fnId].iface >= 0
+                || c.functions[fnId].template >= 0
+            continue if c.functions[fnId].kind == .lambda || c.functions[fnId].kind == .testKeyword
+                || c.functions[fnId].kind == .builtin
+            continue if fnFile < 0 || fnFile >= files.length || !files[fnFile].isUser
+            continue if c.functions[fnId].span.length == 0
+            let fr = qSpanLines(
+                files,
+                at: fnFile,
+                for: qDeclSpan(
+                    c,
+                    at: fnFile,
+                    by: c.functions[fnId].declIndex,
+                    for: c.functions[fnId].memberIndex,
+                    as: c.functions[fnId].span,
+                ),
+            )
+            let fnName = c.functions[fnId].name
+            result.append(QSymbol {
+                name: fnName,
+                qualified: qQualify(modName, by: "", for: fnName),
+                kind: "function",
+                container: "",
+                visibility: qVisibility(c.functions[fnId].access),
+                file: files[fnFile].relPath,
+                line: fr.start,
+                endLine: fr.end,
+                signature: qFuncSignature(ref c, for: fnId),
+                funcId: fnId,
+                skipUnused: fnName == "main",
+            })
+        }
+        // Top-level constants
+        let cCount = c.modules[m].allConstants.length
+        for ci in 0..cCount {
+            let cId = c.modules[m].allConstants[ci]
+            let cFile = c.consts[cId].file
+            continue if cFile < 0 || cFile >= files.length || !files[cFile].isUser
+            let enumOwner = c.consts[cId].enumOwner
+            let container = enumOwner >= 0 ? c.enums[enumOwner].name : ""
+            let kr = qSpanLines(files, at: cFile, for: c.consts[cId].span)
+            let vis = qVisibility(c.consts[cId].access)
+            let pre = vis == "module" ? "" : $"{vis} "
+            let ctype = c.consts[cId].type >= 0 ? semantics.typeDisplay(ref c, by: c.consts[cId].type) : ""
+            let cname = c.consts[cId].name
+            let kw = c.consts[cId].isAtomicVar ? "var" : "const"
+            result.append(QSymbol {
+                name: cname,
+                qualified: qQualify(modName, by: container, for: cname),
+                kind: kw,
+                container: container,
+                visibility: vis,
+                file: files[cFile].relPath,
+                line: kr.start,
+                endLine: kr.end,
+                signature: $"{pre}{kw} {ctype} {cname}",
+                constId: cId,
+                skipUnused: true,
+            })
+        }
+        // Tests
+        let tCount = c.modules[m].tests.length
+        for ti in 0..tCount {
+            let tId = c.modules[m].tests[ti]
+            let tFile = c.tests[tId].file
+            continue if c.tests[tId].doctest || tFile < 0 || tFile >= files.length || !files[tFile].isUser
+            let tr = qSpanLines(
+                files,
+                at: tFile,
+                for: qDeclSpan(c, at: tFile, by: c.tests[tId].declIndex, for: -1, as: c.tests[tId].span),
+            )
+            let title = c.tests[tId].title
+            result.append(QSymbol {
+                name: title,
+                qualified: qQualify(modName, by: "", for: $"test:{title}"),
+                kind: "test",
+                container: "",
+                visibility: "module",
+                file: files[tFile].relPath,
+                line: tr.start,
+                endLine: tr.end,
+                signature: $"test \"{title}\"",
+                funcId: c.tests[tId].function,
+                skipUnused: true,
+            })
+        }
+    }
+    qSortSymbols(ref result)
+    return result
+}
+
+/// Deterministic order for symbols: `(file, line, endLine, qualified, kind)`.
+bool qSymbolBefore(QSymbol a, to QSymbol b) {
+    return a.file < b.file if a.file != b.file
+    return a.line < b.line if a.line != b.line
+    return a.endLine < b.endLine if a.endLine != b.endLine
+    return a.qualified < b.qualified if a.qualified != b.qualified
+    return a.kind < b.kind
+}
+
+void qSortSymbols(ref List<QSymbol> items) {
+    for i in 1..items.length {
+        var j = i
+        while j > 0 && qSymbolBefore(items[j], to: items[j - 1]) {
+            let tmp = items[j - 1]
+            items[j - 1] = items[j]
+            items[j] = tmp
+            j -= 1
+        }
+    }
+}
+
+/// Whether `relPath` matches filter `want` (exact, or `/want` suffix).
+bool qMatchesFile(string relPath, by string want) uses alloc {
+    return true if want.length == 0
+    let norm = want.replaced("\\", by: "/")
+    return true if relPath == norm
+    return relPath.endsWith($"/{norm}")
+}
+
+/// Formats one `QSymbol` object as compact JSON.
+string qSymbolJson(QSymbol s) uses alloc {
+    var sb = StrBuf()
+    sb.append("{\"name\":")
+    sb.append(t11JsonString(s.name))
+    sb.append(",\"qualified\":")
+    sb.append(t11JsonString(s.qualified))
+    sb.append(",\"kind\":")
+    sb.append(t11JsonString(s.kind))
+    if s.container.length > 0 {
+        sb.append(",\"container\":")
+        sb.append(t11JsonString(s.container))
+    }
+    sb.append(",\"visibility\":")
+    sb.append(t11JsonString(s.visibility))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(s.file))
+    sb.append($",\"line\":{s.line},\"endLine\":{s.endLine},\"signature\":")
+    sb.append(t11JsonString(s.signature))
+    sb.append("}")
+    return $"{sb.finish()}"
+}
+
+/// Compact summary of a matched definition symbol for `references`/`callees` headers.
+string qShortSymbolJson(QSymbol s) uses alloc {
+    var sb = StrBuf()
+    sb.append("{\"qualified\":")
+    sb.append(t11JsonString(s.qualified))
+    sb.append(",\"kind\":")
+    sb.append(t11JsonString(s.kind))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(s.file))
+    sb.append($",\"line\":{s.line},\"endLine\":{s.endLine}}}")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query symbols`: lists/searches declarations with deterministic ordering and byte/item caps.
+string qRunSymbols(QOptions opt, from List<QSymbol> symbols, as string fileFilter) uses alloc {
+    let wantQuery = opt.query.lowercased()
+    var matched = List<QSymbol>()
+    for s in symbols {
+        continue if opt.kind.length > 0 && s.kind != opt.kind
+        continue if !qMatchesFile(s.file, by: fileFilter)
+        if wantQuery.length > 0 {
+            continue if !s.name.lowercased().contains(wantQuery) && !s.qualified.lowercased().contains(wantQuery)
+        }
+        matched.append(s)
+    }
+    var entries = List<string>()
+    var i64 budget = qEffectiveMaxBytes(opt) - 96
+    var truncated = false
+    for i in 0..matched.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let item = qSymbolJson(matched[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{matched.length - entries.length}" : ""
+    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"symbols\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// Resolves `--symbol` against `symbols` with priority: exact qualified > `container.name` > bare `name` > `.suffix`.
+List<i64> qMatchTarget(List<QSymbol> symbols, for string target, by string kindFilter) uses alloc {
+    var exact = List<i64>()
+    var member = List<i64>()
+    var bare = List<i64>()
+    var suffix = List<i64>()
+    let dotTarget = $".{target}"
+    for i in 0..symbols.length {
+        let s = symbols[i]
+        continue if kindFilter.length > 0 && s.kind != kindFilter
+        if s.qualified == target {
+            exact.append(i)
+        } else if s.container.length > 0 && $"{s.container}.{s.name}" == target {
+            member.append(i)
+        } else if s.name == target {
+            bare.append(i)
+        } else if s.qualified.endsWith(dotTarget) {
+            suffix.append(i)
+        }
+    }
+    return exact if exact.length > 0
+    return member if member.length > 0
+    return bare if bare.length > 0
+    return suffix
+}
+
+/// `bayan query definition`: resolves a symbol's exact definition(s).
+string qRunDefinition(QOptions opt, from List<QSymbol> symbols) uses alloc {
+    let idxs = qMatchTarget(symbols, for: opt.symbol, by: opt.kind)
+    var entries = List<string>()
+    var i64 budget = qEffectiveMaxBytes(opt) - 128 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..idxs.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let item = qSymbolJson(symbols[idxs[i]])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{idxs.length - entries.length}" : ""
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append($",\"total\":{idxs.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"definitions\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// Walks a function's enclosing chain to find the top-level/member named function owning a lambda.
+i64 qEnclosingUserFunc(semantics.Ctx c, for i64 fn) {
+    var cur = qCanonicalFunc(c, for: fn)
+    var i64 guard = 0
+    while cur >= 0 && c.functions[cur].kind == .lambda && c.functions[cur].enclosing >= 0 && guard < 16 {
+        cur = qCanonicalFunc(c, for: c.functions[cur].enclosing)
+        guard += 1
+    }
+    return cur
+}
+
+/// Map from `FuncId` to index in `symbols`.
+Map<i64, i64> qFuncSymbolMap(List<QSymbol> symbols) uses alloc {
+    var map = Map<i64, i64>()
+    for i in 0..symbols.length {
+        if symbols[i].funcId >= 0 {
+            map[symbols[i].funcId] = i
+        }
+    }
+    return map
+}
+
+/// Qualified display name of `FuncId`, or fallback when unnamed.
+string qFuncName(semantics.Ctx c, from List<QSymbol> symbols, by Map<i64, i64> funcMap, for i64 fn) uses alloc {
+    if let symIdx = funcMap.tryGet(at: fn) {
+        return symbols[symIdx].qualified
+    }
+    return "<unknown>" if fn < 0 || fn >= c.functions.length
+    let mod = qModName(c, for: c.functions[fn].module)
+    let owner = c.functions[fn].owner
+    let enumOwner = c.functions[fn].enumOwner
+    let container = owner >= 0 ? c.structs[owner].name : (enumOwner >= 0 ? c.enums[enumOwner].name : "")
+    return qQualify(mod, by: container, for: c.functions[fn].name)
+}
+
+/// Collects all compiler-resolved call and function-reference edges between user functions.
+List<QCallEdge> qCollectCallEdges(semantics.Ctx c, from List<QFileInfo> files) uses alloc {
+    var edges = List<QCallEdge>()
+    for fnId in 0..c.functions.length {
+        let body = c.functions[fnId].body
+        let fnFile = c.functions[fnId].file
+        continue if c.functions[fnId].template >= 0 || body == -1 || semantics.boundKind(body) != .block
+        continue if fnFile < 0 || fnFile >= files.length || !files[fnFile].isUser
+        let caller = qEnclosingUserFunc(c, for: fnId)
+        continue if caller < 0
+        for node in semantics.descendants(in c, for: body) {
+            let idx = node & 0xFFFFFFFF
+            let kind = semantics.boundKind(node)
+            if kind == .call {
+                let callee = qCanonicalFunc(c, for: c.bCalls[idx].function)
+                continue if callee < 0 || c.functions[callee].file < 0 || c.functions[callee].file >= files.length
+                continue if !files[c.functions[callee].file].isUser
+                let pos = qLineCol(files[fnFile].lineStarts, at: c.bCalls[idx].span.start)
+                edges.append(QCallEdge {
+                    caller: caller,
+                    callee: callee,
+                    file: files[fnFile].relPath,
+                    line: pos.line,
+                    col: pos.col,
+                    kind: "call",
+                })
+            } else if kind == .functionRef {
+                let callee = qCanonicalFunc(c, for: c.bFunctionRefs[idx].function)
+                continue if callee < 0 || c.functions[callee].file < 0 || c.functions[callee].file >= files.length
+                continue if !files[c.functions[callee].file].isUser
+                let pos = qLineCol(files[fnFile].lineStarts, at: c.bFunctionRefs[idx].span.start)
+                edges.append(QCallEdge {
+                    caller: caller,
+                    callee: callee,
+                    file: files[fnFile].relPath,
+                    line: pos.line,
+                    col: pos.col,
+                    kind: "function_ref",
+                })
+            }
+        }
+    }
+    return edges
+}
+
+struct QTypeMaps {
+    Map<i64, i64> structs
+    Map<i64, i64> unions
+    Map<i64, i64> enums
+    Map<i64, i64> ifaces
+    Map<i64, i64> errorSets
+}
+
+/// Recursively collects all symbol indices referenced by type `t` into `targets` (depth-capped at 16).
+void qCollectTypeTargets(
+    semantics.Ctx c,
+    for Type t,
+    by QTypeMaps maps,
+    to ref List<i64> targets,
+    i64 depth = 0
+) uses alloc {
+    return if t < 0 || depth > 16
+    let kind = semantics.kindOf(t)
+    let idx = t & 0xFFFFFFFF
+    switch kind {
+        case .structType:
+            if let sym = maps.structs.tryGet(at: qCanonicalStruct(c, for: idx)) {
+                targets.append(sym)
+            }
+        case .unionType:
+            if let sym = maps.unions.tryGet(at: qCanonicalUnion(c, for: idx)) {
+                targets.append(sym)
+            }
+        case .enumType:
+            if let sym = maps.enums.tryGet(at: idx) {
+                targets.append(sym)
+            }
+        case .interfaceType:
+            if let sym = maps.ifaces.tryGet(at: qCanonicalIface(c, for: idx)) {
+                targets.append(sym)
+            }
+        case .errorSet:
+            if let sym = maps.errorSets.tryGet(at: idx) {
+                targets.append(sym)
+            }
+        case .optional:
+            qCollectTypeTargets(c, for: c.optionalTypes[idx], by: maps, to: ref targets, depth: depth + 1)
+        case .list:
+            qCollectTypeTargets(c, for: c.listTypes[idx], by: maps, to: ref targets, depth: depth + 1)
+        case .owned:
+            qCollectTypeTargets(c, for: c.ownedTypes[idx], by: maps, to: ref targets, depth: depth + 1)
+        case .untrusted:
+            qCollectTypeTargets(c, for: c.untrustedTypes[idx], by: maps, to: ref targets, depth: depth + 1)
+        case .range:
+            qCollectTypeTargets(c, for: c.rangeTypes[idx], by: maps, to: ref targets, depth: depth + 1)
+        case .span:
+            qCollectTypeTargets(c, for: c.spanTypes[idx].element, by: maps, to: ref targets, depth: depth + 1)
+        case .pointer:
+            qCollectTypeTargets(c, for: c.pointerTypes[idx].element, by: maps, to: ref targets, depth: depth + 1)
+        case .array:
+            qCollectTypeTargets(c, for: c.arrayTypes[idx].element, by: maps, to: ref targets, depth: depth + 1)
+        case .map:
+            qCollectTypeTargets(c, for: c.mapTypes[idx].key, by: maps, to: ref targets, depth: depth + 1)
+            qCollectTypeTargets(c, for: c.mapTypes[idx].value, by: maps, to: ref targets, depth: depth + 1)
+        case .result:
+            qCollectTypeTargets(c, for: c.resultTypes[idx].value, by: maps, to: ref targets, depth: depth + 1)
+            qCollectTypeTargets(c, for: c.resultTypes[idx].error, by: maps, to: ref targets, depth: depth + 1)
+        case .dynRef:
+            if let sym = maps.ifaces.tryGet(at: qCanonicalIface(c, for: c.dynRefTypes[idx].iface)) {
+                targets.append(sym)
+            }
+        case .tuple:
+            for ti in 0..c.tupleTypes[idx].length {
+                qCollectTypeTargets(c, for: c.tupleTypes[idx][ti].type, by: maps, to: ref targets, depth: depth + 1)
+            }
+        default:
+            return
+    }
+}
+
+/// Ensures a `QFuncNode` exists for canonical `fn` and returns its dense index.
+i64 qEnsureFuncNode(
+    semantics.Ctx c,
+    for i64 fn,
+    from List<QFileInfo> files,
+    by List<QSymbol> symbols,
+    at Map<i64, i64> funcMap,
+    as QTypeMaps maps,
+    to ref List<QFuncNode> nodes,
+    with ref Map<i64, i64> idToNode
+) uses alloc {
+    let canon = qCanonicalFunc(c, for: fn)
+    if let existing = idToNode.tryGet(at: canon) {
+        return existing
+    }
+    var i64 symIdx = -1
+    var i64 ownerSym = -1
+    var qual = qFuncName(c, from: symbols, by: funcMap, for: canon)
+    var kind = "function"
+    var file = ""
+    var i64 line = 1
+    var i64 endLine = 1
+    if let si = funcMap.tryGet(at: canon) {
+        symIdx = si
+        ownerSym = symbols[si].ownerSym
+        qual = symbols[si].qualified
+        kind = symbols[si].kind
+        file = symbols[si].file
+        line = symbols[si].line
+        endLine = symbols[si].endLine
+    } else if canon >= 0 && canon < c.functions.length {
+        if c.functions[canon].owner >= 0 {
+            ownerSym = maps.structs.tryGet(at: qCanonicalStruct(c, for: c.functions[canon].owner)) ?? -1
+        } else if c.functions[canon].enumOwner >= 0 {
+            ownerSym = maps.enums.tryGet(at: c.functions[canon].enumOwner) ?? -1
+        }
+        let cFile = c.functions[canon].file
+        if cFile >= 0 && cFile < files.length {
+            file = files[cFile].relPath
+            let r = qSpanLines(files, at: cFile, for: c.functions[canon].span)
+            line = r.start
+            endLine = r.end
+        }
+    }
+    let idx = nodes.length
+    nodes.append(QFuncNode {
+        symIdx: symIdx,
+        ownerSym: ownerSym,
+        qualified: qual,
+        kind: kind,
+        file: file,
+        line: line,
+        endLine: endLine,
+    })
+    idToNode[canon] = idx
+    return idx
+}
+
+/// Builds a serializable `QIndex` from a compiled `semantics.Ctx` in a single pass.
+QIndex qBuildIndex(ref semantics.Ctx c, from List<QFileInfo> files, at string displayRoot) uses alloc {
+    var symbols = qCollectSymbols(ref c, from: files)
+    var funcMap = Map<i64, i64>()
+    var structSymMap = Map<i64, i64>()
+    var fieldSymMap = Map<i64, i64>()
+    var unionSymMap = Map<i64, i64>()
+    var enumSymMap = Map<i64, i64>()
+    var ifaceSymMap = Map<i64, i64>()
+    var errorSetSymMap = Map<i64, i64>()
+    var constSymMap = Map<i64, i64>()
+
+    for i in 0..symbols.length {
+        let s = symbols[i]
+        if s.funcId >= 0 {
+            funcMap[qCanonicalFunc(c, for: s.funcId)] = i
+        }
+        if s.kind == "struct" && s.structId >= 0 {
+            structSymMap[qCanonicalStruct(c, for: s.structId)] = i
+        }
+        if s.fieldId >= 0 {
+            fieldSymMap[s.fieldId] = i
+        }
+        if s.unionId >= 0 {
+            unionSymMap[qCanonicalUnion(c, for: s.unionId)] = i
+        }
+        if s.kind == "enum" && s.enumId >= 0 {
+            enumSymMap[s.enumId] = i
+        }
+        if s.kind == "interface" && s.ifaceId >= 0 {
+            ifaceSymMap[qCanonicalIface(c, for: s.ifaceId)] = i
+        }
+        if s.errorSetId >= 0 {
+            errorSetSymMap[s.errorSetId] = i
+        }
+        if s.constId >= 0 {
+            constSymMap[s.constId] = i
+        }
+    }
+    let maps = QTypeMaps {
+        structs: move structSymMap,
+        unions: move unionSymMap,
+        enums: move enumSymMap,
+        ifaces: move ifaceSymMap,
+        errorSets: move errorSetSymMap,
+    }
+    for i in 0..symbols.length {
+        if symbols[i].kind is "method" or "constructor" or "property" or "field" {
+            if symbols[i].structId >= 0 {
+                symbols[i].ownerSym = maps.structs.tryGet(at: qCanonicalStruct(c, for: symbols[i].structId)) ?? -1
+            } else if symbols[i].enumId >= 0 {
+                symbols[i].ownerSym = maps.enums.tryGet(at: symbols[i].enumId) ?? -1
+            } else if symbols[i].ifaceId >= 0 {
+                symbols[i].ownerSym = maps.ifaces.tryGet(at: qCanonicalIface(c, for: symbols[i].ifaceId)) ?? -1
+            }
+        }
+    }
+
+    var funcNodes = List<QFuncNode>()
+    var funcIdToNode = Map<i64, i64>()
+    for i in 0..symbols.length {
+        if symbols[i].funcId >= 0 {
+            symbols[i].funcNode = qEnsureFuncNode(
+                c,
+                for: symbols[i].funcId,
+                from: files,
+                by: symbols,
+                at: funcMap,
+                as: maps,
+                to: ref funcNodes,
+                with: ref funcIdToNode,
+            )
+        }
+    }
+
+    let rawEdges = qCollectCallEdges(c, from: files)
+    var edges = List<QIndexEdge>()
+    for e in rawEdges {
+        let callerNode = qEnsureFuncNode(
+            c,
+            for: e.caller,
+            from: files,
+            by: symbols,
+            at: funcMap,
+            as: maps,
+            to: ref funcNodes,
+            with: ref funcIdToNode,
+        )
+        let calleeNode = qEnsureFuncNode(
+            c,
+            for: e.callee,
+            from: files,
+            by: symbols,
+            at: funcMap,
+            as: maps,
+            to: ref funcNodes,
+            with: ref funcIdToNode,
+        )
+        edges.append(QIndexEdge {
+            callerNode: callerNode,
+            calleeNode: calleeNode,
+            file: e.file,
+            line: e.line,
+            col: e.col,
+            kind: e.kind,
+        })
+    }
+
+    var staticRefs = List<QStaticRef>()
+    var Map<string, bool> seenStatic = []
+    for fnId in 0..c.functions.length {
+        let fnFile = c.functions[fnId].file
+        continue if c.functions[fnId].template >= 0 || fnFile < 0 || fnFile >= files.length || !files[fnFile].isUser
+        let ownerFn = qEnclosingUserFunc(c, for: fnId)
+        let fromName = qFuncName(c, from: symbols, by: funcMap, for: ownerFn)
+        let fnOwnerStruct = c.functions[fnId].owner >= 0 ? qCanonicalStruct(c, for: c.functions[fnId].owner) : -1
+        let fnOwnerEnum = c.functions[fnId].enumOwner
+        let fnOwnerIface = c.functions[fnId].iface >= 0 ? qCanonicalIface(c, for: c.functions[fnId].iface) : -1
+
+        // Signature parameter and return type mentions.
+        if c.functions[fnId].kind != .lambda && c.functions[fnId].span.length > 0 {
+            var sigTargets = List<i64>()
+            qCollectTypeTargets(c, for: c.functions[fnId].returnType, by: maps, to: ref sigTargets)
+            for pi in 0..c.functions[fnId].parameters.length {
+                let pId = c.functions[fnId].parameters[pi]
+                qCollectTypeTargets(c, for: c.locals[pId].type, by: maps, to: ref sigTargets)
+            }
+            if sigTargets.length > 0 {
+                let pos = qLineCol(files[fnFile].lineStarts, at: c.functions[fnId].span.start)
+                for ts in sigTargets {
+                    let key = $"{ts}|type_ref|{fromName}|{files[fnFile].relPath}|{pos.line}|{pos.col}"
+                    if !seenStatic.contains(key) {
+                        seenStatic[key] = true
+                        let sym = symbols[ts]
+                        let isSelf = (fnOwnerStruct >= 0 && sym.structId == fnOwnerStruct)
+                            || (fnOwnerEnum >= 0 && sym.enumId == fnOwnerEnum)
+                            || (fnOwnerIface >= 0 && sym.ifaceId == fnOwnerIface)
+                        staticRefs.append(QStaticRef {
+                            targetSym: ts,
+                            kind: "type_ref",
+                            from: fromName,
+                            file: files[fnFile].relPath,
+                            line: pos.line,
+                            col: pos.col,
+                            fromSelf: isSelf,
+                        })
+                    }
+                }
+            }
+        }
+
+        let body = c.functions[fnId].body
+        continue if body == -1 || semantics.boundKind(body) != .block
+        for node in semantics.descendants(in c, for: body) {
+            let idx = node & 0xFFFFFFFF
+            let bk = semantics.boundKind(node)
+            var refKind = ""
+            var i64 spanStart = 0
+            var targets = List<i64>()
+            if bk == .field {
+                if let ts = fieldSymMap.tryGet(at: c.bFields[idx].field) {
+                    refKind = "field_access"
+                    spanStart = c.bFields[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .structLiteral {
+                if let ts = maps.structs.tryGet(at: qCanonicalStruct(c, for: c.bStructLiterals[idx].structId)) {
+                    refKind = "struct_literal"
+                    spanStart = c.bStructLiterals[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .unionNew {
+                let uOwner = qCanonicalUnion(c, for: c.unionVariants[c.bUnionNews[idx].variant].owner)
+                if let ts = maps.unions.tryGet(at: uOwner) {
+                    refKind = "union_variant"
+                    spanStart = c.bUnionNews[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .enumMember {
+                if let ts = maps.enums.tryGet(at: c.enumMembers[c.bEnumMembers[idx].member].owner) {
+                    refKind = "enum_member"
+                    spanStart = c.bEnumMembers[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .enumValues {
+                if let ts = maps.enums.tryGet(at: c.bEnumValues[idx].enumId) {
+                    refKind = "enum_values"
+                    spanStart = c.bEnumValues[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .errorVariant {
+                if let ts = maps.errorSets.tryGet(at: c.errorVariants[c.bErrorVariants[idx].variant].set) {
+                    refKind = "error_variant"
+                    spanStart = c.bErrorVariants[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .staticArray {
+                if let ts = constSymMap.tryGet(at: c.bStaticArrays[idx].constId) {
+                    refKind = "const_ref"
+                    spanStart = c.bStaticArrays[idx].span.start
+                    targets.append(ts)
+                }
+            } else if bk == .typeRef {
+                qCollectTypeTargets(c, for: c.bTypeRefs[idx].referenced, by: maps, to: ref targets)
+                if targets.length > 0 {
+                    refKind = "type_ref"
+                    spanStart = c.bTypeRefs[idx].span.start
+                }
+            }
+            if refKind.length > 0 {
+                let pos = qLineCol(files[fnFile].lineStarts, at: spanStart)
+                for ts in targets {
+                    let key = $"{ts}|{refKind}|{fromName}|{files[fnFile].relPath}|{pos.line}|{pos.col}"
+                    if !seenStatic.contains(key) {
+                        seenStatic[key] = true
+                        let sym = symbols[ts]
+                        let isSelf = (fnOwnerStruct >= 0 && sym.structId == fnOwnerStruct)
+                            || (fnOwnerEnum >= 0 && sym.enumId == fnOwnerEnum)
+                            || (fnOwnerIface >= 0 && sym.ifaceId == fnOwnerIface)
+                        staticRefs.append(QStaticRef {
+                            targetSym: ts,
+                            kind: refKind,
+                            from: fromName,
+                            file: files[fnFile].relPath,
+                            line: pos.line,
+                            col: pos.col,
+                            fromSelf: isSelf,
+                        })
+                    }
+                }
+            }
+        }
+    }
+
+    // Struct fields mentioning type targets.
+    for sId in 0..c.structs.length {
+        let sFile = c.structs[sId].file
+        continue if c.structs[sId].template >= 0 || sFile < 0 || sFile >= files.length || !files[sFile].isUser
+        let modName = qModName(c, for: c.structs[sId].module)
+        let sName = c.structs[sId].name
+        let canonS = qCanonicalStruct(c, for: sId)
+        for fi in 0..c.structs[sId].fields.length {
+            let fId = c.structs[sId].fields[fi]
+            let fFile = c.fields[fId].file
+            continue if fFile < 0 || fFile >= files.length || !files[fFile].isUser
+            var fieldTargets = List<i64>()
+            qCollectTypeTargets(c, for: c.fields[fId].type, by: maps, to: ref fieldTargets)
+            continue if fieldTargets.length == 0
+            let pos = qLineCol(files[fFile].lineStarts, at: c.fields[fId].span.start)
+            let fromName = qQualify(modName, by: sName, for: c.fields[fId].name)
+            for ts in fieldTargets {
+                let key = $"{ts}|field_type|{fromName}|{files[fFile].relPath}|{pos.line}|{pos.col}"
+                if !seenStatic.contains(key) {
+                    seenStatic[key] = true
+                    staticRefs.append(QStaticRef {
+                        targetSym: ts,
+                        kind: "field_type",
+                        from: fromName,
+                        file: files[fFile].relPath,
+                        line: pos.line,
+                        col: pos.col,
+                        fromSelf: symbols[ts].structId == canonS,
+                    })
+                }
+            }
+        }
+    }
+
+    // Populate Spec 040 metadata (resolved/declared effects, fails, becomes, bases) and state graphs.
+    var hasCompileErrors = false
+    for d in c.diagnostics {
+        if !d.isWarning {
+            hasCompileErrors = true
+            break
+        }
+    }
+    for i in 0..symbols.length {
+        if symbols[i].funcId >= 0 {
+            let fnId = qCanonicalFunc(c, for: symbols[i].funcId)
+            symbols[i].effects = qJoinComma(semantics.functionEffects(in c, for: fnId))
+            symbols[i].declaredEffects = qJoinComma(semantics.functionDeclaredEffects(in c, for: fnId))
+            symbols[i].failSets = qJoinComma(semantics.functionFails(ref c, for: fnId))
+            if let b = c.functions[fnId].becomes {
+                symbols[i].becomesState = $".{b}"
+            }
+        }
+        if symbols[i].kind == "struct" && symbols[i].structId >= 0 {
+            let sId = qCanonicalStruct(c, for: symbols[i].structId)
+            var baseNames = List<string>()
+            for baseIface in c.structs[sId].bases {
+                if let symIdx = maps.ifaces.tryGet(at: qCanonicalIface(c, for: baseIface)) {
+                    qAddUnique(symbols[symIdx].qualified, to: ref baseNames)
+                }
+            }
+            for confId in c.structs[sId].conformances {
+                let ifaceId = qCanonicalIface(c, for: c.conformances[confId].iface)
+                if let symIdx = maps.ifaces.tryGet(at: ifaceId) {
+                    qAddUnique(symbols[symIdx].qualified, to: ref baseNames)
+                }
+            }
+            symbols[i].bases = qJoinComma(baseNames)
+        }
+    }
+
+    var stateGraphs = List<QStateGraph>()
+    for i in 0..symbols.length {
+        continue if symbols[i].kind != "struct" || symbols[i].structId < 0
+        let sId = qCanonicalStruct(c, for: symbols[i].structId)
+        let sg = semantics.typestateGraph(ref c, for: sId)
+        continue if sg.states.length == 0
+        var qEdges = List<QStateEdge>()
+        for e in sg.edges {
+            qEdges.append(QStateEdge {
+                fromState: e.fromState,
+                toState: e.toState,
+                method: e.method,
+                kind: e.kind,
+            })
+        }
+        stateGraphs.append(QStateGraph {
+            structSym: i,
+            qualified: symbols[i].qualified,
+            states: sg.states.copy(),
+            entryStates: sg.entryStates.copy(),
+            edges: move qEdges,
+            observers: sg.observers.copy(),
+            unreachable: sg.unreachable.copy(),
+            deadSinks: sg.deadSinks.copy(),
+        })
+    }
+
+    return QIndex {
+        displayRoot: displayRoot,
+        hasCompileErrors: hasCompileErrors,
+        symbols: move symbols,
+        funcNodes: move funcNodes,
+        edges: move edges,
+        staticRefs: move staticRefs,
+        stateGraphs: move stateGraphs,
+    }
+}
+
+string qJoinComma(List<string> xs) uses alloc {
+    var sb = StrBuf()
+    for i in 0..xs.length {
+        sb.append(",") if i > 0
+        sb.append(xs[i])
+    }
+    return $"{sb.finish()}"
+}
+
+List<string> qSplitComma(string s) uses alloc {
+    var result = List<string>()
+    return result if s.length == 0
+    for p in s.parts(by: ",") {
+        result.append($"{p}") if p.length > 0
+    }
+    return result
+}
+
+string qJsonStringArray(List<string> xs) uses alloc {
+    var sb = StrBuf()
+    sb.append("[")
+    for i in 0..xs.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(xs[i]))
+    }
+    sb.append("]")
+    return $"{sb.finish()}"
+}
+
+/// Formats `qRunSig`: full signature details (uses, fails, becomes, visibility, span) for `--symbol`.
+string? qRunSig(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let idxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    if idxs.length == 0 {
+        err = $"bayan query: unknown symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 128 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..idxs.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let s = index.symbols[idxs[i]]
+        var item = StrBuf()
+        item.append("{\"name\":")
+        item.append(t11JsonString(s.name))
+        item.append(",\"qualified\":")
+        item.append(t11JsonString(s.qualified))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(s.kind))
+        if s.container.length > 0 {
+            item.append(",\"container\":")
+            item.append(t11JsonString(s.container))
+        }
+        item.append(",\"visibility\":")
+        item.append(t11JsonString(s.visibility))
+        item.append(",\"file\":")
+        item.append(t11JsonString(s.file))
+        item.append($",\"line\":{s.line},\"endLine\":{s.endLine},\"signature\":")
+        item.append(t11JsonString(s.signature))
+        let usesList = qSplitComma(s.effects)
+        if usesList.length > 0 {
+            item.append(",\"uses\":")
+            item.append(qJsonStringArray(usesList))
+        }
+        let failsList = qSplitComma(s.failSets)
+        if failsList.length > 0 {
+            item.append(",\"fails\":")
+            item.append(qJsonStringArray(failsList))
+        }
+        if s.becomesState.length > 0 {
+            item.append(",\"becomes\":")
+            item.append(t11JsonString(s.becomesState))
+        }
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(text)
+    }
+    let remaining = idxs.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append($",\"total\":{idxs.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"signatures\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query members`: lists fields, properties, constructors, methods, and states of a type (optionally `--include-derived`).
+string? qRunMembers(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    var typeSyms = List<i64>()
+    for ti in qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind) {
+        if index.symbols[ti].kind is "struct" or "interface" or "enum" or "union" or "error_union" {
+            typeSyms.append(ti)
+        }
+    }
+    if typeSyms.length == 0 {
+        err = $"bayan query: unknown type `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    let rootSymIdx = typeSyms[0]
+    let rootSym = index.symbols[rootSymIdx]
+    var items = List<string>()
+    var Map<string, bool> seenNames = []
+    for s in index.symbols {
+        continue if s.ownerSym != rootSymIdx
+        seenNames[$"{s.kind}:{s.name}"] = true
+        items.append(qSymbolJson(s))
+    }
+    if opt.includeDerived {
+        var queue = qSplitComma(rootSym.bases)
+        var Map<string, bool> visitedBases = []
+        var i64 head = 0
+        while head < queue.length {
+            let baseQual = queue[head]
+            head += 1
+            continue if visitedBases.contains(baseQual)
+            visitedBases[baseQual] = true
+            var i64 baseIdx = -1
+            for si in 0..index.symbols.length {
+                if index.symbols[si].qualified == baseQual && (index.symbols[si].kind is "struct" or "interface") {
+                    baseIdx = si
+                    break
+                }
+            }
+            continue if baseIdx < 0
+            for nextBase in qSplitComma(index.symbols[baseIdx].bases) {
+                queue.append(nextBase)
+            }
+            for s in index.symbols {
+                continue if s.ownerSym != baseIdx
+                let mk = $"{s.kind}:{s.name}"
+                continue if seenNames.contains(mk)
+                seenNames[mk] = true
+                let raw = qSymbolJson(s)
+                let withDerived = $"{raw[0..raw.length - 1]},\"derivedFrom\":{t11JsonString(baseQual)}}}"
+                items.append(withDerived)
+            }
+        }
+    }
+    var states = List<string>()
+    for gi in 0..index.stateGraphs.length {
+        if index.stateGraphs[gi].structSym == rootSymIdx {
+            states = index.stateGraphs[gi].states.copy()
+            break
+        }
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 192 - rootSym.qualified.bytes.length
+    var truncated = false
+    for i in 0..items.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let cost = items[i].bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(items[i])
+    }
+    let remaining = items.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"type\":")
+    sb.append(t11JsonString(rootSym.qualified))
+    sb.append(",\"kind\":")
+    sb.append(t11JsonString(rootSym.kind))
+    sb.append($",\"includeDerived\":{(opt.includeDerived ? "true" : "false")},\"total\":{items.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"members\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"states\":")
+    sb.append(qJsonStringArray(states))
+    sb.append("}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query effects`: returns resolved/declared `uses` effects, `fails` error sets, and purity for a symbol.
+string? qRunEffects(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    var fnSyms = List<i64>()
+    for ti in qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind) {
+        if index.symbols[ti].kind is "function" or "method" or "constructor" or "property" {
+            fnSyms.append(ti)
+        }
+    }
+    if fnSyms.length == 0 {
+        err = $"bayan query: unknown callable symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var i64 budget = maxB - 128 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..fnSyms.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let s = index.symbols[fnSyms[i]]
+        let usesList = qSplitComma(s.effects)
+        let declUses = qSplitComma(s.declaredEffects)
+        let failsList = qSplitComma(s.failSets)
+        var hasSuspend = false
+        for u in usesList {
+            if u == "suspend" {
+                hasSuspend = true
+            }
+        }
+        let pure = usesList.length == 0
+        var item = StrBuf()
+        item.append("{\"qualified\":")
+        item.append(t11JsonString(s.qualified))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(s.kind))
+        item.append(",\"file\":")
+        item.append(t11JsonString(s.file))
+        item.append(
+            $",\"line\":{s.line},\"pure\":{(pure ? "true" : "false")},\"suspend\":{(hasSuspend ? "true" : "false")},\"uses\":",
+        )
+        item.append(qJsonStringArray(usesList))
+        item.append(",\"declaredUses\":")
+        item.append(qJsonStringArray(declUses))
+        item.append(",\"fails\":")
+        item.append(qJsonStringArray(failsList))
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(text)
+    }
+    let remaining = fnSyms.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append($",\"total\":{fnSyms.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"functions\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query state-graph`: returns states, entry states, transitions, observers, unreachable, and dead-sink states.
+string? qRunStateGraph(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let idxs = qMatchTarget(index.symbols, for: opt.symbol, by: "struct")
+    var i64 foundGraph = -1
+    for ti in idxs {
+        for gi in 0..index.stateGraphs.length {
+            if index.stateGraphs[gi].structSym == ti {
+                foundGraph = gi
+                break
+            }
+        }
+        break if foundGraph >= 0
+    }
+    if foundGraph < 0 {
+        err = $"bayan query: unknown typestate struct `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    let sym = index.symbols[index.stateGraphs[foundGraph].structSym]
+    let statesJson = qJsonStringArray(index.stateGraphs[foundGraph].states)
+    let entriesJson = qJsonStringArray(index.stateGraphs[foundGraph].entryStates)
+    let observersJson = qJsonStringArray(index.stateGraphs[foundGraph].observers)
+    let unreachableJson = qJsonStringArray(index.stateGraphs[foundGraph].unreachable)
+    let deadSinksJson = qJsonStringArray(index.stateGraphs[foundGraph].deadSinks)
+    var fixedOverhead = 220 + sym.qualified.bytes.length + sym.file.bytes.length + statesJson.bytes.length
+    fixedOverhead += entriesJson.bytes.length + observersJson.bytes.length + unreachableJson.bytes.length
+    fixedOverhead += deadSinksJson.bytes.length
+    var i64 budget = qEffectiveMaxBytes(opt) - fixedOverhead
+    var trans = List<string>()
+    var truncated = false
+    let edgeCount = index.stateGraphs[foundGraph].edges.length
+    for i in 0..edgeCount {
+        if trans.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let e = index.stateGraphs[foundGraph].edges[i]
+        var item = StrBuf()
+        item.append("{\"from\":")
+        item.append(t11JsonString(e.fromState))
+        item.append(",\"to\":")
+        item.append(t11JsonString(e.toState))
+        item.append(",\"method\":")
+        item.append(t11JsonString(e.method))
+        item.append(",\"kind\":")
+        item.append(t11JsonString(e.kind))
+        item.append("}")
+        let text = $"{item.finish()}"
+        let cost = text.bytes.length + (trans.length > 0 ? 1 : 0)
+        if (opt.hasBudget || trans.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        trans.append(text)
+    }
+    let remaining = edgeCount - trans.length
+    var sb = StrBuf()
+    sb.append("{\"type\":")
+    sb.append(t11JsonString(sym.qualified))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(sym.file))
+    sb.append($",\"line\":{sym.line},\"states\":{statesJson},\"entryStates\":{entriesJson},\"transitions\":[")
+    for i in 0..trans.length {
+        sb.append(",") if i > 0
+        sb.append(trans[i])
+    }
+    sb.append($"],\"observers\":{observersJson},\"unreachable\":{unreachableJson},\"deadSinks\":{deadSinksJson},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining}}}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query callers`: reverse call-graph BFS up to `opt.depth`, respecting `--budget` without mid-JSON truncation.
+string? qRunCallers(QOptions opt, from QIndex index, to ref string err, by ref i32 exitCode) uses alloc {
+    let targetIdxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    if targetIdxs.length == 0 {
+        err = $"bayan query: unknown symbol `{opt.symbol}`\n"
+        exitCode = exitUsage
+        return null
+    }
+    var callers = List<QRefItem>()
+    var Map<string, bool> seen = []
+    var frontier = List<i64>()
+    var Map<i64, bool> visitedFn = []
+    for ti in targetIdxs {
+        let sym = index.symbols[ti]
+        if sym.funcNode >= 0 && !visitedFn.contains(sym.funcNode) {
+            visitedFn[sym.funcNode] = true
+            frontier.append(sym.funcNode)
+        }
+    }
+    for d in 1..=opt.depth {
+        break if frontier.length == 0
+        var next = List<i64>()
+        var Map<i64, bool> inFrontier = []
+        for fn in frontier {
+            inFrontier[fn] = true
+        }
+        for e in index.edges {
+            continue if !inFrontier.contains(e.calleeNode)
+            let fromName = index.funcNodes[e.callerNode].qualified
+            let targetName = index.funcNodes[e.calleeNode].qualified
+            let key = $"{e.kind}|{d}|{fromName}|{e.file}|{e.line}|{e.col}|{targetName}"
+            if !seen.contains(key) {
+                seen[key] = true
+                callers.append(QRefItem {
+                    kind: e.kind,
+                    depth: d,
+                    from: fromName,
+                    file: e.file,
+                    line: e.line,
+                    col: e.col,
+                    target: targetName,
+                })
+            }
+            if !visitedFn.contains(e.callerNode) {
+                visitedFn[e.callerNode] = true
+                next.append(e.callerNode)
+            }
+        }
+        frontier = move next
+    }
+    qSortRefs(ref callers)
+    var impacted = List<string>()
+    var entries = List<string>()
+    let maxB = qEffectiveMaxBytes(opt)
+    var defsBuf = StrBuf()
+    for i in 0..targetIdxs.length {
+        defsBuf.append(",") if i > 0
+        defsBuf.append(qShortSymbolJson(index.symbols[targetIdxs[i]]))
+    }
+    let defsJson = $"{defsBuf.finish()}"
+    var i64 budget = maxB - 180 - opt.symbol.bytes.length - defsJson.bytes.length
+    var truncated = false
+    for i in 0..callers.length {
+        qAddUnique(callers[i].file, to: ref impacted)
+        if entries.length >= opt.limit {
+            truncated = true
+            continue
+        }
+        let item = qRefJson(callers[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            continue
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    qSortStrings(ref impacted)
+    let remaining = callers.length - entries.length
+    var sb = StrBuf()
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append(
+        $",\"depth\":{opt.depth},\"total\":{callers.length},\"truncated\":{(truncated ? "true" : "false")},\"remaining\":{remaining},\"definitions\":[{defsJson}],\"callers\":[",
+    )
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"impactedFiles\":[")
+    for i in 0..impacted.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(impacted[i]))
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// Inserts `s` into `list` if not already present.
+void qAddUnique(string s, to ref List<string> list) uses alloc {
+    for x in list {
+        return if x == s
+    }
+    list.append(s)
+}
+
+void qSortStrings(ref List<string> items) {
+    for i in 1..items.length {
+        var j = i
+        while j > 0 && items[j] < items[j - 1] {
+            let tmp = items[j - 1]
+            items[j - 1] = items[j]
+            items[j] = tmp
+            j -= 1
+        }
+    }
+}
+
+bool qRefBefore(QRefItem a, to QRefItem b) {
+    return a.depth < b.depth if a.depth != b.depth
+    return a.file < b.file if a.file != b.file
+    return a.line < b.line if a.line != b.line
+    return a.col < b.col if a.col != b.col
+    return a.from < b.from if a.from != b.from
+    return a.target < b.target if a.target != b.target
+    return a.kind < b.kind
+}
+
+void qSortRefs(ref List<QRefItem> items) {
+    for i in 1..items.length {
+        var j = i
+        while j > 0 && qRefBefore(items[j], to: items[j - 1]) {
+            let tmp = items[j - 1]
+            items[j - 1] = items[j]
+            items[j] = tmp
+            j -= 1
+        }
+    }
+}
+
+string qRefJson(QRefItem r) uses alloc {
+    var sb = StrBuf()
+    sb.append("{\"kind\":")
+    sb.append(t11JsonString(r.kind))
+    sb.append($",\"depth\":{r.depth},\"from\":")
+    sb.append(t11JsonString(r.from))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(r.file))
+    sb.append($",\"line\":{r.line},\"col\":{r.col},\"target\":")
+    sb.append(t11JsonString(r.target))
+    sb.append("}")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query references`: finds compiler-resolved inbound references and callers (depth-bounded BFS) from `QIndex`.
+string qRunReferencesIndex(QOptions opt, from QIndex index) uses alloc {
+    let targetIdxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    var refs = List<QRefItem>()
+    var Map<string, bool> seenRef = []
+    var frontier = List<i64>()
+    var Map<i64, bool> visitedFn = []
+    var Map<i64, bool> targetSet = []
+
+    for ti in targetIdxs {
+        let sym = index.symbols[ti]
+        if sym.funcNode >= 0 {
+            if !visitedFn.contains(sym.funcNode) {
+                visitedFn[sym.funcNode] = true
+                frontier.append(sym.funcNode)
+            }
+        } else {
+            targetSet[ti] = true
+        }
+    }
+
+    if targetSet.length > 0 {
+        for r in index.staticRefs {
+            continue if !targetSet.contains(r.targetSym)
+            let targetName = index.symbols[r.targetSym].qualified
+            let key = $"{r.kind}|{r.from}|{r.file}|{r.line}|{r.col}|{targetName}"
+            if !seenRef.contains(key) {
+                seenRef[key] = true
+                refs.append(QRefItem {
+                    kind: r.kind,
+                    depth: 1,
+                    from: r.from,
+                    file: r.file,
+                    line: r.line,
+                    col: r.col,
+                    target: targetName,
+                })
+            }
+        }
+    }
+
+    // Reverse call-graph BFS up to `opt.depth`.
+    for d in 1..=opt.depth {
+        break if frontier.length == 0
+        var next = List<i64>()
+        var Map<i64, bool> inFrontier = []
+        for fn in frontier {
+            inFrontier[fn] = true
+        }
+        for e in index.edges {
+            continue if !inFrontier.contains(e.calleeNode)
+            let fromName = index.funcNodes[e.callerNode].qualified
+            let targetName = index.funcNodes[e.calleeNode].qualified
+            let key = $"{e.kind}|{d}|{fromName}|{e.file}|{e.line}|{e.col}|{targetName}"
+            if !seenRef.contains(key) {
+                seenRef[key] = true
+                refs.append(QRefItem {
+                    kind: e.kind,
+                    depth: d,
+                    from: fromName,
+                    file: e.file,
+                    line: e.line,
+                    col: e.col,
+                    target: targetName,
+                })
+            }
+            if !visitedFn.contains(e.callerNode) {
+                visitedFn[e.callerNode] = true
+                next.append(e.callerNode)
+            }
+        }
+        frontier = move next
+    }
+
+    qSortRefs(ref refs)
+    var impacted = List<string>()
+    var entries = List<string>()
+    var i64 budget = qEffectiveMaxBytes(opt) - 256 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..refs.length {
+        qAddUnique(refs[i].file, to: ref impacted)
+        if entries.length >= opt.limit {
+            truncated = true
+            continue
+        }
+        let item = qRefJson(refs[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            continue
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    qSortStrings(ref impacted)
+    var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{refs.length - entries.length}" : ""
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append(
+        $",\"depth\":{opt.depth},\"total\":{refs.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"definitions\":[",
+    )
+    for i in 0..targetIdxs.length {
+        sb.append(",") if i > 0
+        sb.append(qShortSymbolJson(index.symbols[targetIdxs[i]]))
+    }
+    sb.append("],\"references\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"impactedFiles\":[")
+    for i in 0..impacted.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(impacted[i]))
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+bool qCalleeBefore(QCalleeItem a, to QCalleeItem b) {
+    return a.depth < b.depth if a.depth != b.depth
+    return a.callFile < b.callFile if a.callFile != b.callFile
+    return a.callLine < b.callLine if a.callLine != b.callLine
+    return a.callCol < b.callCol if a.callCol != b.callCol
+    return a.from < b.from if a.from != b.from
+    return a.target < b.target
+}
+
+void qSortCallees(ref List<QCalleeItem> items) {
+    for i in 1..items.length {
+        var j = i
+        while j > 0 && qCalleeBefore(items[j], to: items[j - 1]) {
+            let tmp = items[j - 1]
+            items[j - 1] = items[j]
+            items[j] = tmp
+            j -= 1
+        }
+    }
+}
+
+string qCalleeJson(QCalleeItem item) uses alloc {
+    var sb = StrBuf()
+    sb.append($"{{\"depth\":{item.depth},\"from\":")
+    sb.append(t11JsonString(item.from))
+    sb.append(",\"target\":")
+    sb.append(t11JsonString(item.target))
+    sb.append(",\"kind\":")
+    sb.append(t11JsonString(item.kind))
+    sb.append(",\"file\":")
+    sb.append(t11JsonString(item.file))
+    sb.append($",\"line\":{item.line},\"endLine\":{item.endLine},\"callFile\":")
+    sb.append(t11JsonString(item.callFile))
+    sb.append($",\"callLine\":{item.callLine},\"callCol\":{item.callCol}}}")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query callees`: traces compiler-resolved outbound callees and transitive impact up to `opt.depth` from `QIndex`.
+string qRunCalleesIndex(QOptions opt, from QIndex index) uses alloc {
+    let targetIdxs = qMatchTarget(index.symbols, for: opt.symbol, by: opt.kind)
+    var callees = List<QCalleeItem>()
+    var Map<string, bool> seen = []
+    var frontier = List<i64>()
+    var Map<i64, bool> visitedFn = []
+    var sourceIdxs = List<i64>()
+
+    for ti in targetIdxs {
+        let sym = index.symbols[ti]
+        if sym.funcNode >= 0 {
+            sourceIdxs.append(ti)
+            if !visitedFn.contains(sym.funcNode) {
+                visitedFn[sym.funcNode] = true
+                frontier.append(sym.funcNode)
+            }
+        }
+    }
+
+    for d in 1..=opt.depth {
+        break if frontier.length == 0
+        var next = List<i64>()
+        var Map<i64, bool> inFrontier = []
+        for fn in frontier {
+            inFrontier[fn] = true
+        }
+        for e in index.edges {
+            continue if !inFrontier.contains(e.callerNode)
+            let fromNode = index.funcNodes[e.callerNode]
+            let targetNode = index.funcNodes[e.calleeNode]
+            let key = $"{d}|{fromNode.qualified}|{targetNode.qualified}|{e.file}|{e.line}|{e.col}"
+            if !seen.contains(key) {
+                seen[key] = true
+                callees.append(QCalleeItem {
+                    depth: d,
+                    from: fromNode.qualified,
+                    target: targetNode.qualified,
+                    kind: targetNode.kind,
+                    file: targetNode.file,
+                    line: targetNode.line,
+                    endLine: targetNode.endLine,
+                    callFile: e.file,
+                    callLine: e.line,
+                    callCol: e.col,
+                })
+            }
+            if !visitedFn.contains(e.calleeNode) {
+                visitedFn[e.calleeNode] = true
+                next.append(e.calleeNode)
+            }
+        }
+        frontier = move next
+    }
+
+    qSortCallees(ref callees)
+    var impacted = List<string>()
+    var entries = List<string>()
+    var i64 budget = qEffectiveMaxBytes(opt) - 256 - opt.symbol.bytes.length
+    var truncated = false
+    for i in 0..callees.length {
+        if callees[i].file.length > 0 {
+            qAddUnique(callees[i].file, to: ref impacted)
+        }
+        if entries.length >= opt.limit {
+            truncated = true
+            continue
+        }
+        let item = qCalleeJson(callees[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            continue
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    qSortStrings(ref impacted)
+    var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{callees.length - entries.length}" : ""
+    sb.append("{\"symbol\":")
+    sb.append(t11JsonString(opt.symbol))
+    sb.append(
+        $",\"depth\":{opt.depth},\"total\":{callees.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"sources\":[",
+    )
+    for i in 0..sourceIdxs.length {
+        sb.append(",") if i > 0
+        sb.append(qShortSymbolJson(index.symbols[sourceIdxs[i]]))
+    }
+    sb.append("],\"callees\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("],\"impactedFiles\":[")
+    for i in 0..impacted.length {
+        sb.append(",") if i > 0
+        sb.append(t11JsonString(impacted[i]))
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+/// `bayan query unused`: lists unreferenced internal (non-public) declarations with deterministic ordering and caps.
+string qRunUnused(QOptions opt, from QIndex index, as string fileFilter) uses alloc {
+    var Map<i64, bool> usedFn = []
+    var Map<i64, bool> usedSym = []
+    for e in index.edges {
+        if e.callerNode != e.calleeNode {
+            usedFn[e.calleeNode] = true
+            let calleeOwner = index.funcNodes[e.calleeNode].ownerSym
+            let callerOwner = index.funcNodes[e.callerNode].ownerSym
+            if calleeOwner >= 0 && calleeOwner != callerOwner {
+                usedSym[calleeOwner] = true
+            }
+        }
+    }
+    for r in index.staticRefs {
+        if !r.fromSelf {
+            usedSym[r.targetSym] = true
+        }
+    }
+    var matched = List<QSymbol>()
+    for i in 0..index.symbols.length {
+        let s = index.symbols[i]
+        continue if s.visibility == "public" || s.skipUnused
+        continue if opt.kind.length > 0 && s.kind != opt.kind
+        continue if !qMatchesFile(s.file, by: fileFilter)
+        continue if s.funcNode >= 0 && usedFn.contains(s.funcNode)
+        continue if usedSym.contains(i)
+        matched.append(s)
+    }
+    var entries = List<string>()
+    var i64 budget = qEffectiveMaxBytes(opt) - 96
+    var truncated = false
+    for i in 0..matched.length {
+        if entries.length >= opt.limit {
+            truncated = true
+            break
+        }
+        let item = qSymbolJson(matched[i])
+        let cost = item.bytes.length + (entries.length > 0 ? 1 : 0)
+        if (opt.hasBudget || entries.length > 0) && cost > budget {
+            truncated = true
+            break
+        }
+        budget -= cost
+        entries.append(item)
+    }
+    var sb = StrBuf()
+    let remField = opt.hasBudget ? $",\"remaining\":{matched.length - entries.length}" : ""
+    sb.append($"{{\"total\":{matched.length},\"truncated\":{(truncated ? "true" : "false")}{remField},\"unused\":[")
+    for i in 0..entries.length {
+        sb.append(",") if i > 0
+        sb.append(entries[i])
+    }
+    sb.append("]}\n")
+    return $"{sb.finish()}"
+}
+
+// ── Incremental on-disk code-graph index cache (<BAYAN_CACHE>/v1/query/<sha256>.idx) ──────────────────────
+
+/// Compiler version + binary stat stamp so a rebuilt compiler never reuses an older index.
+string qCompilerStamp() uses alloc, fs {
+    var sb = StrBuf()
+    sb.append(version)
+    if let exe = Rt.Internal.executablePath() {
+        let sz = Fs.fileSize(exe) catch -1
+        let mt = (Fs.modified(exe) catch Instant.fromNanos(0)).nanos
+        sb.append($"\0{exe}\0{sz}\0{mt}")
+    }
+    return $"{sb.finish()}"
+}
+
+/// Bounded iterative directory walk collecting `.byn` and `bayan.lock` files (docs/memory-leaks.md Rule 1).
+void qWalkDir(string root, to ref List<string> files, by ref i64 dirCount, as ref bool exceeded) uses alloc, fs {
+    var queue = List<string>()
+    queue.append(root)
+    var i64 head = 0
+    while head < queue.length {
+        let cur = queue[head]
+        head += 1
+        dirCount += 1
+        if dirCount > qWalkMaxDirs {
+            exceeded = true
+            return
+        }
+        let entries = Fs.entries(cur) catch continue
+        for e in entries {
+            continue if e.kind is .symlink
+            if e.kind is .directory {
+                continue if e.hidden || e.name.startsWith(".")
+                continue if e.name is "tmp" or "out" or "dist" or "build" or "node_modules"
+                queue.append(Path.combine(cur, e.name))
+            } else if e.kind is .file {
+                if e.name.endsWith(".byn") || e.name == "bayan.lock" {
+                    if files.length >= qWalkMaxFiles {
+                        exceeded = true
+                        return
+                    }
+                    files.append(Path.combine(cur, e.name))
+                }
+            }
+        }
+    }
+}
+
+/// Computes a deterministic SHA-256 cache key for the workspace inputs of `full`, or null when caching is bypassed.
+string? qWorkspaceFingerprint(string full, by bool isDir) uses alloc, env, fs {
+    return null if (Env.get("BAYAN_QUERY_CACHE") ?? "") == "off"
+    var files = List<string>()
+    var i64 dirCount = 0
+    var exceeded = false
+    if isDir && t1FileExists(Path.combine(full, "package.byn")) {
+        qWalkDir(full, to: ref files, by: ref dirCount, as: ref exceeded)
+        return null if exceeded
+        if let manifest = t5PackageManifest(full) {
+            let none = List<semantics.DepOverride>()
+            let graph = semantics.depGraph(full, from: in manifest, by: in none, through: in none)
+            for pkg in graph.packages {
+                continue if pkg.root == full || !t5DirectoryExists(pkg.root)
+                qWalkDir(pkg.root, to: ref files, by: ref dirCount, as: ref exceeded)
+                return null if exceeded
+            }
+        }
+    } else {
+        let dir = isDir ? full : (Path.directoryName(full) ?? ".")
+        if let nearest = semantics.depNearestManifest(dir) {
+            let pkgDir = Path.directoryName(nearest) ?? dir
+            qWalkDir(pkgDir, to: ref files, by: ref dirCount, as: ref exceeded)
+            return null if exceeded
+        } else if !isDir && t1IsScript(full) {
+            files.append(full)
+        } else {
+            let entries = Fs.entries(dir) catch return null
+            for e in entries {
+                continue if e.kind is .symlink
+                if e.kind is .file && e.name.endsWith(".byn") {
+                    files.append(Path.combine(dir, e.name))
+                }
+            }
+        }
+    }
+    qSortStrings(ref files)
+    var sb = StrBuf()
+    sb.append(qIndexSchema)
+    sb.append("\0")
+    sb.append(qCompilerStamp())
+    sb.append("\0")
+    sb.append(full)
+    sb.append(isDir ? "\0D\0" : "\0F\0")
+    var i64 totalContentBytes = 0
+    var prev = ""
+    for f in files {
+        continue if f == prev
+        prev = f
+        let sz = Fs.fileSize(f) catch return null
+        let mt = (Fs.modified(f) catch return null).nanos
+        sb.append(f)
+        sb.append($"\0{sz}\0{mt}\0")
+        if sz >= 0 && sz <= qWalkMaxFileBytes && totalContentBytes + sz <= qWalkMaxTotalBytes {
+            totalContentBytes += sz
+            var digest = List<u8>()
+            for _ in 0..32 {
+                digest.append(0)
+            }
+            var hashed = false
+            using let fileArena = Arena()
+            provide allocator: fileArena {
+                let bytes = Io.readFile(f) catch List<u8>()
+                if bytes.length == sz {
+                    let h = sha256(bytes.span)
+                    if h.length == 32 {
+                        for k in 0..32 {
+                            digest[k] = h[k]
+                        }
+                        hashed = true
+                    }
+                }
+            }
+            if hashed {
+                sb.append(Hex.encode(digest.span))
+                sb.append("\0")
+            }
+        }
+    }
+    return t9HexSha(sb.finish().bytes)
+}
+
+void qWriteStr(ref StrBuf sb, as string text) uses alloc {
+    sb.append($"{text.bytes.length}:")
+    sb.append(text)
+    sb.append("\n")
+}
+
+void qWriteInt(ref StrBuf sb, as i64 n) uses alloc {
+    sb.append($"{n}\n")
+}
+
+struct QReader {
+    string text
+    i64    pos = 0
+    bool   bad = false
+}
+
+string qReadLine(ref QReader r) {
+    let b = r.text.bytes
+    if r.bad || r.pos >= b.length {
+        r.bad = true
+        return ""
+    }
+    let start = r.pos
+    var i = start
+    while i < b.length && b[i] != 10 {
+        i += 1
+    }
+    if i >= b.length {
+        r.bad = true
+        return ""
+    }
+    r.pos = i + 1
+    return r.text[start..i]
+}
+
+i64 qReadInt(ref QReader r) {
+    let line = qReadLine(ref r)
+    return 0 if r.bad
+    let v = i64.tryParse(line)
+    if v is null {
+        r.bad = true
+        return 0
+    }
+    return v
+}
+
+string qReadStr(ref QReader r) {
+    let b = r.text.bytes
+    if r.bad || r.pos >= b.length {
+        r.bad = true
+        return ""
+    }
+    let start = r.pos
+    var i = start
+    while i < b.length && b[i] != 58 {
+        i += 1
+    }
+    if i >= b.length {
+        r.bad = true
+        return ""
+    }
+    let len = i64.tryParse(r.text[start..i]) ?? -1
+    if len < 0 || i + 1 + len >= b.length || b[i + 1 + len] != 10 {
+        r.bad = true
+        return ""
+    }
+    let val = r.text[i + 1..i + 1 + len]
+    r.pos = i + 2 + len
+    return val
+}
+
+string qSerializeIndex(QIndex index) uses alloc {
+    var sb = StrBuf()
+    sb.append("BAYAN_QIDX 2\n")
+    qWriteStr(ref sb, as: index.displayRoot)
+    qWriteInt(ref sb, as: index.hasCompileErrors ? 1 : 0)
+    qWriteInt(ref sb, as: index.symbols.length)
+    for s in index.symbols {
+        qWriteStr(ref sb, as: s.name)
+        qWriteStr(ref sb, as: s.qualified)
+        qWriteStr(ref sb, as: s.kind)
+        qWriteStr(ref sb, as: s.container)
+        qWriteStr(ref sb, as: s.visibility)
+        qWriteStr(ref sb, as: s.file)
+        qWriteInt(ref sb, as: s.line)
+        qWriteInt(ref sb, as: s.endLine)
+        qWriteStr(ref sb, as: s.signature)
+        qWriteInt(ref sb, as: s.funcNode)
+        qWriteInt(ref sb, as: s.ownerSym)
+        qWriteInt(ref sb, as: s.skipUnused ? 1 : 0)
+        qWriteStr(ref sb, as: s.effects)
+        qWriteStr(ref sb, as: s.declaredEffects)
+        qWriteStr(ref sb, as: s.failSets)
+        qWriteStr(ref sb, as: s.becomesState)
+        qWriteStr(ref sb, as: s.bases)
+    }
+    qWriteInt(ref sb, as: index.funcNodes.length)
+    for fn in index.funcNodes {
+        qWriteInt(ref sb, as: fn.symIdx)
+        qWriteInt(ref sb, as: fn.ownerSym)
+        qWriteStr(ref sb, as: fn.qualified)
+        qWriteStr(ref sb, as: fn.kind)
+        qWriteStr(ref sb, as: fn.file)
+        qWriteInt(ref sb, as: fn.line)
+        qWriteInt(ref sb, as: fn.endLine)
+    }
+    qWriteInt(ref sb, as: index.edges.length)
+    for e in index.edges {
+        qWriteInt(ref sb, as: e.callerNode)
+        qWriteInt(ref sb, as: e.calleeNode)
+        qWriteStr(ref sb, as: e.file)
+        qWriteInt(ref sb, as: e.line)
+        qWriteInt(ref sb, as: e.col)
+        qWriteStr(ref sb, as: e.kind)
+    }
+    qWriteInt(ref sb, as: index.staticRefs.length)
+    for r in index.staticRefs {
+        qWriteInt(ref sb, as: r.targetSym)
+        qWriteStr(ref sb, as: r.kind)
+        qWriteStr(ref sb, as: r.from)
+        qWriteStr(ref sb, as: r.file)
+        qWriteInt(ref sb, as: r.line)
+        qWriteInt(ref sb, as: r.col)
+        qWriteInt(ref sb, as: r.fromSelf ? 1 : 0)
+    }
+    qWriteInt(ref sb, as: index.stateGraphs.length)
+    for gi in 0..index.stateGraphs.length {
+        qWriteInt(ref sb, as: index.stateGraphs[gi].structSym)
+        qWriteStr(ref sb, as: index.stateGraphs[gi].qualified)
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].states))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].entryStates))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].observers))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].unreachable))
+        qWriteStr(ref sb, as: qJoinComma(index.stateGraphs[gi].deadSinks))
+        qWriteInt(ref sb, as: index.stateGraphs[gi].edges.length)
+        for e in index.stateGraphs[gi].edges {
+            qWriteStr(ref sb, as: e.fromState)
+            qWriteStr(ref sb, as: e.toState)
+            qWriteStr(ref sb, as: e.method)
+            qWriteStr(ref sb, as: e.kind)
+        }
+    }
+    sb.append("END\n")
+    return $"{sb.finish()}"
+}
+
+QIndex? qDeserializeIndex(string text) uses alloc {
+    var r = QReader { text: text }
+    return null if qReadLine(ref r) != "BAYAN_QIDX 2"
+    let displayRoot = qReadStr(ref r)
+    let hasCompileErrors = qReadInt(ref r) != 0
+    let symCount = qReadInt(ref r)
+    return null if r.bad || symCount < 0
+    var symbols = List<QSymbol>()
+    for _ in 0..symCount {
+        let name = qReadStr(ref r)
+        let qualified = qReadStr(ref r)
+        let kind = qReadStr(ref r)
+        let container = qReadStr(ref r)
+        let visibility = qReadStr(ref r)
+        let file = qReadStr(ref r)
+        let line = qReadInt(ref r)
+        let endLine = qReadInt(ref r)
+        let signature = qReadStr(ref r)
+        let funcNode = qReadInt(ref r)
+        let ownerSym = qReadInt(ref r)
+        let skip = qReadInt(ref r) != 0
+        let effects = qReadStr(ref r)
+        let declaredEffects = qReadStr(ref r)
+        let failSets = qReadStr(ref r)
+        let becomesState = qReadStr(ref r)
+        let bases = qReadStr(ref r)
+        return null if r.bad
+        symbols.append(QSymbol {
+            name: name,
+            qualified: qualified,
+            kind: kind,
+            container: container,
+            visibility: visibility,
+            file: file,
+            line: line,
+            endLine: endLine,
+            signature: signature,
+            funcNode: funcNode,
+            ownerSym: ownerSym,
+            skipUnused: skip,
+            effects: effects,
+            declaredEffects: declaredEffects,
+            failSets: failSets,
+            becomesState: becomesState,
+            bases: bases,
+        })
+    }
+    let fnCount = qReadInt(ref r)
+    return null if r.bad || fnCount < 0
+    var funcNodes = List<QFuncNode>()
+    for _ in 0..fnCount {
+        let symIdx = qReadInt(ref r)
+        let ownerSym = qReadInt(ref r)
+        let qualified = qReadStr(ref r)
+        let kind = qReadStr(ref r)
+        let file = qReadStr(ref r)
+        let line = qReadInt(ref r)
+        let endLine = qReadInt(ref r)
+        return null if r.bad
+        funcNodes.append(QFuncNode {
+            symIdx: symIdx,
+            ownerSym: ownerSym,
+            qualified: qualified,
+            kind: kind,
+            file: file,
+            line: line,
+            endLine: endLine,
+        })
+    }
+    let edgeCount = qReadInt(ref r)
+    return null if r.bad || edgeCount < 0
+    var edges = List<QIndexEdge>()
+    for _ in 0..edgeCount {
+        let callerNode = qReadInt(ref r)
+        let calleeNode = qReadInt(ref r)
+        let file = qReadStr(ref r)
+        let line = qReadInt(ref r)
+        let col = qReadInt(ref r)
+        let kind = qReadStr(ref r)
+        return null if r.bad || callerNode < 0 || callerNode >= fnCount || calleeNode < 0 || calleeNode >= fnCount
+        edges.append(QIndexEdge {
+            callerNode: callerNode,
+            calleeNode: calleeNode,
+            file: file,
+            line: line,
+            col: col,
+            kind: kind,
+        })
+    }
+    let refCount = qReadInt(ref r)
+    return null if r.bad || refCount < 0
+    var staticRefs = List<QStaticRef>()
+    for _ in 0..refCount {
+        let targetSym = qReadInt(ref r)
+        let kind = qReadStr(ref r)
+        let from = qReadStr(ref r)
+        let file = qReadStr(ref r)
+        let line = qReadInt(ref r)
+        let col = qReadInt(ref r)
+        let fromSelf = qReadInt(ref r) != 0
+        return null if r.bad || targetSym < 0 || targetSym >= symCount
+        staticRefs.append(QStaticRef {
+            targetSym: targetSym,
+            kind: kind,
+            from: from,
+            file: file,
+            line: line,
+            col: col,
+            fromSelf: fromSelf,
+        })
+    }
+    let sgCount = qReadInt(ref r)
+    return null if r.bad || sgCount < 0
+    var stateGraphs = List<QStateGraph>()
+    for _ in 0..sgCount {
+        let structSym = qReadInt(ref r)
+        let qualified = qReadStr(ref r)
+        let states = qSplitComma(qReadStr(ref r))
+        let entryStates = qSplitComma(qReadStr(ref r))
+        let observers = qSplitComma(qReadStr(ref r))
+        let unreachable = qSplitComma(qReadStr(ref r))
+        let deadSinks = qSplitComma(qReadStr(ref r))
+        let seCount = qReadInt(ref r)
+        return null if r.bad || structSym < 0 || structSym >= symCount || seCount < 0
+        var sEdges = List<QStateEdge>()
+        for _ in 0..seCount {
+            let fromState = qReadStr(ref r)
+            let toState = qReadStr(ref r)
+            let method = qReadStr(ref r)
+            let kind = qReadStr(ref r)
+            return null if r.bad
+            sEdges.append(QStateEdge {
+                fromState: fromState,
+                toState: toState,
+                method: method,
+                kind: kind,
+            })
+        }
+        stateGraphs.append(QStateGraph {
+            structSym: structSym,
+            qualified: qualified,
+            states: move states,
+            entryStates: move entryStates,
+            edges: move sEdges,
+            observers: move observers,
+            unreachable: move unreachable,
+            deadSinks: move deadSinks,
+        })
+    }
+    return null if qReadLine(ref r) != "END" || r.bad
+    return QIndex {
+        displayRoot: displayRoot,
+        hasCompileErrors: hasCompileErrors,
+        symbols: move symbols,
+        funcNodes: move funcNodes,
+        edges: move edges,
+        staticRefs: move staticRefs,
+        stateGraphs: move stateGraphs,
+    }
+}
+
+string qCacheDir() uses alloc, env => Path.combine(cacheData(), "query")
+
+void qEnsureCacheTag() uses alloc, clock, env, fs, random {
+    let tag = Path.combine(cacheData(), "CACHEDIR.TAG")
+    return if Fs.fileExists(tag)
+    let temp = $"{tag}.q{Instant.now().nanos}-{Io.randomU64()}"
+    t9WriteTag(tag, from: temp) catch {
+        Io.remove(temp) catch return
+    }
+}
+
+QIndex? qLoadCache(string key) uses alloc, clock, env, fs {
+    let path = Path.combine(qCacheDir(), $"{key}.idx")
+    return null if !Fs.fileExists(path)
+    let text = Io.readText(path) catch return null
+    let loaded = qDeserializeIndex(text) ?? return null
+    Fs.setModified(path, to: Instant.now()) catch {}
+    return loaded
+}
+
+void qSaveCache(string key, for QIndex index) uses alloc, clock, env, fs, random {
+    let dir = qCacheDir()
+    Io.createDirectory(cacheData()) catch return
+    qEnsureCacheTag()
+    Io.createDirectory(dir) catch return
+    let finalPath = Path.combine(dir, $"{key}.idx")
+    let tempPath = Path.combine(dir, $"{key}.idx.tmp.{Instant.now().nanos}-{Io.randomU64()}")
+    let payload = qSerializeIndex(index)
+    Io.writeFile(tempPath, payload.bytes) catch {
+        Io.remove(tempPath) catch {}
+        return
+    }
+    Fs.rename(tempPath, to: finalPath) catch {
+        Io.remove(tempPath) catch {}
+        return
+    }
+    qEvictCache(dir)
+}
+
+/// Sweeps stale `.tmp.` files (>24 h) and evicts oldest `.idx` files past `qCacheMaxEntries` (Rule 3).
+void qEvictCache(string dir) uses alloc, clock, fs {
+    let entries = Fs.entries(dir) catch return
+    let nowNanos = Instant.now().nanos
+    var paths = List<string>()
+    var times = List<i64>()
+    for e in entries {
+        continue if !(e.kind is .file)
+        let full = Path.combine(dir, e.name)
+        if e.name.contains(".idx.tmp.") {
+            if nowNanos - e.modified.nanos > qStaleTempNanos {
+                Io.remove(full) catch {}
+            }
+        } else if e.name.endsWith(".idx") {
+            paths.append(full)
+            times.append(e.modified.nanos)
+        }
+    }
+    return if paths.length <= qCacheMaxEntries
+    // Insertion sort by oldest modified time first.
+    for i in 1..paths.length {
+        var j = i
+        while j > 0 && times[j] < times[j - 1] {
+            let tp = paths[j - 1]
+            let tt = times[j - 1]
+            paths[j - 1] = paths[j]
+            times[j - 1] = times[j]
+            paths[j] = tp
+            times[j] = tt
+            j -= 1
+        }
+    }
+    let drop = paths.length - qCacheMaxEntries
+    for i in 0..drop {
+        Io.remove(paths[i]) catch {}
+    }
+}

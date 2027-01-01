@@ -1,7 +1,7 @@
 # Memory ceiling: every Bayān program stops at 4 GB (owner 2026-12-13)
 
-Status: implemented on `feat/memory-ceiling`, not merged.
-Release: unscheduled
+Status: done (merged and shipped in 0.5.5)
+Release: 0.5.5
 Sources: owner decision 2026-12-13 after Neon and Fable (tmp/memsafe/fable-answer.txt, neon-answer.txt); `docs/memory-leaks.md`; spec §9.
 
 Decided by the owner after Neon and Fable (answers: tmp/memsafe/fable-answer.txt, neon-answer.txt). Branch `feat/memory-ceiling` off dev.

@@ -1,0 +1,13 @@
+error BYN2028: `Hidden` is not visible here
+  --> main.byn:4:17
+
+  4 │     let a = geo.Hidden { x: 1 }
+    │                 ^^^^^^ not `public`
+    │
+  help: mark `Hidden` `public` to use it from another module
+
+error BYN2011: unknown type `geo.Missing`
+  --> main.byn:5:17
+
+  5 │     let b = geo.Missing { x: 2 }
+    │                 ^^^^^^^

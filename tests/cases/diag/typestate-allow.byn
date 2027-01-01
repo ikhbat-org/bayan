@@ -1,0 +1,21 @@
+// Spec 040 R3: `@allow(BYN7902) because "…"` and `@allow(BYN7903) because "…"` silence both typestate warnings.
+@sealed
+@allow(BYN7902) because "orphan state reserved for future transition"
+@allow(BYN7903) because "stuck state intentionally terminal without observers"
+struct SuppressedJob {
+    i64 id
+    states {
+        queued
+        stuck
+        orphan
+    }
+    static SuppressedJob.queued start(i64 id) => SuppressedJob.queued { id: id }
+    void stop(ref this is .queued) becomes .stuck {
+        become .stuck
+    }
+}
+
+void main() {
+    var j = SuppressedJob.start(1)
+    j.stop()
+}

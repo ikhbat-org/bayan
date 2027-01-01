@@ -22,7 +22,7 @@ test "calls t29: `tryFrom` with two arguments or a text and implied names" {
     let text = "struct Opts {\n    bool verbose\n}\n\nvoid run(bool verbose) {}\nT id<T>(T x) => x\ni64 one() => 1\n\nvoid main() {\n    let a = u8.tryFrom(1, 2)\n    let b = u8.tryFrom(\"x\")\n    let Opts? o = Opts { verbose: true }\n    run(o?.verbose)\n    run(id<bool>)\n    print($\"{a}{b}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2504 120+10 `u8.tryFrom` takes 1 argument(s);BYN2304 160+3 cannot convert `string` to `u8`;BYN2506 214+3 argument for `verbose` must be named;BYN9200 214+3 `?.` is not supported in v0.1;BYN2506 234+8 argument for `verbose` must be named;BYN2004 234+8 `id` is a function, not a value;BYN3223 76+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
+        as: "BYN2504 120+10 `u8.tryFrom` takes 1 argument(s);BYN2304 160+3 cannot convert `string` to `u8`;BYN2506 214+3 argument for `verbose` must be named;BYN2300 214+3 expected `bool`, found `bool?`;BYN2506 234+8 argument for `verbose` must be named;BYN2004 234+8 `id` is a function, not a value;BYN3223 76+1 implicit copy of a unique value: type parameter `T` may stand for a unique type;",
     )
 }
 
@@ -54,7 +54,7 @@ test "calls t29: member calls that are not trust, conversion, parse or log built
     let text = "struct P {\n    i64 x\n\n    i64 m() => 1\n}\n\ni64 g(i64 a, at i64 k = 0, by i64 b) => 1\ni64 g(i64 a) => 2\ni64 h(i64 a, i64 b) => 1\ni64 h(by i64 z, rest ReadOnlySpan<i64> xs) => 2\n\nvoid main() {\n    let p = P { x: 1 }\n    let P? o = p\n    let z = o?.m()\n    let a = p.trustUnchecked(1)\n    let b = P.tryFrom(1)\n    let d = P.tryParse(\"1\")\n    let e = bool.tryParse(\"1\")\n    let f = bool.parse(\"1\")\n    let k = Log.loud(\"x\")\n    let m = Log<i64>.debug(\"x\")\n    let n = StrBuf<i64>.over(1)\n    let q = g(1)\n    let r = h(1)\n    let s = h(1, 2, 3)\n    let t = h(1, 2, 3, by: 1)\n    print($\"{z}{a}{b}{d}{e}{f}{k}{m}{n}{q}{r}{s}{t}\")\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN9200 242+3 `?.` is not supported in v0.1;BYN8003 261+19 `trustUnchecked()` bypasses a safety rule and needs `because \"…\"`;BYN2021 263+14 `trustUnchecked` is not a member of `P`;BYN2021 295+7 `tryFrom` is not a member of `P`;BYN2021 320+8 `tryParse` is not a member of `P`;BYN2021 351+8 `tryParse` is not a member of `bool`;BYN2021 382+5 `parse` is not a member of `bool`;BYN2001 405+3 `Log` is not defined;BYN2011 431+3 unknown type `Log`;BYN2703 463+11 `StrBuf` takes 0 type argument(s), not 1;BYN2021 475+4 `over` is not a member of `StrBuf`;BYN2503 512+4 missing argument `b` for `h`;BYN5104 534+1 `b` is passed without its label `b:`;BYN2504 537+1 `h` takes 2 argument(s);BYN5104 554+1 `z` is passed without its particle `by:`;BYN2502 563+5 `by` is passed twice;",
+        as: "BYN8003 261+19 `trustUnchecked()` bypasses a safety rule and needs `because \"…\"`;BYN2021 263+14 `trustUnchecked` is not a member of `P`;BYN2021 295+7 `tryFrom` is not a member of `P`;BYN2021 320+8 `tryParse` is not a member of `P`;BYN2021 351+8 `tryParse` is not a member of `bool`;BYN2021 382+5 `parse` is not a member of `bool`;BYN2001 405+3 `Log` is not defined;BYN2011 431+3 unknown type `Log`;BYN2703 463+11 `StrBuf` takes 0 type argument(s), not 1;BYN2021 475+4 `over` is not a member of `StrBuf`;BYN2503 512+4 missing argument `b` for `h`;BYN5104 534+1 `b` is passed without its label `b:`;BYN2504 537+1 `h` takes 2 argument(s);BYN5104 554+1 `z` is passed without its particle `by:`;BYN2502 563+5 `by` is passed twice;",
     )
 }
 
@@ -70,7 +70,7 @@ test "calls t29: `Log` and `StrBuf` calls on module types of those names" {
     let text = "struct Log {\n    i64 n\n}\n\nstruct StrBuf {\n    i64 n\n}\n\nvoid main() {\n    Log.debug(\"x\")\n    StrBuf.over(1)\n}\n"
     assert t29s0Same(
         t29s0Diags(text),
-        as: "BYN2021 77+5 `debug` is not a member of `Log`;BYN2021 99+4 `over` is not a member of `StrBuf`;",
+        as: "BYN2912 33+6 `StrBuf` is the name of a core type; in this module it hides `core.StrBuf`;BYN2021 77+5 `debug` is not a member of `Log`;BYN2021 99+4 `over` is not a member of `StrBuf`;",
     )
 }
 

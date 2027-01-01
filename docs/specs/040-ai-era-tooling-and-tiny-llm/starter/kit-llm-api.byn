@@ -1,0 +1,116 @@
+// Spec 040 starter skeleton for `kit.llm` (Phase 4A — pure-library package, pre-comptime).
+// Audited against Bayan 0.5.9 syntax (omit redundant `in`, head-first declarations,
+// explicit `with` particle / own-name labels, zero new core effects or `provide` handlers).
+// When Spec 033 (`Text`) lands in 0.6.0, owned response payloads migrate from `string` to `Text`.
+
+public union error LlmError {
+    refused(string reason)
+    budgetExceeded(i64 requested, i64 remaining)
+    invalidOutput(string detail)
+    rateLimited(Duration retryAfter)
+    transport(IoError cause)
+}
+
+public struct unique TokenBudget {
+    i64 limit
+    i64 spent = 0
+
+    public i64  remaining   => limit - spent
+    public bool isExhausted => remaining <= 0
+
+    public TokenBudget(i64 limit) expects limit > 0 {
+        this.limit = limit
+    }
+
+    public void reserve(ref this, i64 tokens) expects tokens >= 0 fails LlmError {
+        fail .budgetExceeded(requested: tokens, remaining: remaining) if tokens > remaining
+        spent += tokens
+    }
+
+    public void refund(ref this, i64 unused) expects unused >= 0 && unused <= spent {
+        spent -= unused
+    }
+}
+
+public struct LlmRequest {
+    public required string            instruction   // trusted only; Untrusted<string> rejected at compile time
+    public required Untrusted<string> input         // isolated untrusted data channel
+    public required string            schemaJson    // JSON Schema or grammar string
+    public i64                        maxTokens = 512
+}
+
+public interface ILlmClient {
+    Untrusted<string> complete(ref this, LlmRequest request, with ref TokenBudget budget)
+        uses net, alloc, suspend
+        fails LlmError
+}
+
+/// Phase 4A typed inference helper (no `comptime` or `static abstract` required).
+/// Output is always re-wrapped as `Untrusted<T>`: schema-valid output must still clear policy checks.
+public Untrusted<T> infer<T>(
+    ref ILlmClient client,
+    string instruction,
+    from Untrusted<string> input,
+    with string schemaJson,
+    by (Untrusted<string> -> T fails DecodeError<T>) parse,
+    ref TokenBudget budget,
+    i64 maxTokens = 512
+) uses net, alloc, suspend fails LlmError, DecodeError<T> {
+    let raw = try client.complete(
+        LlmRequest {
+            instruction: instruction,
+            input: input,
+            schemaJson: schemaJson,
+            maxTokens: maxTokens,
+        },
+        with: ref budget,
+    )
+    return Untrusted(try parse(raw))
+}
+
+/// Scripted reply for deterministic offline tests under `Io.Simulated` and `scope(timeout:)`.
+public union FakeLlmReply {
+    ok(string json, i64 tokensUsed)
+    refused(string reason)
+    rateLimited(Duration retryAfter)
+}
+
+public struct FakeLlm : ILlmClient {
+    List<FakeLlmReply> replies
+    i64                cursor = 0
+
+    public FakeLlm(move List<FakeLlmReply> replies) {
+        this.replies = move replies
+    }
+
+    public Untrusted<string> complete(
+        ref this,
+        LlmRequest request,
+        with ref TokenBudget budget
+    ) uses net, alloc, suspend fails LlmError {
+        try budget.reserve(request.maxTokens)
+        if cursor >= replies.length {
+            fail .refused(reason: "no scripted reply remaining")
+        }
+        let reply = replies[cursor]
+        cursor += 1
+        switch reply {
+            case .ok(let json, let tokensUsed):
+                if tokensUsed < request.maxTokens {
+                    budget.refund(request.maxTokens - tokensUsed)
+                }
+                return Untrusted(json)
+            case .refused(let reason):
+                budget.refund(request.maxTokens)
+                fail .refused(reason: reason)
+            case .rateLimited(let retryAfter):
+                budget.refund(request.maxTokens)
+                fail .rateLimited(retryAfter: retryAfter)
+        }
+    }
+}
+
+// --- Phase 4B preview (blocked on SPEC §12 `comptime`, §5.3 `@derive`, §3.15 `static abstract`) ---
+// public interface ISchema<TSelf> where TSelf : ISchema<TSelf> {
+//     static abstract string schemaJson()
+// }

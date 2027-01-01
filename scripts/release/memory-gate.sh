@@ -63,6 +63,9 @@ spec027_bounds=(
   "bound: a child streaming 100 MB through read(to:) stays under 10 MB"
   "bound: a child streaming 100 MB through readLine stays under 10 MB"
   "bound: stdin streamed through main stays under 10 MB"
+  "bound: 10,000 .compute spawns under limit: 8 stay under 32 MB"
+  "bound: 100 MB through a channel from a compute child stays under 32 MB"
+  "bound: Mutex, AsyncMutex and Arc churn stays under 16 MB"
 )
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) ;;
@@ -72,8 +75,15 @@ case "$(uname -s)" in
      done ;;
 esac
 run "$BAYAN_EXE" test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks
-# The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed.
-grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass")
+# The selector also selects TheInputsHashDoesNotFollowLinks-2 (`--only` matches by substring): both cases must have passed
+# on Unix; on Windows `-2` has `os: macos linux` (symlinks), so it reports 1 passed and 1 pending (skipped).
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    if ! grep -qE '(^|[^0-9])2 passed' "$log" && ! { grep -qE '(^|[^0-9])1 passed' "$log" && grep -qE '(^|[^0-9])1 (pending|skipped)' "$log"; }; then
+      failed+=("the T12 inputs-hash cases did not pass")
+    fi ;;
+  *) grep -qE '(^|[^0-9])2 passed' "$log" || failed+=("the T12 inputs-hash cases did not both pass") ;;
+esac
 run bash scripts/pinned-bayan.test.sh
 run "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'
 # The four result-store bound blocks of spec 020 run on every host: fewer than four passing means one did not run.

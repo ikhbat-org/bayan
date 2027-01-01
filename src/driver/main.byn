@@ -12,7 +12,7 @@ const i32 exitTestFailure = 3
 const i32 exitToolchain   = 4
 
 /// Toolchain.CompilerVersion (Toolchain.cs:33).
-const string version = "0.5.9"
+const string version = "0.5.10"
 
 /// `bayan --help`, `-h` and `help` (owner decision 2026-11-16): one line per command; `commandHelp` has each command's options.
 /// `mutate` and `cache` are left out to stay within 28 lines: `bayan help test` and `bayan help clean` name them, and
@@ -158,6 +158,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   -- <program args>    pass the rest to the program
 """
         case "test":
@@ -176,6 +178,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   --json               print the results as JSON instead
   --changed            only modules with files changed since HEAD
   --base <ref>         with --changed: changed since <ref> instead of HEAD
@@ -376,6 +380,41 @@ Options:
                        the current directory)
   --allow-write        add the `format` and `fix` tools, which rewrite files
 """
+        case "query":
+            body = """
+Usage: bayan query <op> <path|symbol> [options]
+
+Experimental: compiler-backed code-graph queries printing compact deterministic
+JSON to stdout (shared with `bayan-mcp`).
+
+Operations:
+  symbols              list or search declarations with file and line ranges
+  definition           resolve a symbol's exact definition location(s)
+  references           find inbound references and callers of a symbol
+  callers              find inbound callers of a function or method
+  callees              trace outbound callees and transitive impact of a symbol
+  sig                  print signature, effects, errors, and state transition
+  members              list members and states of a type (`--include-derived`)
+  effects              print resolved/declared `uses` effects and `fails` sets
+  state-graph          print typestate nodes, transitions, and reachability
+  unused               list unreferenced internal declarations
+
+Options:
+  --symbol <name>      target symbol name (bare, `Type.member`, or `mod.name`)
+  --query <pattern>    case-insensitive substring filter for `symbols`
+  --kind <kind>        filter by kind (function, method, constructor, struct,
+                       union, error_union, enum, interface, field, property,
+                       const, test)
+  --file <relpath>     restrict results to files matching this relative path
+  --depth <n>          max traversal depth for `references`/`callers`/`callees`
+                       (1..8, default 1)
+  --limit <n>          max items returned (1..200, default 50)
+  --max-bytes <n>      approximate JSON byte cap (256..65536, default 16384)
+  --budget <tokens>    token budget (`ceil(bytes / 4)`); drops lower-priority
+                       entries cleanly without truncating mid-JSON
+  --include-derived    include inherited/conformed members in `members`
+  --json               emit JSON output (default)
+"""
         case "dist":
             body = """
 Usage: bayan dist [<dir>] [options]
@@ -391,6 +430,8 @@ Options:
                        the CPU to build for: baseline (default) runs on any
                        CPU of the platform, native is tuned for this machine
                        (with zig cc; other C compilers get no -mcpu flag)
+  --link-object <file> link <file>, an object or static library for the
+                       target (`bayan cc -c` makes one); repeatable
   --force              rebuild an existing version
   --allow-dirty        build from a dirty git tree
   --dep <name>=<path>  read the dependency <name> from <path> (absolute); its
@@ -584,6 +625,8 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return lspCommand(in kept)
         case "mcp":
             return mcpCommand(kept)
+        case "query":
+            return queryCommand(kept)
         case "deps":
             return depsCommand(in kept, by: in d)
         case "cache":

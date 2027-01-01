@@ -1,0 +1,5 @@
+plain size: 15
+untrusted size: 15
+readAll: hello untrusted
+readAllBytes len: 15
+read prefix: 5 hello

@@ -101,6 +101,22 @@ public string staticArray(ref CCtx cc, from ref Ctx c, for semantics.ConstId k, 
         let message = $"extern constant `{c.consts[k].name}` read C NULL into `{semantics.typeDisplay(ref c, by: t)}`; declare it `{semantics.typeDisplay(ref c, by: t)}?`"
         return cPointerRead(ref cc, from: ref c, for: t, at: name, by: site, as: message)
     }
+    if c.consts[k].isAtomicVar {
+        // Spec §4.2 (027 T263): a module-level `var Atomic<T>` lives in static storage, initialized at link time and
+        // accessed through `bynh_atomic_*(&name, …)` (lock-free, signal-safe, zero heap allocation).
+        let t = c.consts[k].type
+        let item = c.handleTypes[i64(t & 0xFFFFFFFF)].item
+        let it = cType(ref cc, from: ref c, for: item)
+        let name = $"byn_{c.modules[c.consts[k].module].cName}__{c.consts[k].name}"
+        if t6StaticReserve(ref cc, for: name) {
+            var init = "0"
+            if let v = c.consts[k].value {
+                init = constant(ref cc, from: ref c, for: v, as: item)
+            }
+            cc.statics[name] = $"static {it} {name} = {init};\n\n"
+        }
+        return name
+    }
     let at = cType(ref cc, from: ref c, for: c.consts[k].type)
     let element = c.arrayTypes[c.consts[k].type & 0xFFFFFFFF].element
     let name = $"byn_{c.modules[c.consts[k].module].cName}__{c.consts[k].name}"

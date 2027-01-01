@@ -578,7 +578,9 @@ void decl(in Decl node, at i64 depth, from ref Parser p, to ref StrBuf sb) {
             if d.value.distinct {
                 head.append("distinct ")
             }
-            head.append($"{nameText(ref p, at: d.value.name)} = {typeText(in d.value.target, from: ref p)}")
+            head.append(nameText(ref p, at: d.value.name))
+            head.append(typeParams(in d.value.typeParams, from: ref p))
+            head.append($" = {typeText(in d.value.target, from: ref p)}")
             head.append(rulesText(in d.value.requiresClauses, from: ref p))
             line($"{head.finish()}", at: depth, to: ref sb)
         case .effectDecl(let d):

@@ -72,8 +72,9 @@ public string cType(ref CCtx cc, from ref Ctx c, for Type t) uses alloc {
                 // Spec 027 T112: runtime-heap handles (cprint/child.byn).
                 case .child: return "byn_child*"
                 case .childStdin or .childReader: return "byn_child_pipe*"
-                // `File` (cprint/file.byn): a runtime-heap handle.
+                // `File` and `MappedFile` (cprint/file.byn): runtime-heap handles.
                 case .file: return "byn_file*"
+                case .mappedFile: return "byn_mapped_file*"
                 case .signalReceiver: return "byn_sigrecv*"
                 default: return named(ref cc, from: ref c, for: t, as: null)
             }
@@ -149,6 +150,7 @@ public string key(ref Ctx c, for Type t) uses alloc {
                 case .childStdin: return "childstdin"
                 case .childReader: return "childreader"
                 case .file: return "file"
+                case .mappedFile: return "mappedfile"
                 case .signalReceiver: return "sigrecv"
                 default: return "iostream"
             }
@@ -317,6 +319,28 @@ string openHandle(
     )
     return $"{name}({value}, \"{after}\", {loc(in c, by: in f, at: span)})"
 }
+
+/// True when `t`'s first C aggregate member is a zero-length array, so clang rejects `{0}` and needs `{}`.
+bool startsWithEmptyArray(in Ctx c, for Type t, at i64 depth = 0) {
+    return false if depth > 64
+    let i = i64(t & 0xFFFFFFFF)
+    switch semantics.kindOf(t) {
+        case .array:
+            return c.arrayTypes[i].length == 0 || startsWithEmptyArray(in c, for: c.arrayTypes[i].element, at: depth + 1)
+        case .structType:
+            return false if c.structs[i].fields.length == 0
+            let f = c.structs[i].fields[0]
+            return false if cLayoutPointerField(in c, for: f) is 1 or 3
+            return startsWithEmptyArray(in c, for: c.fields[f].type, at: depth + 1)
+        case .tuple:
+            return c.tupleTypes[i].length > 0 && startsWithEmptyArray(in c, for: c.tupleTypes[i][0].type, at: depth + 1)
+        default:
+            return false
+    }
+}
+
+/// The C zero-initializer `{0}` for `t`, or `{}` when its first aggregate member is a zero-length array.
+public string zeroInit(in Ctx c, for Type t) => startsWithEmptyArray(in c, for: t) ? "{}" : "{0}"
 
 // ── Lines ────────────────────────────────────────────────────────────────────
 

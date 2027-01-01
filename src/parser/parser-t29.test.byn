@@ -7,3 +7,25 @@ test "parser t29: setInExtern returns the old flag and sets the new one" {
     let second = p.setInExtern(value: false)
     assert $"{first} {second} {p.inExtern}" == "false true false"
 }
+
+test "parser: deeply nested expressions, blocks, unary ops, types and patterns report BYN1305" {
+    let cases = [
+        $"let x = {"(".repeated(600)}1{")".repeated(600)}\n",
+        $"void f() {{\n{"{ ".repeated(350)}let x = 1{" }".repeated(350)}\n}}\n",
+        $"let x = {"- ".repeated(600)}1\n",
+        $"let x = {"a ?? ".repeated(600)}b\n",
+        $"{"List<".repeated(600)}i64{">".repeated(600)} x = []\n",
+        $"let ok = x is {"not ".repeated(600)}1\n",
+    ]
+    for i in 0..cases.length {
+        var p = t3ParserOf(cases[i])
+        let _ = parseCompilationUnit(ref p)
+        var i64 hits = 0
+        for d in p.lexed.diagnostics {
+            if d.code == "BYN1305" {
+                hits += 1
+            }
+        }
+        assert p.depthExceeded && hits == 1
+    }
+}

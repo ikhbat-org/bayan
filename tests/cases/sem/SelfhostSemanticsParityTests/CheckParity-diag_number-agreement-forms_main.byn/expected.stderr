@@ -1,3 +1,11 @@
+warning BYN2912: `Rule` is the name of a core type; in this module it hides `core.Rule`
+  --> tmp/t26-tests/cli/diag_number-agreement-forms_main.byn/main.byn:5:15
+
+  5 │ public struct Rule {
+    │               ^^^^
+    │
+  help: use `core.Rule` in this module to name the core type, or rename this declaration
+
 warning BYN5911: `criteria` holds one `Rule`; name it with a singular noun
   --> tmp/t26-tests/cli/diag_number-agreement-forms_main.byn/main.byn:14:17
 

@@ -296,5 +296,46 @@ rel="$root/.github/workflows/release.yml"
 grep -Eq '^    needs: \[.*leak-check' "$rel"; check "release.needs lists leak-check" $?
 grep -Eq "needs\.leak-check\.result == 'success'" "$rel"; check "release if: requires leak-check success" $?
 
+# --tools: instruments bayan, bayan-lsp, and bayan-mcp through cc-wrap.sh; checks ASan errors and Linux LSan ratchet.
+printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done\nprintf "#!/bin/sh\\nexit 0\\n" >"$o"; chmod +x "$o"\n' >"$tmp/ok-asan-cc"
+chmod +x "$tmp/ok-asan-cc"
+cat >"$tmp/tools-bayan" <<STUB
+#!/usr/bin/env bash
+out=""
+while [ \$# -gt 0 ]; do
+    [ "\$1" = -o ] && { out=\$2; shift; }
+    shift
+done
+cat >"\$out" <<BIN
+#!/usr/bin/env bash
+log=\\\${ASAN_OPTIONS#*log_path=}; log=\\\${log%%:*}
+name=\\\$(basename "\\\$0")
+[ ! -f "$tmp/tools-asan" ] || printf '==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x1\\n' >"\\\$log.\\\$name.1"
+[ ! -f "$tmp/tools-leak" ] || printf '==1==ERROR: LeakSanitizer: detected memory leaks\\n\\nSUMMARY: AddressSanitizer: 64 byte(s) leaked in 1 allocation(s).\\n' >"\\\$log.\\\$name.2"
+exit 0
+BIN
+chmod +x "\$out"
+STUB
+chmod +x "$tmp/tools-bayan"
+rm -f "$tmp/tools-asan" "$tmp/tools-leak" "$tmp/tools-ratchet.tsv" "$tmp/tools-measured.tsv"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_CC="$tmp/ok-asan-cc" BAYAN_EXE="$tmp/tools-bayan" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_TOOLS_LSAN_RATCHET="$tmp/tools-ratchet.tsv" HARDEN_TOOLS_LSAN_MEASURED="$tmp/tools-measured.tsv" bash "$san" --tools 2>&1); rc=$?
+[ $rc = 0 ]; check "--tools clean run on fake Linux exits 0" $?
+has "$out" "tools: built 3/3, smoke 3/3; leaking 0 keys, 0 bytes (unratcheted); findings 0"; check "--tools builds and smokes all three tools" $?
+: >"$tmp/tools-leak"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_CC="$tmp/ok-asan-cc" BAYAN_EXE="$tmp/tools-bayan" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_TOOLS_LSAN_RATCHET="$tmp/tools-ratchet.tsv" HARDEN_TOOLS_LSAN_MEASURED="$tmp/tools-measured.tsv" bash "$san" --tools 2>&1); rc=$?
+[ $rc = 0 ] && grep -q 'tools/bayan-lsp	64' "$tmp/tools-measured.tsv"; check "--tools unratcheted writes tools-lsan-measured.tsv with tools/<name> keys" $?
+printf 'tools/bayan\t64\ntools/bayan-lsp\t32\ntools/bayan-mcp\t64\n' >"$tmp/tools-ratchet.tsv"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_CC="$tmp/ok-asan-cc" BAYAN_EXE="$tmp/tools-bayan" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_TOOLS_LSAN_RATCHET="$tmp/tools-ratchet.tsv" HARDEN_TOOLS_LSAN_MEASURED="$tmp/tools-measured.tsv" bash "$san" --tools 2>&1); rc=$?
+[ $rc = 3 ] && grep -q '  leak tools/bayan-lsp: 64 bytes (ratchet 32)' <<<"$out"; check "--tools with ratchet fails exit 3 when a tool exceeds its row" $?
+rm -f "$tmp/tools-leak" "$tmp/tools-ratchet.tsv"; : >"$tmp/tools-asan"
+out=$(PATH="$tmp/bin:$PATH" HARDEN_CC="$tmp/ok-asan-cc" BAYAN_EXE="$tmp/tools-bayan" HARDEN_SETARCH="$tmp/no-such-setarch" HARDEN_TOOLS_LSAN_RATCHET="$tmp/tools-ratchet.tsv" HARDEN_TOOLS_LSAN_MEASURED="$tmp/tools-measured.tsv" bash "$san" --tools 2>&1); rc=$?
+[ $rc = 3 ] && grep -q '  finding tools/bayan:' <<<"$out"; check "--tools fails exit 3 on an ASan finding even without a ratchet" $?
+bash "$san" --tools --asan >/dev/null 2>&1; [ $? = 2 ]; check "--tools is not combined with another mode" $?
+
+ci="$root/.github/workflows/ci.yml"
+grep -q '^  leak-shapes-linux-x64:' "$ci"; check "ci.yml has leak-shapes-linux-x64 job" $?
+grep -q 'sanitize\.sh --leak-shapes' "$ci"; check "ci.yml runs sanitize.sh --leak-shapes" $?
+grep -q 'sanitize\.sh --tools' "$ci"; check "ci.yml runs sanitize.sh --tools" $?
+
 echo "$pass passed, $failed failed"
 [ $failed = 0 ]

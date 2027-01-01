@@ -1,7 +1,7 @@
 # Plan 026: a build-cache key before the front end
 
-Status: draft
-Release: unscheduled (after spec 020; before spec 029)
+Status: done (landed in 0.4.4; single-pass hash LOW tracked in spec 039)
+Release: 0.4.4
 Sources: owner 2026-12-02 pick (k) (`tmp/asks/2026-12-02-owner-asks.md` item 1); `src/driver/cache.byn` `scriptKey`, `lookupScript`, `compilerBuild`, `t9Key`; `src/driver/build.byn` `runProgram`, `buildCommand`, `t5Compile`; `src/semantics/compile.byn` `resolveImport`; review worker 2026-12-03 (3 HIGH, 4 MEDIUM, 4 LOW, all applied below)
 
 ## Goal

@@ -1,0 +1,26 @@
+type Predicate<T> = T -> bool
+type Pair<A, B> = (A, B)
+type DoublePair<T> = Pair<T, Pair<T, T>>
+
+i64 countMatching<T>(ReadOnlySpan<T> items, by Predicate<T> match) {
+    var i64 total = 0
+    for item in items {
+        if match(item) {
+            total += 1
+        }
+    }
+    return total
+}
+
+bool isEven(i64 n) => n % 2 == 0
+
+Pair<i64, string> makePair(i64 n, as string label) => (n, label)
+
+void main() {
+    let List<i64> nums = [1, 2, 3, 4, 5, 6]
+    let evens = countMatching(nums, by: isEven)
+    let big = countMatching(nums, by: x => x > 3)
+    let p = makePair(evens, as: "evens")
+    let DoublePair<i64> dp = (1, (2, 3))
+    print($"{p.item1} {p.item2} {big} {dp.item1 + dp.item2.item1 + dp.item2.item2}")
+}

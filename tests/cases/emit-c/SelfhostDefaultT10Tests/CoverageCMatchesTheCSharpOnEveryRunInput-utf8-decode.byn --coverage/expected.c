@@ -349,9 +349,11 @@ byn_err byn_main__main(void) {
     }
 #line 25 "utf8-decode.byn"
     (void)byn_print(((byn_builtin_Stream)0), t16);
+#line 25 "utf8-decode.byn"
+    byn_str_release(&t16);
     return (byn_err){0};
 }
-#line 355 "main.c"
+#line 357 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

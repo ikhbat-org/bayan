@@ -1,0 +1,14 @@
+empty: true false 0
+add 3: true, again: false, add 1: true, add 2: true
+contains 1: true, 9: false
+remove 1: true, again: false
+elements: 3 2 len=2
+a len=3 eq=true
+containsAll: true false
+containsAny: true false
+merged: 4
+filtered: 2
+subtracted: 1 hasA=true
+mut: len=3 hasZ=true hasD=false
+cleared: true
+roles: 3 frozen=2 eq=false

@@ -1,3 +1,11 @@
+warning BYN2912: `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  --> input.byn:1:13
+
+  1 │ union error ParseError {
+    │             ^^^^^^^^^^
+    │
+  help: use `core.ParseError` in this module to name the core type, or rename this declaration
+
 error BYN4304: `try` needs a call that can fail
   --> input.byn:17:16
 
@@ -17,5 +25,5 @@ error BYN4300: `parse` can fail; handle the error or pass it on
      │ 17 │     return try one() + try parse(s)
      │    │                        ++++
 
-✗ build failed: 2 errors, 0 warnings
+✗ build failed: 2 errors, 1 warning
   explain: bayan explain BYN4304

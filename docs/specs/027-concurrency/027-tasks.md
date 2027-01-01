@@ -938,7 +938,7 @@ by the revisions; tasks run in the order they appear, not in number order.
   `byn_general` (P13), used by every store into a `Mutex` or `AsyncMutex` content; the list of store paths is in the
   progress log; `Arc` (T291) and module storage (T264) call the same helper; T247 and T286 prove it — after: T242,
   T245
-- [ ] T247 Lock run cases — files: `tests/cases/run/mutex-compute-counter.{byn,stdout}`,
+- [x] T247 Lock run cases — files: `tests/cases/run/mutex-compute-counter.{byn,stdout}`,
   `tests/cases/run/async-mutex-cancel-waiting.{byn,stdout}`, `tests/cases/run/async-mutex-across-sleep.{byn,stdout}`,
   `tests/cases/run/mutex-relock-panics.{byn,stderr,exitcode}` (new) — covers: R18 — done when: recorded and read
   against R18 — after: T246, T238
@@ -960,7 +960,7 @@ by the revisions; tasks run in the order they appear, not in number order.
 - [x] T276 `Atomic<T>` runtime and lowering — files: `runtime/bayan-rt.c`, `src/emitter/lowerexpr.byn` — covers:
   R18b — done when: P16's members, sequentially consistent, with `__atomic` builtins and `Interlocked*` on Windows;
   T282 proves it — after: T250, T208
-- [ ] T282 `Arc` and `Atomic` cases — files: `tests/cases/run/arc-shared-read.{byn,stdout}`,
+- [x] T282 `Arc` and `Atomic` cases — files: `tests/cases/run/arc-shared-read.{byn,stdout}`,
   `tests/cases/run/atomic-counter.{byn,stdout}`, `tests/cases/diag/arc-not-shareable.{byn,diag}` (new) — covers:
   R18b, R16 — done when: recorded; compute children read one `Arc` and add to one `Atomic`, the total exact — after:
   T291, T276, T238

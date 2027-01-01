@@ -842,9 +842,8 @@ BExpr bindDecimalStatic(ref Binder b, through ref Ctx c, for parser.CallExpr cal
     )
 }
 
-/// `I.saturatingFrom(x)` (revision 0028 item 6): a float truncated toward zero and clamped to integer `I`'s bounds,
-/// `nan` to `0`. Only a float operand converts; any other is BYN2304, as the spec lists `saturatingFrom` on `f32` and
-/// `f64` alone (Q1333).
+/// `I.saturatingFrom(x)` (revision 0028 item 6, Q1333): a float truncated toward zero (`nan` to `0`) or an integer,
+/// clamped to integer `I`'s bounds. Any non-numeric operand is BYN2304.
 BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr call, to PrimitiveKind target) {
     if call.args.length != 1 || call.args[0].name is not null {
         report(
@@ -868,14 +867,14 @@ BExpr bindSaturatingFrom(ref Binder b, through ref Ctx c, for in parser.CallExpr
         for: addErrorExpr(ref c, from: BErrorExpr { span: call.span }),
         at: syntaxOfCall(ref c, from: in call),
     ) if isError(type)
-    if !isFloat(type) {
+    if !isNumeric(type) {
         report(
             ref b,
             through: ref c,
             for: .invalidCast,
             at: parser.exprSpan(in call.args[0].value),
             by: (typeDisplay(ref c, by: type), typeDisplay(ref c, by: prim(target)), "", "", ""),
-            help: $"`saturatingFrom` converts `f32` and `f64`; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
+            help: $"`saturatingFrom` converts integers and floats; write `{typeDisplay(ref c, by: prim(target))}(x)` or `{typeDisplay(ref c, by: prim(target))}.tryFrom(x)`",
         )
         return recordSyntaxNode(
             ref c,
@@ -1350,7 +1349,7 @@ BExpr bindFunctionCall(
         // A default is bound in the callee's file (`parameterDefault`), a written argument in the caller's (Q582).
         var files = List<FileId>()
         for i in 0..args.length {
-            let isDefault = args[i] != -1 && args[i] == c.locals[ps[i]].defaultValue
+            let isDefault = i < ps.length && args[i] != -1 && args[i] == c.locals[ps[i]].defaultValue
             files.append(isDefault ? c.functions[target].file : b.file)
         }
         c.requiresChecks.append(
@@ -1983,7 +1982,19 @@ List<BExpr> t21BindArgumentList(
                 for x in ps {
                     labels.append(label(ref c, for: x))
                 }
-                let s = suggest(text, by: in labels)
+                let slotLabel = t20ExpectedSlotLabel(
+                    ref c,
+                    from: b.file,
+                    for: in ps,
+                    by: in args,
+                    at: ai,
+                    with: in given,
+                    as: fn,
+                    rest: rest,
+                    enforceNames: enforceNames,
+                    inInstance: inInstance,
+                )
+                let s = slotLabel ?? suggest(text, by: in labels)
                 report(
                     ref b,
                     through: ref c,
@@ -1995,6 +2006,9 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: s is not null ? n : null,
                     fixReplacement: s ?? "",
                 )
+                if let expectedLabel = s {
+                    setMismatchLast(in b, with: ref c, for: "label", by: expectedLabel, as: text)
+                }
                 let _ = t20BindArgumentValue(ref b, through: ref c, for: args[ai], as: -1)
                 mismatched = true
                 continue
@@ -2011,6 +2025,11 @@ List<BExpr> t21BindArgumentList(
                 continue
             }
             if positional >= ps.length {
+                if fn != -1 && c.functions[fn].isVariadic {
+                    result.append(t20BindVariadicArgument(ref b, with: ref c, for: args[ai], as: name))
+                    positional += 1
+                    continue
+                }
                 report(
                     ref b,
                     through: ref c,
@@ -2049,6 +2068,7 @@ List<BExpr> t21BindArgumentList(
                     fixSpan: TextSpan { start: argSpan.start, length: 0 },
                     fixReplacement: $"{particle}: ",
                 )
+                setMismatchLast(in b, with: ref c, for: "label", by: particle, as: "")
             } else if enforceNames
                     && !inInstance
                     && (fn == -1 ? isBool(c.locals[p].type) : isFlagParameter(in c, for: p, from: fn))
@@ -2253,6 +2273,91 @@ T12Param t20Param(Ctx c, for LocalId p) {
 
 /// BinderCalls.cs:481 Label: the label a call writes for `p`: its particle (`to:`), else its name.
 string label(ref Ctx c, for LocalId p) => t20Param(c, for: p).label
+
+/// Whether `fn` has more than one overload in its module or owner type.
+bool t20HasOverloads(ref Ctx c, for FuncId fn) {
+    return false if fn == -1
+    let name = c.functions[fn].name
+    if c.functions[fn].owner != -1 {
+        return findMethods(ref c, by: c.functions[fn].owner, for: name).length > 1
+    }
+    if let fs = c.modules[c.functions[fn].module].functions.tryGet(at: name) {
+        if t15ContainsLocal(in fs, for: fn) {
+            return fs.length > 1
+        }
+    }
+    return false
+}
+
+/// Whether parameter `p` of `fn` has a default value (explicit or builtin).
+bool t20ParamHasDefault(in Ctx c, for LocalId p, as FuncId fn) {
+    if let x = t20Param(c, for: p).syntax {
+        return true if x.hasDefault && fn != -1
+    }
+    if fn != -1 {
+        let builtin = c.functions[fn].builtin
+        let ord = c.locals[p].ordinal
+        return true if (builtin is .log or .print or .signalsOpen) && ord == 1
+        return true if ((builtin is .ioRun or .ioStart) && ord >= 2) || builtin == .ioEvented
+    }
+    return false
+}
+
+/// Spec 040 R2: for an unknown named argument at slot `ai`, returns the declared particle or own-name label when `ai`
+/// maps unambiguously to one unclaimed required parameter with `hasParticle`; null when ambiguous or overloaded.
+string? t20ExpectedSlotLabel(
+    ref Ctx c,
+    from FileId file,
+    for in List<LocalId> ps,
+    by in List<parser.Argument> args,
+    at i64 ai,
+    with in List<bool> given,
+    as FuncId fn,
+    LocalId rest,
+    bool enforceNames,
+    bool inInstance
+) {
+    return null if !enforceNames || inInstance || t20HasOverloads(ref c, for: fn)
+    var claimed = List<bool>()
+    for g in given {
+        claimed.append(g)
+    }
+    var i64 unknownNamed = 0
+    for j in 0..args.length {
+        if let argName = args[j].name {
+            let text = t15Text(in c, from: file, at: argName)
+            let matched = parameterLabeled(ref c, by: text, from: in ps, inInstance: inInstance)
+            if matched != -1 {
+                claimed[c.locals[matched].ordinal] = true
+            } else {
+                unknownNamed += 1
+            }
+        } else if j > ai {
+            // A positional argument after a named one is a separate ordering error; do not guess a slot.
+            return null
+        }
+    }
+    var unclaimedReq = List<i64>()
+    for k in 0..ps.length {
+        continue if claimed[k]
+        continue if t20ParamHasDefault(in c, for: ps[k], as: fn)
+        continue if rest != -1 && ps[k] == rest
+        unclaimedReq.append(k)
+    }
+    var i64 target = -1
+    if unknownNamed == 1 && unclaimedReq.length == 1 {
+        target = unclaimedReq[0]
+    } else if rest == -1 && ai < ps.length && !claimed[ai] && !t20ParamHasDefault(in c, for: ps[ai], as: fn)
+            && unknownNamed == unclaimedReq.length {
+        target = ai
+    }
+    return null if target == -1
+    let param = t20Param(c, for: ps[target])
+    if let x = param.syntax {
+        return param.label if x.hasParticle
+    }
+    return null
+}
 
 /// The parameter of `ps` that a call's label `text` names, or -1. In an instance's body a label no parameter has is the
 /// interface's name for the object: conformance requires every other label to be the same (`t14SameLabels`).
@@ -2604,6 +2709,67 @@ void checkCFunctionFieldValue(ref Binder b, through ref Ctx c, for FieldId f, fr
         captureHelp: "take the state through a pointer parameter instead; a C function pointer carries no environment",
         argument: false,
     )
+}
+
+/// Spec §18: binds one extra variadic argument of an `extern c` function (`...`). Accepts C-ABI compatible values
+/// (integers, floats, `bool`, `cstr`, pointers to C pointees, nullable pointers, key types, `null`, `@cLayout` structs);
+/// C default argument promotions (`f32`/`c_float` -> `double`, sub-`int` integers and `bool` -> `int`) are emitted at
+/// the C call site.
+BExpr t20BindVariadicArgument(ref Binder b, with ref Ctx c, for parser.Argument arg, as string callee) {
+    if arg.modifier is .refKeyword or .outKeyword {
+        let mod = arg.modifier == .refKeyword ? "ref" : "out"
+        report(
+            ref b,
+            through: ref c,
+            for: .notCType,
+            at: arg.span,
+            by: (mod, $"a variadic argument of `{callee}`", "", "", ""),
+            help: "pass a C pointer value (`T*`) instead of `ref` or `out`",
+        )
+    }
+    let value = t20BindArgumentValue(ref b, through: ref c, for: arg, as: -1)
+    let vt = exprType(in c, for: value)
+    return value if isError(vt) || isNever(vt)
+    if kindOf(vt) == .nullType {
+        let cVoidPtr = internPointer(ref c, by: prim(.cVoid), readOnly: false)
+        let optVoidPtr = internOptional(ref c, by: cVoidPtr)
+        return t17SameSyntax(
+            ref c,
+            for: addConversion(
+                ref c,
+                from: BConversion {
+                    span: parser.exprSpan(in arg.value),
+                    operand: value,
+                    type: optVoidPtr,
+                    kind: .nullToOptional,
+                },
+            ),
+            from: value,
+        )
+    }
+    if !isCVariadicArgType(in c, for: vt) {
+        report(
+            ref b,
+            through: ref c,
+            for: .notCType,
+            at: parser.exprSpan(in arg.value),
+            by: (typeDisplay(ref c, by: vt), $"a variadic argument of `{callee}`", "", "", ""),
+            help: "use a C-compatible value (integer, float, `bool`, `cstr`, `T*`, or a `@cLayout` struct)",
+        )
+    }
+    return value
+}
+
+bool isCVariadicArgType(in Ctx c, for Type t) {
+    return true if isError(t) || isNever(t)
+    return true if isInteger(t) || isFloat(t) || t == prim(.bool) || t == prim(.cstr)
+    return true if isKeyType(in c, for: t)
+    let inner = nullablePointee(in c, for: t) ?? t
+    if kindOf(inner) == .pointer {
+        return isExternPointee(in c, for: c.pointerTypes[typeIndex(inner)].element)
+    }
+    return true if inner == prim(.cstr) || isKeyType(in c, for: inner)
+    return kindOf(t) == .structType && listContainsString(in c.structs[typeIndex(t)].attributes, by: "cLayout")
 }
 
 /// BinderCalls.cs:532 BindArgumentValue; `type` -1 and `callee` null where the C# ones are.

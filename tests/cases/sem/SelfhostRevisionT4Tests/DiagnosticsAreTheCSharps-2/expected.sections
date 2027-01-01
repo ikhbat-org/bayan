@@ -1,4 +1,6 @@
 == diags.every-class
+BYN2912 1:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
 BYN2011 19:5 unknown type `Missing`
 BYN5905 8:17 `upserted` changes `this`; name it `upsert`
   help name the member that changes `this` with the plain verb, and keep `-ed` for the copy or view

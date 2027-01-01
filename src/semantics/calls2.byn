@@ -278,6 +278,10 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
             )
         case .owned:
             return bindOwned(ref b, through: ref c, for: in call, as: c.ownedTypes[typeIndex(type)])
+        case .handle:
+            if c.handleTypes[typeIndex(type)].kind == .atomic {
+                return t241BindSyncNew(ref b, through: ref c, for: in call, by: .atomicNew, as: type)
+            }
         case .builtin:
             if type == builtinType(.arena) {
                 let fn = t9Function(ref c, for: "Arena")
@@ -1149,6 +1153,23 @@ BExpr t21BindMove(ref Binder b, through ref Ctx c, at TextSpan span, for BExpr o
     let at = nodeSpan(in c, for: operand)
     if k == .local {
         let l = c.bLocals[i].local
+        if c.locals[l].isOptionalChain {
+            report(
+                ref b,
+                through: ref c,
+                for: .mutateTemporary,
+                at: at,
+                by: ("", "", "", "", ""),
+                label: "cannot move through `?.`",
+                help: "check for null before moving, for example `if x is not null { … }`",
+            )
+            return recordMoveSyntax(
+                ref c,
+                for: addMove(ref c, from: BMove { span: span, operand: operand }),
+                at: syntax,
+                by: span,
+            )
+        }
         if c.locals[l].borrowsSubject && isUnique(ref c, for: c.locals[l].type) {
             report(
                 ref b,

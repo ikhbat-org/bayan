@@ -79,6 +79,9 @@ const string archSource = "public enum Arch {\n    x64,\n    arm64,\n    wasm32,
 /// `Fs.entries` (docs/design/2026-12-17-std-dir-entries.md): what a folder entry is, and the entry.
 const string entryKindSource = "public enum EntryKind {\n    file,\n    directory,\n    symlink,\n    other,\n}"
 
+/// `Fs.caseRule`: whether names in a directory compare case-sensitively.
+const string caseRuleSource = "public enum CaseRule {\n    sensitive,\n    insensitive,\n    unknown,\n}"
+
 /// `Fs.info` (docs/design/2026-12-24-std-file-system.md): what a path is, and its facts.
 const string fileKindSource = "public enum FileKind {\n    file,\n    directory,\n    symlink,\n    fifo,\n    socket,\n    characterDevice,\n    blockDevice,\n    other,\n}"
 
@@ -977,6 +980,36 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         at: "Fs.clone",
     )
     t9Fails(ref c, for: clone, by: ioError)
+    let swap = t9Make(
+        ref c,
+        by: m,
+        for: "swap",
+        as: .fsSwap,
+        to: prim(.void),
+        from: t9Two("path", as: prim(.string), for: "with", to: prim(.string)),
+        at: "Fs.swap",
+    )
+    t9Fails(ref c, for: swap, by: ioError)
+    let caseRule = enumTypeOf(t9Enum(ref c, from: caseRuleSource, by: m))
+    let fsCaseRule = t9Make(
+        ref c,
+        by: m,
+        for: "caseRule",
+        as: .fsCaseRule,
+        to: caseRule,
+        from: t9One("of", as: prim(.string)),
+        at: "Fs.caseRule",
+    )
+    t9Fails(ref c, for: fsCaseRule, by: ioError)
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "map",
+        as: .ioMap,
+        to: builtinType(.mappedFile),
+        from: t9One("path", as: prim(.string)),
+        at: ioError,
+    )
 }
 
 /// The option whose name selects another form of the builtin function `f`, and that form; null when `f` has one form.
@@ -985,6 +1018,7 @@ void t9Files(ref Ctx c, by ModId m, at ErrorSetId ioError) {
         case .fsRename: return (option: "replacing", form: t9Function(ref c, for: "Fs.rename(replacing)"))
         case .ioCreate: return (option: "replacing", form: t9Function(ref c, for: "Io.create(replacing)"))
         case .fsInfo: return (option: "followingLinks", form: t9Function(ref c, for: "Fs.info(followingLinks)"))
+        case .testAssertPanics: return (option: "with", form: findTestAssertPanicsContaining(ref c))
         default: return null
     }
 }
@@ -1525,6 +1559,41 @@ T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
                     }
                 default: return null
             }
+        case .untrusted:
+            if c.untrustedTypes[i] == builtinType(.file) {
+                switch name {
+                    case "size": return T9Member {
+                        kind: .fileSize,
+                        returns: internUntrusted(ref c, by: prim(.i64)),
+                        failing: true,
+                    }
+                    case "read": return T9Member {
+                        kind: .fileRead,
+                        returns: internUntrusted(ref c, by: prim(.i64)),
+                        parameterName: "at",
+                        parameter: prim(.i64),
+                        parameterName2: "to",
+                        parameter2: t121Buffer(ref c),
+                        failing: true,
+                    }
+                    case "readAll": return T9Member {
+                        kind: .fileReadAll,
+                        returns: internUntrusted(ref c, by: prim(.string)),
+                        failing: true,
+                    }
+                    case "readAllBytes": return T9Member {
+                        kind: .fileReadAllBytes,
+                        returns: internUntrusted(ref c, by: internList(ref c, by: prim(.u8))),
+                        failing: true,
+                    }
+                    case "identity": return T9Member {
+                        kind: .fileIdentity,
+                        returns: internUntrusted(ref c, by: fileIdentityType(ref c)),
+                        failing: true,
+                    }
+                }
+            }
+            return null
         default: return null
     }
     return null
@@ -1925,7 +1994,9 @@ FuncId findFs(ref Ctx c, for string name) {
             or "setExtendedAttribute"
             or "extendedAttributes"
             or "removeExtendedAttribute"
-            or "clone": return t9Function(ref c, for: $"Fs.{name}")
+            or "clone"
+            or "swap"
+            or "caseRule": return t9Function(ref c, for: $"Fs.{name}")
     }
     return -1
 }
@@ -2041,10 +2112,57 @@ FuncId findMemory(ref Ctx c, for string name) {
     return -1
 }
 
+/// `Test.assertPanics(body)` made lazily on first use so earlier builtin ids stay unchanged.
+FuncId findTestAssertPanics(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.assertPanics")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    let bodyType = internFunction(
+        ref c,
+        for: in List<Type>(),
+        to: prim(.void),
+        by: in List<ErrorSetId>(),
+        as: in List<string>(),
+    )
+    return t9Make(
+        ref c,
+        by: m,
+        for: "assertPanics",
+        as: .testAssertPanics,
+        to: prim(.void),
+        from: t9One("body", as: bodyType),
+        at: "Test.assertPanics",
+    )
+}
+
+/// `Test.assertPanics(body, with:)` made lazily on first use.
+FuncId findTestAssertPanicsContaining(ref Ctx c) {
+    let f = t9Function(ref c, for: "Test.assertPanics(with)")
+    return f if f >= 0
+    let m = t9Module(ref c)
+    let bodyType = internFunction(
+        ref c,
+        for: in List<Type>(),
+        to: prim(.void),
+        by: in List<ErrorSetId>(),
+        as: in List<string>(),
+    )
+    return t9Make(
+        ref c,
+        by: m,
+        for: "assertPanics",
+        as: .testAssertPanicsContaining,
+        to: prim(.void),
+        from: t9Two("body", as: bodyType, for: "with", to: prim(.string)),
+        at: "Test.assertPanics(with)",
+    )
+}
+
 /// A static member of `Test`, or -1.
 FuncId findTest(ref Ctx c, for string name) {
     return t9Function(ref c, for: "Test.tempDir") if name == "tempDir"
     return t9Function(ref c, for: "Test.skip") if name == "skip"
+    return findTestAssertPanics(ref c) if name == "assertPanics"
     return -1
 }
 
@@ -2092,6 +2210,34 @@ FuncId intParse(ref Ctx c, for PrimitiveKind t) {
 
 /// A static member of `Io`, or -1.
 FuncId findIo(ref Ctx c, for string name) {
+    if name == "openUntrusted" {
+        let f = t9Function(ref c, for: "Io.openUntrusted")
+        return f if f >= 0
+        let m = t9Module(ref c)
+        return t9MakeIo(
+            ref c,
+            by: m,
+            for: "openUntrusted",
+            as: .ioOpenUntrusted,
+            to: internUntrusted(ref c, by: builtinType(.file)),
+            from: t9One("path", as: internUntrusted(ref c, by: prim(.string))),
+            at: typeIndex(t9Type(ref c, for: "IoError")),
+        )
+    }
+    if name == "append" {
+        let f = t9Function(ref c, for: "Io.append")
+        return f if f >= 0
+        let m = t9Module(ref c)
+        return t9MakeIo(
+            ref c,
+            by: m,
+            for: "append",
+            as: .ioAppend,
+            to: builtinType(.file),
+            from: t9One("path", as: prim(.string)),
+            at: typeIndex(t9Type(ref c, for: "IoError")),
+        )
+    }
     switch name {
         case "readFile"
             or "readText"
@@ -2110,6 +2256,7 @@ FuncId findIo(ref Ctx c, for string name) {
             or "start"
             or "open"
             or "create"
+            or "map"
             or "Evented"
             or "Blocking"
             or "Simulated"
@@ -2121,6 +2268,7 @@ FuncId findIo(ref Ctx c, for string name) {
 }
 
 FuncId? find(ref Ctx c, for string name) {
+    return findTestAssertPanics(ref c) if name == "assertPanics"
     switch name {
         case "print"
             or "log"
@@ -2237,6 +2385,14 @@ PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
                         case "fill": return t9Property(.formatSpecFill, as: prim(.char))
                         case "align": return t9Property(.formatSpecAlign, as: prim(.i32))
                         case "digits": return t9Property(.formatSpecDigits, as: prim(.i64))
+                    }
+                case .mappedFile:
+                    switch name {
+                        case "bytes": return t9Property(
+                            .mappedFileBytes,
+                            as: internSpan(ref c, by: prim(.u8), readOnly: true),
+                        )
+                        case "size": return t9Property(.mappedFileSize, as: prim(.i64))
                     }
                 default: return null
             }
@@ -2495,6 +2651,12 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                     returns: prim(.void),
                     mutating: true,
                 }
+                case "removeFirst": return BuiltinMethod {
+                    member: .listRemoveFirst,
+                    parameters: List<BuiltinParameter>(),
+                    returns: e,
+                    mutating: true,
+                }
                 case "removeLast": return BuiltinMethod {
                     member: .listRemoveLast,
                     parameters: List<BuiltinParameter>(),
@@ -2653,11 +2815,18 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                         }
                     }
                 case .ioStream:
-                    return BuiltinMethod {
-                        member: .ioWrite,
-                        parameters: t9One("text", as: prim(.string)),
-                        returns: prim(.void),
-                    } if name == "write"
+                    switch name {
+                        case "write": return BuiltinMethod {
+                            member: .ioWrite,
+                            parameters: t9One("text", as: prim(.string)),
+                            returns: prim(.void),
+                        }
+                        case "flush": return BuiltinMethod {
+                            member: .ioFlush,
+                            parameters: List<BuiltinParameter>(),
+                            returns: prim(.void),
+                        }
+                    }
                 // The binder wraps the result in `Result<string, IoError>`; it binds `readAllBytes()` as the builtin `Io.stdin.readAllBytes`, which fails.
                 case .ioInput:
                     return BuiltinMethod {
@@ -2704,8 +2873,8 @@ List<string> t9Candidates() => [
     "length", "bytes", "isEmpty", "runeCount", "isAscii", "runes", "utf16", "lines", "value",
     "copy", "startsWith", "endsWith", "contains", "position", "lastPosition", "count", "trimmed", "equals",
     "lowercased", "uppercased", "replaced", "repeated", "padded", "parts", "skip", "takeLast", "joined",
-    "span", "mutableSpan", "clear", "removeLast", "replace", "sort", "tryGet", "slot", "remove",
-    "reset", "append", "appendRepeated", "insert", "finish", "view", "take", "write", "readAll",
+    "span", "mutableSpan", "clear", "removeFirst", "removeLast", "replace", "sort", "tryGet", "slot", "remove",
+    "reset", "append", "appendRepeated", "insert", "finish", "view", "take", "write", "flush", "readAll",
     "readAllBytes", "name", "ordinal", "exitCode", "stdout", "stderr", "message", "radix", "debug",
     "width", "fill", "align", "digits",
 ]

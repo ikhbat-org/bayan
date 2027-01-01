@@ -8,20 +8,20 @@
 # `dev` check below, so the run reads no .git of the checkout; only-repo keeps only them. Both together are a usage error.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-unix=(scripts/ci/bash32-parse.test.sh scripts/ci/install-zig.test.sh scripts/ci/install-dotnet.test.sh
+unix=(scripts/ci/bash32-parse.test.sh scripts/ci/changes.test.sh scripts/ci/install-zig.test.sh scripts/ci/install-dotnet.test.sh
   scripts/ci/sdk-patch-check.test.sh scripts/ci/known-failures.test.sh scripts/ci/script-tests.test.sh scripts/ci/pre-push.test.sh scripts/ci/pre-merge.test.sh scripts/ci/contract-diff-check.test.sh scripts/ci/pre-commit.test.sh scripts/ci/open-dev-pr.test.sh
   scripts/ci/golden-commit-check.test.sh scripts/ci/freeze-check.test.sh scripts/ci/bootstrap-fresh.test.sh scripts/ci/inventory-check.test.sh scripts/ci/bootstrap-check.test.sh scripts/ci/ddc.test.sh
-  scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/result-cache-bar.test.sh scripts/ci/result-cache-nightly.test.sh scripts/ci/result-cache-nightly-steps.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh
+  scripts/ci/fixpoint-check.test.sh scripts/ci/env.test.sh scripts/ci/result-cache-bar.test.sh scripts/ci/result-cache-nightly.test.sh scripts/ci/result-cache-nightly-steps.test.sh scripts/ci/api-index-check.test.sh scripts/ci/printer-boundary-check.test.sh scripts/ci/libc-inventory-check.test.sh scripts/ci/runtime-libc-audit.test.sh
   scripts/ci/uptime-guard-check.test.sh scripts/ci/check-authors.test.sh scripts/hosts/hosts.test.sh
   scripts/dist.test.sh tests/tooling/mcp/replay.test.sh scripts/agents/land-queue.test.sh scripts/agents/alloc-id.test.sh
-  scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
+  scripts/release/package.test.sh scripts/release/docs-pdf.test.sh scripts/release/memory-gate.test.sh scripts/release/peak-rss.test.sh scripts/release/selfhost-rss.test.sh scripts/release/preflight.test.sh scripts/release/editor-gate.test.sh
   scripts/release/glibc-check.test.sh scripts/release/refuse-draft.test.sh scripts/release/release-workflow.test.sh scripts/release/ship.test.sh scripts/bayan-tool.test.sh
   scripts/parity/run.test.sh scripts/test.test.sh scripts/bootstrap-build.test.sh scripts/bootstrap-build-cache.test.sh scripts/test-need-driver.test.sh scripts/pinned-bayan.test.sh scripts/selfhost/gen-driver-files.test.sh
   scripts/ci/std-test-files.test.sh scripts/ci/std-source.test.sh scripts/selfhost/land-export.test.sh scripts/selfhost/reexport-check.test.sh scripts/selfhost/pre-push-laws.test.sh
   scripts/selfhost/freeze-csharp.test.sh tests/float/run.test.sh tests/float/literals.test.sh scripts/release/version.test.sh
   scripts/ci/diagnostic-codes.test.sh scripts/ci/diagnostic-codes-dup.test.sh scripts/ci/diagnostic-map.test.sh scripts/ci/std-naming-lints.test.sh scripts/ci/selfhost-path-dirname-root-panic.test.sh
-  scripts/ci/windows-paths.test.sh scripts/ci/nightly-modes.test.sh scripts/ci/nightly-alert.test.sh scripts/ci/laws-green-for-tree.test.sh
-  scripts/quality/coverage.test.sh scripts/hardening/sanitize.test.sh
+  scripts/ci/windows-paths.test.sh scripts/ci/nightly-modes.test.sh scripts/ci/nightly-alert.test.sh scripts/ci/laws-green-for-tree.test.sh scripts/ci/release-gates-green-for-tree.test.sh
+  scripts/quality/coverage.test.sh scripts/hardening/sanitize.test.sh scripts/hardening/fuzz-gate.test.sh
   scripts/quality/converters.test.sh scripts/ci/input-blobs.test.sh
   scripts/dotnet-env.test.sh scripts/ci/llm-eval-smoke.test.sh
   scripts/sabk/record-encodings.test.sh scripts/sabk/record-macho.test.sh scripts/sabk/record-skip.test.sh tools/fuzz/region-gen-check.test.sh)

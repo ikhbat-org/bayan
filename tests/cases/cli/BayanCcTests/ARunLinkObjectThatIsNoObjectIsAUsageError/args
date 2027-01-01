@@ -1,0 +1,4 @@
+run
+<repo>/tmp/bayan-cc/run-noobj/main.byn
+--link-object
+glue.c

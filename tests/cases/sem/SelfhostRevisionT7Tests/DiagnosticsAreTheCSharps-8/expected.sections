@@ -1,4 +1,8 @@
 == diags.declare
+BYN2912 21:20 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
+BYN2912 23:20 `IoError` is the name of a core type; in this module it hides `core.IoError`
+  help use `core.IoError` in this module to name the core type, or rename this declaration
 BYN5911 12:22 `key` holds a collection; name it with a plural, `keys`
   help rename it `keys`
   fix 12:22-12:25 keys

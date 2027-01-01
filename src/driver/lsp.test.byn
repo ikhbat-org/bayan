@@ -87,18 +87,21 @@ test "lsp: file URIs are percent-decoded and lose the slash before a drive lette
     assert(lspUriToPath("untitled:x") == "untitled:x")
 }
 
-test "lsp: open documents are capped by count and by bytes" {
+test "lsp: didClose clears diagnostics and messages run in a per-message arena" {
     var server = LspServer {}
-    for i in 0..(lspMaxDocuments + 10) {
-        lspRetain(ref server, at: $"file:///tmp/d{i}.byn", for: "x")
+    for i in 0..4 {
+        using let msgArena = Arena()
+        var replyCount = 0
+        var hasEmpty = false
+        provide allocator: msgArena {
+            let msg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didClose\",\"params\":{{\"textDocument\":{{\"uri\":\"file:///tmp/d{i}.byn\"}}}}}}"
+            let replies = lspHandleMessage(ref server, for: msg)
+            replyCount = replies.length
+            if replies.length == 1 {
+                hasEmpty = replies[0].contains("\"diagnostics\":[]")
+            }
+        }
+        assert(replyCount == 1)
+        assert(hasEmpty)
     }
-    assert(server.docCount == lspMaxDocuments)
-    assert(server.docBytes == lspMaxDocuments)
-    lspRetain(ref server, at: "file:///tmp/d0.byn", for: "yy")
-    assert(server.docBytes == lspMaxDocuments + 1)
-    var big = LspServer {}
-    lspRetain(ref big, at: "file:///tmp/a.byn", for: "x")
-    lspRetain(ref big, at: "file:///tmp/a.byn", for: "x".repeated(lspMaxDocumentBytes + 1))
-    assert(big.docCount == 0)
-    assert(big.docBytes == 0)
 }

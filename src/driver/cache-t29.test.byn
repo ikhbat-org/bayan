@@ -648,3 +648,45 @@ test "driver t29: t9AppendSource puts the link lines after the first line and ch
     t9AppendSource(ref sb, from: "/* C */\n/* bayan-link: m */\nint x;\n", by: "/* a */\n")
     assert(sb.finish() == "/* C */\n/* a */\n/* bayan-link: m */\nint x;\n")
 }
+
+test "driver t29: projectKey is path-free and distinguishes --package entry (Spec 039 R15)" {
+    let k1 = projectKey("head", from: "mf", by: "tree")
+    let k2 = projectKey("head", from: "mf", by: "tree")
+    let kPkgA = projectKey("head", from: "mf", by: "tree", entry: "pkg:app")
+    let kPkgB = projectKey("head", from: "mf", by: "tree", entry: "pkg:tool")
+    assert k1 == k2
+    assert k1 != kPkgA
+    assert kPkgA != kPkgB
+}
+
+test "driver t29: t9TreeHashCounted skips disk reads for front-end known buffers (Plan 026 / Spec 039 R15)" {
+    let dir = t29CacheDir("singlepass")
+    goldenWrite(dir, for: "a/one.byn", as: "let x = 1\n")
+    goldenWrite(dir, for: "b/two.byn", as: "let y = 2\n")
+    goldenWrite(dir, for: "note.txt", as: "meta\n")
+    let Map<string, string> empty = []
+    var i64 coldReads = 0
+    let coldHash = t9TreeHashCounted(dir, by: in empty, reads: ref coldReads) ?? ""
+    assert coldHash != ""
+    assert coldReads == 3
+    var Map<string, string> known = []
+    known["a/one.byn"] = t9Hash("let x = 1\n")
+    known["b/two.byn"] = t9Hash("let y = 2\n")
+    var i64 warmReads = 0
+    let warmHash = t9TreeHashCounted(dir, by: in known, reads: ref warmReads) ?? ""
+    assert warmHash == coldHash
+    assert warmReads == 1
+    known["note.txt"] = t9Hash("meta\n")
+    var i64 zeroReads = 0
+    let allKnownHash = t9TreeHashCounted(dir, by: in known, reads: ref zeroReads) ?? ""
+    assert allKnownHash == coldHash
+    assert zeroReads == 0
+    deleteWorkDir(dir)
+}
+
+test "driver t29: t9SplitWorkers bounds concurrency to missed count" {
+    assert t9SplitWorkers(0) == 1
+    assert t9SplitWorkers(1) == 1
+    let w = t9SplitWorkers(2)
+    assert w >= 1 && w <= 2
+}

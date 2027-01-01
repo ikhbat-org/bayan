@@ -1,0 +1,9 @@
+error BYN3223: implicit copy of a unique value: `Owned<dyn ITally>?` is unique because it holds a
+`Owned<dyn ITally>`
+
+  14 │     let Owned<dyn ITally>? opt = s
+     │                                  ^
+     │
+  help: hand the value over with `move s`; pass it by `ref` to share it instead
+     │ 14 │     let Owned<dyn ITally>? opt = move s
+     │    │                                  +++++

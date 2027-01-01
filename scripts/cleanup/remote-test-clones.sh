@@ -7,7 +7,8 @@
 #         - it is not a symlink, and not a git worktree of a repo or a tracked path (it holds its own .git directory,
 #           or none) and its repo has no linked worktrees;
 #         - no process of the running user has its cwd, exe or an open fd link at or under it, and every such process
-#           has a readable cwd (else "cannot read process N"; the user's own `(sd-pam)` session helper is exempt).
+#           has a readable cwd (else "cannot read process N"; the user's own `(sd-pam)` session helper and
+#           `systemd --user` manager are exempt).
 #           Limit: pids of other users whose links cannot be read are
 #           skipped (a non-root user cannot see them, nor Windows processes using \\wsl$ paths);
 #         - no other repo under --root borrows its objects (objects/info/alternates), and no mount point is listed under
@@ -104,7 +105,7 @@ busy() {
         # unreadable cwd; it never works in a clone, so it does not keep one
         [ "$(cat "$p/comm" 2>/dev/null)" = "(sd-pam)" ] && continue
         # the user's systemd manager (`systemd --user`, started by `su -` on the incus VM) is unreadable the same way
-        [ "$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)" = "/usr/lib/systemd/systemd --user " ] && continue
+        [ -r "$p/cmdline" ] && [ "$(tr '\0' ' ' 2>/dev/null < "$p/cmdline")" = "/usr/lib/systemd/systemd --user " ] && continue
         why="cannot read process ${p##*/}"; return 0
       fi
     fi

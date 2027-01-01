@@ -1,0 +1,13 @@
+error BYN3306: cannot return a borrow of `mf`, which is freed when `escapeBytes` returns
+
+  8 │     return mf.bytes
+    │            ^^^^^^^^
+    │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3324: `mf` is moved while `bytes` still borrows it
+
+  14 │     dropMap(move mf)
+     │             ^^^^^^^ `bytes` is used again on line 15
+     │
+  help: finish using `bytes` first, or copy what it needs before moving `mf`

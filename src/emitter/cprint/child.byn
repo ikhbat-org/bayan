@@ -11,10 +11,10 @@
 import semantics
 import emitter.ltree
 
-/// The code of `IoError.<name>` in the error set `fn` fails with.
-i64 t112Code(ref Ctx c, for semantics.FuncId fn, by string name) {
+/// The code expression of `IoError.<name>` in the error set `fn` fails with.
+string t112Code(CCtx cc, from ref Ctx c, for semantics.FuncId fn, by string name) uses alloc {
     for v in c.errorSets[c.functions[fn].errorSets[0]].variants {
-        return c.errorVariants[v].code if c.errorVariants[v].name == name
+        return errorCodeExpr(cc, from: c, for: v) if c.errorVariants[v].name == name
     }
     // coverage-exempt: the child members always fail `IoError`, which has every variant named here
     panic($"no IoError.{name}")
@@ -90,12 +90,12 @@ string t112Call(
             return $"((void){receiver}, {name}(&{place}, {outArg}, {detail}))"
         case .childReaderReadLine:
             let opt = cType(ref cc, from: ref c, for: c.functions[fn].returnType)
-            let tooLong = t112Code(ref c, for: fn, by: "lineTooLong")
+            let tooLong = t112Code(cc, from: ref c, for: fn, by: "lineTooLong")
             let name = helper(
                 ref cc,
                 for: "bynh_child_read_line",
                 from: $"static uint32_t bynh_child_read_line(byn_child_pipe* p, int64_t max, {opt}* out, int64_t* detail, const char* file, int line)",
-                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_child_pipe_read_line(p, max, &s, &got, UINT32_C({tooLong}), byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == UINT32_C({tooLong}) && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
+                as: $"{{\n    if (max < 1) byn_panic(\"a read limit must be at least 1\", file, line);\n    byn_str s = {{NULL, 0}};\n    bool got = false;\n    uint32_t err = byn_child_pipe_read_line(p, max, &s, &got, {tooLong}, byn_context);\n    if (err == BYN_STATUS_CANCELED) {{\n        err = 0;\n        got = false;\n    }}\n    if (err == {tooLong} && detail) *detail = max;\n    if (err == 0 && out) {{\n        out->has = got;\n        out->value = s;\n    }}\n    return err;\n}}\n",
             )
             let limit = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({receiver}, {limit}, {outArg}, {detail}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
@@ -137,12 +137,12 @@ string t112Call(
             return $"{name}({receiver}, {buffer}, {outArg}, {loc(in c, by: in f, at: c.bCalls[n].span)})"
         case .childStdinWrite:
             let span = cType(ref cc, from: ref c, for: c.locals[c.functions[fn].parameters[0]].type)
-            let closed = t112Code(ref c, for: fn, by: "closed")
+            let closed = t112Code(cc, from: ref c, for: fn, by: "closed")
             let name = helper(
                 ref cc,
                 for: "bynh_child_write",
                 from: $"static uint32_t bynh_child_write(byn_child_pipe* p, {span} bytes)",
-                as: $"{{\n    uint32_t err = byn_child_pipe_write(p, bytes.ptr, bytes.len, UINT32_C({closed}));\n    return err == BYN_STATUS_CANCELED ? 0 : err;\n}}\n",
+                as: $"{{\n    uint32_t err = byn_child_pipe_write(p, bytes.ptr, bytes.len, {closed});\n    return err == BYN_STATUS_CANCELED ? 0 : err;\n}}\n",
             )
             let bytes = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: c.bCalls[n].arguments[0])
             return $"{name}({receiver}, {bytes})"

@@ -7,7 +7,15 @@ import semantics
 import emitter
 import emitter.cprint
 import lexer
+import parser
 import std.json
+
+type T15SourceFile      = semantics.SourceFile
+type T15CompilationUnit = parser.CompilationUnit
+type T15TextSpan        = lexer.TextSpan
+type T15Schema          = emitter.Schema
+type T15SchemaSite      = emitter.SchemaSite
+type T15MutationSite    = emitter.MutationSite
 
 /// `MutantStatus` (MutationRunner.cs), in its declaration order, which `Messages.MutateTotals` counts in.
 enum MutantStatus {
@@ -43,8 +51,9 @@ struct ExternalResult {
 struct MutantResult {
     ExternalSite site
     MutantStatus status
-    i64          runs     = 0
-    i64?         killedBy = null
+    i64          runs         = 0
+    i64?         killedBy     = null
+    i64          elapsedNanos = 0
 }
 
 /// `MutationResult` (MutationRunner.cs).
@@ -74,105 +83,337 @@ List<string> t13SkipUnchangedFiles(in semantics.Ctx compiled, by in T11ChangedSe
     return skip
 }
 
-/// CliApp.cs:855 `MutateTests`: one schemata build, then every mutant run against the tests that reach it, a line per mutant and
-/// the totals; the site map is written beside the binary.
-i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx d)
-        uses alloc, clock, console, env, fs, process, random, suspend {
-    var skipFiles = List<string>()
-    if o.changed {
-        let entry = t11EntryModule(ref compiled, for: o.path)
-        let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
-        skipFiles = t13SkipUnchangedFiles(in compiled, by: in changed)
-    }
-    // Spec §19.2: std and dependency code is not mutated, so its sites cost no recompile.
-    for f in compiled.files {
-        let dependency = compiled.packages.length > 0
-            && compiled.packages[compiled.modules[f.module].package].dependency
-        if dependency || compiled.modules[f.module].directory.startsWith("<std>/") {
-            skipFiles.append(f.path)
-        }
-    }
-    var found = emitter.find(ref compiled, for: in skipFiles)
-    var notEmitted = found.notEmitted.take()
-    let total = found.sites.length
-    var inFiles = List<string>()
-    for site in found.sites {
-        let path = compiled.files[compiled.functions[site.function].file].path
-        if !t13RunnerHas(in inFiles, for: path) {
-            inFiles.append(path)
-        }
-    }
-    Io.stderr.write($"mutate: {total} sites in {inFiles.length} files\n")
-    var siteList = List<emitter.SchemaSite>()
-    var every = total / 20
-    if every < 1 {
-        every = 1
-    } else if every > 50 {
-        every = 50
-    }
-    for k in 0..total {
-        siteList.append(
-            emitter.schemaSiteOf(in compiled, for: in found.sites[k], at: siteList.length + 1, through: ref notEmitted),
-        )
-        if (k + 1) % every == 0 || k + 1 == total {
-            Io.stderr.write($"mutate: type-checking mutant {k + 1}/{total}\n")
-        }
-    }
-    var schema = emitter.schemaFinish(ref compiled, from: move siteList, by: move notEmitted)
-    let sites = emitter.sitesJson(in schema)
-    var l = T11LCtx {}
-    l.mutating = true
-    l.mutants = schema.switches.take()
-    let program = emitter.lower(ref compiled, to: ref l)
-    let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
+/// Plan 015: mutation site metadata copied out of the frontend `Arena` before `t9Build` runs.
+struct T15SchemaSiteMeta {
+    i64     id
+    T15Span file
+    i64     line
+    i64     column
+    T15Span op
+    T15Span original
+    T15Span mutated
+    bool    emitted
+    bool    hasUnobservable = false
+    T15Span unobservable    = {}
+}
+
+/// Plan 015: pre-computed `markCoversNoMutant` warning copied out of the frontend `Arena`.
+struct T15WarnMeta {
+    T15Span kind
+    T15Span file
+    i64     line
+    i64     column
+    T15Span message
+}
+
+/// Plan 015: source file path + text copied out of the frontend `Arena` for `qualityMutationResultJson`.
+struct T15FileMeta {
+    T15Span path
+    T15Span text
+}
+
+/// Plan 015: `bayan test --mutate` with the frontend compile, schemata discovery, lowering and C emit bounded in an
+/// `Arena` that ends before `t9Build` starts, freeing `compiled` before `zig cc` and mutant runs.
+i32 mutateCommand(
+    in T11Options o,
+    by in T5Options o5,
+    from in T5Deps deps,
+    for in semantics.T26Symbols symbolsErr,
+    with ref DCtx d,
+    string linkLines = ""
+) uses alloc, clock, console, env, fs, process, random, suspend {
     let host = t5HostTarget()
-    var string? output = null
-    if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
-        output = Path.combine(
-            dir,
-            targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-mutate", for: host),
+    var sourceBuf = StrBuf()
+    var sitesBuf = StrBuf()
+    var pool = StrBuf()
+    var hasOutput = false
+    var outputSpan = T15Span {}
+    var hasManifest = false
+    var packageSpan = T15Span {}
+    var displayRootSpan = T15Span {}
+    var rootSpan = T15Span {}
+    var ownLimit = false
+    var i64? minMutation = null
+    var tests = List<i64>()
+    var programTestMeta = List<T15OtherTestMeta>()
+    var siteMeta = List<T15SchemaSiteMeta>()
+    var notEmittedKeys = List<T15Span>()
+    var notEmittedVals = List<i64>()
+    var markWarnMeta = List<T15WarnMeta>()
+    var fileMeta = List<T15FileMeta>()
+    {
+        using let frontend = Arena()
+        provide allocator: frontend {
+            var reported = List<semantics.T26Reported>()
+            var ok = false
+            var compiled = t5Compile(
+                in o5,
+                by: in symbolsErr,
+                to: ref reported,
+                through: ref ok,
+                includeTests: true,
+                ascii: d.styleErr.ascii,
+                width: d.styleErr.width,
+                isTty: d.stderrTty,
+                deps: in deps.graph,
+                doctests: false,
+            )
+            unless ok {
+                return exitFailure
+            }
+            if o.coverage {
+                Io.stderr.write("bayan: unexpected argument `--coverage`\n")
+                return exitUsage
+            }
+            var skipFiles = List<string>()
+            if o.changed {
+                let entry = t11EntryModule(ref compiled, for: o.path)
+                let changed = changedModules(in compiled, by: in o, for: entry) ?? return exitUsage
+                skipFiles = t13SkipUnchangedFiles(in compiled, by: in changed)
+            }
+            // Spec §19.2: std and dependency code is not mutated, so its sites cost no recompile.
+            for f in compiled.files {
+                let dependency = compiled.packages.length > 0
+                    && compiled.packages[compiled.modules[f.module].package].dependency
+                if dependency || compiled.modules[f.module].directory.startsWith("<std>/") {
+                    skipFiles.append(f.path)
+                }
+            }
+            var found = emitter.find(ref compiled, for: in skipFiles)
+            var notEmitted = found.notEmitted.take()
+            let total = found.sites.length
+            var inFiles = List<string>()
+            for site in found.sites {
+                let path = compiled.files[compiled.functions[site.function].file].path
+                if !t13RunnerHas(in inFiles, for: path) {
+                    inFiles.append(path)
+                }
+            }
+            Io.stderr.write($"mutate: {total} sites in {inFiles.length} files\n")
+            var siteList = List<emitter.SchemaSite>()
+            var every = total / 20
+            if every < 1 {
+                every = 1
+            } else if every > 50 {
+                every = 50
+            }
+            for k in 0..total {
+                siteList.append(
+                    emitter.schemaSiteOf(
+                        in compiled,
+                        for: in found.sites[k],
+                        at: siteList.length + 1,
+                        through: ref notEmitted,
+                    ),
+                )
+                if (k + 1) % every == 0 || k + 1 == total {
+                    Io.stderr.write($"mutate: type-checking mutant {k + 1}/{total}\n")
+                }
+            }
+            var schema = emitter.schemaFinish(ref compiled, from: move siteList, by: move notEmitted)
+            sitesBuf.append(emitter.sitesJson(in schema))
+            var l = T11LCtx {}
+            l.mutating = true
+            l.mutants = schema.switches.take()
+            let program = emitter.lower(ref compiled, to: ref l)
+            let source = cprint.emit(ref compiled, from: in l.tree, through: in program, by: o.mode == "debug")
+            t9AppendSource(ref sourceBuf, from: source, by: linkLines)
+            if let dir = t5PrepareOut(in compiled, by: o.mode, for: host, from: source) {
+                hasOutput = true
+                outputSpan = t15Save(
+                    ref pool,
+                    text: Path.combine(
+                        dir,
+                        targetExecutableName($"{semantics.programName(ref compiled, for: o.path)}-mutate", for: host),
+                    ),
+                )
+            }
+            if compiled.manifest is not null {
+                hasManifest = true
+                packageSpan = t15Save(ref pool, text: compiled.packageName)
+                displayRootSpan = t15Save(ref pool, text: compiled.displayRoot)
+            }
+            let full = Path.fullPath(o.path)
+            let root = compiled.manifest is not null ? compiled.displayRoot : t5DirectoryExists(
+                o.path,
+            ) ? full : Path.directoryName(full)
+                ?? ""
+            rootSpan = t15Save(ref pool, text: root)
+            ownLimit = testOwnLimit(in compiled.manifest)
+            minMutation = t13MinMutation(in compiled)
+            for i in 0..program.tests.length {
+                let tid = program.tests[i]
+                var file = ""
+                var i64 line = 0
+                let f = compiled.tests[tid].file
+                if f != -1 {
+                    file = compiled.files[f].path
+                    line = t11Line(in compiled.files[f].text, at: compiled.tests[tid].span.start)
+                }
+                programTestMeta.append(
+                    T15OtherTestMeta {
+                        title: t15Save(ref pool, text: compiled.tests[tid].title),
+                        file: t15Save(ref pool, text: file),
+                        line: line,
+                    },
+                )
+                // §20: a `@nightly` block runs only with `--nightly`, here as under a plain `bayan test`
+                continue if compiled.tests[tid].nightly && !o.nightly
+                tests.append(i)
+            }
+            for s in schema.sites {
+                var sm = T15SchemaSiteMeta {
+                    id: s.id,
+                    file: t15Save(ref pool, text: s.site.file),
+                    line: s.site.line,
+                    column: s.site.column,
+                    op: t15Save(ref pool, text: s.site.op),
+                    original: t15Save(ref pool, text: s.site.original),
+                    mutated: t15Save(ref pool, text: s.site.mutated),
+                    emitted: s.emitted,
+                }
+                if let u = s.unobservable {
+                    sm.hasUnobservable = true
+                    sm.unobservable = t15Save(ref pool, text: u)
+                }
+                siteMeta.append(sm)
+            }
+            for (k, v) in schema.notEmitted {
+                notEmittedKeys.append(t15Save(ref pool, text: k))
+                notEmittedVals.append(v)
+            }
+            // Pre-compute `markCoversNoMutant` warnings while `compiled.unobservable` is still alive in the arena.
+            for mark in compiled.unobservable {
+                var i64 foundFile = -1
+                for fi in 0..compiled.files.length {
+                    if foundFile < 0 && compiled.files[fi].path == mark.file {
+                        foundFile = fi
+                    }
+                }
+                if foundFile < 0 {
+                    markWarnMeta.append(
+                        T15WarnMeta {
+                            kind: t15Save(ref pool, text: "markCoversNoMutant"),
+                            file: t15Save(ref pool, text: mark.file),
+                            line: 0,
+                            column: 0,
+                            message: t15Save(ref pool, text: $"the mark covers no mutant (`{mark.reason}`)"),
+                        },
+                    )
+                    continue
+                }
+                var src = lexer.SourceText.create(compiled.files[foundFile].path, from: compiled.files[foundFile].text.copy())
+                var covered = false
+                for s in schema.sites {
+                    if qualityInMark(in mark, for: in s.site, through: ref src) {
+                        covered = true
+                    }
+                }
+                continue if covered
+                let at = src.getLinePosition(mark.span.start)
+                markWarnMeta.append(
+                    T15WarnMeta {
+                        kind: t15Save(ref pool, text: "markCoversNoMutant"),
+                        file: t15Save(ref pool, text: mark.file),
+                        line: at.line,
+                        column: at.column,
+                        message: t15Save(ref pool, text: $"the mark covers no mutant (`{mark.reason}`)"),
+                    },
+                )
+            }
+            for f in compiled.files {
+                let text = Utf8.decode(f.text.span, invalid: .replace)
+                fileMeta.append(
+                    T15FileMeta {
+                        path: t15Save(ref pool, text: f.path),
+                        text: t15Save(ref pool, text: text),
+                    },
+                )
+            }
+        }
+    }
+    let source = sourceBuf.finish()
+    let sites = sitesBuf.finish()
+    let blob = pool.finish()
+    let output = t15ReadOpt(blob, at: outputSpan, present: hasOutput)
+    var files = List<semantics.SourceFile>()
+    for fm in fileMeta {
+        let p = t15Read(blob, at: fm.path)
+        let txt = t15Read(blob, at: fm.text)
+        var bytes = List<u8>()
+        for b in txt.bytes {
+            bytes.append(b)
+        }
+        files.append(
+            T15SourceFile {
+                path: p,
+                displayPath: p,
+                text: move bytes,
+                unit: T15CompilationUnit { span: T15TextSpan { start: 0, length: 0 }, members: [] },
+                imports: [],
+            },
         )
     }
     let built = Io.monotonicNanos()
     var progress = start(in d.styleErr, by: d.stderrTty, through: o.json, for: "building")
-    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu)
+    let native = t9Build(source, by: o.mode, to: output, for: null, through: ref d, cpu: o.cpu, sanitize: o.sanitize)
     done(ref progress)
     unless native.result.succeeded {
         t5ReportToolchain(native.result, by: o.json, for: t19Symbols(in d.styleErr))
         return exitToolchain
     }
+    let buildNanos = Io.monotonicNanos() - built
     let executable = native.exe
     let path = emitter.sitesPath(executable)
     // `File.WriteAllText` throws, uncaught, when the site map cannot be written.
     // coverage-exempt: Q1258 an IO failure the C# lets escape
     Io.writeFile(path, sites.bytes) catch { panic($"cannot write {path}") }
     if let run = o.run {
-        let full = Path.fullPath(o.path)
-        let root = compiled.manifest is not null ? compiled.displayRoot : t5DirectoryExists(
-            o.path,
-        ) ? full : Path.directoryName(full)
-            ?? ""
         let map = externalSiteReadAll(sites) ?? panic("the site map just written is not one")
-        return runExternal(
+        return runExternalWithFiles(
             in map,
             by: in shellCommand(run),
             for: executable,
-            through: "bayan test --mutate --run",
-            to: Path.combine(Path.combine(root, "out"), "test"),
-            as: Io.monotonicNanos() - built,
-            minMutation: t13MinMutation(in compiled),
+            with: "bayan test --mutate --run",
+            to: Path.combine(Path.combine(t15Read(blob, at: rootSpan), "out"), "test"),
+            as: buildNanos,
+            from: in files,
+            minMutation: minMutation,
+            testJson: o.testJson,
+            writeResults: true,
+            package: hasManifest ? t15Read(blob, at: packageSpan) : null,
+            mode: o.mode,
+            target: host,
         )
+    }
+    var schema = T15Schema {}
+    for sm in siteMeta {
+        schema.sites.append(
+            T15SchemaSite {
+                id: sm.id,
+                site: T15MutationSite {
+                    file: t15Read(blob, at: sm.file),
+                    line: sm.line,
+                    column: sm.column,
+                    op: t15Read(blob, at: sm.op),
+                    original: t15Read(blob, at: sm.original),
+                    mutated: t15Read(blob, at: sm.mutated),
+                    function: -1,
+                    originalNode: -1,
+                    mutatedNode: -1,
+                },
+                emitted: sm.emitted,
+                unobservable: t15ReadOpt(blob, at: sm.unobservable, present: sm.hasUnobservable),
+            },
+        )
+    }
+    for ki in 0..notEmittedKeys.length {
+        schema.notEmitted[t15Read(blob, at: notEmittedKeys[ki])] = notEmittedVals[ki]
     }
     let work = Path.combine(t9TempPath(), $"bayan-mutate-{t9Unique(ref d)}")
     // `Directory.CreateTempSubdirectory` throws, uncaught, when the temporary directory cannot be written.
     // coverage-exempt: Q1258 an IO failure the C# lets escape
     Io.createDirectory(work) catch { panic($"cannot create the directory {work}") }
-    var tests = List<i64>()
-    for i in 0..program.tests.length {
-        // §20: a `@nightly` block runs only with `--nightly`, here as under a plain `bayan test`
-        continue if compiled.tests[program.tests[i]].nightly && !o.nightly
-        tests.append(i)
-    }
     // spec 029 R7: the tests get a run id, as under `bayan test`, so `Test.tempDir()` works
     let runId = testRunId()
     testRunStart(runId)
@@ -185,6 +426,7 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
     // the build's key (cache.byn `t9Key`): compiler version, mode, `--cpu`, C compiler and its identity, flags, runtime C and the
     // schemata C, so a change to any of them misses every cached mutant
     let sourceHash = useCache ? native.key : ""
+    let runStart = Io.monotonicNanos()
     let result = mutationRun(
         executable,
         by: in schema,
@@ -192,38 +434,112 @@ i32 mutateTests(in T11Options o, through ref semantics.Ctx compiled, by ref DCtx
         through: work,
         as: testTimeout(),
         runId: runId,
-        ownLimit: testOwnLimit(in compiled.manifest),
+        ownLimit: ownLimit,
         cacheDir: cacheDir,
         sourceHash: sourceHash,
+        quiet: o.testJson,
     )
+    let totalNanos = Io.monotonicNanos() - runStart
     testRunEnd(runId)
     for t in result.excluded {
-        Io.stderr.write($"test {compiled.tests[program.tests[t]].title} does not pass unmutated; left out\n")
+        let title = t >= 0 && t < programTestMeta.length ? t15Read(blob, at: programTestMeta[t].title) : ""
+        Io.stderr.write($"test {title} does not pass unmutated; left out\n")
     }
-    var counts = [0, 0, 0, 0, 0, 0]
+    var mutantSeconds = List<f64>()
     for m in result.mutants {
-        counts[t13Index(m.status)] += 1
+        if m.runs > 0 || m.elapsedNanos > 0 {
+            mutantSeconds.append(f64(m.elapsedNanos / 100) / 1e7)
+        }
     }
-    print(
-        $"{counts[0]} killed, {counts[1]} survived, {counts[2]} timeout, {counts[3]} not reached, {counts[4]} marked, {counts[5]} not emitted",
+    let report = qualityMutationResult(
+        "bayan test --mutate",
+        from: in result,
+        by: in schema,
+        through: buildNanos,
+        for: in mutantSeconds,
+        as: totalNanos,
     )
+    var warnings = List<MutationWarning>()
+    for m in result.mutants {
+        if let u = m.site.unobservable {
+            if m.status is .killed or .timeout {
+                warnings.append(
+                    MutationWarning {
+                        kind: "markedMutantKilled",
+                        file: m.site.file,
+                        line: m.site.line,
+                        column: m.site.column,
+                        id: m.site.id,
+                        message: $"the mark is wrong: a test sees this ({m.site.original} → {m.site.mutated}, `{u}`)",
+                    },
+                )
+            }
+        }
+    }
+    for wm in markWarnMeta {
+        warnings.append(
+            MutationWarning {
+                kind: t15Read(blob, at: wm.kind),
+                file: t15Read(blob, at: wm.file),
+                line: wm.line,
+                column: wm.column,
+                message: t15Read(blob, at: wm.message),
+            },
+        )
+    }
+    for t in result.excluded {
+        var file = ""
+        var i64 line = 0
+        var title = ""
+        if t >= 0 && t < programTestMeta.length {
+            title = t15Read(blob, at: programTestMeta[t].title)
+            file = t15Read(blob, at: programTestMeta[t].file)
+            line = programTestMeta[t].line
+        }
+        warnings.append(
+            MutationWarning {
+                kind: "testFailedUnmutated",
+                file: file,
+                line: line,
+                column: 1,
+                message: $"test {title} does not pass unmutated; left out",
+            },
+        )
+    }
+    let resultJson = qualityMutationResultJson(
+        in report,
+        by: in warnings,
+        from: in files,
+        package: hasManifest ? t15Read(blob, at: packageSpan) : null,
+        mode: o.mode,
+        target: host,
+    )
+    if o.testJson {
+        Io.stdout.write(resultJson)
+    } else {
+        var counts = [0, 0, 0, 0, 0, 0]
+        for m in result.mutants {
+            counts[t13Index(m.status)] += 1
+        }
+        print(
+            $"{counts[0]} killed, {counts[1]} survived, {counts[2]} timeout, {counts[3]} not reached, {counts[4]} marked, {counts[5]} not emitted",
+        )
+    }
+    if hasManifest {
+        let testDir = Path.combine(Path.combine(t15Read(blob, at: displayRootSpan), "out"), "test")
+        // coverage-exempt: Q1258 an IO failure
+        Io.createDirectory(testDir) catch { panic($"cannot create the directory {testDir}") }
+        let resultsPath = Path.combine(testDir, "results.json")
+        t11ReplaceText(resultsPath, from: resultJson, through: ref d) catch { panic($"cannot write {resultsPath}") }
+        let qualityPath = Path.combine(testDir, "bayan-quality.json")
+        t11ReplaceText(qualityPath, from: qualityMutationJson(in report), through: ref d) catch {
+            panic($"cannot write {qualityPath}")
+        }
+    }
     // CliApp.cs:878-879, inside the `try` whose `finally` deletes the work directory.
     var failed = false
-    if let min = t13MinMutation(in compiled) {
-        let noSeconds = List<f64>()
-        failed = reportGates(
-            in gatesMutation(
-                in qualityMutationResult(
-                    "bayan test --mutate",
-                    from: in result,
-                    by: in schema,
-                    through: 0,
-                    for: in noSeconds,
-                    as: 0,
-                ),
-                by: min,
-            ),
-        )
+    if let min = minMutation {
+        failed = reportGates(in gatesMutation(in report, by: min))
     }
     deleteWorkDir(work)
     return failed ? exitTestFailure : exitOk
@@ -508,6 +824,39 @@ i32 runExternal(
     i64 jobs = 1,
     string driver = ""
 ) uses alloc, clock, console, env, fs, process, random, suspend {
+    let noFiles = List<semantics.SourceFile>()
+    return runExternalWithFiles(
+        in sites,
+        by: in command,
+        for: binary,
+        with: tool,
+        to: reportDir,
+        as: buildNanos,
+        from: in noFiles,
+        minMutation: minMutation,
+        jobs: jobs,
+        driver: driver,
+    )
+}
+
+/// `runExternal` with optional `files` for byte-offset spans and `--json` / `out/test/results.json` emission (spec 040 R1).
+i32 runExternalWithFiles(
+    in List<ExternalSite> sites,
+    by in List<string> command,
+    for string binary,
+    with string tool,
+    to string reportDir,
+    as i64 buildNanos,
+    from in List<semantics.SourceFile> files,
+    i64? minMutation = null,
+    i64 jobs = 1,
+    string driver = "",
+    bool testJson = false,
+    bool writeResults = false,
+    string? package = null,
+    string mode = "safe",
+    string target = ""
+) uses alloc, clock, console, env, fs, process, random, suspend {
     let total = Io.monotonicNanos()
     let results = mutationRunExternal(
         in sites,
@@ -516,15 +865,33 @@ i32 runExternal(
         as: testTimeout(),
         jobs: jobs,
         driver: driver,
+        quiet: testJson,
     )
         ?? return t13BaselineFailed()
     let report = qualityMutation(tool, from: in results, by: buildNanos, as: Io.monotonicNanos() - total)
-    let none = List<string>()
-    Io.stdout.write(qualitySummary(in report, by: in none))
+    let warnings = qualityExternalWarnings(in results)
+    let resultJson = qualityMutationResultJson(
+        in report,
+        by: in warnings,
+        from: in files,
+        package: package,
+        mode: mode,
+        target: target,
+    )
+    if testJson {
+        Io.stdout.write(resultJson)
+    } else {
+        let none = List<string>()
+        Io.stdout.write(qualitySummary(in report, by: in none))
+    }
     // coverage-exempt: Q1258 through `Io.writeFile(path, qualityMutationJson` an IO failure the C# lets escape
     Io.createDirectory(reportDir) catch { panic($"cannot create the directory {reportDir}") }
     let path = Path.combine(reportDir, "bayan-quality.json")
     Io.writeFile(path, qualityMutationJson(in report).bytes) catch { panic($"cannot write {path}") }
+    if writeResults {
+        let resultsPath = Path.combine(reportDir, "results.json")
+        Io.writeFile(resultsPath, resultJson.bytes) catch { panic($"cannot write {resultsPath}") }
+    }
     return reportGates(in gatesMutation(in report, by: minMutation)) ? exitTestFailure : exitOk
 }
 
@@ -594,7 +961,8 @@ MutationResult mutationRun(
     string? runId = null,
     bool ownLimit = false,
     string? cacheDir = null,
-    string sourceHash = ""
+    string sourceHash = "",
+    bool quiet = false
 ) uses alloc, clock, console, env, fs, process {
     var i64 processes = 0
     var Map<i64, i64> time = []
@@ -658,7 +1026,7 @@ MutationResult mutationRun(
             executable,
             by: in site,
             for: in ran,
-            through: in reach,
+            with: in reach,
             as: in time,
             to: ref processes,
             runId: runId,
@@ -671,7 +1039,9 @@ MutationResult mutationRun(
                 }
             }
         }
-        print(mutantLine(in result))
+        unless quiet {
+            print(mutantLine(in result))
+        }
         results.append(result)
     }
     return MutationResult { mutants: move results, excluded: move excluded, processes: processes }
@@ -819,7 +1189,7 @@ MutantResult t13Mutant(
     string executable,
     by in emitter.SchemaSite site,
     for in List<i64> tests,
-    through in Map<i64,
+    with in Map<i64,
     Map<i64,
     bool>> reach,
     as in Map<i64,
@@ -833,6 +1203,7 @@ MutantResult t13Mutant(
         return MutantResult { site: s, status: .notEmitted }
     }
     var i64 runs = 0
+    var i64 elapsedNanos = 0
     for t in tests {
         unless reach[t].contains(site.id) {
             continue
@@ -841,12 +1212,13 @@ MutantResult t13Mutant(
         let outcome = t13Exec(executable, at: t, by: site.id, for: null, as: limit, runId: runId, ownLimit: ownLimit)
         runs += 1
         processes += 1
-        return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t } if outcome.timedOut
-        return MutantResult { site: s, status: .killed, runs: runs, killedBy: t } if outcome.exitCode != 0
+        elapsedNanos += outcome.elapsedNanos
+        return MutantResult { site: s, status: .timeout, runs: runs, killedBy: t, elapsedNanos: elapsedNanos } if outcome.timedOut
+        return MutantResult { site: s, status: .killed, runs: runs, killedBy: t, elapsedNanos: elapsedNanos } if outcome.exitCode != 0
     }
     // A marked mutant still runs; one a test kills stays killed so the report can warn that the mark is wrong.
-    return MutantResult { site: s, status: .marked, runs: runs } if site.unobservable is not null
-    return MutantResult { site: s, status: runs == 0 ? .notReached : .survived, runs: runs }
+    return MutantResult { site: s, status: .marked, runs: runs, elapsedNanos: elapsedNanos } if site.unobservable is not null
+    return MutantResult { site: s, status: runs == 0 ? .notReached : .survived, runs: runs, elapsedNanos: elapsedNanos }
 }
 
 /// `TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerSecond, 5 * elapsed.Ticks))` in whole milliseconds, truncated as
@@ -871,7 +1243,8 @@ List<ExternalResult>? mutationRunExternal(
     for string binary,
     as i64 baselineMs,
     i64 jobs = 1,
-    string driver = ""
+    string driver = "",
+    bool quiet = false
 ) uses alloc, clock, console, env, fs, process, random, suspend {
     // The command could not be started (not found, not executable).
     let baseline = t13RunCommand(in command, at: 0, by: binary, as: baselineMs) ?? return null
@@ -896,7 +1269,9 @@ List<ExternalResult>? mutationRunExternal(
             let MutantStatus status = outcome.timedOut ? .timeout : outcome.exitCode != 0 ? .killed : site.unobservable is not null ? .marked : .survived
             result = ExternalResult { site: site, status: status, seconds: f64(outcome.elapsedNanos / 100) / 1e7 }
         }
-        print(externalLine(in result))
+        unless quiet {
+            print(externalLine(in result))
+        }
         results.append(result)
     }
     if dir != "" {

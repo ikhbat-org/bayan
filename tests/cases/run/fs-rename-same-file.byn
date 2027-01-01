@@ -1,0 +1,20 @@
+// `Fs.rename` onto the same file or directory succeeds everywhere, both with `replacing: false` and `replacing: true` (Q1423).
+void main() uses fs, console, alloc fails IoError {
+    let dir = "fs-rename-same.tmp"
+    let file = $"{dir}/item.txt"
+    let sub = $"{dir}/sub"
+    try Io.createDirectory(dir)
+    try Io.createDirectory(sub)
+    try Io.writeFile(file, "kept".bytes)
+    try Fs.rename(file, to: file, replacing: false)
+    try Fs.rename(file, to: $"{dir}/./item.txt", replacing: false)
+    try Fs.rename(file, to: file, replacing: true)
+    try Fs.rename(sub, to: sub, replacing: false)
+    try Fs.rename(sub, to: $"{dir}/./sub", replacing: false)
+    try Fs.rename(sub, to: sub, replacing: true)
+    print(try Io.readText(file))
+    print($"sub exists: {Fs.fileExists(file)}")
+    try Io.remove(file)
+    try Io.removeDirectory(sub)
+    try Io.removeDirectory(dir)
+}

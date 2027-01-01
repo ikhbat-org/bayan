@@ -8,9 +8,10 @@
 #   golden-commit-check over the commits the merge brings in (HEAD..MERGE_HEAD, less what origin/dev or origin/main has),
 #   freeze-check on the merged tree (worktree mode), bootstrap-fresh over the same commits, and scripts/docs/check.sh.
 # Plus contract-diff-check (decision 022) over the same commits: a removed or weakened `expects`, `requires` or law
-# Statement needs the owner's row in docs/decisions/contract-approvals.tsv on HEAD (not a push check). It runs, with the
-# scripts/pinned-bayan.sh it calls, as HEAD has them (copied to tmp/), so a branch cannot replace its own gate; a HEAD
-# without contract-diff-check.sh skips it.
+# Statement needs the owner's row in docs/decisions/contract-approvals.tsv on HEAD (not a push check).
+# Every gate script (golden-commit-check, bootstrap-fresh, contract-diff-check + pinned-bayan, freeze-check, and
+# scripts/docs/check.sh + its helpers) runs as HEAD has it, copied to tmp/, so a branch cannot weaken or replace the
+# checks that judge it; a HEAD without a gate skips that check.
 # Plus the silent-revert guard: a file the merged head holds at an older version of HEAD's own history (tip:F != merge-base:F,
 # tip:F != HEAD:F, tip:F == F at an earlier commit of HEAD) was reverted by the branch, as a `git reset --soft dev` after dev
 # moved does (builder-o00y). Refused with the files and `git checkout <merge-base> -- F`; BAYAN_ALLOW_REVERT=1 skips it.
@@ -40,17 +41,34 @@ run() {
     failed+=("$name")
   fi
 }
-# contract-diff-check.sh and the pinned-bayan.sh it calls run as HEAD has them, copied to tmp/, never the merged tree's
-# (a branch would judge itself); a HEAD without the gate skips it.
-gate=""
-if git cat-file -e "$head:scripts/ci/contract-diff-check.sh" 2> /dev/null; then
-  gate="$top/tmp/pre-merge-gate/$$"
-  trap 'rm -rf "$gate"' EXIT
-  mkdir -p "$gate/scripts/ci" && git show "$head:scripts/ci/contract-diff-check.sh" > "$gate/scripts/ci/contract-diff-check.sh" \
-    || { echo "pre-merge: cannot copy HEAD's contract-diff-check.sh to $gate" >&2; exit 2; }
-  git show "$head:scripts/pinned-bayan.sh" > "$gate/scripts/pinned-bayan.sh" 2> /dev/null || rm -f "$gate/scripts/pinned-bayan.sh"
+# Every gate script runs as HEAD has it, copied to tmp/, never the merged tree's (a branch must not judge itself);
+# a HEAD without a given gate skips that check.
+gate="$top/tmp/pre-merge-gate/$$"
+trap 'rm -rf "$gate"' EXIT
+stage_gate() {
+  local p="$1"
+  git cat-file -e "$head:$p" 2> /dev/null || return 1
+  mkdir -p "$gate/$(dirname "$p")" && git show "$head:$p" > "$gate/$p" \
+    || { echo "pre-merge: cannot copy HEAD's $p to $gate" >&2; exit 2; }
+}
+has_golden=0; stage_gate scripts/ci/golden-commit-check.sh && has_golden=1
+has_bootstrap=0; stage_gate scripts/ci/bootstrap-fresh.sh && has_bootstrap=1
+has_contract=0
+if stage_gate scripts/ci/contract-diff-check.sh; then
+  has_contract=1
+  stage_gate scripts/pinned-bayan.sh || true
 else
   echo "contract-diff-check: skipped, $1 has no scripts/ci/contract-diff-check.sh" >&2
+fi
+has_freeze=0; stage_gate scripts/ci/freeze-check.sh && has_freeze=1
+has_docs=0
+if stage_gate scripts/docs/check.sh; then
+  has_docs=1
+  for p in scripts/release/version.sh scripts/docs/gen-diagnostics.sh scripts/docs/gen-status.sh \
+    scripts/docs/gen-spec-index.sh scripts/docs/assemble-fragments.sh scripts/docs/check-history.sh \
+    scripts/docs/prose-check.sh scripts/docs/prose-words.txt; do
+    stage_gate "$p" || true
+  done
 fi
 # revert_check <merge_head>: prints "<file>" lines for files the branch tip silently reverted to an older version of HEAD's
 revert_check() {
@@ -75,22 +93,28 @@ for merge_head in $merge_heads; do
       failed+=("silent-revert-guard (${merge_head:0:10})")
     fi
   fi
-  run "golden-commit-check (${merge_head:0:10})" bash scripts/ci/golden-commit-check.sh "$head..$merge_head" ${published[@]+"${published[@]}"}
-  run "bootstrap-fresh (${merge_head:0:10})" bash scripts/ci/bootstrap-fresh.sh "$head" "$merge_head"
-  [ -z "$gate" ] || run "contract-diff-check (${merge_head:0:10})" bash "$gate/scripts/ci/contract-diff-check.sh" "$head" "$merge_head"
+  [ "$has_golden" = 0 ] || run "golden-commit-check (${merge_head:0:10})" bash "$gate/scripts/ci/golden-commit-check.sh" "$head..$merge_head" ${published[@]+"${published[@]}"}
+  [ "$has_bootstrap" = 0 ] || run "bootstrap-fresh (${merge_head:0:10})" bash "$gate/scripts/ci/bootstrap-fresh.sh" "$head" "$merge_head"
+  [ "$has_contract" = 0 ] || run "contract-diff-check (${merge_head:0:10})" bash "$gate/scripts/ci/contract-diff-check.sh" "$head" "$merge_head"
 done
 # freeze-check reads the tree alone, so a pass on a clean work tree is recorded as `freeze-check <tree-sha> ok` in
 # $(git rev-parse --git-common-dir)/bayan-checks-passed, and scripts/ci/pre-push.sh skips it for the same tree. The range
 # checks (golden-commit-check, bootstrap-fresh) are not recorded: pre-push runs them over a wider range.
-if [ -f tests/cases/FREEZE.tsv ]; then
+if [ "$has_freeze" = 1 ] && { [ -f tests/cases/FREEZE.tsv ] || git cat-file -e "$head:tests/cases/FREEZE.tsv" 2> /dev/null; }; then
   nfail=${#failed[@]}
-  run freeze-check bash scripts/ci/freeze-check.sh
+  run freeze-check bash "$gate/scripts/ci/freeze-check.sh"
   if [ ${#failed[@]} = "$nfail" ] && git diff --quiet 2> /dev/null && [ -z "$(git ls-files --others --exclude-standard -- tests/cases 2> /dev/null)" ] \
     && mtree="$(git write-tree 2> /dev/null)"; then
     cd_="$(git rev-parse --git-common-dir 2> /dev/null)" && printf 'freeze-check %s ok\n' "$mtree" >> "$cd_/bayan-checks-passed"
   fi
 fi
-[ -f scripts/docs/check.sh ] && run docs-check bash scripts/docs/check.sh
+if [ "$has_docs" = 1 ]; then
+  if grep -q 'BASH_SOURCE' "$gate/scripts/docs/check.sh" && ! grep -q 'BAYAN_DOCS_ROOT' "$gate/scripts/docs/check.sh"; then
+    run docs-check bash scripts/docs/check.sh
+  else
+    run docs-check env BAYAN_DOCS_ROOT="$top" bash "$gate/scripts/docs/check.sh"
+  fi
+fi
 [ ${#failed[@]} = 0 ] && exit 0
 echo "pre-merge: refused the merge of $(for h in $merge_heads; do printf '%s ' "${h:0:10}"; done)into $1: ${failed[*]} failed (the push of $1 would refuse it)." >&2
 echo "  The merge is still in progress: git merge --abort backs it out; fix the branch and merge again." >&2

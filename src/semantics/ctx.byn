@@ -735,6 +735,8 @@ public struct Ctx {
     public Map<FuncId, TestBody> testBodies         = []
     /// C# `Options.IncludeTests` and `Options.SkipOwnershipCheck` (T11 sets them when it creates the compilation).
     public bool                  includeTests       = false
+    /// `bayan check` on a project: check `tests/` too, while still requiring `main` for an app.
+    public bool                  requireMain        = false
     public bool                  skipOwnershipCheck = false
     /// `CompilationOptions.doctests`: each loaded file's doc-comment fences join its module as `test` blocks (doctest.byn).
     public bool                  doctests           = false
@@ -780,6 +782,8 @@ public struct Ctx {
     public List<AliasId>            aliasOrder      = []
     /// C# `_testCases`: the accepted cases of each test with `@cases`, by `declKey(file, declIndex)`.
     public Map<i64, TestCases>      testCases       = []
+    /// Q1329: `declKey(file, declIndex)` of every `const` list referenced by `@cases(name)`.
+    public Map<i64, bool>           testCaseLists   = []
     /// `@cName("sym")` of each extern function, by `declKey(file, declIndex)` (spec §18): the C symbol it calls.
     public Map<i64, string>         externCNames    = []
     /// `@exportC("sym")` of each function outside `extern c`, by `declKey(file, declIndex)` (spec §18): the C symbol that calls it.
@@ -937,6 +941,11 @@ public struct Ctx {
     /// Whether each function uses `suspend`, declared or inferred, by FuncId: filled with `allocates` (spec 027 L15), read
     /// by the emitter's cancel points (`callSuspends`).
     public List<bool>                   usesSuspend     = []
+    /// Bitmask of resolved primitive effects (spec 040 R4, indexed by `t23Primitives()`), by FuncId: filled in `General`
+    /// alongside `allocates`/`usesSuspend` so `bayan query effects` reads resolved effects without rerunning analysis.
+    public List<i64>                    effectBits      = []
+    /// Bitmask of explicitly declared `uses` effects (spec 040 R4), by FuncId.
+    public List<i64>                    declaredEffectBits = []
     // ── T4 state (spec 018, revision 0021 word classes)
     /// C# `Lexicon.Collectives` and `Lexicon.IrregularPlurals`, filled by `buildLexicon`.
     public List<string> lexiconCollectives      = []
@@ -959,6 +968,8 @@ public struct Ctx {
     public Map<FuncId, i64>   generatorOf      = []
     public Map<StructId, i64> generatorStructs = []
     public Map<FuncId, i64>   generatorMembers = []
+    /// Spec 032 R1: set when `resolveCore` resolves a pointer type (`T*`), read by `bindStmt` on `unsafe` blocks.
+    public bool               unsafePointerUsed = false
 }
 
 // ── The binder's cursors ─────────────────────────────────────────────────────
@@ -1049,6 +1060,8 @@ public struct Binder {
     public i64                            statementAt    = -1
     /// The `unsafe because` blocks the statement being bound sits inside (spec §18).
     public i64                            unsafeDepth    = 0
+    /// Spec 032 R1: whether each open `unsafe because` block (innermost last) contained an unsafe operation.
+    public List<bool>                     unsafeUsed     = []
     /// The `scope` blocks the statement being bound sits inside.
     public i64                            scopeDepth     = 0
     /// Whether the innermost `scope` block has `policy: .collectAll`.
@@ -1094,6 +1107,10 @@ public struct Binder {
     public List<(i64, LocalId, Type)>     stateFacts
     /// The variant a local's error value was narrowed to.
     public Map<LocalId, VariantId>        errorNarrowed
+    /// Active `?.` substitutions `(MemberExpr.span, unwrapped receiver BLocal)` while binding an optional chain.
+    public List<(TextSpan, BExpr)>        optChainSubs   = []
+    /// True inside `t34Try` so `bindOptionalChain` propagates failing calls under `try` but not `catch`.
+    public bool                           inTry          = false
 
     // ── Per-task binder state (Q710), as in `Ctx`.
     // ── T15 state

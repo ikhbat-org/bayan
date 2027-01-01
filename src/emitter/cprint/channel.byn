@@ -65,6 +65,7 @@ string t036ArenaDrop(ref CCtx cc) uses alloc =>
 /// The C call that drops the handle `v` of `type` (null does nothing).
 string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
+    return t86DropCall(ref cc, from: ref c, for: c.untrustedTypes[i], as: v) if semantics.kindOf(type) == .untrusted
     // Callbacks task 2: `Owned<dyn I>` runs its conformer's `drop`, then frees its box with its recorded allocator.
     // Plan 058 task 5: non-`dyn` `Owned<T>` releases its payload's owned parts, then frees its box the same way.
     if semantics.kindOf(type) == .owned {
@@ -96,6 +97,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"byn_cancel_source_drop({v})" if semantics.builtinKindOf(i) == .cancelSource
         return $"byn_child_drop({v})" if semantics.builtinKindOf(i) == .child
         return $"byn_file_drop({v})" if semantics.builtinKindOf(i) == .file
+        return $"byn_mapped_file_drop({v})" if semantics.builtinKindOf(i) == .mappedFile
         return $"byn_sigrecv_close({v})" if semantics.builtinKindOf(i) == .signalReceiver
         return $"{t036ArenaDrop(ref cc)}({v})" if semantics.builtinKindOf(i) == .arena
         return $"byn_child_pipe_drop({v})"
@@ -152,11 +154,11 @@ string t86ToSlot(ref CCtx cc, from ref Ctx c, for Type item, as string v, bool t
 bool t86Takes(ref Ctx c, through in ltree.LTree t, for Type item, at BExpr e) =>
     ltree.ownsHeap(c, for: item) && t.takenSends.contains(e & 0xFFFFFFFF)
 
-/// The code of `ChannelError.closed`, which the `send` function `fn` fails with.
-i64 t86ClosedCode(ref Ctx c, for FuncId fn) {
+/// The code expression of `ChannelError.closed`, which the `send` function `fn` fails with.
+string t86ClosedCode(CCtx cc, from ref Ctx c, for FuncId fn) uses alloc {
     for set in c.functions[fn].errorSets {
         for v in c.errorSets[set].variants {
-            return c.errorVariants[v].code if c.errorVariants[v].name == "closed"
+            return errorCodeExpr(cc, from: c, for: v) if c.errorVariants[v].name == "closed"
         }
     }
     // coverage-exempt: `send` always fails `ChannelError`
@@ -221,7 +223,7 @@ string t86Call(
             let item = c.locals[c.functions[fn].parameters[0]].type
             let value = emitExpr(ref cc, for: ref f, from: ref c, through: t, at: c.bCalls[n].arguments[0])
             let taken = t86Takes(ref c, through: in t, for: item, at: e)
-            return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(ref c, for: fn), taken: taken)}({receiver}, {value})"
+            return $"{t86Send(ref cc, from: ref c, for: item, by: t86ClosedCode(cc, from: ref c, for: fn), taken: taken)}({receiver}, {value})"
         case .senderTrySend:
             // The helper drops a value it gives back when `out` is NULL. An unused `trySend` result is BYN3403 and
             // `let _ =` passes a temporary, so every call has a result place.
@@ -236,7 +238,7 @@ string t86Call(
                 from: ref c,
                 for: item,
                 as: c.functions[fn].returnType,
-                by: t86ClosedCode(ref c, for: fn),
+                by: t86ClosedCode(cc, from: ref c, for: fn),
                 taken: t86Takes(ref c, through: in t, for: item, at: e),
             )
             return $"{helper}({receiver}, {value}, {outArg})"
@@ -271,7 +273,7 @@ string t86Open(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree
 /// The helper that sends an `item`, made ready for the slot first (`t86ToSlot`) and released again when nothing was sent:
 /// the channel took the value, and it goes with the failure or the cancel. A cancel returns 0 here: the fiber's pending
 /// cancel is the cancel point after the call, not a failure.
-string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by i64 closed, bool taken) uses alloc {
+string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by string closed, bool taken) uses alloc {
     let it = cType(ref cc, from: ref c, for: item)
     let name = $"bynh_chan_{taken ? "give" : "send"}_{key(ref c, for: item)}"
     let proto = $"static uint32_t {name}(byn_channel* ch, {it} v)"
@@ -279,7 +281,7 @@ string t86Send(ref CCtx cc, from ref Ctx c, for Type item, by i64 closed, bool t
     let drop = t86ItemDrop(ref cc, from: ref c, for: item)
     var body = StrBuf()
     body.append($"{{\n    {it} s = {t86ToSlot(ref cc, from: ref c, for: item, as: "v", taken: taken)};\n")
-    body.append($"    uint32_t st = byn_channel_send(ch, &s, UINT32_C({closed}));\n")
+    body.append($"    uint32_t st = byn_channel_send(ch, &s, {closed});\n")
     if drop != "NULL" {
         body.append($"    if (st != 0) {drop}(&s);\n")
     }
@@ -320,7 +322,7 @@ string t86Arrive(ref CCtx cc, from ref Ctx c, for Type item, as string s) uses a
 /// the item back when the channel is full. It never parks. A full channel is seen before `v` is touched, so `v` goes back
 /// as it came (a copy of it, when the sender did not give it up); only when another worker's send takes the last slot in between does the sender get the value made ready
 /// for the slot. Returns 0, or the closed code when the receiver is gone; a value the channel took is released with it.
-string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, by i64 closed, bool taken)
+string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, by string closed, bool taken)
         uses alloc {
     let it = cType(ref cc, from: ref c, for: item)
     let ot = cType(ref cc, from: ref c, for: optional)
@@ -330,10 +332,10 @@ string t86TrySend(ref CCtx cc, from ref Ctx c, for Type item, as Type optional, 
     let drop = t86ItemDrop(ref cc, from: ref c, for: item)
     var body = StrBuf()
     body.append($"{{\n    {ot} r = {{0}};\n    bool room = false;\n    bool queued = false;\n")
-    body.append($"    uint32_t st = byn_channel_try_room(ch, UINT32_C({closed}), &room);\n")
+    body.append($"    uint32_t st = byn_channel_try_room(ch, {closed}, &room);\n")
     body.append("    if (st == 0 && room) {\n")
     body.append($"        {it} s = {t86ToSlot(ref cc, from: ref c, for: item, as: "v", taken: taken)};\n")
-    body.append($"        st = byn_channel_try_send(ch, &s, UINT32_C({closed}), &queued);\n")
+    body.append($"        st = byn_channel_try_send(ch, &s, {closed}, &queued);\n")
     if drop != "NULL" {
         body.append($"        if (st != 0) {drop}(&s);\n")
     }

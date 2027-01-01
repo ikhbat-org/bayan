@@ -3,12 +3,14 @@
 
 import semantics
 
-/// What `bayan cache stats` reports (Toolchain.cs:21 `CacheStats`).
+/// What `bayan cache stats` reports (Toolchain.cs:21 `CacheStats`), extended with `--split-c` `objects/` (Spec 039 R12).
 struct CacheStats {
-    string directory = ""
-    i64    programs  = 0
-    i64    bytes     = 0
-    i64    scripts   = 0
+    string directory   = ""
+    i64    programs    = 0
+    i64    bytes       = 0
+    i64    scripts     = 0
+    i64    objects     = 0
+    i64    objectBytes = 0
 }
 
 /// Toolchain.cs:44 `CacheDirectory`: `$BAYAN_CACHE`; else `%LOCALAPPDATA%\bayan\cache` on Windows, `~/Library/Caches/bayan` on macOS, `$XDG_CACHE_HOME/bayan` or `~/.cache/bayan` elsewhere.
@@ -46,9 +48,12 @@ CacheStats cacheStats() uses alloc, env, fs {
     var programs = 0
     var scripts = 0
     var bytes = 0
+    var objects = 0
+    var objectBytes = 0
     let data = cacheData()
     let programsDir = Path.combine(data, "programs")
     let scriptsDir = Path.combine(data, "scripts")
+    let objectsDir = Path.combine(data, "objects")
     for name in t3Entries(programsDir) {
         let entry = Path.combine(programsDir, name)
         unless t3DirectoryExists(entry) {
@@ -74,11 +79,39 @@ CacheStats cacheStats() uses alloc, env, fs {
             scripts += 1
         }
     }
-    return CacheStats { directory: cacheDirectory(), programs: programs, bytes: bytes, scripts: scripts }
+    for name in t3Entries(objectsDir) {
+        let entry = Path.combine(objectsDir, name)
+        unless t3DirectoryExists(entry) {
+            continue
+        }
+        objects += 1
+        for file in t3Entries(entry) {
+            let f = Path.combine(entry, file)
+            unless t1FileExists(f) {
+                continue
+            }
+            objectBytes += Fs.fileSize(f) catch 0
+        }
+    }
+    return CacheStats {
+        directory: cacheDirectory(),
+        programs: programs,
+        bytes: bytes,
+        scripts: scripts,
+        objects: objects,
+        objectBytes: objectBytes,
+    }
 }
 
 /// CliApp.cs:595 `Cache`. `kept` is the command and its arguments.
 i32 cacheCommand(List<string> kept) uses alloc, console, env, fs {
+    if kept.length == 2 && kept[1] == "clean" {
+        let data = cacheData()
+        t3Remove(data, by: data)
+        let zig = Path.combine(cacheDirectory(), "zig")
+        t3Remove(zig, by: zig)
+        return exitOk
+    }
     if kept.length != 2 || kept[1] != "stats" {
         Io.stderr.write("usage: bayan cache stats   (`bayan clean --cache` empties it)\n")
         return exitUsage
@@ -89,6 +122,10 @@ i32 cacheCommand(List<string> kept) uses alloc, console, env, fs {
     let tenths = (s.bytes * 10 + 524288) / 1048576
     Io.stdout.write($"programs: {s.programs} ({tenths / 10}.{tenths % 10} MB)\n")
     Io.stdout.write($"scripts:  {s.scripts}\n")
+    if s.objects > 0 {
+        let otenths = (s.objectBytes * 10 + 524288) / 1048576
+        Io.stdout.write($"objects:  {s.objects} ({otenths / 10}.{otenths % 10} MB)\n")
+    }
     return exitOk
 }
 
@@ -389,8 +426,9 @@ T9Built t9Build(
     to string? output,
     for string? target,
     through ref DCtx d,
-    string cpu = "baseline"
-) uses alloc, clock, env, fs, process, random {
+    string cpu = "baseline",
+    string? sanitize = null
+) uses alloc, clock, env, fs, process, random, suspend {
     var built = t9BuildCached(
         cSource,
         by: mode,
@@ -398,6 +436,7 @@ T9Built t9Build(
         for: target ?? targetHost(),
         through: ref d,
         cpu: cpu,
+        sanitize: sanitize,
     ) catch switch {
         IoError e => return T9Built {
             result: NativeBuild { errors: $"cannot write the build output or cache ({cacheDirectory()}): {e}" },
@@ -417,8 +456,9 @@ T9Built t9BuildCached(
     to string? output,
     for string? target,
     through ref DCtx d,
-    string cpu = "baseline"
-) uses alloc, clock, env, fs, process, random fails IoError {
+    string cpu = "baseline",
+    string? sanitize = null
+) uses alloc, clock, env, fs, process, random, suspend fails IoError {
     sweepOnce(ref d)
     let frameworkRefusal = t9FrameworkRefusal(t9LinkArguments(cSource, for: target), for: target)
     return T9Built { result: NativeBuild { errors: frameworkRefusal } } if frameworkRefusal != ""
@@ -428,7 +468,7 @@ T9Built t9BuildCached(
     // coverage-exempt: Q1114 `target` is null only when `targetHost()` is, on a host no target names (Toolchain.cs:262's host build)
     let targetOs = target ?? (Target.os is .windows ? "windows" : "")
     let exeName = targetExecutableName("program", for: targetOs)
-    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu)
+    let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu, sanitize: sanitize)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
     let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
     // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
@@ -1317,7 +1357,15 @@ struct T9Entries {
 
 /// The `try` body of `Evict` (Toolchain.cs:490-516) on the cache data directory `data` (`cacheData()`; the evict blocks of bounds.byn
 /// give another). A file's size is `Fs.fileSize`.
-void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNanos, at string data, through ref DCtx d)
+void t9Evict(
+    string keep,
+    to i64 maxBytes,
+    by i64 maxEntries,
+    until i64 minAgeNanos,
+    at string data,
+    through ref DCtx d,
+    i64 objectEntries = t9ObjectEntries
+)
         uses alloc, clock, env, fs, random
         fails IoError {
     let programs = Path.combine(data, "programs")
@@ -1333,7 +1381,7 @@ void t9Evict(string keep, to i64 maxBytes, by i64 maxEntries, until i64 minAgeNa
         }
         let units = try t9EntriesOf(objects)
         let room = maxBytes > used ? maxBytes - used : 0
-        try t9EvictOldest(keep, from: in units, to: room, by: t9ObjectEntries, until: minAgeNanos, at: data, through: ref d)
+        try t9EvictOldest(keep, from: in units, to: room, by: objectEntries, until: minAgeNanos, at: data, through: ref d)
     }
     // Plan 026: a project build's manifest in `builds/` goes with its program as a script's in `scripts/` does.
     for kind in ["scripts", "builds"] {
@@ -1627,7 +1675,9 @@ string t9KeyHead(
     as bool all,
     through ref DCtx d,
     bool cc = true,
-    string cpu = "baseline"
+    string cpu = "baseline",
+    bool split = false,
+    string? sanitize = null
 ) uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
@@ -1644,16 +1694,29 @@ string t9KeyHead(
     t9Field(ref sb, as: cpu)
     t9Field(ref sb, as: target)
     t9Field(ref sb, as: all ? "all" : "")
+    if split {
+        t9Field(ref sb, as: "split")
+    }
+    if let san = sanitize {
+        if san.length > 0 {
+            t9Field(ref sb, as: $"sanitize:{san}")
+        }
+    }
+    let extra = (Env.get("BAYAN_CFLAGS_EXTRA") ?? "").trimmed()
+    if extra.length > 0 {
+        t9Field(ref sb, as: $"cflags:{extra}")
+    }
     return sb.finish()
 }
 
-/// Plan 026: a project's key: `head` (`t9KeyHead`), the full `root`, the sha256 of its `package.byn` bytes and `tree`
-/// (`t9TreeHash` of `<root>/src`).
-string projectKey(string head, at string root, from string manifest, by string tree) uses alloc {
+/// Plan 026 + Decision 026 item 8 (Spec 039 R15): a path-free project or `--package` key: `head` (`t9KeyHead`),
+/// the sha256 of its `package.byn` bytes (and dependency hashes), `tree` (`t9TreeHash`), and the normalized relative
+/// entry path `entry` ("" for a normal project), with no checkout root path so two worktrees share hits.
+string projectKey(string head, from string manifest, by string tree, string entry = "") uses alloc {
     var sb = StrBuf()
     sb.append(head)
-    t9Field(ref sb, as: "project")
-    t9Field(ref sb, as: root)
+    t9Field(ref sb, as: "project-v2")
+    t9Field(ref sb, as: entry)
     t9Field(ref sb, as: manifest)
     t9Field(ref sb, as: tree)
     return t9Hash(sb.finish())
@@ -1672,11 +1735,13 @@ string t9ScriptOuterKey(string head, from ReadOnlySpan<u8> script, by string mod
 
 /// Plan 026: what a source tree walk has used of its budgets.
 struct T9Walk {
-    i64  files = 0
-    i64  bytes = 0
-    i64  dirs  = 0
+    i64  files     = 0
+    i64  bytes     = 0
+    i64  dirs      = 0
+    /// Number of files read from disk (excluding files supplied in `known`, Plan 026 single-pass hash).
+    i64  diskReads = 0
     /// Set when the tree has no key: a link, an entry that cannot be read, or a budget crossed.
-    bool stop  = false
+    bool stop      = false
 }
 
 /// Plan 026: the hash of the tree under `src`, a project's source root: each entry's name relative to `src` (`/`-separated), its
@@ -1685,6 +1750,12 @@ struct T9Walk {
 /// entered: an import names identifiers, so no module is in one. Null when the tree has no key: a link (never followed,
 /// docs/memory-leaks.md rule 1), an entry that cannot be read, or a budget crossed, which logs one line. The walk runs in an arena.
 string? t9TreeHash(string src, by in Map<string, string> known) uses alloc, console, fs {
+    var i64 reads = 0
+    return t9TreeHashCounted(src, by: in known, reads: ref reads)
+}
+
+/// Same as `t9TreeHash`, reporting how many files were read from disk in `reads`.
+string? t9TreeHashCounted(string src, by in Map<string, string> known, ref i64 reads) uses alloc, console, fs {
     var sb = StrBuf()
     var w = T9Walk {}
     {
@@ -1693,6 +1764,7 @@ string? t9TreeHash(string src, by in Map<string, string> known) uses alloc, cons
             t9WalkTree(src, as: "", by: in known, to: ref sb, through: ref w, at: 0)
         }
     }
+    reads = w.diskReads
     return null if w.stop
     return t9Hash(sb.finish())
 }
@@ -1746,6 +1818,7 @@ void t9WalkTree(
                 return
             }
             continue if known.contains(sub)
+            w.diskReads += 1
             {
                 using let file = Arena()
                 provide allocator: file {
@@ -1901,9 +1974,10 @@ T9Remembered? t9ParseManifest(in List<u8> bytes) uses alloc {
 }
 
 /// Plan 026: row `i` of `r` still holds: the file's bytes hash as stored, the directory lists the same (name, kind) pairs, the absent
-/// path is still absent. A row that cannot be read does not hold. A `cc` row is `t9CompilerHolds`'s.
-bool t9RowHolds(in T9Remembered r, at i64 i) uses alloc, fs {
-    let path = r.paths[i]
+/// path is still absent. A row that cannot be read does not hold. A `cc` row is `t9CompilerHolds`'s. Relative paths resolve under `base`.
+bool t9RowHolds(in T9Remembered r, at i64 i, string base = "") uses alloc, fs {
+    let raw = r.paths[i]
+    let path = base != "" && !Path.isRooted(raw) ? Path.combine(base, raw) : raw
     return true if r.kinds[i] == "cc"
     return t9Absent(path) if r.kinds[i] == "absent"
     if r.kinds[i] == "file" {
@@ -1916,12 +1990,12 @@ bool t9RowHolds(in T9Remembered r, at i64 i) uses alloc, fs {
 }
 
 /// Plan 026: every row of `r` holds; the reads run in an arena (docs/memory-leaks.md).
-bool t9RowsHold(in T9Remembered r) uses alloc, fs {
+bool t9RowsHold(in T9Remembered r, string base = "") uses alloc, fs {
     {
         using let scratch = Arena()
         provide allocator: scratch {
             for i in 0..r.kinds.length {
-                return false if !t9RowHolds(in r, at: i)
+                return false if !t9RowHolds(in r, at: i, base: base)
             }
         }
     }
@@ -1944,13 +2018,13 @@ bool t9CompilerHolds(in T9Remembered r) uses alloc, env, fs {
 /// Plan 026 lookup: the build remembered under `key` when its manifest parses, every row holds and its program is intact (`lookup`,
 /// whose executable is `exe`); null otherwise, a miss: the front end runs and `remember` overwrites the entry. No partial reuse.
 /// A `project` build's entry is in `builds/` (`t9Builds`), a script's in `scripts/`.
-T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool project = false)
+T9Remembered? recall(string key, by string exeName, through ref DCtx d, bool project = false, string base = "")
         uses alloc, clock, env, fs, random {
     let path = Path.combine(project ? t9Builds() : t9Scripts(), key)
     return null if !Fs.fileExists(path)
     let bytes = Io.readFile(path) catch return null
     var r = t9ParseManifest(in bytes) ?? return null
-    return null if !t9CompilerHolds(in r) || !t9RowsHold(in r)
+    return null if !t9CompilerHolds(in r) || !t9RowsHold(in r, base: base)
     let exe = lookup(r.program, by: exeName, through: ref d) catch return null
     r.exe = exe ?? return null
     tagCacheDirectory(ref d)
@@ -2770,7 +2844,204 @@ T9Runtime t9UnitObjectIn(
     return T9Runtime { result: NativeBuild { succeeded: true }, path: Path.combine(dir, "unit.o") }
 }
 
-/// `t9Compile` for a `--split-c` source: each `.c` unit's object from `objects/` or compiled, then one link of the objects and
+/// Worker count for parallel `--split-c` unit compilation (Spec 039 R12): `BAYAN_JOBS`, else `min(cpuCount, 8)`.
+i64 t9SplitWorkers(i64 missed) uses alloc, env {
+    return 1 if missed <= 1
+    var i64 workers = 0
+    if let raw = Env.get("BAYAN_JOBS") {
+        if let parsed = t9Digits(raw.trimmed(), until: 64) {
+            workers = parsed
+        }
+    }
+    if workers < 1 {
+        let cpus = i64(Rt.Internal.cpuCount())
+        workers = cpus < 1 ? 1 : (cpus > 8 ? 8 : cpus)
+    }
+    return workers > missed ? missed : workers
+}
+
+/// One missed `.c` unit job for a parallel `--split-c` worker.
+struct T9SplitJob {
+    i64    index    = 0
+    i64    unitIdx  = 0
+    string work     = ""
+    string dir      = ""
+    string unitText = ""
+}
+
+/// Result of one parallel `--split-c` unit compile, sent back over `Channel<T9SplitDone>`.
+struct T9SplitDone {
+    i64    index     = 0
+    bool   succeeded = false
+    bool   rejected  = false
+    string errors    = ""
+    string path      = ""
+}
+
+/// Shallow copy of a `List<string>` so each spawned fiber owns its own list.
+List<string> t9CopyStrings(List<string> items) uses alloc {
+    var copy = List<string>()
+    for s in items {
+        copy.append(s)
+    }
+    return copy
+}
+
+/// Checks if a concurrent build already placed a valid `unit.o` in `dir` without mutating `DCtx`.
+bool t9ExistingUnitValid(string dir) uses alloc, fs {
+    let obj = Path.combine(dir, "unit.o")
+    let sum = Path.combine(dir, "unit.o.sha256")
+    return false if !Fs.fileExists(obj) || !Fs.fileExists(sum)
+    let want = (Io.readText(sum) catch return false).trimmed()
+    let got = t9HashFile(obj) catch return false
+    return want == got
+}
+
+/// Drains `child`'s stdout and stderr into `outPath`/`errPath` with bounded capture and waits up to `limit` ms.
+i32 t9WaitChildTimed(move Child child, to string outPath, by string errPath, until i64 limit)
+        uses alloc, fs, process, suspend fails DeadlineError {
+    let ch = move child
+    if let sin = ch.takeStdin() {
+        sin.close()
+    }
+    let stdoutPipe = ch.takeStdout() ?? return 1
+    let stderrPipe = ch.takeStderr() ?? return 1
+    var i32 exitCode = -1
+    scope(timeout: Milliseconds(limit)) {
+        spawn t13CaptureStderr(move stdoutPipe, to: outPath)
+        spawn t13CaptureStderr(move stderrPipe, to: errPath)
+        exitCode = ch.wait() catch switch {
+            .signaled(let s, _, _) => 128 + s,
+            IoError _              => 1,
+        }
+    }
+    return exitCode
+}
+
+/// Compiles one missed `.c` unit asynchronously (`Io.start` + bounded stdout/stderr capture per docs/memory-leaks.md rule 4).
+T9SplitDone t9CompileUnitAsync(
+    T9SplitJob job,
+    List<string> compiler,
+    List<string> flags,
+    string header,
+    string zigDir,
+    i64 limit
+) uses alloc, env, fs, process, suspend {
+    Io.createDirectory(job.work) catch switch {
+        IoError e => return T9SplitDone { index: job.index, errors: $"cannot create {job.work}: {e}" },
+    }
+    let okWrite = t9WriteSplitInputs(job.work, header: header, text: job.unitText)
+    if okWrite != "" {
+        t9DeleteTree(job.work) catch {}
+        return T9SplitDone { index: job.index, errors: okWrite }
+    }
+    let obj = Path.combine(job.work, "unit.o")
+    let outPath = Path.combine(job.work, ".stdout")
+    let errPath = Path.combine(job.work, ".stderr")
+    var args = List<string>()
+    for i in 1..compiler.length {
+        args.append(compiler[i])
+    }
+    for f in flags {
+        args.append(f)
+    }
+    args.append("-c")
+    args.append($"-ffile-prefix-map={job.work}=.")
+    args.append("-I")
+    args.append(job.work)
+    args.append(Path.combine(job.work, "unit.c"))
+    args.append("-o")
+    args.append(obj)
+    var Map<string, string?> env = []
+    if zigDir != "" {
+        env["ZIG_GLOBAL_CACHE_DIR"] = zigDir
+    }
+    env["BAYAN_MAX_MEMORY"] = null
+    let child = Io.start(compiler[0], args: args.span, env: env) catch switch {
+        IoError e => {
+            t9DeleteTree(job.work) catch {}
+            let nb = ccUnstartable(in compiler, for: null, by: $"{e}")
+            return T9SplitDone { index: job.index, rejected: nb.rejected, errors: nb.errors }
+        },
+    }
+    let exitCode = t9WaitChildTimed(move child, to: outPath, by: errPath, until: limit) catch {
+        t9DeleteTree(job.work) catch {}
+        return T9SplitDone { index: job.index, rejected: true, errors: t9TimedOut(limit) }
+    }
+    if exitCode != 0 || !Fs.fileExists(obj) {
+        let streamOut = Io.readText(outPath) catch ""
+        let streamErr = Io.readText(errPath) catch ""
+        t9DeleteTree(job.work) catch {}
+        return T9SplitDone {
+            index: job.index,
+            rejected: true,
+            errors: $"C compiler failed (exit {exitCode}):\n{streamOut}{streamErr}",
+        }
+    }
+    let files = Io.listDir(job.work) catch List<string>()
+    for name in files {
+        let file = Path.combine(job.work, name)
+        if name != "unit.o" && Fs.fileExists(file) {
+            Io.remove(file) catch {}
+        }
+    }
+    let digest = t9HashFile(obj) catch switch {
+        IoError e => {
+            t9DeleteTree(job.work) catch {}
+            return T9SplitDone { index: job.index, errors: $"cannot hash {obj}: {e}" }
+        },
+    }
+    Io.writeFile(Path.combine(job.work, "unit.o.sha256"), $"{digest}\n".bytes) catch switch {
+        IoError e => {
+            t9DeleteTree(job.work) catch {}
+            return T9SplitDone { index: job.index, errors: $"cannot write {job.work}/unit.o.sha256: {e}" }
+        },
+    }
+    var moved = true
+    t9MoveDirectory(job.work, to: job.dir) catch {
+        moved = false
+    }
+    if !moved {
+        t9DeleteTree(job.work) catch {}
+        if !t9ExistingUnitValid(job.dir) {
+            return T9SplitDone { index: job.index, errors: $"cannot store object {job.dir}" }
+        }
+    }
+    return T9SplitDone { index: job.index, succeeded: true, path: Path.combine(job.dir, "unit.o") }
+}
+
+/// Writes `bayan-rt.h`, `bayan-prog.h`, and `unit.c` into `work`; returns "" on success or an error string.
+string t9WriteSplitInputs(string work, string header, string text) uses alloc, fs {
+    Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes) catch switch {
+        IoError e => return $"cannot write {work}/bayan-rt.h: {e}",
+    }
+    Io.writeFile(Path.combine(work, "bayan-prog.h"), header.bytes) catch switch {
+        IoError e => return $"cannot write {work}/bayan-prog.h: {e}",
+    }
+    Io.writeFile(Path.combine(work, "unit.c"), text.bytes) catch switch {
+        IoError e => return $"cannot write {work}/unit.c: {e}",
+    }
+    return ""
+}
+
+/// Worker fiber for parallel `--split-c` compilation: compiles its assigned batch and posts results to `tx`.
+void t9SplitWorker(
+    move Sender<T9SplitDone> tx,
+    List<T9SplitJob> jobs,
+    List<string> compiler,
+    List<string> flags,
+    string header,
+    string zigDir,
+    i64 limit
+) uses alloc, env, fs, process, suspend {
+    for job in jobs {
+        let done = t9CompileUnitAsync(job, compiler: compiler, flags: flags, header: header, zigDir: zigDir, limit: limit)
+        tx.send(done) catch break
+    }
+}
+
+/// `t9Compile` for a `--split-c` source: each `.c` unit's object from `objects/` or compiled (in parallel across
+/// `t9SplitWorkers` fibers when more than one unit misses, Spec 039 R12), then one link of the objects and
 /// `runtime` into `programs/<key>/`. Neon's finding 8: when the link fails and an object or the runtime object it named is
 /// gone (another build evicted it), every object is looked up again and the link runs once more.
 T9SplitResult t9CompileSplit(
@@ -2785,15 +3056,21 @@ T9SplitResult t9CompileSplit(
     string mode = "safe",
     string? linkTarget = null,
     string cpu = "baseline"
-) uses alloc, clock, env, fs, process, random fails IoError {
+) uses alloc, clock, env, fs, process, random, suspend fails IoError {
     let units = t9SplitUnits(cSource)
     let header = units.texts[0]
     let identity = t9CompilerIdentity(in compiler, through: ref d)
+    let unitCount = units.names.length - 1
     var done = T9SplitResult {}
     var rt = runtime
     for attempt in 0..2 {
         var objects = List<string>()
-        var compiled = 0
+        for _ in 0..unitCount {
+            objects.append("")
+        }
+        var missed = List<T9SplitJob>()
+        let objectsDir = t9Objects()
+        let stagingDir = t9Staging()
         for i in 1..units.names.length {
             let okey = t9ObjectKey(
                 mode,
@@ -2805,17 +3082,117 @@ T9SplitResult t9CompileSplit(
                 at: units.texts[i],
                 cpu: cpu,
             )
-            let u = try t9UnitObject(okey, by: in compiler, through: in flags, from: header, at: units.texts[i], to: ref d)
-            if u.compiled {
-                compiled += 1
+            let dir = Path.combine(objectsDir, okey)
+            let found = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
+            if let path = found {
+                objects[i - 1] = path
+            } else {
+                missed.append(
+                    T9SplitJob {
+                        index: missed.length,
+                        unitIdx: i - 1,
+                        work: Path.combine(stagingDir, $"{okey[0..16]}-{t9Unique(ref d)}"),
+                        dir: dir,
+                        unitText: units.texts[i],
+                    },
+                )
             }
-            return T9SplitResult { result: u.built.result, compiled: compiled } if !u.built.result.succeeded
-            objects.append(u.built.path)
+        }
+        let compiled = missed.length
+        if compiled == 1 {
+            let job = missed[0]
+            let okey = Path.fileName(job.dir)
+            let u = try t9UnitObject(okey, by: in compiler, through: in flags, from: header, at: job.unitText, to: ref d)
+            return T9SplitResult { result: u.built.result, compiled: 1 } if !u.built.result.succeeded
+            objects[job.unitIdx] = u.built.path
+        } else if compiled > 1 {
+            tagCacheDirectory(ref d)
+            try Io.createDirectory(objectsDir)
+            try Io.createDirectory(stagingDir)
+            let workers = t9SplitWorkers(compiled)
+            let zigEnv = zigCacheEnv(compiler)
+            var zigDir = ""
+            if zigEnv.contains("ZIG_GLOBAL_CACHE_DIR") {
+                zigDir = zigEnv["ZIG_GLOBAL_CACHE_DIR"] ?? ""
+            }
+            let limit = t9CompileTimeout() / 1000000
+            if workers <= 1 {
+                for job in missed {
+                    let okey = Path.fileName(job.dir)
+                    let u = try t9UnitObject(
+                        okey,
+                        by: in compiler,
+                        through: in flags,
+                        from: header,
+                        at: job.unitText,
+                        to: ref d,
+                    )
+                    return T9SplitResult { result: u.built.result, compiled: compiled } if !u.built.result.succeeded
+                    objects[job.unitIdx] = u.built.path
+                }
+            } else {
+                var batches = List<List<T9SplitJob>>()
+                for _ in 0..workers {
+                    batches.append(List<T9SplitJob>())
+                }
+                for j in 0..compiled {
+                    batches[j % workers].append(missed[j])
+                }
+                var results = List<T9SplitDone>()
+                for j in 0..compiled {
+                    results.append(T9SplitDone { index: j, errors: "split compile worker did not report" })
+                }
+                let workerCompiler = t9CopyStrings(compiler)
+                let workerFlags = t9CopyStrings(flags)
+                provide io: Io.Evented(workers: 1) {
+                    let ends = Channel<T9SplitDone>.open(capacity: compiled)
+                    switch move ends {
+                        case (let tx, let rx):
+                            scope {
+                                for w in 0..workers - 1 {
+                                    spawn t9SplitWorker(
+                                        tx.share(),
+                                        jobs: batches[w],
+                                        compiler: workerCompiler,
+                                        flags: workerFlags,
+                                        header: header,
+                                        zigDir: zigDir,
+                                        limit: limit,
+                                    )
+                                }
+                                spawn t9SplitWorker(
+                                    move tx,
+                                    jobs: batches[workers - 1],
+                                    compiler: workerCompiler,
+                                    flags: workerFlags,
+                                    header: header,
+                                    zigDir: zigDir,
+                                    limit: limit,
+                                )
+                                while let item = rx.receive() {
+                                    if item.index >= 0 && item.index < compiled {
+                                        results[item.index] = item
+                                    }
+                                }
+                            }
+                    }
+                }
+                // Deterministic error collection in unit order.
+                for j in 0..compiled {
+                    if !results[j].succeeded {
+                        return T9SplitResult {
+                            result: NativeBuild { errors: results[j].errors, rejected: results[j].rejected },
+                            compiled: compiled,
+                        }
+                    }
+                    objects[missed[j].unitIdx] = results[j].path
+                }
+            }
         }
         done.compiled = compiled
-        done.reused = units.names.length - 1 - compiled
+        done.reused = unitCount - compiled
         tagCacheDirectory(ref d)
-        let work = Path.combine(t9Staging(), $"{key[0..16]}-{t9Unique(ref d)}")
+        let work = Path.combine(stagingDir, $"{key[0..16]}-{t9Unique(ref d)}")
         try Io.createDirectory(work)
         let result = t9LinkIn(
             work,

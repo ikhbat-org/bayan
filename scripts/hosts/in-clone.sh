@@ -31,7 +31,7 @@
 # for run.sh to bring back. The last line is always `result <step> rc=<n> <seconds>s`.
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0; noshare=0
+bundle=""; sha=""; clone=""; mem=""; jobs=""; disk=30; keep=0; upd=0; noshare=0; have_origin=0; refresh_origin=0
 while [ $# -gt 0 ]; do
   case "$1" in
     (--bundle) bundle=$2; shift 2 ;;
@@ -43,6 +43,8 @@ while [ $# -gt 0 ]; do
     (--no-shared-cache) noshare=1; shift ;;
     (--keep-zig-cache) keep=1; shift ;;
     (--update) upd=1; shift ;;
+    (--have-origin-refs) have_origin=1; shift ;;
+    (--refresh-origin) refresh_origin=1; shift ;;
     (--*) echo "in-clone: unexpected option '$1'" >&2; exit 2 ;;
     (*) break ;;
   esac
@@ -100,19 +102,75 @@ d=$HOME/code/$clone
 mkdir -p "$HOME/code/.hosts"
 exec 9> "$d.lock"
 flock -n 9 || { echo "in-clone: $d is busy ($d.lock)" >&2; finish 1; }
-# zig's global cache is shared by all clones of this host (zig's cache is safe for concurrent use) and capped at 4 GB
+# lru_trim_dir <dir> <cap_mb> <target_mb> <lockfile> <label>: trims oldest entries to target_mb under advisory flock (Spec 039 R17).
+lru_trim_dir() {
+  local dir=$1 cap=$2 target=$3 lock=$4 label=$5
+  [ -d "$dir" ] || return 0
+  local mb
+  mb=$(du -sm "$dir" 2>/dev/null | awk '{print $1}')
+  [ "${mb:-0}" -gt "$cap" ] || return 0
+  (
+    if command -v flock >/dev/null 2>&1; then
+      mkdir -p "$(dirname "$lock")"
+      exec 8> "$lock"
+      flock 8 || exit 0
+    fi
+    mb=$(du -sm "$dir" 2>/dev/null | awk '{print $1}')
+    [ "${mb:-0}" -gt "$cap" ] || exit 0
+    echo "in-clone: $label $mb MB over $cap MB, LRU-trimming to $target MB"
+    local cands=() p sub
+    for p in "$dir"/*; do
+      [ -e "$p" ] || continue
+      case "$(basename "$p")" in
+        (o|h|p|z|tmp)
+          if [ -d "$p" ]; then
+            for sub in "$p"/*; do [ -e "$sub" ] && cands+=("$sub"); done
+          else
+            cands+=("$p")
+          fi ;;
+        (*) cands+=("$p") ;;
+      esac
+    done
+    [ ${#cands[@]} -gt 0 ] || exit 0
+    local line entry mt em cur=$mb
+    while IFS= read -r line; do
+      entry=${line#* }
+      [ -n "$entry" ] && [ -e "$entry" ] || continue
+      em=$(du -sm "$entry" 2>/dev/null | awk '{print $1}')
+      rm -rf "$entry" 2>/dev/null || true
+      cur=$(( cur - ${em:-0} ))
+      if [ "$cur" -le "$target" ]; then
+        cur=$(du -sm "$dir" 2>/dev/null | awk '{print $1}')
+        [ "${cur:-0}" -le "$target" ] && break
+      fi
+    done < <(
+      for entry in "${cands[@]}"; do
+        mt=$(stat -c %Y "$entry" 2>/dev/null || stat -f %m "$entry" 2>/dev/null || echo 0)
+        printf '%s %s\n' "$mt" "$entry"
+      done | sort -n
+    )
+    local after
+    after=$(du -sm "$dir" 2>/dev/null | awk '{print $1}')
+    echo "in-clone: $label trimmed to ${after:-0} MB"
+  )
+}
+
+# zig's global cache is shared by all clones of this host (zig's cache is safe for concurrent use) and LRU-trimmed at 4 GB to 75% (3072 MB)
 zcache=$HOME/code/.hosts/zig-cache
-zmb=$(du -sm "$zcache" 2>/dev/null | cut -f1)
-if [ "${zmb:-0}" -gt 4096 ]; then echo "in-clone: zig cache $zmb MB over 4096 MB, removed"; rm -rf "$zcache"; fi
+zcap=${IN_CLONE_ZIG_CAP_MB:-4096}; ztarget=$(( zcap * 3 / 4 ))
+lru_trim_dir "$zcache" "$zcap" "$ztarget" "$HOME/code/.hosts/zig-cache.lock" "zig cache"
 mkdir -p "$zcache"
 export ZIG_GLOBAL_CACHE_DIR=$zcache
-# the clone's local cache holds only what can be made again; a suite and a golden run add about 10 GB, and nothing else trims it
-lmb=$(du -sm "$d/tmp/zig-local" 2>/dev/null | cut -f1)
-if [ "${lmb:-0}" -gt 8192 ]; then echo "in-clone: zig local cache $lmb MB over 8192 MB, removed"; rm -rf "$d/tmp/zig-local"; fi
-# the golden programs and the compiler's C cache they are built with are shared by the clones of this host too: entries are
-# content-addressed and renamed into place whole; the golden runner's age sweep keeps them bounded. --no-shared-cache opts out.
-if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE; export BAYAN_NO_SHARED_CACHE=1
-else export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"; fi
+# the clone's local cache holds only what can be made again; LRU-trimmed at 8 GB to 75% (6144 MB)
+lcap=${IN_CLONE_ZIG_LOCAL_CAP_MB:-8192}; ltarget=$(( lcap * 3 / 4 ))
+lru_trim_dir "$d/tmp/zig-local" "$lcap" "$ltarget" "$HOME/code/.hosts/zig-local-$clone.lock" "zig local cache"
+# the golden programs, the compiler's C cache, and pinned-bayan binaries are shared by the clones of this host too: entries are
+# content-addressed and renamed into place whole; --no-shared-cache opts out.
+if [ "$noshare" = 1 ]; then unset BAYAN_SHARED_CACHE BAYAN_PINNED_CACHE; export BAYAN_NO_SHARED_CACHE=1
+else
+  export BAYAN_SHARED_CACHE=$HOME/code/.hosts/bayan-cache; mkdir -p "$BAYAN_SHARED_CACHE"
+  export BAYAN_PINNED_CACHE=$HOME/code/.hosts/pinned-bayan; mkdir -p "$BAYAN_PINNED_CACHE"
+fi
 # the age sweep is not a size bound (40 GB in a few days filled wp1): over 12 GB, the golden programs older than 3 h are removed
 gmb=$(du -sm "$HOME/code/.hosts/bayan-cache/golden-programs" 2>/dev/null | cut -f1)
 if [ "${gmb:-0}" -gt 12288 ]; then
@@ -133,7 +191,9 @@ bash "$here/env-check.sh" --git --cc --zig --cap --disk-gb "$disk" ${memgb:+--me
 [ -d "$d/.git" ] || git init -q "$d" || finish 1
 cd "$d" || finish 1
 mkdir -p tmp
-git fetch -q -f "$bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*' || { echo "in-clone: fetch from $bundle failed" >&2; finish 1; }
+if [ "$bundle" != none ]; then
+  git fetch -q -f "$bundle" '+refs/heads/*:refs/heads/*' '+refs/hosts/*:refs/hosts/*' '+refs/remotes/origin/*:refs/remotes/origin/*' || { echo "in-clone: fetch from $bundle failed" >&2; finish 1; }
+fi
 git checkout -q -f --detach "$sha" || { echo "in-clone: checkout $sha failed" >&2; finish 1; }
 [ "$(git rev-parse HEAD)" = "$(git rev-parse "$sha^{commit}")" ] || { echo "in-clone: HEAD is not $sha" >&2; finish 1; }
 # the warm clone keeps untracked files across checkouts (expected files from an earlier --update); they would change what this
@@ -212,8 +272,14 @@ case "$step" in
     "${cap[@]}" bash scripts/hardening/sanitize.sh --leak-shapes ${also[@]+"${also[@]}"} 2>&1 | tee "$log"
     rc=${PIPESTATUS[0]} ;;
   (prepush)
-    git fetch -q https://github.com/ikhbat-org/bayan '+refs/heads/dev:refs/remotes/origin/dev' '+refs/heads/main:refs/remotes/origin/main' \
-      || { echo "in-clone: fetch of origin dev/main failed" >&2; finish 1; }
+    if [ "$have_origin" = 1 ] && [ "$refresh_origin" = 0 ] \
+       && git rev-parse -q --verify refs/remotes/origin/dev^{commit} >/dev/null 2>&1 \
+       && git rev-parse -q --verify refs/remotes/origin/main^{commit} >/dev/null 2>&1; then
+      echo "in-clone: prepush using bundled origin/dev and origin/main refs"
+    else
+      git fetch -q https://github.com/ikhbat-org/bayan '+refs/heads/dev:refs/remotes/origin/dev' '+refs/heads/main:refs/remotes/origin/main' \
+        || { echo "in-clone: fetch of origin dev/main failed" >&2; finish 1; }
+    fi
     "${cap[@]}" bash scripts/ci/pre-push.sh "$sha" > "$log" 2>&1 || rc=$?
     tail -8 "$log" ;;
 esac

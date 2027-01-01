@@ -1,0 +1,38 @@
+// Q1377: unsuffixed whole-number literals adopt `dec` from their context.
+const dec k = 42
+
+struct Line {
+    dec amount
+}
+
+dec scale(dec x = 0) {
+    return 0 if x == 0
+    return x * 2
+}
+
+let dec zero = 0
+let dec neg = -5
+let dec negZero = -0
+let dec? opt = 0
+let dec? optNeg = -7
+let price = 1.50dec
+let cond = true
+
+var dec total = 0
+total += price
+total += 2
+
+let Line line = Line { amount: 7 }
+let List<dec> xs = [0, 1, price]
+let dec sw = zero switch {
+    0 => 10,
+    _ => 20,
+}
+let dec maxDec = 79_228_162_514_264_337_593_543_950_335
+let dec minDec = -79_228_162_514_264_337_593_543_950_335
+
+print($"{zero} {neg} {negZero} {opt ?? 99} {optNeg ?? 99} {k}")
+print($"{price * 3} {3 * price} {price + 2} {2 + price} {price - 1} {10 - price} {price / 3}")
+print($"{price > 1} {1 < price} {zero == 0} {0 == zero} {neg < 0}")
+print($"{total} {cond ? 0 : price} {cond ? price : 0} {scale()} {scale(3)} {line.amount} {xs[0]} {xs[2]} {sw}")
+print($"{maxDec} {minDec}")

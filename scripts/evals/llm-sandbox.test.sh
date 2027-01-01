@@ -58,7 +58,7 @@ run -- env
 names=$(sed 's/=.*//' "$root/out" | sort | tr '\n' ' ')
 extra=""
 for n in $names; do
-  case "$n" in (HOME|PATH|TMPDIR|BAYAN_CACHE|BAYAN_TEST_TIMEOUT_MS|NO_COLOR|DOTNET_ROOT|ZIG_LIB_DIR|PWD|SHLVL|_|OLDPWD) ;; (*) extra="$extra $n" ;; esac
+  case "$n" in (HOME|PATH|TMPDIR|BAYAN_CACHE|BAYAN_CACHE_MAX_MB|BAYAN_TEST_TIMEOUT_MS|NO_COLOR|DOTNET_ROOT|ZIG_LIB_DIR|PWD|SHLVL|_|OLDPWD) ;; (*) extra="$extra $n" ;; esac
 done
 check "no names outside the allowlist" "$extra" ""
 check "NO_COLOR passed" "$(grep -c '^NO_COLOR=1$' "$root/out")" "1"
@@ -91,6 +91,11 @@ if $mac; then
   check "write outside --write denied" "$([ "$(field exit)" != 0 ] && [ ! -e "$root/other/leak" ] && echo denied)" "denied"
   run -- "$shell" -c "echo x > '$root/w/made'"
   check "write inside --write allowed" "$([ "$(field exit)" = 0 ] && cat "$root/w/made")" "x"
+  mkdir -p "$root/shared-cache"
+  BAYAN_CACHE="$root/shared-cache" run --write-cache -- "$shell" -c "echo c > '$root/shared-cache/hit'"
+  check "write inside BAYAN_CACHE allowed with --write-cache" "$([ "$(field exit)" = 0 ] && cat "$root/shared-cache/hit")" "c"
+  BAYAN_CACHE="$root/shared-cache" run -- "$shell" -c "echo bad > '$root/shared-cache/nope'"
+  check "write inside BAYAN_CACHE denied without --write-cache" "$([ "$(field exit)" != 0 ] && [ ! -e "$root/shared-cache/nope" ] && echo denied)" "denied"
   run -- cat "$root/w/made"
   check "read inside --write allowed" "$(cat "$root/out")" "x"
 

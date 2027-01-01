@@ -26,7 +26,7 @@ bool t81KeepsReceiver(semantics.BuiltinFunction kind) =>
     or .receiverReceive
     or .childTakeStdin or .childTakeStdout or .childTakeStderr or .childWait or .childReaderReadLine
     or .childStdinWrite or .childStdinClose or .childReaderRead or .childRead
-    or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity
+    or .fileSize or .fileRead or .fileWrite or .fileSync or .fileIdentity or .fileReadAll or .fileReadAllBytes
     or .signalReceiverReceive or .signalReceiverClose
     or .mutexLock or .mutexGuardUnlock or .asyncMutexLock or .asyncMutexGuardUnlock or .arcShare
     or .reservedArm or .reservedPermanent
@@ -41,8 +41,12 @@ void t81NoteDrop(Ctx c, through ref LCtx l, at TextSpan span, for LocalId local)
     let type = c.locals[local].type
     return if !t81Droppable(c, for: type)
     var at = l.scopes.length - 1
-    if l.fiberScopes.length > 0 && semantics.kindOf(type) == .builtin
-            && semantics.builtinKindOf(i64(type & 0xFFFFFFFF)) is .file or .arena {
+    var inner = type
+    if semantics.kindOf(inner) == .untrusted {
+        inner = c.untrustedTypes[i64(inner & 0xFFFFFFFF)]
+    }
+    if l.fiberScopes.length > 0 && semantics.kindOf(inner) == .builtin
+            && semantics.builtinKindOf(i64(inner & 0xFFFFFFFF)) is .file or .mappedFile or .arena {
         let depth = l.fiberScopes[l.fiberScopes.length - 1].depth
         at = depth - 2 if at == depth
     }

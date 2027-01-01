@@ -1,4 +1,6 @@
 == diags.diag/fail-undeclared-case
+BYN2912 1:13 `ParseError` is the name of a core type; in this module it hides `core.ParseError`
+  help use `core.ParseError` in this module to name the core type, or rename this declaration
 BYN4203 6:10 `.missing` is not in the `fails` clause of `f`
   help name a case of `ParseError`
 BYN4300 10:10 `f` can fail; handle the error or pass it on

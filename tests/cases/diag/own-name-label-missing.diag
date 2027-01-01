@@ -25,3 +25,7 @@ error BYN2501: `transfer` has no parameter `from`
 
   9 │     transfer(5, from: 1, payee: 2)
     │                 ^^^^
+    │
+  help: did you mean `payer`?
+    │ 9 │     transfer(5, payer: 1, payee: 2)
+    │   │                 +++++
