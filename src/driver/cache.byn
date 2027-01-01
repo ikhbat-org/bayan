@@ -287,7 +287,9 @@ string t9CompilerIdentity(in List<string> compiler, through ref DCtx d) uses all
 /// `Environment.CurrentDirectory`.
 string t9ComputeIdentity(in List<string> compiler) uses alloc, clock, env, fs, process {
     // Toolchain.cs:203.
-    let stamp = t9CompilerStamp(in compiler)
+    let baseStamp = t9CompilerStamp(in compiler)
+    let ccStamp = t9BayanCcIdentity(in compiler)
+    let stamp = ccStamp.length > 0 ? $"{baseStamp}\0{ccStamp}" : baseStamp
     let zig = compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
     // Toolchain.cs:209.
     var args = List<string>()
@@ -366,6 +368,55 @@ string t9FileStamp(string word) uses alloc, env, fs {
         return $"{f}:{621355968000000000 + written.nanos / 100}"
     }
     return ""
+}
+
+/// Max file size (1 MiB) hashed directly for a local `BAYAN_CC` script/wrapper; larger binaries use path, mtime, and size.
+const i64 t9CcContentHashMax = 1048576
+
+/// Fingerprint of an explicit `BAYAN_CC` command and any local files/scripts it names: raw env value, joined command, and for
+/// each non-flag word resolving to an existing file, its path/mtime (`t9FileStamp`), byte size, and SHA-256 content hash
+/// (when <= `t9CcContentHashMax`).
+string t9BayanCcStampFor(in List<string> compiler, string raw = "") uses alloc, env, fs {
+    var sb = StrBuf()
+    t9Field(ref sb, as: raw)
+    t9Field(ref sb, as: ccJoin(in compiler))
+    let zig = compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
+    for i in 0..compiler.length {
+        continue if i > 0 && (zig || compiler[i].startsWith("-"))
+        let word = compiler[i]
+        var string? file = word
+        unless Path.isRooted(word) {
+            file = ccFindOnPath(word, for: $"{Target.os}")
+        }
+        if let f = file {
+            continue unless Fs.fileExists(f)
+            let stamp = t9FileStamp(f)
+            let i64 size = Fs.fileSize(f) catch -1
+            var content = ""
+            if size >= 0 && size <= t9CcContentHashMax {
+                content = t9HashFile(f) catch ""
+            }
+            t9Field(ref sb, as: $"{stamp}:{size}:{content}")
+        }
+    }
+    return t9Hash(sb.finish())
+}
+
+/// Fingerprint of `$BAYAN_CC` when set, else "".
+string t9BayanCcStamp() uses alloc, env, fs {
+    let raw = Env.get("BAYAN_CC") ?? ""
+    return "" if raw.length == 0
+    let compiler = t5FindCompiler()
+    return t9BayanCcStampFor(in compiler, raw: raw)
+}
+
+/// `$BAYAN_CC` fingerprint for `compiler` when `compiler` is the active `BAYAN_CC` command, else "".
+string t9BayanCcIdentity(in List<string> compiler) uses alloc, env, fs {
+    let raw = Env.get("BAYAN_CC") ?? ""
+    return "" if raw.length == 0
+    let active = t5FindCompiler()
+    return "" if ccJoin(in compiler) != ccJoin(in active)
+    return t9BayanCcStampFor(in compiler, raw: raw)
 }
 
 /// Toolchain.cs:296: the key of a program, from the compiler version, mode, `--cpu` (Q1322), target, C compiler and its identity,
@@ -1677,7 +1728,8 @@ string t9KeyHead(
     bool cc = true,
     string cpu = "baseline",
     bool split = false,
-    string? sanitize = null
+    string? sanitize = null,
+    bool? verifyOwnership = null
 ) uses alloc, clock, env, fs, random {
     let build = compilerBuild(through: ref d)
     return "" if build.contains("+unknown-")
@@ -1689,6 +1741,10 @@ string t9KeyHead(
         let compiler = t5FindCompiler()
         t9Field(ref sb, as: ccJoin(in compiler))
         t9Field(ref sb, as: t9CompilerStamp(in compiler))
+    }
+    let bayanCc = t9BayanCcStamp()
+    if bayanCc.length > 0 {
+        t9Field(ref sb, as: $"bayan-cc:{bayanCc}")
     }
     t9Field(ref sb, as: t9ModeName(mode))
     t9Field(ref sb, as: cpu)
@@ -1705,6 +1761,9 @@ string t9KeyHead(
     let extra = (Env.get("BAYAN_CFLAGS_EXTRA") ?? "").trimmed()
     if extra.length > 0 {
         t9Field(ref sb, as: $"cflags:{extra}")
+    }
+    if verifyOwnership ?? t5VerifyOwnership() {
+        t9Field(ref sb, as: "verify-ownership")
     }
     return sb.finish()
 }
@@ -2002,15 +2061,16 @@ bool t9RowsHold(in T9Remembered r, string base = "") uses alloc, fs {
     return true
 }
 
-/// Plan 026, Toolchain.cs:585-588: each `cc` row of `r` holds: a C compiler found now whose stamp is not empty is the stamp stored;
+/// Plan 026, Toolchain.cs:585-588: each `cc` row of `r` holds: a C compiler found now matches the stored command and stamp;
 /// with none found the build is used.
 bool t9CompilerHolds(in T9Remembered r) uses alloc, env, fs {
     for i in 0..r.kinds.length {
         continue if r.kinds[i] != "cc"
         let compiler = t5FindCompiler()
         continue if compiler.length == 0
+        return false if ccJoin(in compiler) != r.paths[i]
         let stamp = t9CompilerStamp(in compiler)
-        return false if stamp != "" && stamp != r.hashes[i]
+        return false if stamp == "" || stamp != r.hashes[i]
     }
     return true
 }
@@ -2122,6 +2182,11 @@ string scriptKey(ReadOnlySpan<u8> script, by string mode, for string build, stri
         if package is not null {
             sb.append(Path.fullPath(package))
         }
+    }
+    let bayanCc = t9BayanCcStamp()
+    if bayanCc.length > 0 {
+        sb.append("\0")
+        sb.append($"bayan-cc:{bayanCc}")
     }
     return t9Hash(sb.finish())
 }

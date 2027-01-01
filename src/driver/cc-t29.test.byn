@@ -261,3 +261,23 @@ test "driver t29: @link with os: is emitted as a bayan-link@<os> line" {
     assert emitted.contains("/* bayan-link@linux: m */\n/* bayan-link-framework@macos: AppKit */\n")
     deleteWorkDir(dir)
 }
+
+test "driver t29: bayan cc times out and kills a hung compiler after BAYAN_CC_TIMEOUT_S (audit M4)" {
+    if Target.os is .windows {
+        todo("the hung compiler is a `sh` script")
+    }
+    let exe = Path.fullPath(boundExe())
+    let dir = t29CcDir("m4-timeout")
+    let slow = Path.combine(dir, "slowcc")
+    Io.writeFile(slow, "#!/bin/sh\nsleep 30\n".bytes) catch { panic($"cannot write {slow}") }
+    let _ = Io.run("chmod", boundList(["+x", slow]).span) catch { panic($"cannot chmod {slow}") }
+    var Map<string, string?> env = []
+    env["BAYAN_CC"] = slow
+    env["BAYAN_CC_TIMEOUT_S"] = "1"
+    let r = Io.run(exe, boundList(["cc", "-c", "x.c"]).span, env: env, timeout: Milliseconds(15000)) catch {
+        panic("bayan cc hung past outer timeout")
+    }
+    assert r.exitCode == 4
+    assert r.stderr.contains("C compiler timed out after 1 s and was killed (set BAYAN_CC_TIMEOUT_S to allow longer)")
+    deleteWorkDir(dir)
+}
