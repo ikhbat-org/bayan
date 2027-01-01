@@ -137,3 +137,10 @@ test "region2 t29: Callbacks.call still emits BYN3305 when its lambda stores a c
     let diags = t29s0DiagsWith(storeText, by: CompilationOptions { includeTests: false, library: true })
     assert diags.contains("BYN3305")
 }
+
+test "region2 t29: ReadOnlySpan<string> to open public interface or Callbacks.call still emits BYN3305" {
+    let ifaceText = "public interface IFrame {\n    void frame(ref this, ReadOnlySpan<string> ss)\n}\n\npublic struct Box : IFrame {\n    public List<string> items\n    public void frame(ref this, ReadOnlySpan<string> ss) {\n        items.append(ss[0])\n    }\n}\n\nvoid drive(dyn ref IFrame f, ReadOnlySpan<string> ss) {\n    f.frame(ss)\n}\n\npublic void run() uses alloc {\n    var b = Box { items: [] }\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        let List<string> tmp = [buf.view]\n        drive(b, ss: tmp.span)\n    }\n    let _ = b.items.length\n}\n"
+    let cbText = "public interface IFrame {\n    void frame(ref this, ReadOnlySpan<string> ss) uses alloc\n}\n\npublic struct Box : IFrame {\n    public List<string> items\n    public void frame(ref this, ReadOnlySpan<string> ss) uses alloc {\n        items.append(ss[0])\n    }\n}\n\npublic void run() uses alloc {\n    let Reserved<PermanentKey<IFrame>> reserved = Callbacks.reserve(Owned<Box>(Box { items: [] }))\n    let key = reserved.key\n    reserved.permanent()\n    if true {\n        var buf = StrBuf()\n        buf.append(\"x\")\n        let List<string> tmp = [buf.view]\n        let view = tmp.span\n        Callbacks.call(key, p => p.frame(view))\n    }\n}\n"
+    assert t29s0DiagsWith(ifaceText, by: CompilationOptions { includeTests: false, library: true }).contains("BYN3305")
+    assert t29s0DiagsWith(cbText, by: CompilationOptions { includeTests: false, library: true }).contains("BYN3305")
+}
