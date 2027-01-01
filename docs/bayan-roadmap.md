@@ -2,7 +2,7 @@
 
 Version: 0.5.11-dev (matches `bayan --version`)
 
-State of `dev` at 958389998f, 2027-01-01. This file is kept live: it is updated whenever a minor-release order or state changes, and checked at every release (`docs/RELEASING.md`; `scripts/release/cut.sh` refuses a roadmap dated before the previous release).
+State of `dev` at 4fa01b70f0, 2027-01-01. This file is kept live: it is updated whenever a minor-release order or state changes, and checked at every release (`docs/RELEASING.md`; `scripts/release/cut.sh` refuses a roadmap dated before the previous release).
 
 Release history is in [CHANGELOG.md](../CHANGELOG.md). What Bayān will not do is in [bayan-not-planned.md](bayan-not-planned.md). Optional improvements with no commitment are in [bayan-nice-to-have.md](bayan-nice-to-have.md).
 
@@ -16,7 +16,7 @@ Each minor release focuses on **one major theme** and is broken down into focuse
 | **0.2.x** | Self-hosted compiler compiles itself (`bootstrap/bayan.c`) | Shipped | `v0.2.0` (2026-11-06) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#02x-bayān-compiles-itself) |
 | **0.3.x** | Self-hosted default, `std` in binary, style guide (`bayan format` / `bayan fix`) | Shipped | `v0.3.2` (2026-11-16) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#03x-self-hosted-default-and-style-guide) |
 | **0.4.x** | .NET exit (`csharp-final`), Bayān LSP, audit hardening, units & `Duration`, test-result cache | Shipped | `v0.4.4` (2026-12-05) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#04x-the-net-exit-and-hardening) |
-| **0.5.x** | Concurrency, generators, `dec`, memory safeguards, `bayan cc` (A–B), `--split-c`, AI tooling Phase 0–1, CI/build speedups | Shipped (`0.5.11-dev` tail) | `v0.5.10` (2027-01-01) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#05x-concurrency-memory-safeguards-and-toolchain-foundations) |
+| **0.5.x** | Concurrency, generators, `dec`, memory safeguards, `bayan cc` (A–B), `--split-c`, AI tooling Phase 0–1, CI/build speedups | Shipped | `v0.5.11` (2027-01-01) | [0.1–0.5 history](roadmap/0.1-to-0.5-history.md#05x-concurrency-memory-safeguards-and-toolchain-foundations) |
 | **0.6.x** | **Memory, Owned Strings (`Text`) & Language Completeness** | Next | `0.6.0`–`0.6.9` | [0.6 roadmap](roadmap/0.6.md) |
 | **0.7.x** | **Batteries-Included `std` (Complete Standard Library)** | Planned | `0.7.0`–`0.7.9` | [0.7 roadmap](roadmap/0.7.md) |
 | **0.8.x** | **Batteries-Included `kit` (Web Apps, Databases, Protocols & Formats)** | Planned | `0.8.0`–`0.8.9` | [0.8 roadmap](roadmap/0.8.md) |
@@ -25,9 +25,9 @@ Each minor release focuses on **one major theme** and is broken down into focuse
 | **0.11.x** | **IDE, Diagnostics, Verification & Release Hardening** | Planned | `0.11.0`–`0.11.8` | [0.11 roadmap](roadmap/0.11.md) |
 | **1.0.0** | **1.0 Stabilization, Spec Freeze & Ecosystem Readiness** | Planned | `1.0.0-rc.1`–`1.0.0` | [1.0 roadmap](roadmap/1.0.md) |
 
-## Active focus (`0.5.11-dev` → `0.6.0`)
+## Active focus (`0.5.11` → `0.6.0`)
 
-Before opening the `0.6.0` owned-strings work (Spec 033), `0.5.11-dev` closes out the remaining operational and non-string memory-leak tail:
+Before opening the `0.6.0` owned-strings work (Spec 033), `0.5.11` closes out the remaining operational and non-string memory-leak tail:
 
 1. **CI & build speedups (Spec 039 tail)**: `T6.4` (`-O0` for whole-compiler `emit-c` golden programs), `T6.1`/`T6.2` (`BAYAN_VERIFY_OWNERSHIP` split), `bench-nightly` `BYN_ALLOC_STATS` counter build fix, and Issue #19 verification.
 2. **Non-string memory-leak sweep**: Close any remaining non-string leaks surfaced by the codebase audit and `docs/memory-leaks.md` before `0.6.0` introduces `Text`.
