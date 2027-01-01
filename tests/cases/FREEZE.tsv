@@ -15166,7 +15166,7 @@ file	4eb2c58dd30d635d8996f185821f0424705f76f0	tests/cases/diag/lambda-effects-th
 file	d2319df5ef413639a8572b8e380220a01891044c	tests/cases/diag/lambda-effects.diag
 file	a0dacbf686171b0f2330c05184a56e870f71ac90	tests/cases/diag/lambda-escapes-region.diag
 file	41e01966b6d91b8f9f1ddf223daa457d340c17a7	tests/cases/diag/lambda-generic-inference.diag
-file	bb57ee3926efda35b094f376268f0b0786aefdb7	tests/cases/diag/lambda-into-ref-this-leaks.diag
+file	bf11279bafa2906340ec2e65474d0e90c8e72afa	tests/cases/diag/lambda-into-ref-this-leaks.diag
 file	69ce6252de48523f7a1c814be15dd0700e1a1669	tests/cases/diag/lambda-keeps-capture.diag
 file	c499783f2bb2711de5d4b60648a38672742d4adb	tests/cases/diag/lambda-keeps-parameter.diag
 file	32291712c794d858cecfa08bd6b181e834ebbc60	tests/cases/diag/lambda-member-not-lambda.diag
@@ -28191,7 +28191,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	8048f0e084bed37ed93ee55af02f257261b26d06	tests/cases/emit/run-c.sha256
+file	22db51fb583266defff42abebc8c37b1f448247c	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -52653,7 +52653,7 @@ file	97361e2af0b38c2c013f461c2e1b57aa21129320	tests/cases/sem/SelfhostPathT4Test
 file	1725b54d529af84a4c599d32786e61d4d4fe077e	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-567/expected.sections
 file	26aa0c0b8dfe5d0aea45ece39cf1f0dd26c5939c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-568/expected.sections
 file	38b1a88b4ee9143203e4e60fa1c46dba1a489a90	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-569/expected.sections
-file	133395e38144910b4600ceba1e6b67a576e18e9c	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-57/expected.sections
+file	5cfc477447dd0d9c2ab2656178b8dcc55e2e8a09	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-57/expected.sections
 file	4bca3bf09f28c8cfc0a2df5184fbc45c26d82def	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-570/expected.sections
 file	21c286cf334b995b67c88ba1c3c2625429841bee	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-571/expected.sections
 file	068712e1b0aad6a86e9545e7c7b0177513bfe7a8	tests/cases/sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-572/expected.sections
@@ -58020,7 +58020,7 @@ file	7570785f4d9ee2ed77599c933359012e4738c2e7	tests/cases/sem/SelfhostSemanticsT
 file	35917ca3f8d89506a18c365267da35224814150c	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-917/expected.sections
 file	f452bc686c1411926080963d9a0f8863cfcd6804	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-918/expected.sections
 file	f7e2438a3ddbefb0a77b15a4b0071003fc3606e8	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-919/expected.sections
-file	133395e38144910b4600ceba1e6b67a576e18e9c	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92/expected.sections
+file	5cfc477447dd0d9c2ab2656178b8dcc55e2e8a09	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92/expected.sections
 file	4e270bc5daa24cf6d268942faae05fe11a950ca1	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-920/expected.sections
 file	4908aa1efe455e5c8f7d5eefd962e0bf1eb3bbd2	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-921/expected.sections
 file	6cd5bacf8095ea063b403f03fb91f49af73bbcef	tests/cases/sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-922/expected.sections
