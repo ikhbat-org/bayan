@@ -8,6 +8,7 @@ Keep it honest rather than tidy. A backlog that only contains things someone int
 wish list; the value is in recording the ones nobody has got to yet.
 
 ## Now-ish
+- 2027-01-02 LOW `src/semantics/express2.byn:2785` (`t18ReportStringIndexer`, BYN2414): help text still mentions `Text.graphemes` (renamed to `Unicode.graphemes` in 0.6.0) because 13 frozen `tests/cases/FREEZE.tsv` parity files pin it; update when parity freeze is retired.
 - 2027-01-02 LOW `src/parser/` (`afterLa` / waqf): binary `>` split onto the next line after an assignment/expression (e.g. `if x >\n ...`) gives `BYN1803` because `afterLa` excludes binary `>`.
 - 2027-01-02 LOW `src/semantics/` (`BYN5911`, `checkNumber`): number-agreement lint only checks `.list`, `.map`, `.span`, `.array`, `.textView` and skips `Set<T>` and `Seq<T>`.
 - 2026-12-09 filc-thread: under the macOS thread fiber backend (`BYN_FIBER_FORCE_THREAD`), stderr on a closed pipe and the oversize direct `fwrite` in `byn_out_locked` (`runtime/bayan-rt.c`) keep the SIGPIPE race the `byn_stdout_flush_locked` raise fixed: a parked thread may take SIGPIPE after the writer reached `abort()`.

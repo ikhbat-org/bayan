@@ -200,7 +200,7 @@ Lowercase type names are reserved for the language. C interop types: `c_int`, `c
   - `Utf8.decode(bytes, invalid: .replace)` is the lossy form: each invalid sequence becomes U+FFFD, and it never fails. Other text encodings are codecs in `kit` (`try Latin1.decode(bytes)`, spec-only).
 - `string(n, as: .hex)` on every integer type returns lowercase hexadecimal with no prefix and no leading zeros (`255` gives `"ff"`, `0` gives `"0"`), allocated from `context.allocator`; `.binary`, `.octal` and `.decimal` (the default) are the other `Radix` cases (§6.2). With `.hex`, a negative value prints its two's-complement bits at the type's width (an `i8` holding `-1` gives `"ff"`). Format specifiers are in §6.6.
 - **Bytes to hex or base64 text** are codecs with static `encode` and `decode`, like `Html.escape`: `Hex.encode(digest)`, `try Hex.decode(text)`, `Base64.encode(bytes)`, `try Base64.decode(text)`; `decode` fails with a codec error. `string(x, as: Radix)` is for integers only.
-- **Sizes:** `s.length` is the byte length (O(1)); `s.runeCount` counts scalars (O(n)); `s.runes` and `Text.graphemes(s)` (`import std.text`, §16.4) iterate scalars and grapheme clusters. Both counts are plain `i64` (§3.4).
+- **Sizes:** `s.length` is the byte length (O(1)); `s.runeCount` counts scalars (O(n)); `s.runes` and `Unicode.graphemes(s)` (`import std.text`, §16.4) iterate scalars and grapheme clusters. Both counts are plain `i64` (§3.4).
 - **Copying:** `s.copy()` returns an independent copy from `context.allocator` (`uses alloc`); `s.copy(to: arena)` copies into the given allocator, as collections do (§16). It is the fix when a borrowed string must outlive its region (§9.4).
 - **No single-index indexer.** `s[i]` is a compile error with fix-its: `s.bytes[i]`, `s.runes.take(n)`, range slicing.
 - All offsets are **byte offsets**, as ranges are everywhere (§6.1). `s[a..b]` slices by byte offset and panics off a rune boundary. `s.runes.take(n)`, `skip`, `takeLast` count runes.
@@ -2463,17 +2463,17 @@ let raw = try Base64.decode(text)
   ```
   A language's own title case is only in `kit.intl` (`titlecased(for:)`); `std.text` has Unicode's default one, the same for every language (Q1429).
 
-**`std.text`** (0.5.9, Unicode 16.0.0) is `import std.text`. Its members are static, on `Text`, until the compiler makes them members of `string` (Q1430):
+**`std.text`** (0.5.9, Unicode 16.0.0; struct renamed from `Text` to `Unicode` in 0.6.0) is `import std.text`. Its members are static, on `Unicode`, until the compiler makes them members of `string` (Q1430):
 
 | Member | Returns | Notes |
 |---|---|---|
-| `Text.uppercased(s)`, `Text.lowercased(s)`, `Text.titlecased(s)` | `string` | Full mappings that depend on no language: `ß` → `SS`, final `Σ` → `ς` (Q1432). The members of `string` stay simple, one character to one |
-| `Text.caseFolded(s)` | `string` | Full case folding, without the Turkic mappings |
-| `Text.equalsCaseless(s, to: t)` | `bool` | Equal foldings; never allocates; no normalization (Q1431) |
-| `Text.simpleUppercase(r)`, `simpleLowercase`, `simpleTitlecase`, `simpleCaseFold` | `rune` | Simple mapping of one `rune` |
-| `Text.normalized(s, as: .nfc / .nfd)` | `string` | UAX #15 |
-| `Text.isNormalized(s, as: .nfc / .nfd)` | `bool` | Quick check, then an exact one where it is in doubt |
-| `Text.graphemes(s)` | view of `string` | Extended grapheme clusters, UAX #29; never allocates |
+| `Unicode.uppercased(s)`, `Unicode.lowercased(s)`, `Unicode.titlecased(s)` | `string` | Full mappings that depend on no language: `ß` → `SS`, final `Σ` → `ς` (Q1432). The members of `string` stay simple, one character to one |
+| `Unicode.caseFolded(s)` | `string` | Full case folding, without the Turkic mappings |
+| `Unicode.equalsCaseless(s, to: t)` | `bool` | Equal foldings; never allocates; no normalization (Q1431) |
+| `Unicode.simpleUppercase(r)`, `simpleLowercase`, `simpleTitlecase`, `simpleCaseFold` | `rune` | Simple mapping of one `rune` |
+| `Unicode.normalized(s, as: .nfc / .nfd)` | `string` | UAX #15 |
+| `Unicode.isNormalized(s, as: .nfc / .nfd)` | `bool` | Quick check, then an exact one where it is in doubt |
+| `Unicode.graphemes(s)` | view of `string` | Extended grapheme clusters, UAX #29; never allocates |
 
 `uppercased`, `lowercased`, `caseFolded` and `normalized` return `s` itself, borrowed, when nothing changes; ASCII text is always in both normal forms. Time is linear in the text.
 
@@ -2501,7 +2501,7 @@ public interface IDisplay {
 Compact input forms, expanded by `bayan format` (BYN1843): `{n:hex}`, `{n:binary}`, `{n:octal}`, `{x:.2}`, `{d:iso}`, `{x:debug}` (§21.5).
 
 **Scope.**
-- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` compares ASCII letters only; `Text.equalsCaseless` of `std.text` all of them); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1843.
+- 0.3: the model; `length`, `isEmpty`, `isAscii`, `runeCount`, `bytes`, `runes`, `utf16`, `lines`, `parts`, slices, `position`, `lastPosition`, `count`; the assertions (`equals(as: .caseless)` compares ASCII letters only; `Unicode.equalsCaseless` of `std.text` all of them); `trimmed`, `lowercased`/`uppercased` (Unicode simple case mapping; U+0130 and U+0131 map to themselves, as .NET's invariant casing; revision 0015), `replaced` (literal), `joined`, `repeated`; `StrBuf`; `string(x)`, `string(n, as:)`, `parse`/`tryParse`; `Utf8` and `Hex`; `IDisplay.formatInto` and the specs `as`, `width`, `fill`, `align`, `digits`, `debug`; BYN1843.
 - 0.5.9: `std.text` as listed above.
 - (not in 0.6) the rest of `std.text`: `words`, `truncated`, `wrapped`, the identifier-case members, `slugged`, `escaped`, `Utf16.decode`, regex `replaced`, `grouping`, date specs.
 - `kit`: `kit.intl` (`Culture`, `Collator`, `for:` on case, formatting and sorting, `titlecased`), `Latin1` and other encodings.

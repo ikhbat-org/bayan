@@ -672,7 +672,7 @@ A few more rules keep lines honest:
 | Code | When it fires | Message |
 |---|---|---|
 | BYN1801 | A `;` in source | `;` is an input form; a statement ends at the newline |
-| BYN3403 | A mis-split line leaves a value unused | expression value is unused |
+| BYN3403 | A mis-split line leaves a value unused | the value of this `i64` is unused |
 | BYN1802 | `else` on a new line | `else` must follow `}` on the same line |
 | BYN1803 | An operand or modifier on the next line | `return` takes its value on the same line |
 
@@ -746,7 +746,7 @@ transfer(amount, from: aisha, to: bilal)
 // so every library invents its own vocabulary
 ```
 
-Swift showed that labels make calls readable. Bayān keeps the readability and adds two things: the vocabulary is **closed** (eight words, the same everywhere), and it is **mandatory** for required parameters.
+Swift showed that labels make calls readable. Bayān keeps the readability and adds two things: the vocabulary is **closed** (ten words, the same everywhere), and it is **mandatory** for required parameters.
 
 ## The Bayān way
 
@@ -1437,7 +1437,8 @@ Updated against the specification (revisions 0001–0036 and 0038) and the self-
 | Diagnostics with codes, `--diagnostics json`, `bayan audit` | X | `built` |
 | Owned `Text` & borrowed `string` (`BYN2308`/`BYN3308`) | VIII | `built` (0.6.0) |
 | `dec` fixed-point decimal, `Seq<T>` / `yield`, `dyn` closures, `List` queries | — | `built` (0.5.x) |
-| `extern c` (incl. variadics) & `Callbacks`, `std.regex`, `std.text` | — | `built` (0.5.x) |
+| `extern c` (incl. variadics), `std.regex` | — | `built` (0.5.x) |
+| `Callbacks` (C function-pointer callbacks), `std.text` (`Unicode`) | — | `partial` (0.5.x–0.6.0) |
 
 # Appendix D: from the first draft to this edition
 

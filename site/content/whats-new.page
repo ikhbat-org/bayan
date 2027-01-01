@@ -687,7 +687,7 @@ void transfer(i64 amount, i64 fee) uses console, alloc {
 
 void main() {
     transfer(7, fee: 2)                  // 7 2
-    print(Text.uppercased("straße"))     // STRASSE
+    print(Unicode.uppercased("straße"))  // STRASSE (renamed from Text in 0.6.0)
     let n = total() catch switch {
         let e =&gt; e.name.length,
     }

@@ -1019,6 +1019,27 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     at: syntax,
                 )
             }
+            if bKind == .text {
+                if name is "uppercased" or "lowercased" or "titlecased" or "caseFolded" or "equalsCaseless" or "simpleUppercase" or "simpleLowercase" or "simpleTitlecase" or "simpleCaseFold" or "normalized" or "isNormalized" or "graphemes" {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .renamedMember,
+                        at: m.span,
+                        by: ($"Text.{name}", $"Unicode.{name}", "", "", ""),
+                        label: "the old name",
+                        help: $"write `Unicode.{name}` (from `std.text`)",
+                        hasFix: true,
+                        fixSpan: parser.exprSpan(in m.target),
+                        fixReplacement: "Unicode",
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+            }
             if bKind == .rt {
                 return recordSyntaxNode(
                     ref c,

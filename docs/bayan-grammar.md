@@ -351,7 +351,7 @@ type OrderPlaced = Event<Order.placed> uses net, alloc, suspend
 - Derived forms compute their effects: the `-ed` copy adds `alloc` for heap-owning types, the allocating form of `xInto` adds `alloc`, and `tryX` keeps `x`'s effects. `bayan expand` will show them (deferred).
 - Package capabilities are an upper bound: a package without `.net` cannot contain a function that `uses net`, even transitively.
 - Logging is ambient: `log` is allowed in pure functions and never allocates.
-- Handlers are supplied with `provide`; `context` is only the value (`context.Io`). Handler names are the effects except `suspend` (which is not a `provide` handler), plus `log`, `io`, and `allocator` (`provide io:`, `provide allocator:`; [BYN6101](diagnostics/BYN6101.md) otherwise). The test runner provides `console` per test as a capture buffer.
+- Handlers are supplied with `provide`; `context` is only the value (`context.Io`). Handler names are the effects except `suspend` (which is not a `provide` handler), plus `log`, `io`, and `allocator` ([BYN6101](diagnostics/BYN6101.md) otherwise); only the `allocator` and `io` handlers work today (`provide allocator:`, `provide io:`). The test runner provides `console` per test as a capture buffer.
   ```csharp
   provide net: FakeNet(label), clock: FakeClock(at: Date(year: 2026, month: 12, day: 1)) {
       try shipAll(order, by: carrier)
