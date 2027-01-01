@@ -3286,3 +3286,243 @@ Open: the owner holds 0.5.9 until the lambda/arena use-after-free is closed (not
 Done, on `dev` (`fa3a268a64`): recovered and finished `worker/lead-gem-neon-ciyb` (Q1444), closed the three `reviewer-gpt-rfhh` findings plus the `ref`-parameter callback-key overwrite, `switch`-guard, and short-circuit `never` edge cases, fixed the `t25FreesStorage` cyclic-type stack overflow (`laws / laws` SIGSEGV), updated `emit/run-c.sha256` and `bootstrap/bayan.c`, and resolved the `through:` lint ratchet and `spawn-readonly-view` 16-byte LSan leak.
 
 Verified on `wp1` and `wlt1`: ASan/LSan `leakshapes` + 10 new Q1444 `run/` cases (56 passed, 0 bytes leaked), Fil-C gate (`rc=0`, 0 findings), TSan gate (0 findings across 85 golden + 85 runtime tests), `std-naming-lints`, `result-cache` R22 (4/4), `bayan` test blocks, `parity`, `repo`, `runtime`, `docs`, and `wlt1` shard 2/2 (21,311 passed, 0 real failures). Running `ship.sh gates 0.5.9` next.
+
+# 2026-12-29: Wave 3.1 Phase 1 — Bayān MCP Code-Graph & Standard Handshake
+
+Implemented Wave 3.1 Phase 1 on `feat/wave3-mcp-code-graph`:
+- Added standard MCP `initialize` / `notifications/initialized` handshake (`2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, plus `ping`) in `tools/mcp/src/server/server.byn` alongside stateless `2026-07-28` (`server/discover`).
+- Fixed `tools/mcp/src/transport/transport.byn` so stdin read errors log and exit 1 (`hasReadFailed`).
+- Implemented Q1328 lookup in `src/driver/mcp.byn` (`$BAYAN_MCP` > sibling `bayan-mcp` beside `bayan` binary / resolved symlink > `PATH`), with unit test `src/driver/mcp.test.byn`.
+- Added compiler-backed `bayan query` (`src/driver/query.byn`, `src/driver/query.test.byn`) and exposed read-only MCP code-graph tools `symbols`, `definition`, `references`, and `callees` with deterministic JSON, full AST declaration line ranges, cycle-safe BFS, and `limit`/`maxBytes` token caps.
+- Updated `docs/tooling.md`, regenerated `bootstrap/bayan.c`, and added transcript replay sessions (`standard-handshake`, `initialize-negotiate`, `code-graph`).
+
+# 2026-12-29: Wave 0.3f format peak RSS reduction and fix per-file arenas
+
+On `fix/wave0-format-fix-arena`: isolated `restyle` operator probes in per-probe `Arena`s and eliminated redundant re-lexes in `src/driver/format.byn`, added per-file `Arena` scoping to `packageNames` in `src/driver/walk.byn`, added per-round/per-check `Arena`s and an unchanged-output fast path in `src/driver/layout.byn`, wrapped `bayan fix` (`fixModule` per-pass/per-file/final-check and `typedFixes` per-root trials) in `Arena`s in `src/driver/fix.byn`, added two 64 MB peak RSS bound tests in `src/driver/bounds.byn`, and regenerated `bootstrap/bayan.c`.
+
+# 2026-12-29: Wave 2.1 memory-gate audit P0
+
+On `fix/wave2-memory-gate-p0`: wrapped `bayan lsp` message read/handle/frame in a per-message `Arena` backed by a fixed 64 KiB `LspReader`, removed dead write-only `server.documents[uri]` state, added a 500×64 KB `didChange` bound in `src/driver/bounds.byn`, extended `tests/tooling/mcp/bound.sh` to drive 2,000 requests through `"$BAYAN_EXE" mcp`, added `--tools` ASan/LSan instrumentation (`bayan`, `bayan-lsp`, `bayan-mcp`) in `scripts/hardening/sanitize.sh`, wired `leak-shapes-linux-x64` (`--leak-shapes` + `--tools`) into `.github/workflows/ci.yml`, and regenerated `bootstrap/bayan.c`.
+
+# 2026-12-29: Wave 3.3a stdlib polish (`Set<T>`, `assertPanics`, `Io.append`, same-file `Fs.rename`)
+
+On `feat/wave3-stdlib-polish`:
+- Added `std.collections` (`lib/std/collections/set.byn`, `Set<T> where T : struct`) with `empty`, `create(from:)`, `length`, `isEmpty`, `hasItems`, `contains`, `containsAll`, `containsAny`, `equals`, `add`, `addAll`, `remove`, `clear`, `merge`/`merged`, `filter`/`filtered`, `subtract`/`subtracted`, `elements`, `copy`, and `copy(to: arena)`.
+- Added `assertPanics(body)` / `assertPanics(body, with: text)` (also `Test.assertPanics`), backed by `byn_panic_catch` in `runtime/bayan-rt.c` (fiber-state-aware, running inner `defer panicking` handlers).
+- Added `File Io.append(string path)` (Q1390): POSIX `O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC` with `write()`, Windows `OPEN_ALWAYS` with atomic EOF `OVERLAPPED` writes (`0xFFFFFFFF`/`0xFFFFFFFF`).
+- Made same-file and same-directory `Fs.rename` succeed across macOS, Linux, and Windows under both `replacing: false` and `replacing: true` (Q1423), while still rejecting distinct hard links with `replacing: false`.
+- Added unit tests (`lib/std/collections/set.test.byn`), 4 `tests/cases/run/` cases, updated `tests/cases/emit/run-c.sha256` and `tests/cases/FREEZE.tsv`, and regenerated `src/semantics/stdsource.byn`, `src/driver/runtime.byn`, and `bootstrap/`.
+
+# 2026-12-29: Wave 3.3b language polish (Q1280, Q1377, Q1376, Q1333)
+
+On `feat/wave3-lang-polish`:
+- Allowed trailing commas before `)` in parameter lists (`src/parser/decls.byn` `parseParamsWith`, Q1280), while keeping leading/double commas as BYN1110.
+- Made unsuffixed whole-number literals adopt `dec` from their context (`let dec x = 0`, `price * 3`, `3 * price`, `cond ? 0 : price`, `dec?`, `switch`, Q1377) in `src/semantics/express.byn` and `src/semantics/express3.byn`, keeping typed constants, suffixed literals, floats, and out-of-range whole numbers rejected.
+- Changed `dec(x)` on a runtime float (or suffixed float literal) to emit BYN2304 help text naming `dec.fromF64(x, digits: n)` with no fix-it (`src/semantics/express3.byn` `t21BindConversion`, Q1376), while keeping the `0.1dec` fix-it for unsuffixed float literals.
+- Extended `I.saturatingFrom(x)` to accept integer operands in addition to floats (Q1333): updated `src/semantics/calls.byn`, `src/semantics/fold.byn` (+ `src/semantics/fold-t29.test.byn`), `src/emitter/cprint/builtin.byn`, and added `byn_sat_<T>_i`/`byn_sat_<T>_u` helpers in `runtime/bayan-rt.h`.
+- Added 3 `tests/cases/run/` cases and 2 `tests/cases/diag/` cases, updated 4 affected `diag/` expected files, `tests/cases/emit/run-c.sha256`, `tests/cases/FREEZE.tsv`, `src/driver/runtime.byn`, and regenerated `bootstrap/`.
+
+# 2026-12-29: Wave 3.3c — `?.` optional chaining (T31 B1), zero-length array clang init, and `bayan check` covering `tests/`
+
+On `feat/wave3-optional-chaining` (0.5.10 Wave 3.3c):
+- Implemented `?.` optional chaining (spec §3.6, T31 B1) across `src/parser/exprs.byn`, `src/semantics/{symbols,ctx,binder2,calls2,calls3,calls4,ownership,express,express2}.byn`, and `src/emitter/lowerassert.byn`: single evaluation of the receiver, full postfix-chain short-circuiting including arguments and `try`, optional flattening (`V?`), `void` statement calls, rejection of `ref this` (`BYN3104`) and `move this` (`BYN3204`), and `BYN2921` warning with fix-it to `.` on provably non-null receivers.
+- Fixed zero-length array C initialization (`u8[0] = []` and structs, tuples, nested arrays, constructors, `BDefault`, release helpers, map slots, and task joins starting with a zero-length array) via `zeroInit` in `src/emitter/cprint/{common,func,expr,drop,lock,helpers,fiber}.byn`.
+- Updated `bayan check` on projects (`src/driver/{commands,build}.byn`, `src/semantics/{ctx,compile,generics,cli}.byn`) to compile `tests/` (`includeTests: true`) while preserving `BYN0203` entry-point checking (`requireMain: true`) for app packages.
+- Added `tests/cases/run/optional-chaining.{byn,stdout}`, `tests/cases/run/array-zero-length.{byn,stdout}`, `tests/cases/diag/optional-chaining-ref-this.{byn,diag}`, `tests/cases/diag/optional-chaining-non-null.{byn,diag}`, and `src/driver/check-tests.test.byn`; updated `tests/cases/diag/{unsupported,generic-unsupported-once}.{byn,diag}`, `tests/cases/emit/run-c.sha256`, `tests/cases/DIVERGENCES.tsv`, `tests/cases/FREEZE.tsv`, `docs/{bayan-spec.md,diagnostics/BYN2921.md,diagnostics/BYN9200.md}`, and regenerated `bootstrap/bayan.c`.
+
+# 2026-12-29: Wave 4.4a — `bayan test --mutate --json` + `out/test/results.json` and deterministic wrong-label fix-its
+
+On `feat/wave4-mutate-json-fixits` (Spec 040 Phase 0, T0.2 + T0.3):
+- Allowed `bayan test --mutate --json` in `src/driver/test.byn` (still refusing `--mutate --coverage`) and extended `src/driver/mutate.byn` + `src/driver/quality.byn` to emit one structured JSON report (`summary` with `total`, `killed`, `survived`, `timedOut`, `notReached`, `marked`, `notEmitted`, `scorePercent`, `buildMs`, `meanMutantMs`, `maxMutantMs`; `surviving` with `id`, `file`, `span`, `operator`, `original`, `mutated`, `suggestedCase`; and structured `warnings` including `markedMutantKilled`, `markCoversNoMutant`, `testFailedUnmutated`).
+- Inside packages, `bayan test --mutate` now writes `out/test/results.json` alongside `out/test/bayan-quality.json`; default text output without `--json` is unchanged and exit code `3` on `minMutation` threshold misses is preserved (including under `--run --json`).
+- Extended `src/semantics/calls.byn`, `src/semantics/binder.byn`, and `src/semantics/diag.byn` so wrong particles and own-name labels in unambiguous positional slots emit structured `mismatch` (`kind: "label"`, `expected`, `actual`) and machine-applicable `fixes` replacement spans (`BYN2501`), while staying silent on overloaded or ambiguous calls; omitted-label `BYN5104` diagnostics also attach `mismatch` (`kind: "label"`).
+- Added unit tests in `src/semantics/json.test.byn` and `src/driver/mutate-t29.test.byn`, updated `src/driver/test-t29.test.byn` and `tests/parity/cli-external-mode/mutate-with-coverage-or-json-is-a-usage-error/`, added `tests/cases/diag/wrong-particle-fixit.{byn,diag}` and `tests/cases/diag-json/wrong-particle-fixit.{byn,jsonl}`, updated `tests/cases/diag/own-name-label-missing.diag`, `tests/cases/FREEZE.tsv`, `docs/bayan-spec.md`, and regenerated `bootstrap/bayan.c`.
+
+- **Harf B2 (spec §18) — C variadic `...` in `extern c`:** Added `isVariadic` to `FunctionDecl` (`src/parser/nodes.byn`) and accepted trailing `, ...` after at least one fixed parameter inside `extern c` in `parseParamsWith` (`src/parser/decls.byn`), rejecting `...` outside `extern c` (including `@exportC`), with zero fixed parameters, duplicated, or followed by another parameter. Propagated `isVariadic` to `FunctionSymbol` (`src/semantics/symbols.byn`, `src/semantics/compile.byn`, `src/semantics/declare2.byn`), rejected `out` pointer parameters on variadic externs, and allowed `>= fixed` positional arguments in `t21BindArgumentList` / `t20BindVariadicArgument` (`src/semantics/calls.byn`) with C-ABI type checks. Emitted `, ...` prototypes directly without `static inline` wrappers in `t6ExternProtos` (`src/emitter/cprint/program.byn`), extracted `cNullablePointerOut` (`src/emitter/cprint/types.byn`), and emitted C default argument promotions (`f32`/`c_float` -> `double`, sub-`int` integers and `bool` -> `int`), nullable pointer unwrapping, and pointer return checks at variadic call sites in `src/emitter/cprint/expr.byn`. Added `run/extern-c-variadic`, `diag/extern-c-variadic-placement`, and `diag/extern-c-variadic-args` cases.
+
+- **Harf B5 & B3 (Q520, Q1316) — module-level `public const`, `List.removeFirst()`, and `Io.stdout.flush()`:** Accepted `public`/`private` modifiers on module-level `const` in `src/parser/decls.byn` and checked `c.consts[constId].access` in `src/semantics/express2.byn` so cross-module reads of `public const` succeed while non-public constants remain BYN2028; added `List.removeFirst()` across `src/semantics/` (builtins, binder, regions) and `src/emitter/` (lowering, ownership/drop, C emission with `memmove` and empty-list panic matching `removeLast()`); added `Io.stdout.flush()` / `Io.stderr.flush()` (`uses console`) calling `byn_stdout_flush()` / `byn_io_write` cleanly under `Io.Hosted` with documented failure and backpressure policy. Added `run/public-const`, `diag/const-not-public`, `run/list-remove-first`, and `run/io-stdout-flush` cases.
+
+- **Harf B6 (`.compute` under `Io.Hosted`):** Allowed `BYN_IO_HOSTED` in `byn_compute_place()` and added `byn_worker_drain()` to `byn_io_turn()` in `runtime/bayan-rt.c`, with `tests/cases/run/io-hosted-compute.byn`.
+
+- **Harf B1 (spec §4.2, 027 T263) — module-level `var Atomic<T>`:** Allowed top-level `public`/`private` `var` declarations in `src/parser/decls.byn`, declared module-level `var Atomic<T>` (explicit `var Atomic<T> name = …` or inferred `var name = Atomic(…)` / `Atomic<T>(…)`) as static storage in `src/semantics/compile.byn` and `src/semantics/binder.byn` (validating supported `bool`/integer inner types and compile-time constant `Atomic(...)` initializers while keeping BYN0204 for non-`Atomic` module `var`), added `Atomic<T>(init)` explicit type-arg construction in `src/semantics/calls2.byn`, guarded direct reassignment (`calls4.byn`) and implicit copies (`ownership.byn`), and emitted static C globals in `src/emitter/cprint/data.byn` and `src/emitter/cprint/program.byn` (including `--split-c` external declarations). Added `run/module-var-atomic`, `run/module-var-atomic-cleanup`, `diag/module-var-atomic-errors`, and `diag/module-var-not-public` cases.
+
+- **Wave 0.2 / Plan 030 (`BYN_FIBER_THREAD`) — Fil-C fiber backend verification and closeout:**
+  - Verified the landed multi-worker `BYN_FIBER_THREAD` backend (`6fb7798fa4`, including per-carrier `byn_fiber_carrier`, `byn_stdout_flush_locked` `errno` read after `fwrite`/`fflush`, and retired `.filc-no-fibers` fallback skip list in `scripts/hardening/filc.sh`) on `wp1` (Debian WSL x86_64, Fil-C `0.687`) at `3f8b963066`: `scripts/release/preflight.sh --host local --only filc` passed (`golden 984 passed, 0 failed; findings 0; did not build 0; fibers unchecked 0; excluded 19 extern-c + 6 .filc-slow`, 616 s), and `CC="cc -DBYN_FIBER_FORCE_THREAD -pthread" bash runtime/tests/run.sh` passed (`85 ok, 0 failed, 17 skipped`).
+  - Fixed a regression in `scripts/hardening/filc.test.sh` (from `0182883641`) where `--only run/leak-shape-map` matched only a `.filc-slow`-marked case so `filc.sh` skipped the golden runner; updated the selector to `--only run/leak-shape-m` so both marked and unmarked cases are selected (`56 passed, 0 failed`).
+  - Updated `docs/handoffs/2026-12-09-filc-thread-evidence.md` (T7 `wp1` evidence and verified status), `docs/plans/2026-12-09-030-filc-fiber-backend.md` (`Status: done`, `Release: 0.5.10`), and `work/tasklist.md` (ticked T4).
+
+- **Spec 039 Phases 4–5 (R12–R18) — Local build speed, driver cache completions, and host offload speed:**
+  - **R12 (`--split-c` Phase 2):** Added `src/emitter/cprint/split.byn` and updated `src/emitter/cprint/{program,types,expr,func,helpers,drop,own,channel,child,fiber}.byn` to emit content-hashed symbol literals (`byn_sym_<sha256-16>`), path-hashed file symbols (`byn_file_<sha256-16>`), and symbolic error constants/fields (`BYN_ERR_<module>__<set>__<variant>`, `e_<suffix>`) in `--split-c` mode while keeping whole-TU emission byte-identical (`emit/run-c.sha256` verified). Wired `split: o.split` into `bayan build --emit-c --split-c` and `t9KeyHead` (`src/driver/build.byn`, `src/driver/cache.byn`). Parallelized missed `.c` unit compilation in `t9CompileSplit` across `BAYAN_JOBS` / `min(cpuCount, 8)` fibers using `Io.Evented` + `Io.start` + bounded `t13CaptureStderr` capture with deterministic unit-order error reporting and `t9Attempts` retry. Added `objects/` counts/bytes to `bayan cache stats` (printed when `objects > 0`, preserving frozen empty-cache goldens), added `bayan cache clean`, and added `bound: objects/ eviction enforces entry and shared byte caps (Spec 039 R12)` and `spec-039: --split-c Phase 2 ...` tests in `src/driver/bounds.byn`.
+  - **R13 & R14 (Unified `stage1-cache.sh` & stage-0 optimization):** Moved `scripts/stage1-cache.sh` to `<git-common-dir>/../.cache/stage1` with `CACHEDIR.TAG`, 6-entry LRU + 2-hour active grace, and a canonical `identity` / `stage0-opt` helper (`-O0` for `zig cc`, `-O1` for host `cc`, overridable via `BOOTSTRAP_STAGE0_OPT`), unifying `scripts/dev.sh`, `scripts/bootstrap-build.sh`, and `scripts/test.sh` onto one cross-worktree key schema.
+  - **R15 (Decision 026 items 6 & 8 + Plan 026 single-pass hash):** Wired shared bounded `BAYAN_CACHE` (`LLM_EVAL_CACHE`, default `tmp/llm-eval-cache`, `BAYAN_CACHE_MAX_MB=512`) across `scripts/ci/llm-eval-smoke.sh`, `tools/llm-eval.byn`, and `scripts/evals/llm-sandbox.sh` (`--write-cache` on build/test steps only). Removed the absolute checkout root path from `projectKey` (`project-v2`), added normalized relative-path `--package` keying and relative `out/` manifest row resolution in `src/driver/cache.byn` and `src/driver/build.byn`, and added single-pass disk-read verification (`t9TreeHashCounted`) plus cross-worktree cold/warm parity tests.
+  - **R16–R18 (Host offload speed):** Added single-round-trip remote ref probing and incremental `git bundle` transfer (with zero-change `--bundle none`, automatic full-bundle fallback, and `prepush` `--have-origin-refs` skipping redundant HTTPS fetches) in `scripts/hosts/run.sh` and `scripts/hosts/in-clone.sh`; replaced cliff-edge `zig-cache`/`zig-local` wipes with flocked 75%-watermark `lru_trim_dir`; added `BAYAN_PINNED_CACHE` support to `scripts/pinned-bayan.sh` wired to `~/code/.hosts/pinned-bayan` in `scripts/hosts/in-clone.sh`.
+  - **Verification:** Regenerated `bootstrap/bayan.c` on `wp1` (85 s); passed `pinned-bayan.test.sh`, `hosts.test.sh`, `bootstrap-build-cache.test.sh`, `test-need-driver.test.sh`, `llm-eval-smoke.test.sh`, `llm-sandbox.test.sh` (62/62), `src/emitter/cprint` (598/598), `src/driver` targeted slice (`driver t29:`, `spec-039:`, `bound: objects/`, `build-key:` — 126/126), `golden emit/` (1/1), `cli/SelfhostDefaultT3Tests/` (28/28), and `cli/SelfhostDefaultT9Tests/ASplitBuildRecompilesOneUnit` (3/3). Synced `docs/specs/039-cache-build-ci-speedups/039-tasks.md` checkboxes for Phases 1–5.
+
+# 2026-12-30: Wave 0.3 high-severity infra, test, and memory-hygiene bugs
+
+Audited and closed Wave 0.3 of `docs/plans/2026-12-29-063-release-0510-roadmap.md` on `fix/wave-03-high-sev-bugs`:
+
+- **Already fixed on `dev` (re-verified):**
+  - (a) `scripts/cleanup/remote-test-clones.sh` fail-closed `/proc/<pid>/cwd`, local-only `RTC_*` env guards, and `systemd --user` exemption (`be37c2db4d`, `6693276868`; `remote-test-clones.test.sh` pass).
+  - (c) `tools/fuzz/region-gen.byn` 3 task blocks (`send`, `panicret`, `refnoise`) fixed and wired into `scripts/test.sh` `bayan` part (`429026b631`; 63/63 pass on `wp1`).
+  - (e) `scripts/ci/pre-merge.sh` runs all gate scripts from `HEAD` instead of the merged tree (`c189c3a0a3`; `pre-merge.test.sh` pass).
+  - (f) `src/driver/format.byn`, `layout.byn`, `walk.byn`, and `fix.byn` per-probe/per-file arenas and 64 MB peak RSS bounds (`fa035a6245`, `be5af2248f`).
+- **Newly fixed:**
+  - (b) Provisioned non-root user `sy` (`uid=1000`, linger enabled, pinned zig `0.17.0`) on `wlt1` WSL and updated `scripts/hosts/lib.sh` (`wsl -u sy -- bash -lc`) and `scripts/hosts/hosts.test.sh` (`6e2f52af54`). Verified `run.sh --host wlt1 setup` and all 13 previously root-failing permission `cli/` golden cases passing on `wlt1` (13/13 pass).
+  - (d) Fixed `tests/cases/run/ide-p2-streams.byn` (`aa8bf7c8b7`) to locate `tests/cases/inputs/ide-p2-child.byn` by walking upward to root from `.` and `BAYAN_EXE` inside a scratch `Arena` instead of stopping at 6 levels (which caused golden mismatches with 0 findings under deeper or external `HARDEN_DIR` / `BAYAN_SCRATCH_DIR`), and updated `tests/cases/emit/run-c.sha256` and `tests/cases/FREEZE.tsv`. Verified on `wp1` under ASan (default, deep, and external `HARDEN_DIR`: 1/1 pass, 0 findings each) and LSan (183 B vs 684 B ratchet).
+
+# 2026-12-30: Wave 2.1 memory-gate audit P0 verification & docs closeout
+
+Audited Wave 2.1 (`work/digest/2026-12-28-memory-gate-audit.md` P0) against `dev` (`2a59c870bc`). All four P0 code/CI items were already landed in `2c09265359` (`fix/wave2-memory-gate-p0`: `cdcdff3de1`, `3c4c3c2171`, `cd7207fc3c`, `b68d158149`) and freshly verified on Linux (`wp1`) at `2a59c870bc`:
+
+- `src/driver/lsp.byn` + `src/driver/bounds.byn`: `bound: bayan lsp handles 500x64 KB didChange messages under 64 MB` passed at `8,080 KB` peak (504 replies, 502 clean, `0.98s`); `lsp:` unit tests `6 passed · 0.02s`.
+- `tests/tooling/mcp/bound.sh`: `bayan-mcp` `2,848 → 2,912 KB` (+64 KB), `bayan mcp` relay shim `2,848 → 2,912 KB` (+64 KB), 100×1 MB blank lines `3,604 KB` (all under 8,192 KB bound / 1,024 KB growth).
+- `scripts/hardening/sanitize.sh --leak-shapes`: `46 passed, 0 failed; leaking 0 keys, 0 bytes; over ratchet 0` (`rc=0`, `110s`).
+- `scripts/hardening/sanitize.sh --tools`: `built 3/3, smoke 3/3; leaking 2 keys, 4184 bytes (unratcheted); findings 0` (`bayan-lsp` 0 B, `bayan-mcp` 89 B, `bayan` 4,095 B; `rc=0`).
+- Local validation: `.github/workflows/ci.yml` YAML valid, `bash -n` clean on all scripts, `sanitize.test.sh` `115 passed, 0 failed`, `memory-gate.test.sh` `PASS`.
+
+Updated `docs/memory-leaks.md` to record the verified `bayan lsp` and `bayan mcp` bounds and `ci.yml`'s `leak-shapes-linux-x64` (`--leak-shapes` + `--tools`) job.
+
+# 2026-12-30: Wave 2.2 Memory-Gate Audit P1 & P2 Follow-ups
+
+Implemented the Wave 2.2 memory-gate audit P1 and P2 follow-ups from `docs/plans/2026-12-29-063-release-0510-roadmap.md` on branch `feat/wave-22-memory-gate-p1-p2`:
+
+- **`bayan-lsp` workspace budgets, `dropTooLarge` cap, and teardown order (`editors/language-server/src/`):** Enforced `overBudget` in `Workspace.open()` (evicting closed disk files first before rejecting with `-1`, handled in `server.byn` `didOpen`), capped `tooLargeKeys`/`tooLargeArena` at `maxTooLarge = 4096` with FIFO eviction in `dropTooLarge()`, reordered `Workspace` struct fields so all `Arena`s are declared before the containers referencing them (matching Bayān's last-first field drop order), and released container fields before `reset()` in `put()`, `removeSlot()`, `clearIndex()`, `removeFolder()`, `dropTooLarge()`, and `unmarkTooLarge()`. Added unit tests in `editors/language-server/src/bounds/bounds.byn`.
+- **Untimed `Io.run` capture accounting (`runtime/bayan-rt.c`, `src/driver/runtime.byn`):** Added `byn_mem_note` accounting in `byn_bytes_reserve` and `byn_capture_add` so untimed `Io.run` capture buffers respect `BAYAN_MAX_MEMORY`, verified by `bound: untimed Io.run capture respects BAYAN_MAX_MEMORY` in `src/driver/bounds.byn`.
+- **T259 concurrency bounds (`src/driver/bounds.byn`, `scripts/release/memory-gate.sh`, `memory-gate.test.sh`):** Added and gated `bound: 10,000 .compute spawns under limit: 8 stay under 32 MB`, `bound: 100 MB through a channel from a compute child stays under 32 MB`, and `bound: Mutex, AsyncMutex and Arc churn stays under 16 MB`.
+- **Driver walk budgets & directory skips (`src/driver/walk.byn`, `walk-t29.test.byn`):** Added `Library`/`target`/`out`/`build` skips in `t6IsSkippedDirectory` and file/byte/directory budgets (`walkMaxFiles = 20000`, `walkMaxBytes = 256 MiB`, `walkMaxDirs = 200000`) to `bynFiles` (`packageNames` per-file arena was already present).
+- **Parser recursion depth cap (`src/parser/`, `docs/diagnostics/BYN1305.md`, `tests/cases/diag/parse-nesting-too-deep.*`):** Allocated `BYN1305` (`nestingTooDeep`), capped parser recursion at `maxParseDepth = 512` across expressions, binary/prefixed ops, statements, blocks, types, patterns, and declarations plus `maxScanDepth = 256` in `scanTypeNested`, unwinding cleanly to EOF with one diagnostic. Regenerated `docs/DIAGNOSTICS.md` and `src/driver/diagdocs.byn`, updated `scripts/ci/diagnostic-codes.test.sh`, and added `diag/parse-nesting-too-deep` plus 6 parser unit cases in `src/parser/parser-t29.test.byn`.
+- **Selfhost peak RSS (+20%) & Windows `peak-rss` (`scripts/release/`, `.github/workflows/release.yml`):** Added `scripts/release/peak-rss.ps1` (Win32 `GetProcessMemoryInfo` `PeakWorkingSetSize`/`PrivateUsage` wrapper wired from `scripts/release/peak-rss.sh` on Windows), `scripts/release/selfhost-rss.sh` (+20% cap over per-OS baseline) with `scripts/release/selfhost-rss.test.sh`, wired both into `.github/workflows/release.yml` (`memory-gate` and Windows `build`), and updated `scripts/release/release-workflow.test.sh` and `scripts/ci/script-tests.sh`.
+- **Catalog cleanup (`docs/memory-leaks.md`):** Updated the stale `byn_io_read*`/`list_dir` error-path row (frees already present), parser recursion row (`BYN1305`), and untimed `Io.run` row.
+
+# 2026-12-30: Wave 2.3 Plan 062 Stages 0.3–0.4, Item 1.1, and Stage 1
+
+Completed Wave 2.3 (`docs/plans/2026-12-29-063-release-0510-roadmap.md`, Plan 062 Stages 0.3–0.4 and Stage 1) on branch `feat/wave-23-plan-062-s0-s1` and verified on Linux (`wp1`):
+
+- **Stage 0.3 (`BoundKind` completeness walker test):** Verified `src/semantics/bound-walker.test.byn` (landed in `1f21cfd637`, including the dummy-`BoundKind` failure test) passes inside `src/semantics` (`539 passed`, `0.70s`) under `BAYAN_VERIFY_OWNERSHIP=1`.
+- **Item 1.1 (`BAYAN_VERIFY_OWNERSHIP=1` on `bayan_tests`):** Enabled `BAYAN_VERIFY_OWNERSHIP=1` for every `src/`, `lib/std/`, and `tools/fuzz/region-gen.byn` test block in `scripts/test.sh` (with unit coverage in `scripts/test.test.sh`). The first `wp1` run caught 2 real leaks in `src/driver/cache.byn:3141-3142` (temporary `t9CopyStrings` lists passed to `spawn t9SplitWorker` inside a loop, Q1440); fixed by binding `workerCompiler` and `workerFlags` before `scope` and regenerating `bootstrap/bayan.c`. Re-verified on `wp1`: `scripts/test.sh --only bayan` `pass` (`456s`, `rc=0`) across all `src/`, `lib/std/`, and `region-gen.byn` test blocks.
+- **Stage 1 (shape matrix *held × where × how × control flow × end* with safe twins under ASan+LSan and TSan):** Extended `tools/fuzz/shape-matrix.byn` from 220 to 336 programs adding `Owned<Box>` / `union` (`where`), `direct` / `twocalls` / `pattern` (`how`), `branch` / `loopcarry` / `defer` / `earlyexit` / Q1444 arena-callback (`control flow`), `assign` / `move` / `append` / `clear` / `StrBuf` `insert` & `take` (`what ends it`), `.compute` TSan cells, table-driven hole detection (`expectUnsafe`), false-rejection counting, and `--safety-only` mode; wired `--shape-matrix` / `--only-shape-matrix` / `--build-driver` into `scripts/hardening/fuzz-gate.sh`, `scripts/hardening/fuzz-gate.test.sh`, and `docs/RELEASING.md`.
+  - **`wp1` full matrix run (`567d7924d0`, `223s`, `rc=0`):** unit tests `6 passed · 0.11s`; `programs 336: clean 129, refused 204, holes 0, approved 3, false-rejections 0, leaks 39, failing 0, not checked 0; live controls 207, failing 0`. All 39 leaks are known `string`/`StrBuf` gaps (Q1400 / Spec 033 / Spec 036 R1); 0 non-string leaks, 0 unapproved holes, 0 false rejections.
+  - **Q1439's 3 accepted shapes re-tested under TSan:** all 3 remain accepted (owner-approved known hole until Plan 062 Stage 2 / 0.6.0) with all 3 safe twins passing TSan cleanly:
+    - `q1439-shape1-nested-compute`: accepted (`tsan data race`)
+    - `q1439-shape2-across-call`: accepted (`sanitizer clean` on single schedule; caught by table's `expectUnsafe`)
+    - `q1439-shape3-struct-field`: accepted (`tsan data race`)
+- **Stage 0.4 (`scripts/hardening/fuzz-gate.sh`, seed 7 on `wp1`):** `region-gen` (200 cases, byte-identical, 80 accepted / 120 rejected, 0 other-code failures) PASS; `region-gen-tasks` (200 cases, byte-identical, 2 accepted / 198 rejected, 0 other-code failures) PASS; `owner-fuzz` (50 cases, 0 UAF/double-free/verifier/harness failures, 28 clean, 8 `BYN3323` rejected) reported 14 LSan leak-only findings in 6 signatures (9 from `risky` error-union payloads Q311/Spec 036 R3; 5 from spawned/container leaks tracked for 0.6.0 leak closure).
+
+# 2026-12-30: Wave 2.4 — Safety Small Wins
+
+Implemented Wave 2.4 from `docs/plans/2026-12-29-063-release-0510-roadmap.md` on branch `feat/wave-24-safety-small-wins`:
+
+- **Spec 032 (R2, R1, R10, R12):**
+  - **R2:** Documented the checker exemption policy in `docs/bayan-contributing.md` (no new checker rule or exemption added on request; rewrite the program or open a spec question with a counterexample).
+  - **R1:** Added `BYN8901` (`needlessUnsafe`, Warning per Spec 032 OQ1 and allocated in `89xx` per Spec 038 R6 via new `890` group in `scripts/docs/data/diagnostic-groups.tsv`) with a machine-applicable fix-it removing the `unsafe because` wrapper while preserving its body (`src/semantics/{codes,ctx,typeresolve,express2,binder2,binder3}.byn`, `docs/diagnostics/BYN8901.md`, `docs/DIAGNOSTICS.md`, `src/driver/diagdocs.byn`, `tests/cases/diag/needless-unsafe.{byn,diag}`).
+  - **R10:** Added `scripts/hardening/nonnull-o2.sh` compiling emitted C of non-null trap cases at `-O2` under both `clang` and `gcc` in `safe` and `fast` modes (`16 passed, 0 failed`).
+  - **R12:** Ran a throwaway-branch checker-exemption audit on `wp1` across `src/driver`, `lib/std/*`, and 989 single-file `tests/cases/run/*.byn` cases and recorded all 8 exemptions (`7 KEEP`, `1 SHRINK`, `0 REMOVE`) in `docs/audits/2026-12-30-spec-032-r12-exemption-audit.md`.
+- **Spec 036 R5 (`t68Writable` audit):** Audited all 15 `HandleKind` variants, `BuiltinKind` value types, and `.unionType` in `src/semantics/region2.byn` (delegated from `src/emitter/cprint/fiber.byn`): added `t68Shape` check for `.mutex`/`.asyncMutex`, explicit writable handling for `.mutexGuard`/`.asyncMutexGuard`/`.reserved`/`.registration`, recursive `.arc` check, immutable value builtins `.uptime`/`.symbol`, and `.unionType` field walk; covered by `src/emitter/cprint/fiber-t29.test.byn` and `tests/cases/run/fiber-own-arena-handles.{byn,stdout}`.
+- **Plan 015 LOWs:** Bounded frontend compile/lower/emit lifetime in `Arena` before `t9Build` in `src/driver/{test,mutate,dist}.byn` (via pre-arena `StrBuf` `T15Span` pool), documented `--emit-c` intentionally staying in `General` (`src/driver/build.byn`), and added a `t42SummaryInArena` `c.sink >= 0` + `General` churn test in `src/semantics/region-t29.test.byn`.
+- **Plan 020 (steps 9 & 11):** Added emitted-C linter `tools/clint.byn` + `scripts/hardening/clint.test.sh` (checking `#line` hygiene, trap/bounds form, `__builtin_unreachable`, and C11 denylist with string/comment stripping), and implemented `--sanitize [address|undefined|thread|leak,...]` on `build`/`run`/`test` and `BAYAN_CFLAGS_EXTRA` in `src/driver/{cc,cache,build,test,mutate}.byn` with full cache-key isolation (`cc-t29.test.byn`).
+- **Plan 006 W1:** Audited all 296 `runtime/libc-uses.txt` symbols in `docs/security/runtime-libc-audit.md` (with Zig `0.17.0` / musl `1.2.5` / Windows UCRT pin), added `scripts/ci/runtime-libc-audit.test.sh` (registered in `scripts/ci/script-tests.sh`), rejected interior NUL in `byn_env_get`, tightened `errno` and `clock_gettime`/`QueryPerformanceCounter` checks in `runtime/bayan-rt.c`, added Bayān surface comment on `byn_map_find` in `runtime/bayan-rt.h`, synced `src/driver/runtime.byn`, and added `tests/cases/run/runtime-{interior-nul,errno-and-env}.{byn,stdout}`.
+- **Bootstrap & goldens:** Updated expected golden files + `tests/cases/FREEZE.tsv` in a dedicated commit (`e8ad944`, 58,328 rows) and regenerated `bootstrap/{bayan.c,bayan-rt.c,bayan-rt.h}` on `wp1` (`51ccccecf8`).
+
+Verification (`wp1` under `systemd-run` 4G cap + local gates):
+- `suite --only bayan`: `test: all passed` (510s).
+- `golden diag/ run/fiber-own-arena-handles run/runtime-interior-nul run/runtime-errno-and-env emit/`: 1,641 passed, 0 failed, 1 pending.
+- `runtime/tests/run.sh`: 85 ok, 0 failed, 17 skipped.
+- `scripts/ci/diagnostic-codes.test.sh`: ok (481 codes, 481 docs).
+- `scripts/hardening/nonnull-o2.sh --require-both`: 16 passed, 0 failed (`clang` + `gcc` at `-O2`, `safe` + `fast`).
+- `scripts/hardening/clint.test.sh`: ok (clean emitted C, string/comment exemption, 4 violation rules).
+- `bayan run --sanitize=address,undefined` and `BAYAN_CFLAGS_EXTRA` smoke on `wp1`: pass.
+- `scripts/docs/check.sh`, `scripts/ci/diagnostic-map.test.sh`, `scripts/ci/runtime-libc-audit.test.sh` (296 symbols), `scripts/ci/bash32-parse.test.sh`, `scripts/ci/golden-commit-check.sh`: all pass.
+
+# 2026-12-30: Wave 3.1 `bayan-mcp` release bundling, incremental index cache, and `unused` tool
+
+Completed the remaining Wave 3.1 (`bayan-mcp` code-graph) deliverables on branch `feat/wave-31-mcp-bundling-cache`:
+
+- **Release archive bundling:** Updated `.github/workflows/release.yml` and `scripts/release/package.sh` to build `bayan-mcp` (`bayan-mcp.exe` on Windows) alongside `bayan` and `bayan-lsp`, enforce glibc 2.28 symbol checks on Linux and machine-header validation across all 6 release targets, and bundle `bayan-mcp` inside every release archive. Updated `scripts/release/package.test.sh`, `scripts/release/release-workflow.test.sh`, and `docs/tooling.md`.
+- **Incremental index caching:**
+  - `src/driver/query.byn`: extracted a serializable single-pass `QIndex` (`symbols`, `funcNodes`, `edges`, `staticRefs`) cached at `<BAYAN_CACHE>/v1/query/<sha256>.idx` (keyed by compiler stamp + bounded workspace/dependency walk + per-file Arena-scoped SHA-256 content hashes, with `CACHEDIR.TAG`, atomic `.tmp` rename, 24 h stale-temp sweep, 64-entry LRU eviction, and `BAYAN_QUERY_CACHE=off` opt-out). Unchanged workspaces reuse the cached index across all code-graph operations without re-parsing or re-checking.
+  - `tools/mcp/src/server/server.byn`: added `QueryCache`, a bounded fixed-buffer in-memory response cache (32 entries / 128 KiB allocated once in `General`, zero reallocation in per-request arenas, automatically released on exit and invalidated on workspace stat-stamp changes or write tool runs).
+- **`unused` code-graph tool:** Added `bayan query unused` (`src/driver/query.byn`, `src/driver/main.byn`) and the read-only `unused` MCP tool (`tools/mcp/src/server/server.byn`) returning deterministic, `limit`/`maxBytes`-capped JSON of unreferenced internal (non-public) declarations, plus transcript replay coverage (`tests/tooling/mcp/code-graph-unused/`) and cache/invalidation verification (`tests/tooling/mcp/cache.test.sh`).
+- **Bootstrap:** Regenerated `bootstrap/bayan.c` on `wp1` (`230f0cb3af`).
+
+Verification:
+- Local: `scripts/release/package.test.sh` PASS, `scripts/release/release-workflow.test.sh` PASS, `.github/workflows/release.yml` YAML valid, `scripts/docs/check.sh` PASS.
+- `wp1`: `tests/tooling/mcp/replay.sh` (32/32 sessions pass), `tests/tooling/mcp/replay.sh --driver` (32/32 sessions pass through `bayan mcp`), `tests/tooling/mcp/cache.test.sh` PASS (on-disk cache hit/parity/invalidation + `tools/mcp/src/server` 17 passed), `tests/tooling/mcp/bound.sh` PASS (`bayan-mcp` 2,956 -> 3,004 KB / +48 KB growth; `bayan mcp` 3,004 -> 3,004 KB / 0 KB growth; 100x1 MB blank lines 3,588 KB; all <= 8,192 KB bound / < 1,024 KB growth).
+
+# 2026-12-30: Wave 4.4 Spec 040 Phase 0–1 (AI-Era 0.6.0 Runway)
+
+Implemented the remaining Spec 040 Phase 0–1 deliverables on branch `feat/wave-44-spec-040-phase0-1` (building on existing `bayan test --mutate --json`, `BYN5104`/`BYN2501` label fix-its, `Io.stdin.readAll()`/`readAllBytes()` `Untrusted<T>`, and base `bayan query` ops on `dev`):
+
+- **`bayan query` ops & `--budget` (Spec 040 R4):** Extended `src/driver/query.byn` (`QIndex` v2 with resolved/declared effects, error sets, `becomes`, bases, and typestate graphs) and `src/driver/main.byn` with `sig`, `members [--include-derived]`, `effects`, `state-graph`, and `callers` operations, plus `--json` and `--budget <tokens>` (`ceil(utf8_bytes / 4)` without mid-JSON truncation, emitting `"truncated"` and `"remaining"`), exit codes `0`/`1`/`2`, and unit tests in `src/driver/query.test.byn`. Added `effectBits`/`declaredEffectBits` and public `functionEffects`/`functionDeclaredEffects`/`functionFails` helpers in `src/semantics/ctx.byn` and `src/semantics/effects.byn`.
+- **Typestate reachability & dead-sink warnings (Spec 040 R3):** Allocated `BYN7902` (`stateUnreachable`) and `BYN7903` (`stateDeadSink`) via `scripts/agents/alloc-id.sh`, added `StateGraph`/`typestateGraph` and `checkTypestateGraphs` in `src/semantics/states.byn` (scoped to `private` and `@sealed` structs, wired in `src/semantics/compile.byn` with `@allow(BYN####) because "…"` suppression, zero C output diff), documented both in `docs/diagnostics/BYN7902.md` and `docs/diagnostics/BYN7903.md`, regenerated `docs/DIAGNOSTICS.md` and `src/driver/diagdocs.byn`, and added `diag/typestate-{unreachable,dead-sink,allow}` golden cases.
+- **Path-origin file taint (`Io.openUntrusted`, Spec 040 R8):** Added `Io.openUntrusted(Untrusted<string>) -> Untrusted<File>` and read-only `Untrusted<File>` members (`size`, `read`, `readAll`, `readAllBytes`, `identity`) returning `Untrusted<…>` in `src/semantics/{symbols,builtins,effects,region2}.byn` and `src/emitter/{lowerchannel,ltree/ltree,cprint/channel,cprint/drop,cprint/expr,cprint/file}.byn` (with zero-leak handle drop), plus `diag/io-open-untrusted-sink` and `run/io-open-untrusted` goldens.
+- **`bayan-eval` v0 & `bayan-extract` (Spec 040 R6–R7):** Extended `tools/llm-eval.byn` with `--mode plain|oracle`, `--max-turns`, `--surface code|prose` (exit 2 pre-1.0), `--guardrails`, multi-turn JSON-diagnostic + `bayan query --budget` retry feedback, `errorHistogram`, and unit tests. Added `tools/eval/bayan-extract.byn` (`--mode holes|repairs|mutants|prose`, strict `evals/llm/` and `--heldout-dir`/glob/marker decontamination fences, `--max-compiler-share 0.20` cap, deduplicated JSONL output, counts-only stdout, built-in unit tests) and `tools/eval/smoke.test.sh`.
+- **Bootstrap & frozen goldens:** Regenerated `bootstrap/bayan.c` on `wp1` (`be38a740a9`) and updated `tests/cases/emit/run-c.sha256` and `tests/cases/FREEZE.tsv` in separate Spec 019 R14 commits (`be14421`, `accb66c`).
+
+Verification (`wp1` under `systemd-run`):
+- `bayan` test blocks (`BAYAN_VERIFY_OWNERSHIP=1`): 1,406 passed on full `suite --only bayan` + fixed `query.test.byn` (1/1 pass).
+- Golden cases: `diag/typestate-*`, `diag/io-open-untrusted-sink`, `run/io-open-untrusted`, `run/stdin-readall-trusted`, `diag/stdin-readall-untrusted`, `emit/` — 8/8 passed.
+- Leak-shapes ASan/LSan (`leakshapes run/io-open-untrusted`): 47/47 golden passed, 0 keys / 0 bytes leaked, 0 over ratchet.
+- `scripts/ci/diagnostic-codes.test.sh`: ok (479 codes, 479 docs).
+- `tools/eval/smoke.test.sh`: PASS (`bayan-extract.byn` 3/3, `tools/llm-eval.byn` 4/4, `holes`/`repairs` extraction + decontamination + compiler-share cap + `prose` exit 2).
+- `tests/tooling/mcp/replay.sh` (32/32 sessions pass), `tests/tooling/mcp/cache.test.sh` (17/17 pass), `scripts/ci/llm-eval-smoke.test.sh` PASS, `scripts/ci/freeze-check.sh` ok (58,323 rows), `scripts/selfhost/gen-driver-files.sh --check` PASS, `scripts/docs/check.sh` PASS.
+
+- **Harf B4 (Q1403, Q1406) — Windows `Io.Hosted` & `Signals.open`:** Implemented the Windows `byn_hosted` helper thread on `byn_loop_iocp` (re-posting non-control packets, preserving failed overlapped I/O errors via `BYN_LOOP_KEY_IO_ERR`, draining `.compute` worker messages in `byn_io_turn()`) and Windows `Signals.open`/`take`/`receive`/`close` via `SetConsoleCtrlHandler` + ring buffer + `BYN_LOOP_KEY_SIGNAL` IOCP wakeups in `runtime/bayan-rt.c`. Enabled `io-hosted-turn-outside-panics`, `signals-conflict`, and `signals-blocking-io` on Windows and added `io-hosted-windows` and `signals-windows` tests.
+
+- **Windows multi-worker runtime (Lawh W3):** Implemented Windows worker threads (`CreateThread`, `WaitForSingleObject`, per-thread fiber cache cleanup with `DeleteFiber`/`ConvertFiberToThread`) and per-worker IOCP (`_Thread_local HANDLE byn_loop_iocp`, `byn_loop_child.iocp`, `byn_stdin_win.iocp`) in `runtime/bayan-rt.c`. Verified 7/7 worker and compute golden cases passing on `wlt1` (`workers-four-main`, `workers-percore`, `compute-collectall`, `channel-across-workers`, `cancel-source-across-workers`, `ownership-across-workers`, `panic-two-workers`).
+
+- **Spec 027 T247 & T282 (compute lock, Arc and Atomic run cases):**
+  - Added `run/mutex-compute-counter`, `run/arc-shared-read` and `run/atomic-counter`: eight `.compute` children add to one `Mutex<i64>` / `Atomic<i64>` 1000 times each (total 8000), four read one `Arc<List<i64>>` and join exact sums. Recorded and passing on wp1 (3/3); T247 and T282 ticked.
+
+- **Library `dyn ref` borrow summaries (`fix/dyn-ref-lib-borrows`):**
+  - Narrowed the conservative library-mode fallback in `src/semantics/region2.byn` (`interfaceOpenToConsumers`, wired into `bodiesOf` and `interfaceStoresThrough`) so `dyn ref` calls in library packages use conformer summaries when the interface is non-public or when compiling with `includeTests: true` (`bayan test`).
+  - Public interfaces in non-test library builds remain conservative for downstream conformers.
+  - Added unit coverage in `src/semantics/region2-t29.test.byn` and regenerated `bootstrap/bayan.c`. Unblocks Lawh's `0.5.9` upgrade.
+
+# 2026-12-31 — Guard `<linux/fs.h>` include for Fil-C
+
+## Summary
+- Guarded `#include <linux/fs.h>` in `runtime/bayan-rt.c` (and synced `bootstrap/bayan-rt.c`) with `#if defined(__has_include)` / `#if __has_include(<linux/fs.h>)` so Fil-C builds fall back to the existing `BYN_FS_IOC_GETFLAGS` / `FS_CASEFOLD_FL` definitions instead of failing C compilation on 973/1003 `filc` preflight cases.
+
+## Verification
+- `bash scripts/hosts/run.sh --host wp1 --ref HEAD regen` on `wp1`: `rc=0` (45s), only `bootstrap/bayan-rt.c` changed.
+
+# 2026-12-31 — Plug 4 LSan leaks, update 0.5.10 ratchet rows, and refresh `emit/run-c.sha256`
+
+## Summary
+- Fixed 4 real memory leaks surfaced by WSL `lsan` preflight:
+  1. `assert-diff-array` (1612B/12): added `byn_panic_with_diff_bufs` in `runtime/bayan-rt.{h,c}` (synced to `bootstrap/bayan-rt.{h,c}` and `src/driver/runtime.byn`) and updated `diffPanic` in `src/emitter/cprint/func.byn` to release all 4 `byn_strbuf_temp` writers before `longjmp`.
+  2. `std-set` (272B/5): allowed `.map` in `src/emitter/lowerkeep.byn` `.forStmt` and `.mapRemove` in `src/emitter/lowerdrop.byn` `ldBorrowReadOnly` so `Set<T>.subtract` passes `ldReadsOnly` soundly and drops temporary `Set` arguments.
+  3. `optional-chaining` (32B/1): added `ldIsOptionalChain`/`ldOptionalChainNoStore` in `src/emitter/lowerdrop.byn` so temporary `?.` subjects drop cleanly without double-freeing locals or escaping borrows.
+  4. `extern-c-variadic` (70B/3): added `.utf8Decode` to `ldReadsText` in `src/emitter/lowerdrop.byn`.
+- Added the 5 new 0.5.10 Spec 033 unowned-`string` test cases (`fiber-own-arena-handles`, `file-append`, `for-range-local`, `fs-rename-same-file`, `io-map`) to `scripts/hardening/lsan-ratchet.tsv`.
+- Regenerated `bootstrap/bayan.c`, `tests/cases/emit/run-c.sha256`, and `tests/cases/FREEZE.tsv`.
+
+## Verification
+- `wp1 regen` (`rc=0`, 173s) + `stage2` build on `wp1` WSL.
+- Targeted `sanitize.sh --lsan` on `wp1` WSL with `stage2`: `assert-diff-array`, `std-set`, `optional-chaining`, `extern-c-variadic` all `1 passed, 0 failed; leaking 0 keys, 0 bytes; over ratchet 0`.
+- `emit/run-c` updated and verified green on `wp1` WSL.
+
+- **Plan 021 T1 & T6 (agent guide + compiler memory report):**
+  - Extended `scripts/release/selfhost-rss.sh` with `--report` (report-only mode, no baseline gate; prints `<name> <exit> <peakKB>` for the selfhost build of `src/driver`, cold `$BAYAN_EXE check src/driver`, and optional `SELFHOST_RSS_STAGES` builds) instead of adding a separate `compiler-rss.sh` (repo rule: extend existing scripts). Added fake-bayan test cases in `scripts/release/selfhost-rss.test.sh` and documented weekly `wp1` offload usage in `docs/tooling.md`.
+  - Updated `AGENTS.md` (staying under 5000 bytes) with `bayan format`/`bayan fix`, JSON output flags (`--diagnostics json`, `--json`), `(not in 0.x)`/spec-only tags, and generated `docs/export/` rules.
+  - Marked T1 and T6 done in `docs/plans/2026-11-27-021-tooling.md`.
+
+- **0.5.10 Wave 3.3 (pre-0.6 language polish):**
+  - Landed `--link-object` (Q1419), `geo.Spot { … }` (Q431), generic type aliases, `core.Symbol` / BYN2912 (Q1313), `@cases` const lists (Q1329), array element diff (Q1372), `dec` digits (Q1378), float digits cap lift, `Fs.swap` / `Fs.caseRule` / `Io.map`, local `Range` `for` fix, `Owned<S>` → `Owned<dyn I>?`; 13 `run/` and 7 `diag/` cases.
+  - F4 float engine benchmark (`bench/float/`, report-only); F1/locale float engine checks on wp1: 0 diffs.
+  - Harness: BYN1305 and BYN2912 exempted as post-C#-reference codes (`goldenProgramCodes`, `goldenProgramClean`); 274 expected files re-recorded on wp1 (15949 passed, 0 failed), all diffs traced to the items above or the known stale temp numbering.
+  - With the earlier 3.3a/3.3b landings (`?.`, `Set<T>`, `assertPanics`, Q1390, Q1423, Q1280, Q1333, Q1376, Q1377, zero-length array init, `bayan check` over `tests/`) and Q1379 / Q1314 from 0.5.8, the Wave 3.3 list is closed.
+
+# 2026-12-31 — Fix Windows `wp1` preflight harness (`memory-gate` and `nightly-modes`)
+
+## Summary
+- `scripts/release/memory-gate.sh`: on `MINGW*|MSYS*|CYGWIN*`, accept `1 passed` + `1 (pending|skipped)` for T12 inputs-hash (`TheInputsHashDoesNotFollowLinks-2` is `macos linux` only); Unix keeps strict `2 passed`.
+- `scripts/pinned-bayan.test.sh`: use `bin/bayan.exe` on `MINGW*|MSYS*|CYGWIN*` to match `scripts/pinned-bayan.sh:31`.
+- `scripts/release/peak-rss.{sh,ps1}`: resolve `$1` via `command -v` + `.exe` + `cygpath -w` on Windows and switch `peak-rss.ps1` from `param(...)` to `$args` with `Get-Command` fallback (fixing `sh -c` `-Command` binding and `Win32Exception` in `tests/tooling/mcp/bound.sh`).
+- `scripts/ci/nightly-modes.sh`: on Windows for non-`#!` executables, run/wait via native `System.Diagnostics.Process` (`win-run.ps1`) so `abort()` exit code `0xC0000409` (`3221226505` / `-1073740791`) maps to `134` instead of MSYS2 `wait`'s `127`.
+- `tools/selfhost/result-cache.byn`: use `cygpath -w` in `resolveCommand`, `NUMBER_OF_PROCESSORS` instead of `getconf` on Windows, and handle Windows drive/UNC roots and `\` separators across path normalization and walking.
+
+## Verification
+- Local macOS: `memory-gate.test.sh` PASS, `pinned-bayan.test.sh` PASS, `peak-rss.test.sh` ok, `nightly-modes.test.sh` ok, `result-cache.byn` check + 2 unit tests pass.
+- Full verification via `scripts/release/preflight.sh --host wsl,wp1`.

@@ -1,5 +1,0 @@
-section: Added
-
-- Optional chaining `?.` (spec §3.6, T31 B1): evaluates the receiver once, short-circuits the rest of the postfix chain and its arguments when null, flattens `V?` (never `V??`), covers `try` across the full postfix chain, allows `void` non-`ref this` members as statements, rejects `ref this` mutation through `?.` (`BYN3104`) and `move this` (`BYN3204`), and warns `BYN2921` with a machine-applicable fix-it to `.` on provably non-null receivers.
-- Zero-length array clang initialization (`src/emitter/cprint/`): aggregates whose first C member is a zero-length array (`u8[0] = []`, structs/tuples/nested arrays starting with a zero-length array, `BDefault`, constructors, release helpers, map slots, and task joins) now emit `{}` instead of `{0}`, fixing `BYN9003` C compilation failures under clang.
-- `bayan check` in a project (`src/driver/commands.byn`, `src/semantics/`): now compiles and checks `tests/` (and module `*.test.byn` / `test` blocks) alongside `src/` while continuing to require `main` (`BYN0203`) for app packages.

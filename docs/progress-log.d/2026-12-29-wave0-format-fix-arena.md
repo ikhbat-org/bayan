@@ -1,3 +1,0 @@
-# 2026-12-29: Wave 0.3f format peak RSS reduction and fix per-file arenas
-
-On `fix/wave0-format-fix-arena`: isolated `restyle` operator probes in per-probe `Arena`s and eliminated redundant re-lexes in `src/driver/format.byn`, added per-file `Arena` scoping to `packageNames` in `src/driver/walk.byn`, added per-round/per-check `Arena`s and an unchanged-output fast path in `src/driver/layout.byn`, wrapped `bayan fix` (`fixModule` per-pass/per-file/final-check and `typedFixes` per-root trials) in `Arena`s in `src/driver/fix.byn`, added two 64 MB peak RSS bound tests in `src/driver/bounds.byn`, and regenerated `bootstrap/bayan.c`.
