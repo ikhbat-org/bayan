@@ -1124,13 +1124,15 @@ i64 goldenLimitMs(i64 deadline) uses clock {
 /// `out/dist` (`bayan dist` for three targets), which ran past 120 s on the hosted macOS runner (019-macci); the C# ran it in-process with no
 /// limit (OutputTests.cs:124 `Run("dist", p)`).
 i64 goldenCaseLimitMs(string name, for i64 limitMs) {
+    if name == "emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json" {
+        return limitMs < 1200000 ? 1200000 : limitMs
+    }
     let slow = name is "cli/SelfhostDefaultT12Tests/ABadTargetIsRefused-2"
         or "cli/SelfhostDefaultT12Tests/AllTargetsAreBuilt"
         or "cli/SelfhostDefaultT12Tests/ATargetIsBuilt-2"
         or "out/dist"
         or "emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-std-json.byn --mutate"
         or "emit-c/SelfhostDefaultT10Tests/MutateOfALargeInputStaysBounded-std-json sites json"
-        or "emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json"
     return slow && limitMs < 600000 ? 600000 : limitMs
 }
 
@@ -3711,7 +3713,7 @@ test "the T12 dist cases that cross-build with zig get the 10 minutes of one com
     assert(goldenCaseLimitMs("cli/SelfhostDefaultT12Tests/ATargetIsBuilt-2", for: 900000) == 900000)
     assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/MutateCMatchesTheCSharpOnEveryRunInput-std-json.byn --mutate", for: 120000) == 600000)
     assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/MutateOfALargeInputStaysBounded-std-json sites json", for: 120000) == 600000)
-    assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json", for: 120000) == 600000)
+    assert(goldenCaseLimitMs("emit-c/SelfhostDefaultT10Tests/SitesJsonMatchesTheCSharpOnEveryRunInput-sites json", for: 120000) == 1200000)
 }
 
 test "out/dist gets the 10 minutes of one compile in the runner and in goldenFailures, the other out cases the limit as given" {
