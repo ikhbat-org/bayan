@@ -1018,8 +1018,9 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
         for t in targets {
             for s in sources {
                 if s != t {
-                    // BYN3303 statically forbids storing a `Span`/`ReadOnlySpan` in a struct field or collection;
-                    // only a read-only span of plain values cannot also leak borrowed elements or a writable buffer.
+                    // A read-only span of plain values has no borrowed elements and no writable buffer to leak, so it is taken
+                    // as kept only if a body known here keeps it. That one can: BYN3303 refuses a span field, but not a
+                    // `List<ReadOnlySpan<T>>` one. A conformer in a downstream consumer is not seen.
                     if t == regionThis
                             && s >= 0
                             && receiver != -1
@@ -1027,7 +1028,8 @@ List<StorePair> t41Stores(ref Ctx c, for FuncId fn, by BExpr call) {
                         let argType = exprType(c, for: arguments[s])
                         if kindOf(argType) == .span
                                 && c.spanTypes[typeIndex(argType)].readOnly
-                                && t41PlainValue(ref c, for: c.spanTypes[typeIndex(argType)].element, at: 0) {
+                                && t41PlainValue(ref c, for: c.spanTypes[typeIndex(argType)].element, at: 0)
+                                && !knownBodyKeeps(ref c, for: fn, by: receiver, from: s) {
                             continue
                         }
                     }
@@ -1445,7 +1447,20 @@ bool interfaceOpenToConsumers(Ctx c, for InterfaceId iface) {
     return c.library && !c.includeTests && iface != -1 && c.interfaces[iface].access == .publicKeyword
 }
 
-List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
+/// Whether a body of this compilation that a call of `fn` on `recv` may run stores the argument `source` in its receiver.
+bool knownBodyKeeps(ref Ctx c, for FuncId fn, by BExpr recv, from i64 source) {
+    for body in bodiesOf(ref c, for: fn, by: recv, known: true) {
+        readSummary(ref c, for: body)
+        continue if !c.storeSummaries.contains(body)
+        for p in copyPairs(c.storeSummaries[body]) {
+            return true if p.source == source && p.target == regionThis
+        }
+    }
+    return false
+}
+
+/// With `known`, the bodies this compilation has, though others may run too.
+List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv, bool known = false) {
     let method = templateOf(ref c, for: fn) ?? fn
     return [] if isInvoke(c, for: fn) || (c.functions[fn].modifiers & 128) != 0
     if c.functions[method].iface == -1 {
@@ -1457,7 +1472,7 @@ List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
         return [method]
     }
     // A public interface in a library build may have conformers in downstream consumers not present here.
-    return [] if interfaceOpenToConsumers(c, for: c.functions[method].iface)
+    return [] if !known && interfaceOpenToConsumers(c, for: c.functions[method].iface)
     var List<FuncId> bodies = []
     if c.functions[method].body != -1 && c.functions[method].file != -1 {
         bodies.append(method)
@@ -1467,9 +1482,13 @@ List<FuncId> bodiesOf(ref Ctx c, for FuncId fn, by BExpr recv) {
             continue if declared != fn && (templateOf(ref c, for: declared) ?? declared) != method
             let witness = c.conformances[k].witnesses[declared]
             let body = templateOf(ref c, for: witness) ?? witness
-            return [] if c.functions[body].body == -1 || c.functions[body].file == -1
+            if c.functions[body].body == -1 || c.functions[body].file == -1 {
+                continue if known
+                return []
+            }
             bodies.append(body) if !t37HasId(bodies, for: body)
         }
+        continue if known
         var fields = List<FuncId>()
         for (declared, _) in c.conformances[k].fieldWitnesses {
             fields.append(declared)
