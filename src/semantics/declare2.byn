@@ -967,7 +967,10 @@ void checkExternSignature(
             // An exported parameter is a C value or pointer; the wrapper passes it on, with no `out` to fill in.
             modifier = "out"
         } else if p.modifier == .outKeyword && c.functions[fn].isVariadic
-                && (nullablePointee(in c, for: t) is not null || kindOf(t) == .pointer || t == prim(.cstr) || isKeyType(in c, for: t)) {
+                && (nullablePointee(in c, for: t) is not null
+                || kindOf(t) == .pointer
+                || t == prim(.cstr)
+                || isKeyType(in c, for: t)) {
             report(
                 ref c,
                 for: .notCType,
@@ -1060,7 +1063,14 @@ void checkExternCallback(ref Ctx c, for Type t, from FileId file, at TextSpan sp
     )
 }
 
-void checkExternType(ref Ctx c, for Type t, from FileId file, at TextSpan span, as string site, bool nullableKey = false) {
+void checkExternType(
+    ref Ctx c,
+    for Type t,
+    from FileId file,
+    at TextSpan span,
+    as string site,
+    bool nullableKey = false
+) {
     if kindOf(t) == .function {
         checkExternCallback(ref c, for: t, from: file, at: span, as: site)
         return
@@ -1140,7 +1150,13 @@ void checkStructShape(ref Ctx c, for StructId s) {
         // of an `extern` callback parameter (§18.1 rule 1). An optional holding one has no C layout.
         if isFunctionOrArrayOfFunction(in c, for: type) && isCLayoutField(in c, for: f) {
             if let fn = cFunctionTableElement(in c, for: type) {
-                checkExternCallback(ref c, for: fn, from: file, at: span, as: $"the `@cLayout` field `{c.fields[f].name}`")
+                checkExternCallback(
+                    ref c,
+                    for: fn,
+                    from: file,
+                    at: span,
+                    as: $"the `@cLayout` field `{c.fields[f].name}`",
+                )
             } else {
                 report(
                     ref c,
@@ -1290,6 +1306,27 @@ List<Type>? cycle(ref Ctx c, for Type t, as Type target, to ref List<Type> seen)
             }
         case .optional:
             parts.append(c.optionalTypes[idx])
+        case .untrusted:
+            parts.append(c.untrustedTypes[idx])
+        case .result:
+            parts.append(c.resultTypes[idx].value)
+            parts.append(c.resultTypes[idx].error)
+        case .errorSet:
+            for v in c.errorSets[idx].variants {
+                for f in c.errorVariants[v].fields {
+                    parts.append(c.locals[f].type)
+                }
+            }
+        case .errorUnion:
+            let excl = copyIds(in c.errorUnionTypes[idx].excluded)
+            for s in c.errorUnionTypes[idx].sets {
+                for v in c.errorSets[s].variants {
+                    continue if listContains(in excl, by: v)
+                    for f in c.errorVariants[v].fields {
+                        parts.append(c.locals[f].type)
+                    }
+                }
+            }
         case .array:
             parts.append(c.arrayTypes[idx].element)
         case .tuple:
@@ -1309,7 +1346,7 @@ List<Type>? cycle(ref Ctx c, for Type t, as Type target, to ref List<Type> seen)
         seen.append(p)
         if let rest = cycle(ref c, for: p, as: target, to: ref seen) {
             var path = List<Type>()
-            if kindOf(p) == .structType || kindOf(p) == .unionType {
+            if kindOf(p) is .structType or .unionType or .errorSet {
                 path.append(p)
             }
             for x in rest {

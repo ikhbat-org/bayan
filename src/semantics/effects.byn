@@ -144,7 +144,15 @@ void analyzeEffects(ref Ctx c) {
         changed = false
         for k in 0..functions.length {
             let fn = functions[k]
-            continue if functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1
+            continue if c.functions[fn].body == -1
+            if functionIsInstance(ref c, by: fn) {
+                continue if t23UseIndex(e.used[k], by: "suspend") >= 0
+                if let span = t42InstanceSuspend(ref c, for: fn, by: in e, through: ref holds) {
+                    e.used[k].append(T23Use { effect: "suspend", span: span, direct: false })
+                    changed = true
+                }
+                continue
+            }
             // A `move` parameter that holds a `Child` is dropped here unless it is moved on (spec 027 R8b).
             // A `ref` one may be dropped by an assignment, `clear` or a discarded `pop`; each is charged (conservative).
             for p in copyIds(in c.functions[fn].parameters) {
@@ -235,7 +243,11 @@ void analyzeEffects(ref Ctx c) {
             source = t23LambdaTemplate(ref c, for: fn)
         }
         if source != -1 {
-            let vis = t23Visible(ref c, by: e, for: source)
+            var vis = t23Visible(ref c, by: e, for: source)
+            if source != fn && e.index.contains(fn) && t23HasUse(in e.used[e.index[fn]], by: "suspend")
+                    && !listContainsString(in vis, by: "suspend") {
+                vis.append("suspend")
+            }
             c.usesSuspend[fn] = listContainsString(vis, by: "suspend")
             var i64 mask = 0
             for pi in 0..primEffects.length {
@@ -279,6 +291,55 @@ void analyzeEffects(ref Ctx c) {
             by: (c.functions[fn].name, "suspend", "", "", ""),
             help: "remove `suspend`; C calls the function on the thread stack, where it cannot park",
         )
+    }
+
+    var reportedInstanceSuspend = List<FuncId>()
+    for k in 0..functions.length {
+        let fn = functions[k]
+        continue if !functionIsInstance(ref c, by: fn) || c.functions[fn].body == -1 || c.functions[fn].file == -1
+        let at = t23UseIndex(e.used[k], by: "suspend")
+        continue if at < 0
+        let template = templateOf(ref c, for: fn) ?? continue
+        continue if !e.declared.contains(template) || listContainsString(in e.declared[template], by: "suspend")
+        continue if e.index.contains(template) && t23HasUse(in e.used[e.index[template]], by: "suspend")
+        continue if listContains(in reportedInstanceSuspend, by: template)
+        reportedInstanceSuspend.append(template)
+        let file = c.functions[template].file
+        continue if file == -1
+        let name = c.functions[template].name
+        let decl = t23DeclOf(ref c, for: template)
+        let u = e.used[k][at]
+        var fix = T23Fix {}
+        if decl.found {
+            fix = t23DeclareFix(ref c, from: file, for: in decl, by: in ["suspend"])
+        }
+        report(
+            ref c,
+            for: .effectNotDeclared,
+            from: file,
+            at: u.span,
+            by: (name, "suspend", "", "", ""),
+            label: "uses `suspend`",
+            help: "add `suspend` to the `uses` clause, or remove the call",
+            hasFix: fix.has,
+            fixSpan: fix.span,
+            fixReplacement: fix.text,
+        )
+        var missList = List<string>()
+        missList.append("suspend")
+        setMismatchSetsLast(ref c, for: "effects", by: move missList, with: List<string>())
+        if decl.found {
+            addRelatedLast(
+                ref c,
+                by: Related {
+                    span: decl.hasUses ? decl.usesSpan : decl.name,
+                    label: $"function `{name}` lacks `uses suspend`",
+                    role: "declaration",
+                    file: decl.file,
+                    jsonOnly: true,
+                },
+            )
+        }
     }
 
     for k in 0..functions.length {
@@ -584,24 +645,34 @@ List<string> t23Visible(ref Ctx c, by in T23Effects e, for FuncId f) {
         return copyStrings(in c.functionTypes[typeIndex(c.interfaces[iface].closureFunction)].effects)
     }
     var callee = f
+    var instSuspend = false
     if functionIsInstance(ref c, by: callee) {
+        if e.index.contains(callee) && t23HasUse(in e.used[e.index[callee]], by: "suspend") {
+            instSuspend = true
+        }
         if let template = templateOf(ref c, for: callee) {
             callee = template
         }
     }
-    return copyStrings(in e.declared[callee]) if e.declared.contains(callee)
-    if e.index.contains(callee) {
-        var inferred = List<string>()
+    var result = List<string>()
+    if e.declared.contains(callee) {
+        result = copyStrings(in e.declared[callee])
+    } else if e.index.contains(callee) {
         for u in e.used[e.index[callee]] {
-            inferred.append(u.effect)
+            result.append(u.effect)
         }
-        return inferred
+    } else {
+        // Interface members of a built-in interface, and clones of a default member, are bounded like a declaration.
+        let decl = t23DeclOf(ref c, for: callee)
+        if decl.found && decl.hasUses {
+            var none = List<string>()
+            result = t23Resolve(ref c, for: callee, by: in decl, from: in e.aliases, to: ref none, as: false)
+        }
     }
-    // Interface members of a built-in interface, and clones of a default member, are bounded like a declaration.
-    let decl = t23DeclOf(ref c, for: callee)
-    return [] if !decl.found || !decl.hasUses
-    var none = List<string>()
-    return t23Resolve(ref c, for: callee, by: in decl, from: in e.aliases, to: ref none, as: false)
+    if instSuspend && !listContainsString(in result, by: "suspend") {
+        result.append("suspend")
+    }
+    return result
 }
 
 bool t23HasUse(in List<T23Use> list, by string effect) {
@@ -1115,6 +1186,42 @@ T23Fix t23DeclareFix(ref Ctx c, from FileId f, for in T23Decl decl, by in List<s
     return T23Fix { has: true, span: TextSpan { start: end, length: 0 }, text: $" uses {list}" }
 }
 
+/// Whether generic instance `fn` suspends because an instantiated type holds a `Child` (dropped as a `move`/`ref`
+/// parameter, `move`/`ref this`, or local) or calls another suspending instance; returns its first site, or null.
+TextSpan? t42InstanceSuspend(ref Ctx c, for FuncId fn, by in T23Effects e, through ref Map<Type, bool> holds) {
+    for p in copyIds(in c.functions[fn].parameters) {
+        continue if c.locals[p].modifier != .moveKeyword && c.locals[p].modifier != .refKeyword
+        return c.locals[p].span if t42Holds(ref c, for: c.locals[p].type, by: ref holds)
+    }
+    var TextSpan? thisSpan = c.functions[fn].moveThis
+    if c.functions[fn].refThis is not null {
+        thisSpan = c.functions[fn].refThis
+    }
+    if let r = thisSpan {
+        if c.functions[fn].owner >= 0 && t42Holds(ref c, for: structTypeOf(c.functions[fn].owner), by: ref holds) {
+            return r
+        }
+    }
+    for node in descendants(in c, for: c.functions[fn].body) {
+        let kind = boundKind(node)
+        let i = boundIndex(node)
+        if kind == .localDecl {
+            if t42Holds(ref c, for: c.locals[c.bLocalDecls[i].local].type, by: ref holds) {
+                return nodeSpan(in c, for: node)
+            }
+        } else if kind == .call {
+            let use = t23NodeUse(ref c, for: node, by: in e, from: fn, through: ref holds, as: false)
+            return use.span if listContainsString(in use.effects, by: "suspend")
+        } else if kind == .forStmt {
+            return nodeSpan(
+                in c,
+                for: node,
+            ) if listContainsString(t23ForEffects(ref c, by: in e, for: i), by: "suspend")
+        }
+    }
+    return null
+}
+
 /// `t42HoldsChild` of `t`, kept in `holds`.
 bool t42Holds(ref Ctx c, for Type t, by ref Map<Type, bool> holds) {
     return holds[t] if holds.contains(t)
@@ -1142,6 +1249,9 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
             return t42HoldsChild(ref c, for: c.ownedTypes[typeIndex(t)], through: ref seen)
         case .untrusted:
             return t42HoldsChild(ref c, for: c.untrustedTypes[typeIndex(t)], through: ref seen)
+        case .result:
+            return t42HoldsChild(ref c, for: c.resultTypes[typeIndex(t)].value, through: ref seen)
+                || t42HoldsChild(ref c, for: c.resultTypes[typeIndex(t)].error, through: ref seen)
         case .handle:
             return c.handleTypes[typeIndex(t)].kind == .task
                 && t42HoldsChild(ref c, for: c.handleTypes[typeIndex(t)].item, through: ref seen)
@@ -1170,6 +1280,33 @@ bool t42HoldsChild(ref Ctx c, for Type t, through ref List<Type> seen) {
                 let fields = copyIds(in c.unionVariants[v].fields)
                 for f in fields {
                     return true if t42HoldsChild(ref c, for: c.locals[f].type, through: ref seen)
+                }
+            }
+            return false
+        case .errorSet:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let variants = copyIds(in c.errorSets[typeIndex(t)].variants)
+            for v in variants {
+                let fields = copyIds(in c.errorVariants[v].fields)
+                for f in fields {
+                    return true if t42HoldsChild(ref c, for: c.locals[f].type, through: ref seen)
+                }
+            }
+            return false
+        case .errorUnion:
+            return false if listContains(in seen, by: t)
+            seen.append(t)
+            let sets = copyIds(in c.errorUnionTypes[typeIndex(t)].sets)
+            let excl = copyIds(in c.errorUnionTypes[typeIndex(t)].excluded)
+            for s in sets {
+                let variants = copyIds(in c.errorSets[s].variants)
+                for v in variants {
+                    continue if listContains(in excl, by: v)
+                    let fields = copyIds(in c.errorVariants[v].fields)
+                    for f in fields {
+                        return true if t42HoldsChild(ref c, for: c.locals[f].type, through: ref seen)
+                    }
                 }
             }
             return false

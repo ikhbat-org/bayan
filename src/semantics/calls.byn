@@ -1202,7 +1202,9 @@ BExpr bindFunctionCall(
     let outerSink = b.sinkArgument
     let builtin = c.functions[target].builtin
     // §20 `Test.skip(reason)`: a statement of its own, directly in a `test` block's body (not a lambda, a `defer` or another function)
-    let string why = c.testBodies.contains(b.fn) ? "it is a statement of its own, not part of an expression or a `defer`" : "it stands directly in a `test` block, not in another function or a closure"
+    let string why = c.testBodies.contains(
+        b.fn,
+    ) ? "it is a statement of its own, not part of an expression or a `defer`" : "it stands directly in a `test` block, not in another function or a closure"
     if builtin == .testSkip
             && !(b.statementAt == call.span.start && c.testBodies.contains(b.fn) && b.deferDepth == 0) {
         report(
@@ -1745,6 +1747,51 @@ bool t20Unify(
                     from: fn,
                     at: span,
                 )
+        case .untrusted:
+            return ak != .untrusted
+                || t20Unify(
+                    ref b,
+                    through: ref c,
+                    for: c.untrustedTypes[i],
+                    as: c.untrustedTypes[ai],
+                    by: ref found,
+                    from: fn,
+                    at: span,
+                )
+        case .pointer:
+            return ak != .pointer
+                || t20Unify(
+                    ref b,
+                    through: ref c,
+                    for: c.pointerTypes[i].element,
+                    as: c.pointerTypes[ai].element,
+                    by: ref found,
+                    from: fn,
+                    at: span,
+                )
+        case .range:
+            return ak != .range
+                || t20Unify(
+                    ref b,
+                    through: ref c,
+                    for: c.rangeTypes[i],
+                    as: c.rangeTypes[ai],
+                    by: ref found,
+                    from: fn,
+                    at: span,
+                )
+        case .handle:
+            return ak != .handle
+                || c.handleTypes[i].kind != c.handleTypes[ai].kind
+                || t20Unify(
+                    ref b,
+                    through: ref c,
+                    for: c.handleTypes[i].item,
+                    as: c.handleTypes[ai].item,
+                    by: ref found,
+                    from: fn,
+                    at: span,
+                )
         case .map:
             return ak != .map
                 || t20Unify(
@@ -1797,6 +1844,15 @@ bool t20Unify(
                     through: ref c,
                     for: c.resultTypes[i].value,
                     as: c.resultTypes[ai].value,
+                    by: ref found,
+                    from: fn,
+                    at: span,
+                )
+                && t20Unify(
+                    ref b,
+                    through: ref c,
+                    for: c.resultTypes[i].error,
+                    as: c.resultTypes[ai].error,
                     by: ref found,
                     from: fn,
                     at: span,
@@ -2176,7 +2232,11 @@ List<BExpr> t21BindArgumentList(
                 ref c,
                 for: addLiteral(
                     ref c,
-                    from: BLiteral { span: span, type: prim(.i64), value: Constant { kind: .integer, integer: bigFromI64(16) } },
+                    from: BLiteral {
+                        span: span,
+                        type: prim(.i64),
+                        value: Constant { kind: .integer, integer: bigFromI64(16) },
+                    },
                 ),
                 at: syntax,
             )
@@ -2496,7 +2556,9 @@ BExpr t20BindArgument(ref Binder b, through ref Ctx c, for parser.Argument arg, 
         // Spec §18 (Q1341): a `@cLayout` pointer field is C's bare pointer, not the Bayān value, so it has no place to lend.
         // Q1379: so is a `@cLayout` function field, or an element of a table of them.
         var FieldId bare = cFunctionFieldOfPlace(in c, for: place)
-        if bare == -1 && boundKind(place) == .field && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
+        if bare == -1
+                && boundKind(place) == .field
+                && isCLayoutPointerField(in c, for: c.bFields[boundIndex(place)].field) {
             bare = c.bFields[boundIndex(place)].field
         }
         if bare != -1 {
@@ -2688,7 +2750,9 @@ void checkCFunctionValue(
             by: (
                 typeDisplay(ref c, by: type),
                 site,
-                argument ? "the argument is not a named function or a lambda" : "the value is not a named function or a lambda",
+                argument
+                    ? "the argument is not a named function or a lambda"
+                    : "the value is not a named function or a lambda",
                 "",
                 ""
             ),
@@ -2820,7 +2884,11 @@ BExpr t20BindArgumentValue(
                         by: (shown, "", "", "", ""),
                         help: $"declare `dyn ({shown})`, or drop `move` if the lambda captures nothing",
                     )
-                    return recordSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: arg.span }), from: in arg.value)
+                    return recordSyntax(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: arg.span }),
+                        from: in arg.value,
+                    )
                 }
             default: {}
         }

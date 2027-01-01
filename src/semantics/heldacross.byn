@@ -18,18 +18,23 @@ struct T243Exit {
     TextSpan span
 }
 
+/// One enclosing loop being walked: its jump `target`, its body block `depth`, and the guards alive at `continue`
+/// and `break` targeting it.
+struct T243Loop {
+    i64           target
+    i64           depth
+    List<LocalId> continued = []
+    List<LocalId> broken    = []
+}
+
 struct T243Walk {
     FuncId            fn
     FileId            file
     List<LocalId>     alive    = []
     Map<LocalId, i64> declared = []
     List<T243Exit>    exits    = []
-    // The block depth of each loop body being walked, innermost last: `break` and `continue` leave the blocks below it.
-    List<i64> loops = []
-    // The guards alive at a `continue` and at a `break` of the innermost loop being walked: alive at its next iteration
-    // and after it.
-    List<LocalId> continued = []
-    List<LocalId> broken    = []
+    // Each enclosing loop being walked, innermost last: `break`/`continue` match by `target` and leave blocks below it.
+    List<T243Loop> loops = []
     // Each `scope` body being walked (its `scopeOptions` key), innermost last.
     List<BStmt> scopes    = []
     i64         depth     = 0
@@ -68,10 +73,140 @@ bool t243MayLock(ref Ctx c, for FuncId fn) uses alloc {
     return false
 }
 
-/// Whether a value of `t` is a `MutexGuard<T>` (or an optional one).
-bool t243HoldsGuard(ref Ctx c, for Type t) {
-    return t243HoldsGuard(ref c, for: c.optionalTypes[typeIndex(t)]) if kindOf(t) == .optional
-    return kindOf(t) == .handle && c.handleTypes[typeIndex(t)].kind == .mutexGuard
+/// How many `MutexGuard<T>` slots a value of `t` can hold at once: 0, 1, or 2 (meaning 2 or more, or dynamic).
+i64 t243GuardSlots(ref Ctx c, for Type t) uses alloc {
+    var seen = List<Type>()
+    return t243GuardSlotsSeen(ref c, for: t, through: ref seen)
+}
+
+i64 t243GuardSlotsSeen(ref Ctx c, for Type t, through ref List<Type> seen) uses alloc {
+    return 0 if t < 0
+    let idx = typeIndex(t)
+    switch kindOf(t) {
+        case .handle:
+            return c.handleTypes[idx].kind == .mutexGuard ? 1 : 0
+        case .optional:
+            return t243GuardSlotsSeen(ref c, for: c.optionalTypes[idx], through: ref seen)
+        case .list:
+            return t243GuardSlotsSeen(ref c, for: c.listTypes[idx], through: ref seen) > 0 ? 2 : 0
+        case .array:
+            let elem = t243GuardSlotsSeen(ref c, for: c.arrayTypes[idx].element, through: ref seen)
+            return 0 if elem == 0
+            return c.arrayTypes[idx].length == 1 && elem == 1 ? 1 : 2
+        case .map:
+            let k = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].key, through: ref seen)
+            let v = t243GuardSlotsSeen(ref c, for: c.mapTypes[idx].value, through: ref seen)
+            return (k > 0 || v > 0) ? 2 : 0
+        case .owned:
+            return t243GuardSlotsSeen(ref c, for: c.ownedTypes[idx], through: ref seen)
+        case .untrusted:
+            return t243GuardSlotsSeen(ref c, for: c.untrustedTypes[idx], through: ref seen)
+        case .result:
+            let v = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].value, through: ref seen)
+            let e = t243GuardSlotsSeen(ref c, for: c.resultTypes[idx].error, through: ref seen)
+            return v > e ? v : e
+        case .tuple:
+            var total = 0
+            let fields = copyTupleFields(in c.tupleTypes[idx])
+            for f in fields {
+                total += t243GuardSlotsSeen(ref c, for: f.type, through: ref seen)
+                return 2 if total >= 2
+            }
+            return total
+        case .state:
+            return t243GuardSlotsSeen(ref c, for: structTypeOf(c.stateTypes[idx].s), through: ref seen)
+        case .structType:
+            return 0 if listContains(in seen, by: t)
+            seen.append(t)
+            var total = 0
+            let fields = copyIds(in c.structs[idx].fields)
+            for f in fields {
+                total += t243GuardSlotsSeen(ref c, for: c.fields[f].type, through: ref seen)
+                return 2 if total >= 2
+            }
+            let states = statesOf(ref c, for: idx)
+            if states != -1 {
+                total += t243GuardSlotsSeen(ref c, for: unionTypeOf(states), through: ref seen)
+            }
+            return total >= 2 ? 2 : total
+        case .unionType:
+            return 0 if listContains(in seen, by: t)
+            seen.append(t)
+            var best = 0
+            let variants = copyIds(in c.unions[idx].variants)
+            for v in variants {
+                var vtotal = 0
+                let fields = copyIds(in c.unionVariants[v].fields)
+                for f in fields {
+                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                    break if vtotal >= 2
+                }
+                if vtotal > best {
+                    best = vtotal
+                }
+                return 2 if best >= 2
+            }
+            return best
+        case .errorSet:
+            return 0 if listContains(in seen, by: t)
+            seen.append(t)
+            var best = 0
+            let variants = copyIds(in c.errorSets[idx].variants)
+            for v in variants {
+                var vtotal = 0
+                let fields = copyIds(in c.errorVariants[v].fields)
+                for f in fields {
+                    vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                    break if vtotal >= 2
+                }
+                if vtotal > best {
+                    best = vtotal
+                }
+                return 2 if best >= 2
+            }
+            return best
+        case .errorUnion:
+            return 0 if listContains(in seen, by: t)
+            seen.append(t)
+            var best = 0
+            let sets = copyIds(in c.errorUnionTypes[idx].sets)
+            let excl = copyIds(in c.errorUnionTypes[idx].excluded)
+            for s in sets {
+                let variants = copyIds(in c.errorSets[s].variants)
+                for v in variants {
+                    continue if listContains(in excl, by: v)
+                    var vtotal = 0
+                    let fields = copyIds(in c.errorVariants[v].fields)
+                    for f in fields {
+                        vtotal += t243GuardSlotsSeen(ref c, for: c.locals[f].type, through: ref seen)
+                        break if vtotal >= 2
+                    }
+                    if vtotal > best {
+                        best = vtotal
+                    }
+                    return 2 if best >= 2
+                }
+            }
+            return best
+        default:
+            return 0
+    }
+}
+
+/// Whether a value of `t` is or holds a `MutexGuard<T>`.
+bool t243HoldsGuard(ref Ctx c, for Type t) uses alloc => t243GuardSlots(ref c, for: t) > 0
+
+/// The local owning place `e` through conversions, field accesses, and tuple elements, or -1.
+LocalId t243PlaceRoot(in Ctx c, for BExpr e) {
+    return -1 if e == -1
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .local: return c.bLocals[i].local
+        case .conversion: return t243PlaceRoot(in c, for: c.bConversions[i].operand)
+        case .field: return t243PlaceRoot(in c, for: c.bFields[i].receiver)
+        case .tupleElement: return t243PlaceRoot(in c, for: c.bTupleElements[i].receiver)
+        default: return -1
+    }
 }
 
 /// The callee as written at `span` (`Fiber.sleep` for `Fiber.sleep(for: 1ms)`).
@@ -116,7 +251,12 @@ void t243RunExits(ref Ctx c, by ref T243Walk w, from i64 depth) uses alloc {
     var k = w.exits.length - 1
     while k >= 0 {
         if w.exits[k].depth >= depth {
-            let held = t243StillAlive(in w, from: w.exits[k].held)
+            let exitDepth = w.exits[k].depth
+            var held = t243StillAlive(in w, from: w.exits[k].held)
+            for g in w.alive {
+                let outer = !w.declared.contains(g) || w.declared[g] < exitDepth
+                held.append(g) if outer && !listContains(in held, by: g)
+            }
             let at = w.exits[k].span
             let what = w.exits[k].what
             t243Report(ref c, by: ref w, for: held, at: at, as: what)
@@ -149,7 +289,7 @@ void t243Remove(ref List<LocalId> xs, for LocalId x) {
     }
 }
 
-/// The first call under `body` that suspends, as written; "" when none does.
+/// The first call, scope, or `Child`-holding local drop under `body` that suspends, as written; "" when none does.
 string t243Suspends(ref Ctx c, by in T243Walk w, for BStmt body) uses alloc {
     for node in descendants(in c, for: body) {
         if boundKind(node) == .call && callSuspends(ref c, for: boundIndex(node)) {
@@ -157,6 +297,13 @@ string t243Suspends(ref Ctx c, by in T243Walk w, for BStmt body) uses alloc {
         }
         if boundKind(node) == .block && c.scopeBodies.contains(declKey(w.file, at: nodeSpan(in c, for: node).start)) {
             return "scope"
+        }
+        if boundKind(node) == .localDecl {
+            let local = c.bLocalDecls[boundIndex(node)].local
+            var seen = List<Type>()
+            if t42HoldsChild(ref c, for: c.locals[local].type, through: ref seen) {
+                return $"the drop of `{c.locals[local].name}`"
+            }
         }
     }
     return ""
@@ -187,14 +334,23 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
                 t243Report(ref c, by: ref w, for: alive, at: span, as: t243CallText(ref c, for: w.file, at: span))
             }
             let receiver = c.bCalls[i].receiver
-            if c.functions[fn].moveThis is not null && receiver != -1 && boundKind(receiver) == .local {
-                t243Remove(ref w.alive, for: c.bLocals[boundIndex(receiver)].local)
+            if c.functions[fn].moveThis is not null && receiver != -1 {
+                let place = t24StripConversions(in c, for: receiver)
+                if boundKind(place) == .local {
+                    t243Remove(ref w.alive, for: c.bLocals[boundIndex(place)].local)
+                } else {
+                    let root = t243PlaceRoot(in c, for: place)
+                    if root != -1 && t243GuardSlots(ref c, for: c.locals[root].type) == 1 {
+                        t243Remove(ref w.alive, for: root)
+                    }
+                }
             }
         case .moveExpr:
             let operand = c.bMoves[i].operand
             t243Walk(ref c, by: ref w, for: operand)
-            if boundKind(operand) == .local {
-                t243Remove(ref w.alive, for: c.bLocals[boundIndex(operand)].local)
+            let place = t24StripConversions(in c, for: operand)
+            if boundKind(place) == .local {
+                t243Remove(ref w.alive, for: c.bLocals[boundIndex(place)].local)
             }
         case .block: t243Block(ref c, by: ref w, for: node)
         case .localDecl:
@@ -205,8 +361,9 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
                 w.alive.append(local)
             }
             w.declared[local] = w.depth
-            // P15: the drop of a running `Child` waits for the process.
-            if type == builtinType(.child) {
+            // P15: the drop of a running `Child` (or a value holding one) waits for the process.
+            var childSeen = List<Type>()
+            if t42HoldsChild(ref c, for: type, through: ref childSeen) {
                 w.exits.append(
                     T243Exit {
                         depth: w.depth,
@@ -220,9 +377,9 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             t243Walk(ref c, by: ref w, for: c.bAssigns[i].value)
             t243Walk(ref c, by: ref w, for: c.bAssigns[i].target)
             let target = c.bAssigns[i].target
-            if boundKind(target) == .local && t243HoldsGuard(ref c, for: exprType(in c, for: target)) {
-                let local = c.bLocals[boundIndex(target)].local
-                w.alive.append(local) if !listContains(in w.alive, by: local)
+            let root = t243PlaceRoot(in c, for: target)
+            if root != -1 && t243HoldsGuard(ref c, for: exprType(in c, for: target)) {
+                w.alive.append(root) if !listContains(in w.alive, by: root)
             }
         case .deferStmt or .errdeferStmt:
             let body = boundKind(node) == .deferStmt ? c.bDefers[i].body : c.bErrdefers[i].body
@@ -251,7 +408,17 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             t243RunExits(ref c, by: ref w, from: 0)
             w.reachable = false
         case .breakStmt or .continueStmt:
-            let loopDepth = w.loops.length > 0 ? w.loops[w.loops.length - 1] : 0
+            let target = boundKind(node) == .breakStmt ? c.bBreaks[i].target : c.bContinues[i].target
+            var loopIdx = w.loops.length - 1
+            var lk = w.loops.length - 1
+            while lk >= 0 {
+                if w.loops[lk].target == target {
+                    loopIdx = lk
+                    break
+                }
+                lk -= 1
+            }
+            let loopDepth = loopIdx >= 0 ? w.loops[loopIdx].depth : 0
             t243RunExits(ref c, by: ref w, from: loopDepth)
             // The jump leaves the body's blocks: a guard declared inside the loop drops here.
             var alive = List<LocalId>()
@@ -259,10 +426,12 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
                 let inner = w.declared.contains(g) && w.declared[g] >= loopDepth
                 alive.append(g) if !inner
             }
-            if boundKind(node) == .continueStmt {
-                t243Union(into: ref w.continued, by: in alive)
-            } else {
-                t243Union(into: ref w.broken, by: in alive)
+            if loopIdx >= 0 {
+                if boundKind(node) == .continueStmt {
+                    t243Union(into: ref w.loops[loopIdx].continued, by: in alive)
+                } else {
+                    t243Union(into: ref w.loops[loopIdx].broken, by: in alive)
+                }
             }
             w.reachable = false
         case .tryExpr:
@@ -283,12 +452,12 @@ void t243Walk(ref Ctx c, by ref T243Walk w, for BNode node) uses alloc {
             t243Branches(ref c, by: ref w, for: [c.bCatches[i].handler, -1])
         case .whileStmt:
             t243Walk(ref c, by: ref w, for: c.bWhiles[i].condition)
-            t243Loop(ref c, by: ref w, for: c.bWhiles[i].body, from: c.bWhiles[i].condition)
+            t243Loop(ref c, by: ref w, for: c.bWhiles[i].body, from: c.bWhiles[i].condition, as: c.bWhiles[i].target)
         case .forStmt:
             t243Walk(ref c, by: ref w, for: c.bFors[i].iterable)
-            t243Loop(ref c, by: ref w, for: c.bFors[i].body, from: -1)
+            t243Loop(ref c, by: ref w, for: c.bFors[i].body, from: -1, as: c.bFors[i].target)
         case .doWhile:
-            t243Loop(ref c, by: ref w, for: c.bDoWhiles[i].body, from: -1)
+            t243Loop(ref c, by: ref w, for: c.bDoWhiles[i].body, from: -1, as: c.bDoWhiles[i].target)
             t243Walk(ref c, by: ref w, for: c.bDoWhiles[i].condition)
         case .switchStmt:
             t243Walk(ref c, by: ref w, for: c.bSwitches[i].value)
@@ -342,32 +511,27 @@ void t243Branches(ref Ctx c, by ref T243Walk w, for List<BNode> branches) uses a
 /// A loop body: a guard alive at its end or at a `continue` is alive when the next iteration starts, so the body is
 /// walked again from there (from `condition`, a `while` loop's, -1 for none) when that adds one; every guard alive before it, at its end, at a `continue` or at a
 /// `break` is alive after the loop.
-void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body, from BExpr condition) uses alloc {
+void t243Loop(ref Ctx c, by ref T243Walk w, for BStmt body, from BExpr condition, as i64 target) uses alloc {
     let before = t243Copy(in w.alive)
-    let outerContinued = t243Copy(in w.continued)
-    let outerBroken = t243Copy(in w.broken)
-    w.continued = List<LocalId>()
-    w.broken = List<LocalId>()
-    w.loops.append(w.depth + 1)
+    w.loops.append(T243Loop { target: target, depth: w.depth + 1 })
     t243Walk(ref c, by: ref w, for: body)
+    let top = w.loops.length - 1
     var again = t243Copy(in before)
     // A body whose end is not reached (it ends in `break` or `return`) brings nothing round from its end.
     t243Union(into: ref again, by: in w.alive) if w.reachable
-    t243Union(into: ref again, by: in w.continued)
+    t243Union(into: ref again, by: in w.loops[top].continued)
     if again.length > before.length {
         w.alive = move again
         w.reachable = true
         t243Walk(ref c, by: ref w, for: condition)
         t243Walk(ref c, by: ref w, for: body)
     }
-    let _ = w.loops.removeLast()
+    let done = w.loops.removeLast()
     var after = move before
     t243Union(into: ref after, by: in w.alive) if w.reachable
-    t243Union(into: ref after, by: in w.continued)
-    t243Union(into: ref after, by: in w.broken)
+    t243Union(into: ref after, by: in done.continued)
+    t243Union(into: ref after, by: in done.broken)
     w.alive = move after
-    w.continued = move outerContinued
-    w.broken = move outerBroken
     w.reachable = true
 }
 
@@ -528,6 +692,8 @@ LocalId t276CopyRoot(ref Ctx c, for BExpr e) {
         case .local: return c.bLocals[i].local
         case .field: return t276CopyRoot(ref c, for: c.bFields[i].receiver)
         case .tupleElement: return t276CopyRoot(ref c, for: c.bTupleElements[i].receiver)
+        case .conversion: return t276CopyRoot(ref c, for: c.bConversions[i].operand)
+        case .unionField: return t276CopyRoot(ref c, for: c.bUnionFields[i].receiver)
         case .index:
             return t276CopyRoot(
                 ref c,
