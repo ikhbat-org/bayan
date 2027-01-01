@@ -149,3 +149,40 @@ test "program t29: a builtin's name, and a rooted file outside the package named
     assert filePath(ref cc, from: ref c, for: f) == "pg.byn"
     assert t10CoverageCounters(0).contains("static uint64_t byn_cov[1];\n")
 }
+
+test "program t29: --split-c errorSymSuffix disambiguates generic typeArgs on ValidationError<Box<T>>" {
+    var c = pgCompile(
+        """
+        struct Box<T> {
+            T item
+        }
+
+        i64 checkInt(i64 n) fails ValidationError<Box<i64>> {
+            fail .invalid if n < 0
+            return n
+        }
+
+        i64 checkStr(i64 n) fails ValidationError<Box<string>> {
+            fail .invalid if n < 0
+            return n
+        }
+
+        void main() {}
+
+        """,
+        for: "pg.byn",
+        by: false,
+    )
+    assert pgErrors(in c) == ""
+    var suffixes = List<string>()
+    for v in 0..c.errorVariants.length {
+        let s = c.errorVariants[v].set
+        if s >= 0 && c.errorSets[s].of != -1 {
+            suffixes.append(errorSymSuffix(c, for: v))
+        }
+    }
+    assert suffixes.length == 2
+    assert suffixes[0] != suffixes[1]
+    assert suffixes[0].contains("Box_g1__i64") || suffixes[1].contains("Box_g1__i64")
+    assert suffixes[0].contains("Box_g1__str") || suffixes[1].contains("Box_g1__str")
+}

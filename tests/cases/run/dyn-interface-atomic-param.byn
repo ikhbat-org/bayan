@@ -1,0 +1,52 @@
+// W2-EM-M1: interface vtable slot signatures pass borrowed parameters holding an inline `Atomic<T>` by pointer,
+// matching `Signature` and indirect call sites so mutations through `dyn ref` and `Owned<dyn ...>` reach the caller's cell.
+struct S {
+    Atomic<i64> n
+}
+
+interface ICounter {
+    void increment(S s)
+
+    i64 addAndRead(S s, by i64 delta)
+}
+
+interface IBump<T> {
+    void bump(T item)
+}
+
+struct Stepper : ICounter, IBump<S> {
+    i64 step
+
+    void increment(S s) {
+        let _ = s.n.add(step)
+    }
+
+    i64 addAndRead(S s, by i64 delta) {
+        let prev = s.n.add(delta)
+        return prev + delta
+    }
+
+    void bump(S item) {
+        let _ = item.n.add(step * 2)
+    }
+}
+
+void callDyn(dyn ref ICounter c, for S s) {
+    c.increment(s)
+    let now = c.addAndRead(s, by: 5)
+    print($"after dyn: {now}")
+}
+
+void callGenericDyn(dyn ref IBump<S> b, for S s) {
+    b.bump(s)
+}
+
+void main() {
+    let s = S { n: Atomic(10) }
+    var st = Stepper { step: 3 }
+    callDyn(st, for: s)
+    callGenericDyn(st, for: s)
+    let Owned<dyn ICounter> owned = Owned(Stepper { step: 7 })
+    owned.increment(s)
+    print($"final: {s.n.load()}")
+}
