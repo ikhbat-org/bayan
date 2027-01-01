@@ -218,8 +218,17 @@ GoldenOutcome intrTerminal(string at, by string command) uses alloc, env, fs, pr
     return GoldenOutcome { stdout: r.stdout.replaced("\r", by: ""), exitCode: r.exitCode }
 }
 
-/// Three blocks that each sleep 3 s; the odd 3.017 lets a `ps` count find their `sleep` among other runs' on a shared host.
-const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3.017\"]) catch { panic(\"cannot run sleep\") } }\n"
+/// Three blocks that each sleep 3 s so the progress line draws before the run completes.
+const string intrSleepers = "test \"a sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"b sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\ntest \"c sleeps\" { let _ = Io.run(\"sleep\", [\"3\"]) catch { panic(\"cannot run sleep\") } }\n"
+
+/// Three blocks that each write their pid atomically into `$INTR_PIDS/{a,b,c}` and sleep 60 s so the watcher test waits
+/// deterministically for startup and checks only its own run's descendants after the watcher is killed.
+const string intrWatcherSleepers = "void intrWatchChild(string name) uses alloc, env, process {\n    let dir = Env.get(\"INTR_PIDS\") ?? \".\"\n    let List<string> args = [\"-c\", $\"echo $$ > '{dir}/{name}.tmp' && mv '{dir}/{name}.tmp' '{dir}/{name}'; exec sleep 60\"]\n    let _ = Io.run(\"sh\", args.span) catch { panic(\"cannot run sh\") }\n}\n\ntest \"a sleeps\" { intrWatchChild(\"a\") }\ntest \"b sleeps\" { intrWatchChild(\"b\") }\ntest \"c sleeps\" { intrWatchChild(\"c\") }\n"
+
+/// `sh` body for the early-watcher-exit test: starts `bayan test --jobs 3` with `INTR_PIDS=$pids`, polls until all three
+/// sleepers and this run's own `--test-watch` descendant are running, kills only that watcher PID, waits for the driver,
+/// and polls until no recorded descendant of this run remains alive.
+const string intrWatcherBody = "rm -rf \"$pids\"; mkdir -p \"$pids\"\nINTR_PIDS=\"$pids\"; export INTR_PIDS\nBAYAN_TERMINAL=80 \"$exe\" test --jobs 3 &\ndrv=$!\nwpid=\"\"\ni=0\nwhile [ $i -lt 600 ]; do\n  if [ \"$(ls \"$pids\" 2>/dev/null | grep -c '^[abc]$')\" -eq 3 ]; then\n    wpid=$(ps -A -ww -o pid= -o ppid= -o args= | awk -v root=\"$drv\" '{ p[$1] = $2; a[$1] = $0 } END { d[root] = 1; ch = 1; while (ch) { ch = 0; for (k in p) if (!(k in d) && (p[k] in d)) { d[k] = 1; ch = 1 } } for (k in d) if (k != root && a[k] ~ / test --test-watch / && a[k] !~ /BAYAN_TEST_WORKER/) { print k; exit } }')\n    [ -n \"$wpid\" ] && break\n  fi\n  kill -0 \"$drv\" 2>/dev/null || break\n  i=$((i + 1))\n  sleep 0.05\ndone\ntree=$(ps -A -o pid= -o ppid= | awk -v root=\"$drv\" '{ p[$1] = $2 } END { d[root] = 1; ch = 1; while (ch) { ch = 0; for (k in p) if (!(k in d) && (p[k] in d)) { d[k] = 1; ch = 1 } } for (k in d) print k }')\nall=$(printf '%s\\n' $tree $(cat \"$pids\"/a \"$pids\"/b \"$pids\"/c 2>/dev/null) | sort -u)\nif [ -n \"$wpid\" ]; then\n  kill -KILL \"$wpid\"\nelse\n  echo \"watcher never started\"\n  kill -KILL \"$drv\" 2>/dev/null\nfi\nwait \"$drv\"\nrc=$?\necho \"rc=$rc\"\nalive() {\n  for p in $all; do\n    s=$(ps -o stat= -p \"$p\" 2>/dev/null)\n    case \"$s\" in ''|Z*) ;; *) printf '%s ' \"$p\" ;; esac\n  done\n}\nj=0\nwhile [ -n \"$(alive)\" ] && [ $j -lt 40 ]; do\n  j=$((j + 1))\n  sleep 0.05\ndone\nleft=$(alive)\nn=0\nfor p in $left; do n=$((n + 1)); kill -9 \"$p\" 2>/dev/null; done\necho \"live $n\"\n"
 
 @serial because "it reads the progress line of its own run"
 test "interrupt: a terminal run under stty tostop draws the progress line and does not stop" {
@@ -247,13 +256,9 @@ test "interrupt: a progress watcher that exits early ends the pool, and the run 
     let exe = goldenExe(through: ref failure)
     assert(failure == "")
     let dir = intrDir("watcher")
-    intrPackage(dir, for: "watcher", as: intrSleepers)
-    // the pattern is anchored to the watcher's own command line: the pool's `sh -c` text holds `--test-watch` too; the exe may be
-    // named `bayan-stage1`
-    let o = intrTerminal(
-        dir,
-        by: $"BAYAN_TERMINAL=80 '{exe}' test --jobs 3 & sleep 1; pkill -KILL -f '^/[^ ]*bayan[^ /]* test --test-wat[c]h'; wait $!; echo rc=$?; sleep 0.2; echo live $(ps -A -o stat=,args= | grep -v '^Z' | grep -c ' sleep 3[.]017$')",
-    )
+    intrPackage(dir, for: "watcher", as: intrWatcherSleepers)
+    let pids = Path.combine(dir, "pids")
+    let o = intrTerminal(dir, by: $"pids='{pids}'; exe='{exe}'\n{intrWatcherBody}")
     let ok = o.stdout.contains("test: the progress watcher stopped early")
         && o.stdout.contains("rc=3")
         && o.stdout.contains("live 0")
