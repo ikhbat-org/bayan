@@ -247,7 +247,7 @@
       "branches": 0.0172
     },
     "src/lexer/source.byn": {
-      "mutation": null,
+      "mutation": 0.5046,
       "coverage": 0.954,
       "branches": 0.9583
     },
