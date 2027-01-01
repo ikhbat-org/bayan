@@ -128,9 +128,11 @@ public string depPrefix(string name) uses alloc {
 }
 
 /// Whether `dir` holds a `.git` entry (a repository or worktree root): the last directory a search for a project file climbs to.
+/// Uses a metadata-only check (`Fs.info`) rather than listing `.git` (`Io.listDir`), so tracing never observes a directory read.
 public bool depIsRepoRoot(string dir) uses alloc, fs {
     let git = Path.combine(dir, ".git")
-    return Fs.fileExists(git) || t11DirectoryExists(git)
+    let _ = Fs.info(git, followingLinks: false) catch return false
+    return true
 }
 
 /// The nearest `package.byn` at or above `dir` (full), for a file compiled outside a project: the walk stops after the first
