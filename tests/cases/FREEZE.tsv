@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1653
+cases	diag	1655
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -14749,6 +14749,7 @@ file	0421dfa74dad351803dd1c0a625be232d8b2b434	tests/cases/diag/effect-direct-aft
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/effect-for-enumerator-control.diag
 file	a890ccca934c494dba4842a78e682bbe36e8669d	tests/cases/diag/effect-for-enumerator.diag
 file	e322cc457f9bad79a84aec973a5ed0ecd01cd7d6	tests/cases/diag/effect-holds-child-wrapped.diag
+file	19b189a46143d23f6ec0dcfa32afd8dd5dd9450f	tests/cases/diag/effect-interface-getter-q187.diag
 file	852f6cf689032aab4ea75d3954f60dcb9b180f88	tests/cases/diag/effect-move-this-child.diag
 file	51968f4fcd7a9396ae5f90d874143d69e0c51fda	tests/cases/diag/effect-not-declared.diag
 file	05365f26a2064cdb8f81df1433fcdb7b50a3373c	tests/cases/diag/effect-random-not-declared.diag
@@ -15852,6 +15853,7 @@ file	b1cf4af614d5b741d213e0f674c3d108dc2d24f3	tests/cases/diag/string-rebuilt-in
 file	71c68a0b0e4a653c84d5afbcbe3131ae1a746eb2	tests/cases/diag/struct-member-struct.diag
 file	fd443362d0f3d05c9b6c21c85bcef7576fc9c41e	tests/cases/diag/struct-member-union.diag
 file	5873fb51a91ddeaea780fcca45c46de1990e1d52	tests/cases/diag/style-conditions-named.diag
+file	de33452559f88eee6d435cf0e81852b85e4b0d55	tests/cases/diag/style-conditions-patterns-long-chain.diag
 file	8ef693e4b5974572a2e06ff300066dead51cf9cb	tests/cases/diag/style-conditions-patterns.diag
 file	f9cbb49813c445a0ab31428a26af9454dfb5e6f1	tests/cases/diag/style-fix-keeps-comments.diag
 file	b51d038ce0c9c71648ad48e9a1e509adb0426a5d	tests/cases/diag/style-fix-keeps-line-comments.diag
