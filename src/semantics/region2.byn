@@ -417,7 +417,8 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
                 source.regions = t41WithoutLent(r, for: source.regions)
                 t41MarkCalled(ref r, through: ref c, for: recv, by: ref source.regions)
             }
-            if pair.lends && recv != -1 {
+            // The error of a closure may view what the closure owns.
+            if recv != -1 && (pair.lends || toError && calledValue && closureLends(ref c, by: recv, failing: true)) {
                 var lentThis = lendBorrow(ref r, through: ref c, for: recv, by: receiver, at: span.end)
                 if holdsWritableView(ref c, for: into) {
                     viewPlace(ref r, with: ref c, for: recv, to: ref lentThis, at: span)
@@ -555,7 +556,7 @@ Borrow callBorrow(ref Regions r, through ref Ctx c, for BExpr call) {
     // result of a closure that views what the closure owns (a `string`, an optional).
     if recv != -1
             && (t37SpanOrDynRef(callType)
-            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref c, by: recv)) {
+            || calledValue && t41MayHold(ref c, for: callType) && closureLends(ref c, by: recv, failing: false)) {
         var List<FieldId>? fields = null
         if named && boundKind(recv) == .thisRef {
             var loans = List<FieldId>()
@@ -3179,14 +3180,15 @@ KeepingLambda? argumentKeeper(ref Ctx c, by BExpr callee) {
     return null
 }
 
-/// Whether `callee` is a closure, and a call of it may run one whose result views what it owns. A plain function value
-/// already borrows the closure it was made from.
-bool closureLends(ref Ctx c, by BExpr callee) {
+/// Whether `callee` is a closure, and a call of it may run one whose result (its error with `failing`) views what it
+/// owns. A plain function value already borrows the closure it was made from.
+bool closureLends(ref Ctx c, by BExpr callee, bool failing) {
     return false if kindOf(exprType(c, for: callee)) != .owned
     let type = calledType(c, by: callee)
     c.keepersRead = true
     for k in 0..c.keepingLambdas.length {
-        return true if c.keepingLambdas[k].lends && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
+        let lends = failing ? c.keepingLambdas[k].failLends : c.keepingLambdas[k].lends
+        return true if lends && runsLambda(ref c, for: type, by: c.keepingLambdas[k])
     }
     return false
 }
