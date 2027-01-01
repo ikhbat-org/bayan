@@ -508,6 +508,8 @@ Expr parsePrefixed(ref Parser p) {
         return Expr.jumpExpr(Owned(JumpExpr { span: span, jump: move jump }))
     }
     if kind == .openParen && isCast(ref p) {
+        return Expr.errorExpr(Owned(ErrorExpr { span: spanOf(p.current()) })) if !p.enterDepth()
+        defer p.leaveDepth()
         let _ = p.advance()
         let typeStart = p.current().start
         let castType = parseType(ref p)
