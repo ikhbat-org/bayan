@@ -47,9 +47,14 @@ echo "$BAYAN_SNAPSHOT_FILES ${*:3}" >> $AUX/record.txt
 [ -f $AUX/testfail ] && { printf 'passed sem/SelfhostSemanticsATests/ok\nfailed to start one worker\nfailed sem/SelfhostSemanticsDTests/format-round3\n    two runs differ\n  failed sem/x\ntimed out sem/SelfhostSemanticsETests/time\n    timed out after 60 s\n'; exit 1; }
 [ -f $AUX/hostcrash ] && { printf 'bayan: test: the golden worker crashed\n'; exit 1; }
 bn=$(basename "${BAYAN_SNAPSHOT_FILES%%,*}")
-[ -f $AUX/nomanifest ] || { mkdir -p "$BAYAN_SNAPSHOT" $AUX/bin/$bn; b=$(printf '{"binary": "%s", "sites": "%s"}' $AUX/bin/$bn/prog $AUX/bin/$bn/prog.sites.json)
-  [ -f $AUX/twobuilds ] && b="$b, $(printf '{"binary": "%s", "sites": "%s"}' $AUX/bin/$bn/prog2 $AUX/bin/$bn/prog2.sites.json)"
-  echo "{\"version\": 1, \"builds\": [$b]}" > "$BAYAN_SNAPSHOT/manifest.json"; }
+[ -f $AUX/nomanifest ] || { mkdir -p "$BAYAN_SNAPSHOT" $AUX/bin/$bn
+  if [ -f $AUX/zerobuilds ] || [ -f "$AUX/zerobuilds-$bn" ]; then
+    echo '{"version": 1, "builds": []}' > "$BAYAN_SNAPSHOT/manifest.json"
+  else
+    b=$(printf '{"binary": "%s", "sites": "%s"}' $AUX/bin/$bn/prog $AUX/bin/$bn/prog.sites.json)
+    [ -f $AUX/twobuilds ] && b="$b, $(printf '{"binary": "%s", "sites": "%s"}' $AUX/bin/$bn/prog2 $AUX/bin/$bn/prog2.sites.json)"
+    echo "{\"version\": 1, \"builds\": [$b]}" > "$BAYAN_SNAPSHOT/manifest.json"
+  fi; }
 exit 0
 STUB
 mkdir -p csharp/Bayan.Cli/bin/Debug/net10.0
@@ -150,6 +155,12 @@ touch -t 200001010000 tmp/mutate-batch.lock; brc --files src/parser/p.byn; oldx=
 # a baseline the check cannot read is setup (3), not a score result (1)
 echo garbage > $aux/bad.json; MUTATE_BASELINE=$aux/bad.json brc --files src/parser/p.byn; crashx=$BRC
 touch $aux/nomanifest; brc --files src/parser/p.byn; nomanifest=$(cat $aux/brc.txt); nomanifestx=$BRC; rm $aux/nomanifest
+# 0-build manifest: clean skip diagnostic, exit 0, baseline untouched; in a multi-group run, other groups still raise the baseline
+cp $aux/empty.json tests/quality-baseline.json
+touch $aux/zerobuilds; brc --files src/parser/p.byn; zero=$(cat $aux/brc.txt); zerox=$BRC; rm $aux/zerobuilds
+cmp -s tests/quality-baseline.json $aux/empty.json && zerosame=1 || zerosame=0
+touch $aux/zerobuilds-p.byn; brc; zeromix=$(cat $aux/brc.txt); zeromixx=$BRC; rm $aux/zerobuilds-p.byn
+zeromixa=$(score src/semantics/a.byn); zeromixp=$(score src/parser/p.byn)
 touch $aux/testfail; brc --files src/parser/p.byn; testfail=$(cat $aux/brc.txt); testfailx=$BRC; rm $aux/testfail
 touch $aux/hostcrash; brc --files src/parser/p.byn; hostcrash=$(cat $aux/brc.txt); hostcrashx=$BRC; rm $aux/hostcrash
 brc --files src/parser/p.byn; tdef=$(cat $aux/mutate-timeout.txt); BAYAN_TEST_TIMEOUT_MS=4321 brc --files src/parser/p.byn; tset=$(cat $aux/mutate-timeout.txt)
@@ -171,7 +182,7 @@ grep -q 'src/other/z.byn' <<<"$badlist" && grep -q 'no test family' <<<"$badlist
 [ "$skiplist" = "src/semantics/a.byn -> $A" ] || fail "--files a.byn was stopped by a family-less file it did not choose" "$skiplist"
 [ $listran = 0 ] || fail "--list recorded" ""
 [ "$drvlist" = "src/driver/d.byn -> bayan test --mutate src/driver" ] || fail "a src/driver file was not routed to bayan test --mutate src/driver" "$drvlist"
-[ "$drvx" = 0 ] && [ $drvran = 0 ] && grep -qxF '== group driver: not run: src/driver/d.byn mutate under `bayan test --mutate src/driver` (spec 019 T48c C4)' <<<"$drv" || fail "the driver group ran, recorded or failed (rc=$drvx, recorded=$drvran)" "$drv"
+[ "$drvx" = 0 ] && [ $drvran = 0 ] && grep -qxF '== group driver: skipped (no golden snapshot): src/driver/d.byn mutate under `bayan test --mutate src/driver` (spec 019 T48c C4)' <<<"$drv" || fail "the driver group ran, recorded or failed (rc=$drvx, recorded=$drvran)" "$drv"
 [ "$(echo "$rec" | wc -l | tr -d ' ')" = 3 ] || fail "a family's files did not share one recording (want 3 recordings)" "$rec"
 grep -qxF "src/emitter/cprint/cp.byn,src/emitter/e.byn --only emit-c/SelfhostEmitter --only emit-c/SelfhostEmitterT9Tests/" <<<"$rec" || fail "emitter/ and emitter/cprint/ were not recorded as one family" "$rec"
 grep -qxF "src/semantics/a.byn,src/semantics/b.byn,src/semantics/c.byn $(o "$B")" <<<"$rec" || fail "a, b and c were not recorded together with their union filter" "$rec"
@@ -203,6 +214,10 @@ grep -q '^group semantics: mutation: the recording does not replay on the unmuta
 [ "$alonex" = 4 ] && grep -qF "group parser: mutation: mutant 0 of $aux/bin/p.byn/prog failed under bayan mutate's limit BAYAN_TEST_TIMEOUT_MS=1800000 ms, but the unmutated replay passes when run alone (tmp/mutate-batch/parser/mutate-1-prog.txt); raise BAYAN_TEST_TIMEOUT_MS" <<<"$alone" \
   && ! grep -q 'does not replay' <<<"$alone" || fail "a mutant 0 whose replay passes alone exited $alonex (want 4) or was not noted as passing alone under the limit" "$alone"
 grep -q '^group parser: mutation: the recording wrote no tmp/mutate-batch/parser/snap/manifest.json' <<<"$nomanifest" || fail "a manifest-less recording did not name its group" "$nomanifest"
+[ "$zerox" = 0 ] && [ "$zerosame" = 1 ] && grep -qxF '== group parser: skipped (0 builds in manifest produced reports for src/parser/p.byn)' <<<"$zero" \
+  || fail "a 0-build manifest did not skip cleanly (rc=$zerox, same=$zerosame)" "$zero"
+[ "$zeromixx" = 0 ] && [ "$zeromixa" = 1.0 ] && [ -z "$zeromixp" ] && grep -qxF '== group parser: skipped (0 builds in manifest produced reports for src/parser/p.byn)' <<<"$zeromix" \
+  || fail "a mixed 0-build manifest run failed or did not update other groups (rc=$zeromixx, a=$zeromixa, p=$zeromixp)" "$zeromix"
 [ "$testfailx" = 4 ] && grep -qF 'group parser: mutation: recording under BAYAN_SNAPSHOT: 2 test(s) failed (tmp/mutate-batch/parser/record.txt): sem/SelfhostSemanticsDTests/format-round3; sem/SelfhostSemanticsETests/time — first: two runs differ' <<<"$testfail" || fail "failed tests in the recording exited $testfailx (want 4) or did not name both" "$testfail"
 [ "$hostcrashx" = 3 ] && grep -q '^group parser: mutation: recording the tests under BAYAN_SNAPSHOT failed (tmp/mutate-batch/parser/record.txt)' <<<"$hostcrash" || fail "a recording with no failed test (host crash) exited $hostcrashx, not 3" "$hostcrash"
 grep -q 'pinned-bayan: PINNED_BAYAN=.*/csharp/Bayan.Cli/bin/Debug/net10.0/bayan is not an executable' <<<"$nocli" || fail "a missing CLI did not name the pinned bayan" "$nocli"
@@ -223,12 +238,18 @@ has '^permissions:' "no workflow-level permissions"; has '^  contents: read$' "p
 grep -qE 'uses: actions/checkout@' <<<"$wf" && fail "mutation.yml: actions/checkout is back (it persists a token)" ""
 grep -qE 'GITHUB_TOKEN|secrets\.' <<<"$wf" && fail "mutation.yml: a token (GITHUB_TOKEN / secrets.) in the file" ""
 has '^          MUTATE_FILES: \$\{\{ inputs\.files \}\}$' "the files input does not reach the Mutate step through env: MUTATE_FILES"
-has '^          MUTATE_TASKS: \$\{\{ inputs\.tasks ' "the tasks input does not reach the Mutate step through env: MUTATE_TASKS"
+has '^          MUTATE_TASKS: \$\{\{ inputs\.tasks \}\}$' "the tasks input does not reach the Mutate step through env: MUTATE_TASKS (no hardcoded 010 default)"
 grep 'inputs\.' <<<"$wf" | grep -vE '^          MUTATE_(FILES|TASKS): ' >/dev/null && fail "mutation.yml: \${{ inputs. outside the Mutate step's env:" ""
-has '[-]-tasks "\$MUTATE_TASKS"' "the run does not pass --tasks \"\$MUTATE_TASKS\""
-has 'args=\(--shard "\$SHARD/4" --jobs 4 ' "the run does not pass --jobs 4"
+grep -qE "default: 'docs/specs/010-self-hosted-semantics/010-tasks\.md'" <<<"$wf" && fail "mutation.yml: tasks input default is still hardcoded to 010-tasks.md only" ""
+has 'if \[ -n "\$MUTATE_TASKS" \]; then' "the run does not gate --tasks on non-empty MUTATE_TASKS"
+has 'args\+=\(--tasks "\$t"\)' "the run does not pass --tasks \"\$t\" for each MUTATE_TASKS entry"
+has 'args=\(--shard "\$SHARD/4" --jobs 4\)' "the dispatch run does not pass --shard \"\$SHARD/4\" --jobs 4"
+has 'args=\(--shard "\$\(\(slot \* 4 \+ SHARD\)\)/16" --jobs 4\)' "the scheduled run does not use a bounded rotating /16 slice"
 has 'if \[ -n "\$MUTATE_FILES" \]; then args\+=\(--files "\$MUTATE_FILES"\); fi' "--files \"\$MUTATE_FILES\" is not added only when non-empty"
-grep -qE '^  schedule:' <<<"$wf" && fail "mutation.yml: the nightly schedule is on before a shared-recording run fits under 6h (Q910)" ""
+has '^  schedule:' "the bounded nightly schedule is not enabled"
+has '^    timeout-minutes: 240$' "mutate job does not enforce a safe <6h timeout-minutes (240)"
+has '^        timeout-minutes: 210$' "Mutate step does not enforce a bounded step timeout-minutes (210)"
+has '^    timeout-minutes: 30$' "merge job does not enforce timeout-minutes (30)"
 has '^concurrency:' "no concurrency group"; has 'group: mutation-\$\{\{ github.ref \}\}' "the concurrency group is not mutation-\${{ github.ref }}"
 has 'cancel-in-progress: false' "concurrency cancels runs in progress"
 [ "$(echo "$wf" | grep -c 'name: quality-baseline-')" = 0 ] || fail "mutation.yml: a shard uploads its own tests/quality-baseline.json" ""

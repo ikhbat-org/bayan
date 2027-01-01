@@ -10,9 +10,9 @@
 # titled `docs(010): <T> review (PASS, …`, the file names that commit's parent, says `Verdict: PASS`, and lists no open HIGH
 # finding (earlier commits may hold earlier review rounds). Then merges the
 # commit it checked (refusing if the branch moved meanwhile) with --no-ff and ticks the task. When the guard run left a coverage
-# report (tmp/guard-run/coverage/bayan-quality.json, written whenever the branch changed a selfhost .byn), after the merge the
-# tick commit raises the baseline's coverage and branches (update; a lower value never replaces an entry): a filtered per-task run
-# can only raise the recorded coverage, and the drop check waits for a full-suite measurement (work/todo.md).
+# report (tmp/guard-run/coverage/bayan-quality.json, written whenever the branch changed a selfhost .byn), land.sh checks it
+# against tests/quality-baseline.json before the merge (refusing on any line or branch coverage drop, matching guard.sh's
+# baseline-check convention), and after the merge the tick commit raises the baseline's coverage and branches (update).
 # Before all of it, the base checkout's preflight.sh must pass (its output: tmp/preflight-land-<t>.txt; not with --check-scope).
 # No mutation runs here (--mutate is dropped): the mutation scores come from the batch run (013 T28).
 set -eu
@@ -97,9 +97,22 @@ if [ -n "$(git diff --name-only "$BASE...$SHA" -- src/ runtime/ ':!src/tests' ':
 fi
 
 COVREPORT=$WT/tmp/guard-run/coverage/bayan-quality.json
-# the update after the merge must not fail half-way (merge done, tick uncommitted): try it on a copy first
+# check for coverage/branch drops against tests/quality-baseline.json and validate update on a copy before the merge
 if [ -f "$COVREPORT" ]; then
-  mkdir -p tmp; cp tests/quality-baseline.json "tmp/land-$t-baseline.json"
+  mkdir -p tmp
+  if [ -f tests/quality-baseline.json ]; then
+    cov_out=$(bash "$(dirname "$0")/../bayan-tool.sh" quality-baseline check tests/quality-baseline.json "$WT" "$COVREPORT" 2> "tmp/land-$t-baseline.txt") && cov_rc=0 || cov_rc=$?
+    if [ "$cov_rc" != 0 ]; then
+      if [ -n "$cov_out" ]; then
+        echo "$cov_out"
+        echo "LAND REFUSED: coverage dropped below tests/quality-baseline.json ($COVREPORT)"
+      else
+        echo "LAND REFUSED: quality-baseline failed on $COVREPORT — $(tail -1 "tmp/land-$t-baseline.txt")"
+      fi
+      exit 1
+    fi
+  fi
+  cp tests/quality-baseline.json "tmp/land-$t-baseline.json"
   bash "$(dirname "$0")/../bayan-tool.sh" quality-baseline update "tmp/land-$t-baseline.json" "$WT" "$COVREPORT" 2> "tmp/land-$t-baseline.txt" \
     || { echo "LAND REFUSED: quality-baseline failed on $COVREPORT — $(tail -1 "tmp/land-$t-baseline.txt")"; exit 1; }
 fi
