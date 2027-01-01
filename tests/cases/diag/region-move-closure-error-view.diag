@@ -1,0 +1,14 @@
+error BYN3305: `f` does not live as long as `sink`, which borrows it
+
+  16 │             sink.append(err)
+     │                         ^^^ `f` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3306: cannot return a borrow of `f`, which is freed when `passedOn` returns
+
+  29 │     return try f(0)
+     │            ^^^^^^^^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
