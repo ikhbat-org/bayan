@@ -161,6 +161,7 @@ while IFS= read -r doc; do
     docs/assets/*) ;;   # brand kit and images: assets, not docs
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
     docs/diagnostics/*) ;;   # embedded in `bayan explain` and bootstrap/bayan.c; no header until decided (plan 016)
+    docs/roadmap/*) ;;   # per-minor-release roadmap breakdowns linked from docs/bayan-roadmap.md
     *) fail "$doc is not a release, record or snapshot doc; add it to bayan_release_docs (scripts/release/version.sh) or to a kind in check.sh (h)" ;;
   esac
 done < <(cd "$root" && find docs -name '*.md' -type f | LC_ALL=C sort)

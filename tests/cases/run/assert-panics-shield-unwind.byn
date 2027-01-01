@@ -1,0 +1,40 @@
+// Regression: `Test.assertPanics` / `byn_panic_catch` must unwind `byn_shield` frames pushed inside the caught
+// region before jumping out, disarming their timers and restoring any enclosing shield.
+
+void panicInShield() fails DeadlineError {
+    shield(timeout: 20ms) {
+        panic("boom inside shield")
+    }
+}
+
+void panicInShieldWithDefer() uses console fails DeadlineError {
+    defer panicking {
+        print("defer ran")
+    }
+    shield(timeout: 20ms) {
+        panic("boom with defer")
+    }
+}
+
+void main() uses console fails DeadlineError {
+    // 1. Caught panic inside a shield with no outer shield.
+    assertPanics(() => {
+        panicInShield() catch {}
+    }, with: "boom inside shield")
+    Fiber.sleep(for: 40ms)
+
+    // 2. Caught panic inside a shield nested inside an outer shield: exiting the outer shield must succeed.
+    shield(timeout: 1s) {
+        assertPanics(() => {
+            panicInShield() catch {}
+        }, with: "boom inside shield")
+        assertPanics(() => {
+            panicInShieldWithDefer() catch {}
+        }, with: "boom with defer")
+        Fiber.sleep(for: 40ms)
+        shield(timeout: 50ms) {
+            print("inner after catch ok")
+        }
+    }
+    print("assert-panics-shield-unwind ok")
+}

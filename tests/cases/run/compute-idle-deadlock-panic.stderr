@@ -1,0 +1,1 @@
+panic: fiber `main` (compute-idle-deadlock-panic.byn:7) waits on `receive`, which no running fiber can complete

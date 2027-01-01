@@ -107,17 +107,17 @@ jobs:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Cache zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/zig
           key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Cache zig global
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: tmp/zig-global
@@ -203,17 +203,17 @@ jobs:
           path: tmp/bootstrap-build/bayan-stage1*
           key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
       - name: Cache zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/zig
           key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
       - name: Install zig
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         shell: bash
         run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
       - name: Cache zig global
-        if: steps.stage1.outputs.cache-hit != 'true'
+        if: steps.stage1.outputs.cache-hit != 'true' || steps.timings.outputs.cache-matched-key != ''
         uses: actions/cache@v5
         with:
           path: tmp/zig-global

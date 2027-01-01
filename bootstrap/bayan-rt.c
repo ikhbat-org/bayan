@@ -197,6 +197,7 @@ typedef struct byn_panic_catch_frame {
     jmp_buf jump;
 #endif
     byn_panic_handler* saved_handlers;
+    byn_shield* saved_shield;
     char message[1024];
     int64_t message_len;
 } byn_panic_catch_frame;
@@ -348,6 +349,7 @@ typedef struct byn_panic_catch_frame {
     jmp_buf jump;
 #endif
     byn_panic_handler* saved_handlers;
+    byn_shield* saved_shield;
     char message[1024];
     int64_t message_len;
 } byn_panic_catch_frame;
@@ -405,6 +407,8 @@ static void byn_panic_print(const char* prefix, const uint8_t* msg, size_t len, 
     else fputc('\n', stderr);
 }
 
+static byn_shield* byn_shield_top(void);
+static void byn_shield_drop_until(byn_shield* stop);
 static void byn_shield_drop_all(void);
 
 /* The last message kept whole past byn_panic_text (byn_panic_with_diff): malloc'd, never freed (byn_panic_raise_as);
@@ -454,6 +458,7 @@ static BYN_NORETURN void byn_panic_raise_as(const uint8_t* msg, size_t len, cons
     }
     if (byn_panic_catch_top) {
         byn_panicking = true;
+        byn_shield_drop_until(byn_panic_catch_top->saved_shield);
         if (len > sizeof byn_panic_text) {
             len = sizeof byn_panic_text;
             while (len > 0 && (msg[len] & 0xC0) == 0x80) len--;
@@ -512,6 +517,7 @@ void byn_panic_resume(void) {
         if (n > (int64_t)sizeof cf->message) n = (int64_t)sizeof cf->message;
         if (n > 0) memcpy(cf->message, byn_panic_now.message.ptr, (size_t)n);
         cf->message_len = n;
+        byn_shield_drop_until(cf->saved_shield);
         longjmp(cf->jump, 1);
     }
 #endif
@@ -555,6 +561,7 @@ void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_st
     byn_panic_catch_frame frame;
     frame.prev = byn_panic_catch_top;
     frame.saved_handlers = byn_panic_handlers;
+    frame.saved_shield = byn_shield_top();
     frame.message_len = 0;
     byn_panic_catch_top = &frame;
     if (setjmp(frame.jump) == 0) {
@@ -565,6 +572,9 @@ void byn_panic_catch(void (*byn_fn)(void*), void* env, bool has_expected, byn_st
     byn_panic_catch_top = frame.prev;
     byn_panic_handlers = frame.saved_handlers;
     byn_panicking = false;
+    byn_panic_now = (byn_panic_info){0};
+    byn_panic_file = NULL;
+    byn_panic_line = 0;
     if (has_expected && !byn_bytes_contains(frame.message, frame.message_len, expected.ptr, expected.len)) {
         char buf[1024];
         int64_t elen = expected.len > 300 ? 300 : expected.len;
@@ -10914,6 +10924,8 @@ static void byn_worker_table_drop(byn_worker* w, const byn_fiber* f) {
     }
 }
 
+static void byn_worker_remote_add(byn_worker* w, int64_t delta);
+
 /* A fiber made by byn_sched_spawn on this thread: its id unless the placing worker gave one, its home and its entry in
  * the home's resident table. A remote placement counted it already (byn_worker_spawn). */
 static void byn_worker_adopt(byn_fiber* f, uint64_t id, bool counted) {
@@ -10923,16 +10935,21 @@ static void byn_worker_adopt(byn_fiber* f, uint64_t id, bool counted) {
     f->wake_seq = 0;
     f->wake_posted = 0;
     if (!f->home) return;
-    if (!counted) byn_atomic_add(&f->home->resident, 1);
+    if (!counted) {
+        byn_atomic_add(&f->home->resident, 1);
+        byn_worker_remote_add(f->home, 1);
+    }
     byn_worker_table_put(f->home, f);
 }
 
 /* A fiber of this thread ended: it leaves its home's table and count, so a later message for its id is dropped. */
 static void byn_worker_forget(byn_fiber* f) {
-    if (!f->home) return;
-    byn_worker_table_drop(f->home, f);
-    byn_atomic_add(&f->home->resident, -1);
+    byn_worker* home = f->home;
+    if (!home) return;
+    byn_worker_table_drop(home, f);
+    byn_atomic_add(&home->resident, -1);
     f->home = NULL;
+    byn_worker_remote_add(home, -1);
 }
 
 /* Makes f ready on its own scheduler's queue: an outer scheduler's fiber woken while a `provide io:` block runs waits
@@ -12232,6 +12249,7 @@ typedef struct byn_worker_set {
     int64_t nio;
     int64_t ncompute;
     int64_t blocking;
+    int64_t remote_resident; /* atomic: fibers placed on io[1..] or compute[0..] and not yet ended */
     byn_worker** io; /* io[0] is the thread that started the set */
     byn_worker** compute;
     struct byn_worker_set* outer;
@@ -12271,6 +12289,12 @@ static void byn_worker_wake(byn_worker* w) {
     ssize_t put = write(w->wake[1], &b, 1);
     (void)put;
 #endif
+}
+
+static void byn_worker_remote_add(byn_worker* w, int64_t delta) {
+    if (!w->compute && w->index == 0) return;
+    if (byn_atomic_add(&w->set->remote_resident, delta) == 0 && delta < 0 && w->set->io[0])
+        byn_worker_wake(w->set->io[0]);
 }
 
 static void byn_sched_run_worker(void);
@@ -12484,12 +12508,11 @@ static bool byn_worker_waits(const byn_sched_state* st) {
     if (w->own) return !byn_atomic_load(&w->stop) || byn_atomic_load(&w->pending);
     if (!st->live_first) return false;
     for (byn_worker_set* s = byn_worker_set_now; s; s = s->outer) {
-        for (int64_t i = 1; i < s->nio; i++)
-            if (byn_atomic_load(&s->io[i]->started)) return true;
-        for (int64_t i = 0; i < s->ncompute; i++)
-            if (byn_atomic_load(&s->compute[i]->started)) return true;
+        if (byn_atomic_load(&s->remote_resident) > 0) return true;
     }
-    return false;
+    /* Re-check worker 0's inbox after checking remote_resident (seq_cst): any remote fiber posts its wake/end
+     * message to worker 0 (setting w->pending = 1) before decrementing remote_resident to 0. */
+    return byn_atomic_load(&w->pending) != 0;
 }
 
 static void byn_sched_run_worker(void) {
@@ -12631,6 +12654,7 @@ int64_t byn_worker_threads(void) {
 uint64_t byn_worker_spawn(byn_worker* w, byn_fiber_fn* fn, void* arg) {
     uint64_t id = (uint64_t)byn_atomic_add((int64_t*)&byn_fiber_next_id, 1);
     byn_atomic_add(&w->resident, 1); /* counted now, so the next placement sees it */
+    byn_worker_remote_add(w, 1);
     byn_msg* m = byn_msg_new(BYN_MSG_SPAWN, id);
     m->fn = fn;
     m->arg = arg;
@@ -12729,6 +12753,7 @@ static void byn_sched_loop(void) {
             int64_t next = byn_sched_next_wake(st);
             bool os = st->kind != BYN_IO_SIMULATED && byn_loop_busy();
             if (next == INT64_MAX && !os && byn_worker_waits(st)) {
+                if (byn_worker_now && byn_atomic_load(&byn_worker_now->pending)) continue;
                 byn_sched_wait(INT64_MAX); /* until a message (spec 027 P1) */
                 continue;
             }
@@ -15438,19 +15463,33 @@ uint32_t byn_shield_exit(byn_shield* sh, uint32_t code) {
     return f->cancel ? BYN_STATUS_CANCELED : 0;
 }
 
-/* A panic unwinds past the fiber's shields without their grace (R7): their limits are disarmed, the outermost held
- * cancel is pending again, and the `defer panicking` handlers run unshielded. */
-static void byn_shield_drop_all(void) {
+static byn_shield* byn_shield_top(void) {
+    return byn_sched_in_fiber() ? byn_fiber_self()->shield : NULL;
+}
+
+static void byn_shield_drop_until(byn_shield* stop) {
     if (!byn_sched_in_fiber()) return;
     byn_fiber* f = byn_fiber_self();
     byn_scope* held = NULL;
-    for (byn_shield* sh = f->shield; sh; sh = sh->outer) {
+    for (byn_shield* sh = f->shield; sh && sh != stop; sh = sh->outer) {
         byn_sched_timer_take(&sh->region.deadline);
         if (sh->held && (!held || sh->held->depth < held->depth)) held = sh->held;
         if (f->cancel == &sh->region) f->cancel = NULL; /* the region's frame is being unwound */
     }
-    if (held && (!f->cancel || held->depth < f->cancel->depth)) f->cancel = held;
-    f->shield = NULL;
+    f->shield = stop;
+    if (held) {
+        if (stop) {
+            if (!byn_shield_hold(f, held) && (!f->cancel || held->depth < f->cancel->depth)) f->cancel = held;
+        } else if (!f->cancel || held->depth < f->cancel->depth) {
+            f->cancel = held;
+        }
+    }
+}
+
+/* A panic unwinds past the fiber's shields without their grace (R7): their limits are disarmed, the outermost held
+ * cancel is pending again, and the `defer panicking` handlers run unshielded. */
+static void byn_shield_drop_all(void) {
+    byn_shield_drop_until(NULL);
 }
 
 /* ── Cancel cells (spec 027 T80) ─────────────────────────────────────────── */
