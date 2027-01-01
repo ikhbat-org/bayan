@@ -57,10 +57,6 @@ if [ "$(head -1 "$STATE/skip" 2>/dev/null)" = "$END" ]; then SKIP=$(tail -n +2 "
 [ -f "$STATE/retry" ] && { grep -xFf <(printf '%s\n' "$QUEUE") "$STATE/retry" | LC_ALL=C sort -u > "$STATE/retry.new"; mv "$STATE/retry.new" "$STATE/retry"; }
 retry_add() { grep -qxF "$1" "$STATE/retry" 2>/dev/null || echo "$1" >> "$STATE/retry"; }
 while [ "$done_n" -lt "$total" ]; do
-  slowest=$(cat "$STATE"/secs/* 2>/dev/null | sort -n | tail -1); slowest=${slowest:-900}
-  left=$(( END - $(date +%s) ))
-  if [ "$left" -lt "$slowest" ]; then
-    echo "== $(date '+%F %T') stop: ${left}s left before $DEADLINE, slowest file ${slowest}s" >> "$LOG"; exit 0; fi
   cursor=$(cat "$STATE/cursor" 2>/dev/null || true)
   # a retry file not yet handled tonight, else the first file after the cursor in path order, the first file when none is (wrap): a file added or removed since keeps the order
   isr=0; f=$(LC_ALL=C sort -u "$STATE/retry" 2>/dev/null | grep -vxFf <(printf '%s\n' "$RAN") | head -1)
@@ -73,6 +69,10 @@ while [ "$done_n" -lt "$total" ]; do
   if grep -qxF "$fam" <<< "$SKIP"; then
     echo "$f rc=skip secs=0 no score: the recording of $fam failed earlier tonight" >> "$LOG"
     [ $isr = 1 ] || echo "$f" > "$STATE/cursor"; retry_add "$f"; RAN=$(printf '%s\n%s' "$RAN" "$f"); done_n=$((done_n + 1)); continue; fi
+  slowest=$(cat "$STATE"/secs/* 2>/dev/null | sort -n | tail -1); slowest=${slowest:-900}
+  left=$(( END - $(date +%s) ))
+  if [ "$left" -lt "$slowest" ]; then
+    echo "== $(date '+%F %T') stop: ${left}s left before $DEADLINE, slowest file ${slowest}s" >> "$LOG"; exit 0; fi
   pid=$(holder tmp/mutate-batch.lock)
   if [ -n "$pid" ]; then echo "== $(date '+%F %T') stop: mutate-batch.sh (pid $pid) holds tmp/mutate-batch, cursor not moved" >> "$LOG"; exit 2; fi
   cp tests/quality-baseline.json "$STATE/baseline.json"

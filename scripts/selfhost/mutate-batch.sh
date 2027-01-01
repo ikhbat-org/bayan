@@ -12,7 +12,8 @@
 # lex/SelfhostLexer*, emitter and its subdirectories cprint/, ltree/: emit-c/SelfhostEmitter*); a file with none left uses
 # sem/SelfhostSemantics, parse/SelfhostParser, lex/SelfhostLexer or emit-c/SelfhostEmitter; another directory fails. src/driver has
 # no golden program to record: its filter is `bayan test --mutate src/driver` (spec 019 T48c decision C4), a route this script does
-# not run yet, so its group is printed as not run and neither fails nor raises the baseline. One group per family and shard (Q910):
+# not run yet, so its group is explicitly skipped and neither fails nor raises the baseline. A group whose manifest lists 0 builds
+# (no recorded build emitted mutation sites for its files) is likewise skipped with a clear message instead of failing on an empty glob. One group per family and shard (Q910):
 # its filter is the union of its files' filters, so the tests are recorded once per (shard, family); src/emitter/ and its subdirectories are one family.
 # --list prints file -> group filter and runs nothing; --shard k/n gives file i of each family to shard (i mod n)+1; --files narrows
 # which files are mutated (BAYAN_SNAPSHOT_FILES) and the group filter to the union of those files' filters, so a narrowed run
@@ -59,26 +60,33 @@ fi
 echo $$ > "$LOCK/pid"; trap 'rm -r "$LOCK"' EXIT
 FAIL=(); note() { FAIL+=("$1"); }
 . "$HERE/mutation-step.sh"
-# the recording's driver: BAYAN_EXE, else the stage-1 binary (as guard.sh's check 3)
-if [ -z "${BAYAN_EXE:-}" ]; then
-  mkdir -p "$OUT"; BAYAN_EXE=$(bash "$HERE/../bootstrap-build.sh" 2> "$OUT/build.txt" | tail -1) && [ -x "$BAYAN_EXE" ] \
-    || { echo "mutate-batch: scripts/bootstrap-build.sh failed — $(tail -1 "$OUT/build.txt")"; exit 3; }
-fi
-export BAYAN_EXE
+# the recording's driver: BAYAN_EXE, else the stage-1 binary (built lazily on the first recorded group, as guard.sh's check 3)
+[ -z "${BAYAN_EXE:-}" ] || export BAYAN_EXE
 BAD=0; SETUP=0; OK=()
 while IFS= read -r g <&3; do
   flt=$(awk -F'\t' -v g="$g" '$1==g{print $3; exit}' <<< "$PLAN")
   mut=$(awk -F'\t' -v g="$g" '$1==g{print $2}' <<< "$PLAN" | paste -sd, -)
-  case $flt in "bayan test --mutate "*) echo "== group $g: not run: $mut mutate under \`$flt\` (spec 019 T48c C4)"; continue;; esac
+  case $flt in "bayan test --mutate "*) echo "== group $g: skipped (no golden snapshot): $mut mutate under \`$flt\` (spec 019 T48c C4)"; continue;; esac
+  if [ -z "${BAYAN_EXE:-}" ]; then
+    mkdir -p "$OUT"; BAYAN_EXE=$(bash "$HERE/../bootstrap-build.sh" 2> "$OUT/build.txt" | tail -1) && [ -x "$BAYAN_EXE" ] \
+      || { echo "mutate-batch: scripts/bootstrap-build.sh failed — $(tail -1 "$OUT/build.txt")"; exit 3; }
+    export BAYAN_EXE
+  fi
   LOG="$OUT/$g"; rm -rf "$LOG"; mkdir -p "$LOG"; FAIL=()
   echo "== group $g ($flt): $mut"
   mutation_step "$LOG" "$flt" "$mut" 0 "$JOBS"
   # bayan mutate writes absolute source paths: make each report's paths repo-root-relative, so any machine can read it
+  rep_n=0
   if [ ${#FAIL[@]} = 0 ]; then for rp in "$LOG"/quality-*.json; do
-    [ -f "$rp" ] && { bash "$HERE/../bayan-tool.sh" report-paths "$rp" "$(pwd -W 2>/dev/null || pwd)" 2> "$LOG/relpath.txt" || note "report: $(tail -1 "$LOG/relpath.txt")"
-    }; done; fi
+    [ -f "$rp" ] || continue; rep_n=$((rep_n + 1))
+    bash "$HERE/../bayan-tool.sh" report-paths "$rp" "$(pwd -W 2>/dev/null || pwd)" 2> "$LOG/relpath.txt" || note "report: $(tail -1 "$LOG/relpath.txt")"
+  done; fi
   if [ ${#FAIL[@]} = 0 ]; then
-    OK+=("$g")
+    if [ "$rep_n" = 0 ]; then
+      echo "== group $g: skipped (0 builds in manifest produced reports for $mut)"
+    else
+      OK+=("$g")
+    fi
   else
     BAD=1
     for x in "${FAIL[@]}"; do echo "group $g: $x"
@@ -89,7 +97,12 @@ while IFS= read -r g <&3; do
     done
   fi
 done 3< <(cut -f1 <<< "$PLAN" | awk '!s[$0]++')
-REPORTS=(); for g in ${OK[@]+"${OK[@]}"}; do REPORTS+=("$OUT/$g"/quality-*.json); done
+REPORTS=()
+for g in ${OK[@]+"${OK[@]}"}; do
+  for rp in "$OUT/$g"/quality-*.json; do
+    [ -f "$rp" ] && REPORTS+=("$rp")
+  done
+done
 if [ ${#REPORTS[@]} -gt 0 ]; then
   out=$(bash "$HERE/../bayan-tool.sh" quality-baseline check "$BASELINE" . "${REPORTS[@]}" 2> "$OUT/baseline.txt"); BX=$?
   if [ $BX != 0 ]; then

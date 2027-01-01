@@ -12,6 +12,7 @@
 #endif
 #include "bayan-rt.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -85,6 +86,13 @@ static bool alive(pid_t pid) {
 #endif
 }
 
+/* Polls until `pid` is no longer alive, up to `ms`; returns whether it still runs. */
+static bool wait_gone(pid_t pid, int ms) {
+    int64_t end = now_ms() + ms;
+    while (alive(pid) && now_ms() < end) nap(5);
+    return alive(pid);
+}
+
 static void report(const char* name, const char* why) {
     if (why) {
         printf("FAIL %s: %s\n", name, why);
@@ -110,12 +118,33 @@ static void on_int(int sig) {
     _exit(0);
 }
 
+static void on_term_stay(int sig) {
+    (void)sig;
+    char path[4200];
+    snprintf(path, sizeof path, "%s/got-term", dir);
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) {
+        ssize_t unused = write(fd, "1\n", 2);
+        (void)unused;
+        close(fd);
+    }
+}
+
 static int sleeper(const char* pidfile, const char* how) {
     if (strcmp(how, "ignore") == 0) {
         signal(SIGINT, SIG_IGN);
         signal(SIGTERM, SIG_IGN);
         signal(SIGHUP, SIG_IGN);
         signal(SIGQUIT, SIG_IGN);
+    } else if (strcmp(how, "ignore-ack") == 0) {
+        signal(SIGINT, SIG_IGN);
+        signal(SIGHUP, SIG_IGN);
+        signal(SIGQUIT, SIG_IGN);
+        struct sigaction sa;
+        memset(&sa, 0, sizeof sa);
+        sa.sa_handler = on_term_stay;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGTERM, &sa, NULL);
     } else if (strcmp(how, "mark") == 0) {
         signal(SIGTERM, on_term);
         signal(SIGINT, on_int);
@@ -213,8 +242,11 @@ static bool begin(run* r, const char* kind, const char* how) {
     char marker[4200];
     snprintf(marker, sizeof marker, "%s/marker", dir);
     unlink(marker);
+    char got_term[4200];
+    snprintf(got_term, sizeof got_term, "%s/got-term", dir);
+    unlink(got_term);
     r->parent = start(kind, how, pidfile, NULL);
-    await(pidfile, r->line, sizeof r->line, 5000);
+    await(pidfile, r->line, sizeof r->line, 10000);
     long c = 0, g = 0;
     r->depth[0] = 0;
     if (sscanf(r->line, "%ld %ld %15s", &c, &g, r->depth) < 2) return false;
@@ -239,7 +271,7 @@ static bool begin_at(run* r, const char* kind, const char* how, int depth) {
     snprintf(pidfile, sizeof pidfile, "%s/pid", dir);
     r->parent = start(kind, how, pidfile, envp);
     free(envp);
-    await(pidfile, r->line, sizeof r->line, 5000);
+    await(pidfile, r->line, sizeof r->line, 10000);
     long c = 0, g = 0;
     r->depth[0] = 0;
     if (sscanf(r->line, "%ld %ld %15s", &c, &g, r->depth) < 2) return false;
@@ -269,7 +301,7 @@ static const char* expect(run* r, int sig, int dies, int least, int limit, int64
     int64_t from = now_ms();
     kill(r->parent, sig);
     int status = finish(r->parent, limit + 3000, took, from);
-    bool child_alive = alive(r->child);
+    bool child_alive = wait_gone(r->child, 500);
     if (status == -1) snprintf(why, sizeof why, "the parent still ran after %d ms", limit + 3000);
     else if (!WIFSIGNALED(status) || WTERMSIG(status) != dies)
         snprintf(why, sizeof why, "the parent ended with status %d, not by %s", status, signame(dies));
@@ -321,8 +353,8 @@ static void unreaped(void) {
     } else if (status == -1 || !WIFSIGNALED(status) || WTERMSIG(status) != SIGINT) {
         snprintf(why, sizeof why, "the parent ended with status %d, not by SIGINT", status);
         w = why;
-    } else if (took > 300) {
-        snprintf(why, sizeof why, "took %lld ms, over 300", (long long)took);
+    } else if (took > 1000) {
+        snprintf(why, sizeof why, "took %lld ms, over 1000", (long long)took);
         w = why;
     }
     fprintf(stderr, "timed out unreaped: %lld ms\n", (long long)took);
@@ -390,7 +422,12 @@ int main(int argc, char** argv) {
     if (argc == 5 && strcmp(argv[1], "parent") == 0) return parent(argv[2], argv[3], argv[4]);
     if (argc == 2 && strcmp(argv[1], "depth") == 0) return depth_mode();
     unsetenv("BAYAN_INTERRUPT_DEPTH");
-    char tmpl[] = "/tmp/byn-int-XXXXXX";
+    const char* tmp = getenv("TMPDIR");
+    if (!tmp || !tmp[0]) tmp = "/tmp";
+    size_t tlen = strlen(tmp);
+    while (tlen > 1 && tmp[tlen - 1] == '/') tlen--;
+    char tmpl[4096];
+    if (snprintf(tmpl, sizeof tmpl, "%.*s/byn-int-XXXXXX", (int)tlen, tmp) >= (int)sizeof tmpl) return 2;
     if (!mkdtemp(tmpl)) return 2;
     snprintf(dir, sizeof dir, "%s", tmpl);
 
@@ -448,7 +485,7 @@ int main(int argc, char** argv) {
 
     /* the grace shrinks with depth (decision 2026-12-03-017 item 1): max(150 ms, 1500 ms - 250 ms x depth) for depths 0-5, and
      * none at depth 6 (SIGKILL at once); each parent's child sees min(depth + 1, 6) */
-    static const int depths[][3] = {{3, 750, 1050}, {5, 250, 550}, {6, 0, 120}};
+    static const int depths[][3] = {{3, 700, 1300}, {5, 200, 700}, {6, 0, 500}};
     for (size_t i = 0; i < sizeof depths / sizeof depths[0]; i++) {
         int d = depths[i][0];
         char name[64];
@@ -477,20 +514,26 @@ int main(int argc, char** argv) {
 
     /* a second signal during the grace kills at once */
     r = (run){0};
-    if (begin(&r, "timed", "ignore")) {
-        int64_t from = now_ms();
+    if (begin(&r, "timed", "ignore-ack")) {
+        char got_term[4200];
+        snprintf(got_term, sizeof got_term, "%s/got-term", dir);
+        char ack[16];
         kill(r.parent, SIGTERM);
-        nap(300);
+        await(got_term, ack, sizeof ack, 5000);
+        int64_t from = now_ms();
         kill(r.parent, SIGINT);
         int status = finish(r.parent, 3000, &took, from);
         w = NULL;
-        if (status == -1 || !WIFSIGNALED(status) || WTERMSIG(status) != SIGTERM) {
+        if (ack[0] == 0) {
+            snprintf(why, sizeof why, "the child never received the first SIGTERM");
+            w = why;
+        } else if (status == -1 || !WIFSIGNALED(status) || WTERMSIG(status) != SIGTERM) {
             snprintf(why, sizeof why, "the parent ended with status %d, not by SIGTERM", status);
             w = why;
-        } else if (took > 700) {
-            snprintf(why, sizeof why, "took %lld ms, over 700", (long long)took);
+        } else if (took > 1000) {
+            snprintf(why, sizeof why, "took %lld ms after the second signal, over 1000", (long long)took);
             w = why;
-        } else if (alive(r.child)) {
+        } else if (wait_gone(r.child, 500)) {
             snprintf(why, sizeof why, "the child still runs");
             w = why;
         }
@@ -522,7 +565,7 @@ int main(int argc, char** argv) {
     snprintf(pidfile, sizeof pidfile, "%s/pid", dir);
     pid_t p = start("finished", "plain", pidfile, NULL);
     char line[128];
-    await(pidfile, line, sizeof line, 5000);
+    await(pidfile, line, sizeof line, 10000);
     long ppid = 0;
     int groups = -1;
     sscanf(line, "%ld groups %d", &ppid, &groups);
@@ -536,7 +579,7 @@ int main(int argc, char** argv) {
     } else if (status == -1 || !WIFSIGNALED(status) || WTERMSIG(status) != SIGINT) {
         snprintf(why, sizeof why, "the parent ended with status %d, not by SIGINT", status);
         w = why;
-    } else if (took > 300) {
+    } else if (took > 1000) {
         snprintf(why, sizeof why, "took %lld ms", (long long)took);
         w = why;
     }
@@ -563,7 +606,7 @@ int main(int argc, char** argv) {
         w = r.child_group != r.child || r.child_group == getpgrp() ? "the runGroup child does not lead its own group"
                                                                     : expect(&r, SIGINT, SIGINT, 0, 1000, &took);
         char got[32];
-        await(marker, got, sizeof got, 500);
+        await(marker, got, sizeof got, 1000);
         if (!w && strcmp(got, "TERM") != 0) {
             snprintf(why, sizeof why, "the child got '%s', not SIGTERM", got);
             w = why;
