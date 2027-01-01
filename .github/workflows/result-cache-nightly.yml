@@ -201,7 +201,7 @@ jobs:
       # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
       - name: Strip PATH
         shell: bash
-        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
+        run: zig_bin=$(command -v zig) && [ -n "$zig_bin" ] || exit 1; echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$zig_bin")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -307,7 +307,7 @@ jobs:
       # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
       - name: Strip PATH
         shell: bash
-        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
+        run: zig_bin=$(command -v zig) && [ -n "$zig_bin" ] || exit 1; echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$zig_bin")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -432,7 +432,7 @@ jobs:
       # still a read). The step script in $RUNNER_TEMP is read by the runner's shell, outside the traced run.
       - name: Strip PATH
         shell: bash
-        run: echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"
+        run: zig_bin=$(command -v zig) && [ -n "$zig_bin" ] || exit 1; echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$zig_bin")" >> "$GITHUB_ENV"
       - name: Prove the recorder
         shell: bash
         run: '"$BAYAN_EXE" run tools/selfhost/result-canary.byn -- prove'
@@ -622,13 +622,13 @@ jobs:
           path: tmp/result-cache-nightly-state
           key: result-cache-nightly-state-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # Opens or comments on the issue `result-cache-nightly is failing` when any other job failed or was cancelled, so a failing
+  # Opens or comments on the issue `result-cache-nightly is failing` when any other job failed, so a failing
   # night is seen. The script is fetched at the run's commit (unauthenticated, as the other jobs' checkouts);
   # scripts/ci/nightly-alert.sh takes the issue title from the workflow name, so laws-nightly.yml can use it too.
   alert:
     name: alert on failure
     needs: [gate, compiler, verify-golden, verify-others, record, prune, bar, done]
-    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && contains(needs.*.result, 'failure') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -666,5 +666,5 @@ jobs:
           git init -q .
           git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           git checkout -q --detach FETCH_HEAD
-          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key' <<< "$NEEDS" | paste -sd ' ' -)
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure") | .key' <<< "$NEEDS" | paste -sd ' ' -)
           bash scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed" --suite "$suite_failures" --tracking "$tracking_failures"

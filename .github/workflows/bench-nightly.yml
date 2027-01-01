@@ -188,5 +188,6 @@ jobs:
           path: |
             bench/results/${{ env.COMMIT }}-baseline.tsv
             bench/results/${{ env.COMMIT }}-baseline.txt
+            tmp/bench/baseline-*/*.log
           retention-days: 14
           if-no-files-found: ignore

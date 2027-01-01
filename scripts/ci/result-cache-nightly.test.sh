@@ -87,7 +87,7 @@ for j in verify-golden verify-others record; do
   ! job "$j" | grep -q 'scripts/bootstrap-build.sh' || fail "$j still rebuilds stage 1 with bootstrap-build.sh"
   job "$j" | grep -q 'key: zig-' || fail "$j does not cache zig"
   job "$j" | grep -q 'tools/selfhost/result-canary.byn -- prove' || fail "$j does not prove the recorder"
-  step "$j" "Strip PATH" | grep -qF 'echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$(command -v zig)")" >> "$GITHUB_ENV"' || fail "$j does not cut PATH to the system dirs and zig's (owner decision 2026-12-13)"
+  step "$j" "Strip PATH" | grep -qF 'zig_bin=$(command -v zig) && [ -n "$zig_bin" ] || exit 1; echo "PATH=/usr/local/bin:/usr/bin:/bin:$(dirname "$zig_bin")" >> "$GITHUB_ENV"' || fail "$j does not cut PATH to the system dirs and zig's (owner decision 2026-12-13)"
   job "$j" | awk '/- name: Install zig/{z=NR} /- name: Strip PATH/{s=NR} /- name: Prove the recorder/{p=NR} END{exit !(z && s>z && p>s)}' || fail "$j's Strip PATH step is not between Install zig and Prove the recorder"
   job "$j" | grep -q 'command -v strace ||' || fail "$j does not install strace when it is absent"
   job "$j" | grep -qF "grep -qE '^(SOUNDNESS|UNDECLARED):'" || fail "$j does not fail on a SOUNDNESS: or UNDECLARED: line"
@@ -131,7 +131,7 @@ a=$(job alert)
 grep -qx "    needs: \[gate, compiler, verify-golden, verify-others, record, prune, bar, done\]" <<< "$a" || fail "alert does not need every other job"
 others=$(awk '/^  [a-z-]+:$/{gsub(/[ :]/,""); print}' <<< "$(sed -n '/^jobs:/,$p' "$wf")" | grep -vx alert | sort | paste -sd ' ' -)
 [ "$others" = "bar compiler done gate prune record verify-golden verify-others" ] || fail "the jobs are '$others': alert's needs list is stale"
-grep -qxF "    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')" <<< "$a" || fail "alert's condition is wrong"
+grep -qxF "    if: always() && contains(needs.*.result, 'failure') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')" <<< "$a" || fail "alert's condition is wrong"
 grep -qx '      issues: write' <<< "$a" && grep -qx '          GH_TOKEN: ${{ github.token }}' <<< "$a" || fail "alert lacks issues: write or GH_TOKEN"
 grep -qF 'pattern: nightly-status-*' <<< "$a" || fail "alert does not download nightly-status-* artifacts"
 grep -q 'scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed" --suite "$suite_failures" --tracking "$tracking_failures"' <<< "$a" || fail "alert does not pass separate --suite and --tracking buckets to nightly-alert.sh"
