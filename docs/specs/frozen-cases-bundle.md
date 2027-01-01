@@ -1,7 +1,8 @@
 # Frozen Golden Case Bundles
 
+Release: 0.6.x (draft)
+Sources: `tests/cases/FREEZE.tsv`, `scripts/ci/freeze-check.sh`, `scripts/ci/golden-commit-check.sh`, `src/driver/golden.byn`
 Status: Draft (design only; pending owner ASK gate before deleting unpacked files)
-Target path: `docs/specs/frozen-cases-bundle.md`
 Scope: Pack exported `<Class>/<case>/` subtrees under `tests/cases/{lex,sem,cli,parse}` (and optionally `emit-c`) into deterministic archives while keeping flat `.byn` goldens and `tests/cases/inputs/` untouched.
 
 ## 1. Current Footprint (`tests/cases/FREEZE.tsv`)
