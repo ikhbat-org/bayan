@@ -133,18 +133,18 @@ secs() { # <log> <cmd...>: wall seconds of the command, its output into <log>
 }
 
 # The compiler's package: semantics is the entry module, parser and lexer its siblings (the layout the
-# bootstrap needs); `.fs` because the self-hosted sources read files.
+# bootstrap needs); name `local/bayan` and `memoryLimit: "16G"` match `src/package.byn`.
 mkdir -p "$W/sh/src/app"
 cp src/semantics/*.byn "$W/sh/src/app/"
 cp -R src/parser src/lexer "$W/sh/src/"
 cat > "$W/sh/package.byn" <<'PKG'
 Package {
-    name: "local/bench-selfhost",
+    name: "local/bayan",
     version: "0.1.0",
     edition: 2027,
     kind: .app,
-    capabilities: [.fs],
     deps: [],
+    memoryLimit: "16G",
     dist: Dist {
         targets: [.host],
         mode: .safe,
