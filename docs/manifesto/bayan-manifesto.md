@@ -6,7 +6,7 @@
 
 Version: 0.6.0 (matches `bayan --version`)
 
-Edition 1 · November 2026 · written against the Bayān specification at commit 821afa40 (revisions 0001–0019) and compiler 0.2.0
+Edition 1 · January 2027 · updated against the Bayān specification (revisions 0001–0036, 0038) and self-hosted compiler 0.6.0 (C# compiler retired at `csharp-final`)
 
 ---
 
@@ -43,7 +43,7 @@ Each feature carries a status badge, so you know what you can use today:
 
 | Badge | Meaning |
 |---|---|
-| `built` | In the compiler (0.2.x), with tests |
+| `built` | In the self-hosted compiler (0.6.0), with tests |
 | `partial` | Some forms work, others are still to come |
 | `planned` | In the specification, not yet in the compiler |
 
@@ -57,6 +57,7 @@ Bayān (بيان, *bayān*, "clarity, eloquent exposition") is a natively compil
 |---|---|
 | Value types (structs) only | No classes, no inheritance, no `object` |
 | Stack, arenas and owned heap memory | No garbage collector, no runtime |
+| Owned `Text` and borrowed `string` views (`BYN2308`/`BYN3308` escape checks) | No silent string copies or dangling views |
 | Errors as values: `fails`, `try`, `catch` | No exceptions |
 | Effects in signatures: `uses net, alloc` | No hidden I/O or allocation |
 | Newlines end statements | No semicolons |
@@ -106,7 +107,7 @@ Bayān is not a decorative layer over C syntax. It is a systems language built o
 
 **IV. The cadence of execution** *(waqf)*. There are no semicolons. A newline ends a statement; a small, fixed set of marks keeps it open. Every misread line becomes a compile error.
 
-**V. Roles, not positions** *(ḥurūf al-jarr)*. Arguments are labelled by their role with a closed set of eight particles. A call reads as a sentence, and swapped arguments become label errors.
+**V. Roles, not positions** *(ḥurūf al-jarr)*. Arguments are labelled by their role with a closed set of ten particles. A call reads as a sentence, and swapped arguments become label errors.
 
 **VI. Head first** *(taqdīm, ḥāl)*. The head of a construct comes first and its circumstances follow: `struct unique`, `defer failing`.
 
@@ -137,7 +138,7 @@ Think of English *-ed*: *sort* is something you do, *sorted* is the result. Arab
 | Form II | عَلَّمَ *ʿallama*, "he made someone know" | Causing | `ensureX()` |
 | Form III | كاتَبَ *kātaba*, "he wrote back and forth with" | Acting with another | `xWith(other)` |
 | *ilā* (إلى) | "into, toward" | Destination | `xInto(ref dst)` |
-| *maṣdar* | كِتابة *kitāba*, "the act of writing" | The act as a thing | `xOp` |
+| *maṣdar* | كِتابة *kitāba*, "the act of writing" | The act as a thing | `xOp` *(planned)* |
 | *fāʿil* | كاتِب *kātib*, "writer" | The one who does it | `T.Builder`, `Parser` |
 
 In Bayān, **every type is a root**. You may create as many roots as you like. You may never invent a pattern: the set is closed, so every reader already knows them all.
@@ -201,6 +202,13 @@ let maybe = Money.tryParse(text)     // Form X: Money?, null on failure
 
 order.formatInto(ref buf)        // into: writes into the buffer you own
 let s = order.format()           // the allocating form, derived from formatInto
+
+// Owned `Text` vs borrowed `string`:
+// `string` is a non-owning view; `Text` owns its UTF-8 bytes on the heap/arena.
+// `Text(x)` and `.copy()` allocate an owned `Text`; `Text` borrows implicitly as
+// `string` at call sites, while escaping a borrowed `string` is caught by BYN2308/BYN3308.
+let Text label = Text(text.trimmed())
+let Text copy = label.copy()
 ```
 
 You write the base forms. The compiler derives the rest and computes their costs:
@@ -215,7 +223,7 @@ public void formatInto(ref StrBuf dst) { … }                  // and this
 // derived when referenced:
 //   Money.tryParse(text) -> Money?      keeps parse's effects
 //   order.format()       -> string      adds `uses alloc`
-//   Money.parseOp(text)                 the act as a value
+//   Money.parseOp(text)                 the act as a value (planned)
 ```
 
 Patterns compose in one fixed order, `[try] verb [Into] [Op]`: `tryFormatInto`, `parseOp`, `tryFormatIntoOp`.
@@ -245,10 +253,10 @@ The grammar guide gives a decision tree. Take the first question that answers ye
 | BYN3113 | A member changes `this` without saying so | `push` modifies `this` but is not declared `ref this` |
 | BYN3100 | A `ref this` member is called on a `let` | `xs` is immutable (fix: `var`) |
 | BYN5905 | An `-ed` name changes `this` | `sorted` changes `this`; name it `sort` |
-| BYN5005 | A hand-written `tryX` returns the wrong shape | `tryParse` must return `Money?` or `bool` |
+| BYN5005 | A hand-written `tryX` returns the wrong shape | `tryParse` must return `T?` or `bool` |
 | BYN5902 | A `bool` property lacks `is`/`has`/`can` | lint with a fix-it |
 
-**Status:** Naming checks `built` · Derived `tryX`, `xInto` → `x()`, `xOp` `partial` (hand-written forms are checked; automatic derivation is coming)
+**Status:** Naming checks `built` · Derived `tryX`, `xInto` → `x()` `partial` (hand-written forms are checked; automatic derivation is coming) · `xOp` `planned`
 
 > **Takeaway.** A name in Bayān is a promise about memory. `sort` changes, `sorted` copies, `tryX` hands back `null` instead of failing, `xInto` writes into the buffer you own. The compiler holds every name to its promise.
 
@@ -521,11 +529,11 @@ let host = header.trustUnchecked() because "HMAC checked by the gateway"
 | Bypass | Form |
 |---|---|
 | Silence a rule | `@allow(CODE) because "…"` |
-| Expose a secret to a derivation | `@json(expose) because "…"` |
+| Expose a secret to a derivation *(planned)* | `@json(expose) because "…"` |
 | Skip a check | `xUnchecked() because "…"`, including `trustUnchecked()` |
 | Leave the safe language | `unsafe because "…" { … }` |
 
-Ordinary attributes such as `@derive(Json)` take no reason: they bypass nothing.
+Ordinary attributes such as `@derive(Json)` *(planned)* take no reason: they bypass nothing.
 
 ```mermaid
 flowchart LR
@@ -664,7 +672,7 @@ A few more rules keep lines honest:
 | Code | When it fires | Message |
 |---|---|---|
 | BYN1801 | A `;` in source | `;` is an input form; a statement ends at the newline |
-| BYN3403 | A mis-split line leaves a value unused | the value of this expression is unused |
+| BYN3403 | A mis-split line leaves a value unused | the value of this `i64` is unused |
 | BYN1802 | `else` on a new line | `else` must follow `}` on the same line |
 | BYN1803 | An operand or modifier on the next line | `return` takes its value on the same line |
 
@@ -684,7 +692,7 @@ In Arabic, a noun's role in a sentence is shown by small particles in front of i
 
 > سافرتُ مِن دمشقَ إلى القاهرةِ بالقطار · "I travelled **from** Damascus **to** Cairo **by** train"
 
-Bayān has a **closed set of eight particles**. The object of the call takes none; every other required parameter takes one, and every call writes it.
+Bayān has a **closed set of ten particles**. The object of the call takes none; every other required parameter takes one (or its own name), and every call writes it.
 
 ![The particle, not the position, carries the role, in the Arabic sentence and in the Bayān call.](assets/particles.svg)
 
@@ -695,10 +703,12 @@ Bayān has a **closed set of eight particles**. The object of the call takes non
 | `to` | Destination or recipient | `print(p, to: .stderr)` |
 | `until` | Exclusive end | `xs.remove(from: 2, until: 5)` |
 | `through` | Inclusive end | `xs.remove(from: 2, through: 4)` |
-| `at` | Position or time | `FakeClock(at: date)` |
+| `at` | Position or time | `FakeClock(at: date)` *(planned)* |
 | `by` | Means, or replacement | `ship(order, by: carrier)` |
 | `for` | Beneficiary or purpose | `price.format(for: locale)` |
 | `as` | Role | `log(msg, as: .debug)` |
+| `with` | Companion, configuration, or context | `render(page, with: opts)` |
+| `into` | Container filled in place | `format(order, into: ref buf)` |
 
 ## The problem elsewhere
 
@@ -736,7 +746,7 @@ transfer(amount, from: aisha, to: bilal)
 // so every library invents its own vocabulary
 ```
 
-Swift showed that labels make calls readable. Bayān keeps the readability and adds two things: the vocabulary is **closed** (eight words, the same everywhere), and it is **mandatory** for required parameters.
+Swift showed that labels make calls readable. Bayān keeps the readability and adds two things: the vocabulary is **closed** (ten words, the same everywhere), and it is **mandatory** for required parameters.
 
 ## The Bayān way
 
@@ -775,15 +785,14 @@ The rules are short:
 
 | Code | When it fires | Message |
 |---|---|---|
-| BYN5004 | Two unlabeled parameters | `copy` has 2 unlabeled parameters; give each but one a particle |
-| BYN5104 | A call omits a particle | `a` is passed without its particle `from:` |
-| BYN5101 | A label that is not a particle | `into` is not a particle |
+| BYN5104 | A call omits a required label (particle or own name) | `a` is passed without its label `from:` |
+| BYN5101 | A label that is not a particle | `via` is not a particle |
 | BYN5014 | A member named with a particle | `at` is a particle; name the member with a verb or a noun |
 | BYN5102 | A particle used twice | `merge` uses the particle `from` twice |
 
 **Status:** Argument particles `built`
 
-> **Takeaway.** Positions are easy to swap; roles are not. Eight particles, the same in every library, make each call read as a sentence and turn swapped arguments into compile errors.
+> **Takeaway.** Positions are easy to swap; roles are not. Ten particles, the same in every library, make each call read as a sentence and turn swapped arguments into compile errors.
 
 # Axiom VI: Head first
 
@@ -950,7 +959,7 @@ You may type habits from other languages in your editor. `bayan format` rewrites
 | `errdefer` | `defer failing` | BYN4805 |
 | `[Derive(Json)]` | `@derive(Json)` | BYN1823 |
 | `params T[] items` | `rest ReadOnlySpan<T> items` | BYN1826 |
-| `toString()` | `format()`, or `string(x)` | BYN2802 |
+| `toString()` | `format()`, `formatInto(ref StrBuf)`, or `string(x)` | BYN2802 |
 | trailing `;` | a newline | BYN1801 |
 
 ## How other languages handle this
@@ -1003,7 +1012,7 @@ let order = db.find(id) ?? return .notFound   // the error case is target-typed
 
 Every input form in the table above has its own code and its own fix. Display-only views, such as inferred types and effects, appear as editor inlay hints and are never stored as an alternative spelling.
 
-**Status:** Input forms with fix-its `built` · per-project `style` normalization by `bayan format` `planned`
+**Status:** Input forms with fix-its `built` · per-project `style` normalization by `bayan format` `built`
 
 > **Takeaway.** One spelling per construct means one thing to learn and one thing to search for. Say anything you like, in any sentence the grammar allows; just spell each word one way.
 
@@ -1079,9 +1088,9 @@ capabilities: [.fs]      // this package may touch files; nothing else
 
 ## Swapping effects in tests
 
-Effects are handled with `provide`. Handlers compile to context passing, so they cost nothing at run time.
+Effects are handled with `provide`. Handlers compile to context passing, so they cost nothing at run time. (`provide allocator:` and `provide io:` are `built`; `provide net:` and `provide clock:` / `FakeClock` / `Date` below are `planned`.)
 
-*Bayān*
+*Bayān (planned)*
 
 ```csharp
 let net = FakeNet(label)
@@ -1175,7 +1184,7 @@ This axiom is Bayān's own; the Arabic word on the opener simply names it. It fo
 
 ## Rules on the type: `requires`
 
-*Bayān*
+*Bayān (`@derive(Json)` is `planned`)*
 
 ```csharp
 type distinct Email = string requires it.isEmailShaped
@@ -1265,9 +1274,9 @@ flowchart TB
 
 *How outside data becomes trusted. The only door is construction of a type whose rules hold.*
 
-## Secrets
+## Secrets *(planned)*
 
-`Secret<T>` values print as `***` in logs, debug output and every derivation. They have no `==` (only `equalsConstantTime`), and they are zeroed when dropped. Exposing one to JSON is a bypass, so it takes a reason: `@json(expose) because "…"`.
+`Secret<T>` values print as `***` in logs, debug output and every derivation. They have no `==` (only `equalsConstantTime`), and they are zeroed when dropped. Exposing one to JSON is a bypass, so it takes a reason: `@json(expose) because "…"` *(planned)*.
 
 ## What the compiler checks
 
@@ -1336,11 +1345,11 @@ error[BYN2805]: strings cannot be joined with `+`; use interpolation
 
 ## How many rules does the compiler enforce?
 
-At the commit this book was written against, the compiler emits **314 live diagnostics**. Codes are grouped by thousands into areas, the way HTTP status codes are grouped by hundreds. (A tidier renumbering is planned; the counts below use today's numbers.)
+As of 0.6.0, the compiler emits **465 live diagnostics (502 total)** in the renumbered scheme that landed in 0.5.9, grouped by thousands into areas the way HTTP status codes are grouped by hundreds.
 
 ![Live diagnostics by area at commit 821afa40 (November 2026). Counted from the diagnostics registry.](assets/diagnostics-chart.svg)
 
-**Status:** Plain-English diagnostics with codes, explain pages and fixes `built` · JSON output and `bayan audit` are specified for the toolchain
+**Status:** Plain-English diagnostics with codes, explain pages and fixes `built` · `--diagnostics json` and `bayan audit` `built`
 
 > **Takeaway.** The compiler is the hoopoe: it was where you were not looking, and it comes back with certain news. What, where, why, and how to fix it, every time.
 
@@ -1407,7 +1416,7 @@ The point of all of it is the eighth. A language whose names keep their promises
 
 # Appendix C: status at the time of writing
 
-Written against the specification snapshot at commit `821afa40` (9 November 2026, revisions 0001 to 0019) and the compiler line that shipped as 0.2.0. The table is the state of that edition. Releases since (0.3 to 0.5) built units, fibers and `scope`/`spawn` (the `suspend` effect), `provide io:`, `comptime if` on the build target and local path dependencies, among other things; the project's `CHANGELOG.md` has each release.
+Updated against the specification (revisions 0001–0036 and 0038) and the self-hosted compiler 0.6.0 (the original edition was written at commit `821afa40`, compiler `0.2.0`; the C# compiler was retired at `csharp-final` / `0.4.0`). Releases from 0.3 through 0.6.0 added units, fibers and `scope`/`spawn` (`suspend`), `provide io:` and `provide allocator:`, `comptime if`, `dec`, `Seq<T>`/`yield`, `dyn` closures, `List` queries, `extern c`/`Callbacks`, `std.regex`/`std.text`, and owned `Text`; `CHANGELOG.md` has each release.
 
 | Feature | Axiom | Status |
 |---|---|---|
@@ -1420,12 +1429,16 @@ Written against the specification snapshot at commit `821afa40` (9 November 2026
 | Argument particles | V | `built` |
 | Head-first declarations, `defer` family | VI | `built` |
 | Input forms with fix-its | VII | `built` |
-| Per-project `style` normalization | VII | `planned` |
+| Per-project `style` normalization | VII | `built` |
 | `uses` effects, capabilities | VIII | `built` |
-| `provide` handlers | VIII | `partial` (`alloc`, `io`) |
+| `provide` handlers | VIII | `partial` (`allocator`, `io`) |
 | `requires`, `expects`, `Untrusted<T>` | IX | `built` |
 | Units of measure | IX | `built` |
-| Diagnostics with codes and fixes | X | `built` |
+| Diagnostics with codes, `--diagnostics json`, `bayan audit` | X | `built` |
+| Owned `Text` & borrowed `string` (`BYN2308`/`BYN3308`) | VIII | `built` (0.6.0) |
+| `dec` fixed-point decimal, `Seq<T>` / `yield`, `dyn` closures, `List` queries | — | `built` (0.5.x) |
+| `extern c` (incl. variadics), `std.regex` | — | `built` (0.5.x) |
+| `Callbacks` (C function-pointer callbacks), `std.text` (`Unicode`) | — | `partial` (0.5.x–0.6.0) |
 
 # Appendix D: from the first draft to this edition
 

@@ -76,9 +76,9 @@ bool isCased(string line) uses alloc fails CheckError {
     let lower = fields[13].isEmpty ? cp : try hex(fields[13])
     let title = fields[14].isEmpty ? upper : try hex(fields[14])
     let r = rune(cp)
-    return Text.simpleUppercase(r) == rune(upper)
-        && Text.simpleLowercase(r) == rune(lower)
-        && Text.simpleTitlecase(r) == rune(title)
+    return Unicode.simpleUppercase(r) == rune(upper)
+        && Unicode.simpleLowercase(r) == rune(lower)
+        && Unicode.simpleTitlecase(r) == rune(title)
 }
 
 /// A SpecialCasing.txt line. Of a rule for one language only the absence is checked: the text maps as without it.
@@ -88,13 +88,13 @@ bool isSpecial(List<string> fields) uses alloc fails CheckError {
     let title = try textOf(fields[2])
     let upper = try textOf(fields[3])
     if fields.length == 5 {
-        return Text.uppercased(source) == upper && Text.lowercased(source) == lower && Text.titlecased(source) == title
+        return Unicode.uppercased(source) == upper && Unicode.lowercased(source) == lower && Unicode.titlecased(source) == title
     }
     if fields[4] == "Final_Sigma" {
-        return Text.lowercased($"a{source}") == $"a{lower}" && Text.lowercased($"a{source}a") != $"a{lower}a"
-            && Text.uppercased(source) == upper && Text.titlecased(source) == title
+        return Unicode.lowercased($"a{source}") == $"a{lower}" && Unicode.lowercased($"a{source}a") != $"a{lower}a"
+            && Unicode.uppercased(source) == upper && Unicode.titlecased(source) == title
     }
-    return Text.lowercased(source) != lower || Text.uppercased(source) != upper
+    return Unicode.lowercased(source) != lower || Unicode.uppercased(source) != upper
 }
 
 /// A CaseFolding.txt line. A Turkic one (`T`) has to be left out.
@@ -102,8 +102,8 @@ bool isFolded(List<string> fields) uses alloc fails CheckError {
     let source = try textOf(fields[0])
     let folded = try textOf(fields[2])
     var simple = StrBuf()
-    simple.append(Text.simpleCaseFold(rune(try hex(fields[0]))))
-    let isFull = Text.caseFolded(source) == folded && Text.equalsCaseless(source, to: folded)
+    simple.append(Unicode.simpleCaseFold(rune(try hex(fields[0]))))
+    let isFull = Unicode.caseFolded(source) == folded && Unicode.equalsCaseless(source, to: folded)
     return fields[1] switch {
         "C" => isFull && simple.finish() == folded,
         "F" => isFull,
@@ -119,10 +119,10 @@ bool isNormalizing(List<string> fields) uses alloc fails CheckError {
         c.append(try textOf(fields[i]))
     }
     for i in 0..5 {
-        return false if Text.normalized(c[i], as: .nfc) != c[i < 3 ? 1 : 3]
-        return false if Text.normalized(c[i], as: .nfd) != c[i < 3 ? 2 : 4]
-        return false if Text.isNormalized(c[i], as: .nfc) != (c[i] == c[i < 3 ? 1 : 3])
-        return false if Text.isNormalized(c[i], as: .nfd) != (c[i] == c[i < 3 ? 2 : 4])
+        return false if Unicode.normalized(c[i], as: .nfc) != c[i < 3 ? 1 : 3]
+        return false if Unicode.normalized(c[i], as: .nfd) != c[i < 3 ? 2 : 4]
+        return false if Unicode.isNormalized(c[i], as: .nfc) != (c[i] == c[i < 3 ? 1 : 3])
+        return false if Unicode.isNormalized(c[i], as: .nfd) != (c[i] == c[i < 3 ? 2 : 4])
     }
     return true
 }
@@ -138,7 +138,7 @@ bool isClustered(string line) uses alloc fails CheckError {
         expected.append(text) if !text.isEmpty
     }
     var i = 0
-    for g in Text.graphemes(whole.finish()) {
+    for g in Unicode.graphemes(whole.finish()) {
         return false if i >= expected.length || expected[i] != g
         i += 1
     }
@@ -152,7 +152,7 @@ bool isStable(u32 cp) uses alloc {
         var buf = StrBuf()
         buf.append(rune(cp))
         let text = buf.finish()
-        return Text.normalized(text, as: .nfc) == text && Text.normalized(text, as: .nfd) == text
+        return Unicode.normalized(text, as: .nfc) == text && Unicode.normalized(text, as: .nfd) == text
     }
 }
 

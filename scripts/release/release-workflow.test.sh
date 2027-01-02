@@ -151,10 +151,16 @@ for dep in editor-gate laws; do
   grep -qx '      stage1_artifact: release-stage1-linux-x64' <<<"$blk" || fail "release.yml's $dep job does not pass stage1_artifact: release-stage1-linux-x64"
 done
 # Tree-hash gate reuse on tag push: the six verification jobs run on non-push only; gates-reuse verifies a prior green dry run.
-for vjob in memory-gate leak-check filc editor-gate laws ddc; do
+# Jobs descending from stage1-* (which needs gates-reuse) MUST use `!cancelled() && needs.<dep>.result == 'success'` so
+# GitHub Actions' implicit `success()` does not propagate `gates-reuse: skipped` and silently skip all gates on PR dry runs.
+mg_if="    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && github.event_name != 'push'"
+grep -qxF "$mg_if" <<<"$(awk '/^  memory-gate:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")" || fail "release.yml's memory-gate job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
+for vjob in leak-check filc editor-gate laws; do
   vblk=$(awk -v j="  $vjob:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
-  grep -qx "    if: github.event_name != 'push'" <<<"$vblk" || fail "release.yml's $vjob job is not skipped on tag push"
+  grep -qxF "    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'" <<<"$vblk" \
+    || fail "release.yml's $vjob job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
 done
+grep -qx "    if: github.event_name != 'push'" <<<"$(awk '/^  ddc:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")" || fail "release.yml's ddc job is not skipped on tag push"
 ! grep -q '^  laws-reuse:' "$wf" || fail "release.yml still has laws-reuse instead of gates-reuse"
 gr=$(awk '/^  gates-reuse:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
 [ -n "$gr" ] || fail "release.yml has no gates-reuse job"
@@ -193,6 +199,7 @@ grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "r
 docs=$(awk '/^  docs:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$docs" ] || fail "release.yml has no docs job"
 grep -qx '    needs: build-linux-x64' <<<"$docs" || fail "release.yml's docs job does not need build-linux-x64"
+grep -qxF "    if: !cancelled() && needs.build-linux-x64.result == 'success'" <<<"$docs" || fail "release.yml's docs job lacks explicit !cancelled() && needs.build-linux-x64.result == 'success' guard"
 grep -qx '          name: bayan-linux-x64' <<<"$(grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs")" || fail "release.yml's docs job does not download bayan-linux-x64"
 grep -qF 'tar -xzf "$d"/bayan-*-linux-x64.tar.gz' <<<"$docs" && grep -qF 'echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"' <<<"$docs" \
   || fail "release.yml's docs job does not unpack the linux-x64 archive and run its bayan"
