@@ -22,12 +22,13 @@ Each row is marked **P0** (1.0 cannot ship without it), **P1** (planned for 1.0;
 
 1. Nothing is scheduled before what it needs.
 2. Each series has one gate. The next series does not ship until it passes. Only work marked as parallel may start earlier.
-3. A minor ships only after a **compiler audit and language-shape consistency audit** with no open HIGH finding, saved under `docs/audits/<date>-<slug>/summary.md` with fix and guard commits recorded.
+3. Before every minor release, the full pre-minor gate must pass: **compiler audit**, **language-shape consistency audit**, **drift checks** (spec tags, `STATUS`, compiled manifesto examples, axiom-to-test table), **grammar and manifesto violation/approval check**, and **coverage/mutation ratchet** — with no open HIGH finding, saved under `docs/audits/<date>-<slug>/summary.md` with fix and guard commits recorded.
 4. A feature lands with its golden, `STATUS` row, and spec-tag removal in one commit.
 5. A nightly red for more than three days blocks the next release.
 6. Every series keeps one patch free for blockers from Lawh, Midad, Dalil, and Harf. They do not wait for a later series.
 7. Line, branch, and function/method coverage never drop. Every release raises at least one of them until the 100% gate in `0.12.4`.
 8. Changes to `docs/bayan-grammar.md` or `docs/manifesto/bayan-manifesto.md` require explicit owner approval and are checked against the compiler at every release (`cut.sh` gate in `0.6.2`).
+9. After each minor release, run a post-release **performance, parity, and memory-safety** (ASan/LSan/Fil-C) comparison against **C, Zig, Rust, Go, and C# NativeAOT**, saving the dated report under `docs/audits/<date>-<version>-post-release-parity.md` and feeding regressions or gaps into the next series.
 
 ## At a glance
 
@@ -52,11 +53,11 @@ Details: [docs/roadmap/0.6.md](roadmap/0.6.md).
 | 0.6.0 | P0 | Owned `Text` (spec 033). Before tagging: fix the manifesto's `xs.sorted()` and `order.format()` examples | LSan clean; no existing `string` code breaks |
 | 0.6.1 | P1 | Computed `Map<string, _>` keys and `StrBuf` frees (Q1400, Q1380), as the 0.6.0 changelog promises | Leak ratchet falls |
 | 0.6.2 | P0 | **Drift, grammar & audit guards:** spec-tag probes, `STATUS` generated from `src/`, compiled manifesto examples, axiom-to-test table, grammar & manifesto owner-approval gate in `cut.sh`, roadmap dependency check, and per-minor compiler + language-shape consistency audit checklist | A stale tag, unapproved grammar/manifesto edit, or open HIGH audit finding stops the release |
-| 0.6.3 | P0 | **Coverage:** native function and method coverage beside lines and branches; give every `src/` file a figure; move the landing ratchet check into CI. Last CI tasks of spec 039; red nightlies fixed | CI fails on any coverage drop; every nightly is green |
+| 0.6.3 | P0 | **Coverage:** native function and method coverage beside lines and branches; give every `src/` file a figure; move the landing ratchet check into CI. Last CI tasks of spec 039 (self-hosted PR runners per OD7 require a security plan first: fork-PR gating, ephemeral/isolated runners, no secrets on untrusted PRs); red nightlies fixed | CI fails on any coverage drop; every nightly is green |
 | 0.6.4 | P0 | Finish the shape matrix (plan 062, stage 1); checker tests of spec 032, R3–R8 | Re-adding three old bugs makes it fail |
 | 0.6.5 | P0 | Harden the checker: unknown means refuse; close the Q1439 data race (plan 062, stage 2) | No unsafe program accepted, Q1439's three approved shapes included |
 | 0.6.6 | P1 | Leak-free by construction (spec 036, remaining parts); Q1399, Q1413, Q1438, Q1440 | No known non-arena leak class |
-| 0.6.7 | P0 | Speed: map, string, allocation, and sort benchmarks against C, Rust, Zig, and Go; fix `Map`; trace the December check-time jump | `Map` within 1.25x of Rust; check time near 7.5 s, or the rise explained |
+| 0.6.7 | P0 | Speed & parity harness: map, string, allocation, and sort benchmarks plus memory-safety/parity checks against C, Rust, Zig, Go, and C# NativeAOT (establishing the reusable post-release harness); fix `Map`; trace the December check-time jump | `Map` within 1.25x of Rust; check time near 7.5 s, or the rise explained; post-release harness repeatable |
 | 0.6.8 | P1 | Concurrency tail (027), with module-level `var Mutex<T>`; rest of decision 037's 0.6 queue; open round-4 rows; lints Q1186–Q1189 | Tasks ticked; every row decided |
 | 0.6.9 | — | Downstream blockers (Lawh, Midad, Dalil, Harf) | Downstream repos build |
 
@@ -231,7 +232,7 @@ Cut in this order: P2 rows, then `kit.intl`, `kit.web`, HTTP/2, comptime (`0.10.
 | 4 | An open HIGH finding blocks a minor? | Yes |
 | 5 | TLS in `kit`? Decision 013 says `std.tls`; the library tiers say `kit.tls` | `kit.tls`: TLS changes faster than `std` may |
 | 6 | Spec 039's OD1: fewer macOS goldens on pull requests, all of them on `main` and weekly? | Yes |
-| 7 | Spec 039's OD2: self-hosted runners for pull requests? | Owner call (security trade-off) |
+| 7 | Spec 039's OD2: self-hosted runners for pull requests? | Approved (2027-01-02): plan security isolation first (fork-PR gating, ephemeral runners, no secrets on untrusted PRs) |
 | 8 | `Map` within 1.25x of Rust as the `0.6.7` target? | Yes, as a first step |
 | 9 | Lift `kit.intl` into 1.0, without message catalogs or Hijri? | Yes |
 | 10 | Leave `kit.css` in Lawh? | Yes: `kit.web` sends CSS to browsers and does not need an engine |
