@@ -171,14 +171,14 @@ test "emitter t29: instrument shares an instance's counters, skips `while true` 
         branch 22:16 - - - false
         error 22:5 ident F.b fail null
         line 23:5 - - - null
-        function 26:1 one - - null
-        function 31:1 both - - null
-        function 36:1 loop - - null
-        function 45:1 plain - - null
-        function 49:1 relay - - null
-        function 56:1 main - - null
+        function 26:5 one - - null
+        function 31:5 both - - null
+        function 36:5 loop - - null
+        function 45:5 plain - - null
+        function 49:5 relay - - null
+        function 56:6 main - - null
         function 15:16 Box.get - - null
-        function 21:1 ident - - null
+        function 21:5 ident - - null
         """
     assert dump == $"{expected}\n"
 }
@@ -271,14 +271,14 @@ test "emitter t29: instrument counts `expects`, a struct rule after a field rule
         line 51:5 - - - null
         line 55:5 - - - null
         error 18:1 Bounds.requires ValidationError.invalid fail null
-        function 25:1 wide - - null
-        function 30:1 twin - - null
-        function 35:1 viaTwin - - null
-        function 40:1 viaWide - - null
-        function 45:1 discount - - null
-        function 49:1 fits - - null
-        function 54:1 main - - null
-        function 18:1 Bounds.requires - - null
+        function 25:5 wide - - null
+        function 30:5 twin - - null
+        function 35:5 viaTwin - - null
+        function 40:5 viaWide - - null
+        function 45:5 discount - - null
+        function 49:6 fits - - null
+        function 54:6 main - - null
+        function 18:8 Bounds.requires - - null
         """
     assert dump == $"{expected}\n"
 }
@@ -325,7 +325,7 @@ test "emitter t29: instrument skips a function with no body, no file or another 
         }
     }
     // Only `main` is counted.
-    assert t29CounterDump(ref c) == "line 15:5 - - - null\nfunction 14:1 main - - null\n"
+    assert t29CounterDump(ref c) == "line 15:5 - - - null\nfunction 14:6 main - - null\n"
 }
 
 test "emitter t29: instrument keys an error origin with no syntax by its bound span" {
@@ -371,10 +371,10 @@ test "emitter t29: instrument keys an error origin with no syntax by its bound s
         line 21:5 - - - null
         line 21:34 - - - null
         line 22:5 - - - null
-        function 5:1 f - - null
-        function 10:1 g - - null
-        function 15:1 run - - null
-        function 19:1 main - - null
+        function 5:5 f - - null
+        function 10:5 g - - null
+        function 15:5 run - - null
+        function 19:6 main - - null
         """
     assert t29CounterDump(ref c) == $"{expected}\n"
     // With no syntax recorded, no statement or condition is counted, and error paths and function entries keep their places.
@@ -382,7 +382,7 @@ test "emitter t29: instrument keys an error origin with no syntax by its bound s
     c.nodeSyntaxOf = []
     assert t29CounterDump(
         ref c,
-    ) == "error 6:5 f F.a fail null\nerror 11:13 g F.a try null\nfunction 5:1 f - - null\nfunction 10:1 g - - null\nfunction 15:1 run - - null\nfunction 19:1 main - - null\n"
+    ) == "error 6:5 f F.a fail null\nerror 11:13 g F.a try null\nfunction 5:5 f - - null\nfunction 10:5 g - - null\nfunction 15:5 run - - null\nfunction 19:6 main - - null\n"
 }
 
 test "emitter t29: native function/method entry counters cover free functions, struct methods, and emit probes" {
@@ -433,11 +433,11 @@ test "emitter t29: native function/method entry counters cover free functions, s
     // Function counters are appended after line/branch/error counters.
     assert firstFnId > lastNonFnId && lastNonFnId >= 0
     assert fnNames.length == 5
-    assert fnNames[0] == "Counter.inc" && fnLines[0] == 4
-    assert fnNames[1] == "Counter.unusedMethod" && fnLines[1] == 8
-    assert fnNames[2] == "usedFree" && fnLines[2] == 13
-    assert fnNames[3] == "unusedFree" && fnLines[3] == 17
-    assert fnNames[4] == "main" && fnLines[4] == 21
+    assert fnNames[0] == "usedFree" && fnLines[0] == 13
+    assert fnNames[1] == "unusedFree" && fnLines[1] == 17
+    assert fnNames[2] == "main" && fnLines[2] == 21
+    assert fnNames[3] == "Counter.inc" && fnLines[3] == 4
+    assert fnNames[4] == "Counter.unusedMethod" && fnLines[4] == 8
     let emitted = t29Emit(source, covering: true)
     for counter in map.counters {
         continue if counter.kind != "function"

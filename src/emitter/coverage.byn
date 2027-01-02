@@ -204,7 +204,7 @@ void coverageFunctionEntry(in Ctx c, through ref CoverageWalker w, for FuncId fn
     let template = c.functions[fn].template
     let orig = template != -1 ? template : fn
     let span = c.functions[orig].span.length > 0 ? c.functions[orig].span : c.functions[orig].nameSpan
-    let key = $"{file} {orig}"
+    let key = $"{file} {span.start}+{span.length}"
     unless w.syntaxFunctions.contains(key) {
         let name = coverageFunctionName(in c, for: fn)
         let id = coverageAdd(ref w, as: coverageFunc, at: span, function: name)

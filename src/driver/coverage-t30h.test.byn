@@ -231,7 +231,7 @@ test "coverage t30h: CounterFilesAreNamedByTestIndexOrPid" {
     print($"{failure}{built.stdout}{built.stderr}") if failure != "" || built.exitCode != 0
     assert(failure == "" && built.exitCode == 0)
     let map = t30h4Map(Path.combine(root, "src/app/main.byn"), by: true)
-    assert(map.counters.length == 1 && map.counters[0].line == 2)
+    assert(map.counters.length == 2 && map.counters[0].line == 2)
     let host = t5HostTarget()
     let exe = Path.combine(
         Path.combine(Path.combine(Path.combine(root, "out"), "safe"), host),
