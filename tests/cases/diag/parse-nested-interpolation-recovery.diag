@@ -1,0 +1,4 @@
+error BYN1000: expected `}` to end the interpolated expression, found `b`
+
+  3 │     let s = $"{a b $"{c}" d}"
+    │                  ^

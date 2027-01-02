@@ -1,0 +1,38 @@
+error BYN1503: attribute `@allow` is not allowed before a statement
+
+  2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else h()
+    │ ^^^^^^^^^ before a statement
+    │
+  help: remove the attribute; only `@unobservable` may come before a statement
+
+error BYN1503: attribute `@allow` is not allowed before a statement
+
+  2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else h()
+    │           ^^^^^^^^^ before a statement
+    │
+  help: remove the attribute; only `@unobservable` may come before a statement
+
+error BYN1811: parentheses around a condition are an input form
+
+  2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else h()
+    │                        ^^^ not needed
+    │
+  help: remove the parentheses
+
+error BYN1811: parentheses around a condition are an input form
+
+  2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else h()
+    │                                 ^^^ not needed
+    │
+  help: remove the parentheses
+    │ 2 │ @allow(x) @allow(y) if (a) { if b { g() } } else h()
+    │   │                                 +
+
+error BYN1205: the body of `else` must be a block
+
+  2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else h()
+    │                                                    ^^^ a single statement
+    │
+  help: wrap the statement in `{ }`
+    │ 2 │ @allow(x) @allow(y) if (a) { if (b) { g() } } else { h() }
+    │   │                                                    +++++++

@@ -1,0 +1,13 @@
+CompilationUnit
+  Function check() -> void
+    Block
+      Let a = (catch (call f) (paren 0))
+      Return a
+      Expr (catch (call f) (paren (call h)))
+      Expr (call print "after")
+      Let b = (catch (call f) (paren (? c 1 2)))
+      Expr (call print "after")
+      Let d = (catch (call f) (paren (. cfg fallback)))
+      Expr (call print "after")
+      Let e = (catch (call f) (variant (. E boom)) 0)
+      Let g = (catch (call f) (variant .boom) 0)
