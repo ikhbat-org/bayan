@@ -2495,7 +2495,7 @@ pass-count
 0
 === expected.stderr
 === expected.stdout
-96 passed
+97 passed
 """
 
 const string goldenCliSpecArgv = """
@@ -2974,11 +2974,11 @@ test "`pass-count` compares the first `N passed` (SelfhostDefaultJsonCountTests.
     let r = goldenCliPair(
         "SelfhostDefaultJsonCountTests/Stage2PassesAsManyJsonTestsAsTheCsCli",
         as: goldenCliSpecPassCount,
-        from: "96 passed",
-        to: "95 passed",
+        from: "97 passed",
+        to: "96 passed",
     )
     assert(r[0] == "")
-    assert(r[1].contains("expected.stdout\nexpected line 1: 95 passed\nactual line 1: 96 passed"))
+    assert(r[1].contains("expected.stdout\nexpected line 1: 96 passed\nactual line 1: 97 passed"))
     assert(goldenCliPassCount("◆ 12 passed · ✗ 1 failed\n") == "12 passed\n")
 }
 

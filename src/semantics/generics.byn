@@ -701,7 +701,7 @@ bool checkConstraints(
                     from: file,
                     at: w.span,
                     by: (typeDisplay(ref c, by: args[k]), name, "", "", ""),
-                    help: $"{why}; pass a copyable type, or drop `struct` from the `where` clause",
+                    help: $"pass a copyable type, or drop `struct` from the `where` clause; {why}",
                 )
                 satisfied = false
                 failed = true
