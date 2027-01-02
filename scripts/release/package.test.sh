@@ -168,15 +168,15 @@ grep -qxF -- '    needs: [version-check, gates-reuse, stage1-macos-arm64]' "$y" 
 l_build_if="$(grep -nF -m1 -- "!cancelled() && needs.version-check.result == 'success' && needs.stage1-macos-arm64.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')" "$y" | cut -d: -f1 || true)"
 [ -n "$l_build" ] && [ -n "$l_build_if" ] && [ "$l_build_if" -gt "$l_build" ] && [ "$l_build_if" -lt "$l_mg" ] \
   || fail "build job does not gate on gates-reuse on tag push and stage1-macos-arm64 without blocking dry-run"
-grep -qxF -- '    needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]' "$y" || fail "release job no longer needs version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc and docs"
+grep -qxF -- '    needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, coverage, laws, gates-reuse, ddc, docs]' "$y" || fail "release job no longer needs version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, coverage, laws, gates-reuse, ddc and docs"
 # The dry run: workflow_dispatch with a version input, one tag value per job, the release job only on a tag push or a non-dry dispatch (which refuse-draft.sh stops).
 for line in '  workflow_dispatch:' "      version: { description: 'Dry-run version (e.g. 0.3.0-rc.1)', required: true }" \
   "      RELEASE_TAG: \${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}" \
   '        run: bash scripts/release/package.sh check-tag "$RELEASE_TAG"' '        run: bash scripts/release/package.sh check-dry-run-tag "$RELEASE_TAG"'; do
   [ -n "$(yline "$line")" ] || fail "release.yml lacks the line: $line"
 done
-# The release job's condition (gates-reuse on a tag push, all six verification gates on a non-dry dispatch) still restricts to push or non-dry dispatch.
-grep -qF -- "((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))" "$y" || fail "release job runs on something other than a tag push with gates-reuse or a non-dry dispatch with all verification gates"
+# The release job's condition (gates-reuse on a tag push, all seven verification gates on a non-dry dispatch) still restricts to push or non-dry dispatch.
+grep -qF -- "((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.coverage.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))" "$y" || fail "release job runs on something other than a tag push with gates-reuse or a non-dry dispatch with all verification gates"
 [ "$(grep -nF -m1 -- "github.event_name == 'push' && needs.gates-reuse.result == 'success'" "$y" | cut -d: -f1)" -gt "$(yline '  release:')" ] 2>/dev/null || fail "the dry-run-aware if: is not in the release job"
 ! grep -q 'inputs.version' <(grep -v '^      RELEASE_TAG:' "$y" | grep -v 'description:') || fail "release.yml reads inputs.version outside the RELEASE_TAG env"
 echo PASS
