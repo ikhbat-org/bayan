@@ -116,7 +116,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[106];
+static uint64_t byn_cov[113];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -201,6 +201,8 @@ static void bynh_rel_list_main__PackItem(bynt_list_main__PackItem* p) {
 
 bynt_main__BoxSize byn_main__boxSizes(int64_t p_i) {
     bynt_main__BoxSize t0 = {0};
+#line 19 "suq-packing.byn"
+    (void)byn_cov[106]++;
 #line 20 "suq-packing.byn"
     if ((p_i == INT64_C(0))) {
 #line 20 "suq-packing.byn"
@@ -228,13 +230,15 @@ switch_end_1:;
 #line 19 "suq-packing.byn"
     return t0;
 }
-#line 232 "main.c"
+#line 234 "main.c"
 
 int32_t byn_main__findSmallestBox(int64_t p_grams) {
     int32_t l0_i = {0};
     int32_t t1 = {0};
     int32_t t2 = {0};
     int64_t t3 = {0};
+#line 31 "suq-packing.byn"
+    (void)byn_cov[107]++;
 #line 32 "suq-packing.byn"
     (void)byn_cov[0]++;
 #line 32 "suq-packing.byn"
@@ -269,7 +273,7 @@ break_1:;
 #line 35 "suq-packing.byn"
     return ((int32_t)-1);
 }
-#line 273 "main.c"
+#line 277 "main.c"
 
 byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, bynt_span_main__PackedBox p_boxes, int32_t* byn_out) {
     int64_t l0_n = {0};
@@ -299,6 +303,8 @@ byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, 
     bynt_main__PackedBox t24 = {0};
     int32_t t25 = {0};
     int64_t t26 = {0};
+#line 45 "suq-packing.byn"
+    (void)byn_cov[108]++;
 #line 46 "suq-packing.byn"
     (void)byn_cov[5]++;
 #line 46 "suq-packing.byn"
@@ -501,7 +507,7 @@ break_7:;
     *byn_out = l12_count;
     return (byn_err){0};
 }
-#line 505 "main.c"
+#line 511 "main.c"
 
 void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order) {
     int64_t l0_i = {0};
@@ -515,6 +521,8 @@ void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order
     int64_t l8_j = {0};
     int32_t t9 = {0};
     int64_t t10 = {0};
+#line 84 "suq-packing.byn"
+    (void)byn_cov[109]++;
 #line 85 "suq-packing.byn"
     (void)byn_cov[48]++;
 #line 85 "suq-packing.byn"
@@ -598,7 +606,7 @@ break_1:;
     }
 break_3:;
 }
-#line 602 "main.c"
+#line 610 "main.c"
 
 uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     uint32_t l0_h = {0};
@@ -606,6 +614,8 @@ uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     byn_str t2 = {0};
     int64_t t3 = {0};
     uint32_t t4 = {0};
+#line 100 "suq-packing.byn"
+    (void)byn_cov[110]++;
 #line 101 "suq-packing.byn"
     (void)byn_cov[63]++;
 #line 101 "suq-packing.byn"
@@ -639,7 +649,7 @@ break_1:;
 #line 105 "suq-packing.byn"
     return byn_cast_u8_u((uint64_t)byn_rem_u32(l0_h, ((uint32_t)10), byn_file_0, 105), byn_file_0, 105);
 }
-#line 643 "main.c"
+#line 653 "main.c"
 
 void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     bynt_span_i32 l0_order = {0};
@@ -652,6 +662,8 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     int32_t l7_b = {0};
     int32_t t8 = {0};
     int32_t t9 = {0};
+#line 108 "suq-packing.byn"
+    (void)byn_cov[111]++;
 #line 109 "suq-packing.byn"
     (void)byn_cov[67]++;
 #line 109 "suq-packing.byn"
@@ -738,7 +750,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     }
 break_1:;
 }
-#line 742 "main.c"
+#line 754 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__PackItem l0_mixed = {0};
@@ -972,13 +984,15 @@ break_3:;
 #line 121 "suq-packing.byn"
     bynh_rel_list_main__PackItem(&l0_mixed);
 }
-#line 976 "main.c"
+#line 988 "main.c"
 
 bool byn_main__PackItem__comesAfter(bynt_main__PackItem* self, bynt_main__PackItem p_other) {
 #line 10 "suq-packing.byn"
+    (void)byn_cov[112]++;
+#line 10 "suq-packing.byn"
     return ((((*self).aisle > p_other.aisle) ? (byn_cov[100]++, true) : (byn_cov[101]++, false)) || ((((*self).aisle == p_other.aisle) ? (byn_cov[102]++, true) : (byn_cov[103]++, false)) && (((*self).bay > p_other.bay) ? (byn_cov[104]++, true) : (byn_cov[105]++, false))));
 }
-#line 982 "main.c"
+#line 996 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

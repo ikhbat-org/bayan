@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -92,6 +92,8 @@ void byn_main__main(void);
 
 
 int64_t byn_main__next(int64_t* p_n) {
+#line 1 "assert-side-effect.byn"
+    (void)byn_cov[4]++;
 #line 2 "assert-side-effect.byn"
     (void)byn_cov[0]++;
 #line 2 "assert-side-effect.byn"
@@ -101,7 +103,7 @@ int64_t byn_main__next(int64_t* p_n) {
 #line 3 "assert-side-effect.byn"
     return (*p_n);
 }
-#line 105 "main.c"
+#line 107 "main.c"
 
 void byn_main__main(void) {
     int64_t l0_calls = {0};
@@ -147,7 +149,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 151 "main.c"
+#line 153 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

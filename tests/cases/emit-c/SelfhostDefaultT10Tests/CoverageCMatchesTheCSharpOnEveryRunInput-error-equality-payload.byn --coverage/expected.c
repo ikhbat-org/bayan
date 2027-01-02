@@ -67,7 +67,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -124,6 +124,8 @@ static bool bynh_eq_res_i64(bynt_res_i64 a, bynt_res_i64 b) {
 }
 
 bynt_res_i64 byn_main__held(int64_t p_n) {
+#line 6 "error-equality-payload.byn"
+    (void)byn_cov[10]++;
 #line 7 "error-equality-payload.byn"
     (void)byn_cov[0]++;
 #line 7 "error-equality-payload.byn"
@@ -136,7 +138,7 @@ bynt_res_i64 byn_main__held(int64_t p_n) {
 #line 8 "error-equality-payload.byn"
     return ((bynt_res_i64){{0}, ((int32_t)0)});
 }
-#line 140 "main.c"
+#line 142 "main.c"
 
 void byn_main__main(void) {
     byn_err l0_a = {0};
@@ -212,7 +214,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 216 "main.c"
+#line 218 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

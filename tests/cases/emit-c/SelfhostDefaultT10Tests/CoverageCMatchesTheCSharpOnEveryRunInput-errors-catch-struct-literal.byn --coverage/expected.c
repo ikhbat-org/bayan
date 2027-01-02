@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -99,6 +99,8 @@ void byn_main__main(void);
 
 byn_err byn_main__mk(bool p_ok, bynt_main__P* byn_out) {
     byn_err t0 = {0};
+#line 7 "errors-catch-struct-literal.byn"
+    (void)byn_cov[9]++;
 #line 8 "errors-catch-struct-literal.byn"
     (void)byn_cov[0]++;
 #line 8 "errors-catch-struct-literal.byn"
@@ -119,7 +121,7 @@ byn_err byn_main__mk(bool p_ok, bynt_main__P* byn_out) {
     *byn_out = ((bynt_main__P){INT64_C(7)});
     return (byn_err){0};
 }
-#line 123 "main.c"
+#line 125 "main.c"
 
 void byn_main__main(void) {
     bynt_main__P l0_a = {0};
@@ -179,7 +181,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 183 "main.c"
+#line 185 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

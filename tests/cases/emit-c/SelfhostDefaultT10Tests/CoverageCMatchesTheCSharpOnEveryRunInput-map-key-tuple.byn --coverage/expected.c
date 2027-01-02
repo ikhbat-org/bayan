@@ -83,7 +83,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -179,6 +179,8 @@ void byn_main__main(void) {
     int64_t t4 = {0};
     bynt_tup2_i32_sym l5_key = {0};
     int32_t l6_value = {0};
+#line 2 "map-key-tuple.byn"
+    (void)byn_cov[10]++;
 #line 3 "map-key-tuple.byn"
     (void)byn_cov[0]++;
 #line 3 "map-key-tuple.byn"
@@ -274,7 +276,7 @@ break_1:;
 #line 3 "map-key-tuple.byn"
     bynh_rel_map_tup2_i32_sym_i32(&l0_m);
 }
-#line 278 "main.c"
+#line 280 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

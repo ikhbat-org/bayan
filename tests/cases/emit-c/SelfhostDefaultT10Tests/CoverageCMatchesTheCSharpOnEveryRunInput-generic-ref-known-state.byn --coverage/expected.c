@@ -67,7 +67,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -131,9 +131,11 @@ void byn_main__main(void) {
 
 int64_t byn_main__touch__main__Order(bynt_main__Order p_v, bynt_main__Order* p_x) {
 #line 10 "generic-ref-known-state.byn"
+    (void)byn_cov[5]++;
+#line 10 "generic-ref-known-state.byn"
     return INT64_C(0);
 }
-#line 137 "main.c"
+#line 139 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

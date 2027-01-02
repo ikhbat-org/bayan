@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -160,6 +160,8 @@ void byn_main__show(byn_str p_text) {
     bynt_list_u8 t4 = {0};
     int64_t l5_at = {0};
     int64_t t6 = {0};
+#line 3 "hex-decode.byn"
+    (void)byn_cov[9]++;
 #line 4 "hex-decode.byn"
     (void)byn_cov[0]++;
 #line 4 "hex-decode.byn"
@@ -231,9 +233,11 @@ void byn_main__show(byn_str p_text) {
 #line 4 "hex-decode.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 235 "main.c"
+#line 237 "main.c"
 
 void byn_main__main(void) {
+#line 14 "hex-decode.byn"
+    (void)byn_cov[10]++;
 #line 15 "hex-decode.byn"
     (void)byn_cov[5]++;
 #line 15 "hex-decode.byn"
@@ -251,7 +255,7 @@ void byn_main__main(void) {
 #line 18 "hex-decode.byn"
     (void)byn_main__show(BYN_STR("abc", 3));
 }
-#line 255 "main.c"
+#line 259 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -85,7 +85,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[19];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -135,6 +135,8 @@ static bynt_opt_f32 bynh_try_parse_opt_f32(byn_str s) {
 
 byn_str byn_main__show(bynt_opt_f64 p_v) {
     byn_writer t0 = {0};
+#line 3 "float-try-parse.byn"
+    (void)byn_cov[16]++;
 #line 4 "float-try-parse.byn"
     (void)byn_cov[0]++;
 #line 4 "float-try-parse.byn"
@@ -158,10 +160,12 @@ byn_str byn_main__show(bynt_opt_f64 p_v) {
 #line 5 "float-try-parse.byn"
     return byn_strbuf_text(t0);
 }
-#line 162 "main.c"
+#line 164 "main.c"
 
 byn_str byn_main__showSingle(bynt_opt_f32 p_v) {
     byn_writer t0 = {0};
+#line 8 "float-try-parse.byn"
+    (void)byn_cov[17]++;
 #line 9 "float-try-parse.byn"
     (void)byn_cov[5]++;
 #line 9 "float-try-parse.byn"
@@ -185,7 +189,7 @@ byn_str byn_main__showSingle(bynt_opt_f32 p_v) {
 #line 10 "float-try-parse.byn"
     return byn_strbuf_text(t0);
 }
-#line 189 "main.c"
+#line 193 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_s = {0};
@@ -197,6 +201,8 @@ void byn_main__main(void) {
     byn_str l6_s = {0};
     bynt_arr8_str t7 = {0};
     int64_t t8 = {0};
+#line 13 "float-try-parse.byn"
+    (void)byn_cov[18]++;
 #line 14 "float-try-parse.byn"
     (void)byn_cov[10]++;
 #line 14 "float-try-parse.byn"
@@ -295,7 +301,7 @@ break_3:;
     }
 break_5:;
 }
-#line 299 "main.c"
+#line 305 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

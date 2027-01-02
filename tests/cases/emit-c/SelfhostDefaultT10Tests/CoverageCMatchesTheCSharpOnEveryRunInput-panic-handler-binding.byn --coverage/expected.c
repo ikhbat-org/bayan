@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -95,6 +95,8 @@ void byn_main__check(int64_t p_n) {
     byn_str l0_name = {0};
     byn_panic_info l1_p = {0};
     byn_panic_handler ph0;
+#line 1 "panic-handler-binding.byn"
+    (void)byn_cov[4]++;
 #line 2 "panic-handler-binding.byn"
     (void)byn_cov[0]++;
 #line 2 "panic-handler-binding.byn"
@@ -141,7 +143,7 @@ void byn_main__check(int64_t p_n) {
 #line 3 "panic-handler-binding.byn"
     byn_panic_pop(&ph0);
 }
-#line 145 "main.c"
+#line 147 "main.c"
 
 void byn_main__main(void) {
 #line 10 "panic-handler-binding.byn"
@@ -149,7 +151,7 @@ void byn_main__main(void) {
 #line 10 "panic-handler-binding.byn"
     (void)byn_main__check(INT64_C(4));
 }
-#line 153 "main.c"
+#line 155 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

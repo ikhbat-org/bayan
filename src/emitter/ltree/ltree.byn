@@ -562,6 +562,7 @@ public struct CoverageProbes {
     public Map<BNode, BoundProbe>       statements = []
     public Map<BNode, BoundBranchProbe> branches   = []
     public Map<BNode, BoundErrorProbe>  errors     = []
+    public Map<FuncId, BoundProbe>      functions  = []
 }
 
 // ── Program ──────────────────────────────────────────────────────────────────

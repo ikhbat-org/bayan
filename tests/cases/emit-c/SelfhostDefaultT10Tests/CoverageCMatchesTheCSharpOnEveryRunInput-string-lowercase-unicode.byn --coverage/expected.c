@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[3];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -101,6 +101,8 @@ void byn_main__main(void) {
     int64_t t2 = {0};
     byn_str t3 = {0};
     byn_str t4 = {0};
+#line 3 "string-lowercase-unicode.byn"
+    (void)byn_cov[2]++;
 #line 4 "string-lowercase-unicode.byn"
     (void)byn_cov[0]++;
 #line 4 "string-lowercase-unicode.byn"
@@ -142,7 +144,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

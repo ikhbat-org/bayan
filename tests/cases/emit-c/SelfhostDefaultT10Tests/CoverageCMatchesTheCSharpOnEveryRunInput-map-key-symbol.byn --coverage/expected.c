@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[18];
+static uint64_t byn_cov[20];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -183,12 +183,14 @@ static void bynh_arena_drop(byn_arena* a) {
 }
 
 void byn_main__bump(int32_t* p_n) {
+#line 2 "map-key-symbol.byn"
+    (void)byn_cov[18]++;
 #line 3 "map-key-symbol.byn"
     (void)byn_cov[0]++;
 #line 3 "map-key-symbol.byn"
     (*p_n) = byn_add_i32((*p_n), ((int32_t)10), byn_file_0, 3);
 }
-#line 192 "main.c"
+#line 194 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_i32 l0_m = {0};
@@ -204,6 +206,8 @@ void byn_main__main(void) {
     bool t10 = {0};
     byn_arena* l11_arena = {0};
     bynt_map_sym_i32 l12_copied = {0};
+#line 6 "map-key-symbol.byn"
+    (void)byn_cov[19]++;
 #line 7 "map-key-symbol.byn"
     (void)byn_cov[1]++;
 #line 7 "map-key-symbol.byn"
@@ -365,7 +369,7 @@ break_1:;
 #line 7 "map-key-symbol.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 369 "main.c"
+#line 373 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

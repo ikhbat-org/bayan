@@ -66,7 +66,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -124,6 +124,8 @@ int64_t byn_main__grow(bynt_list_i64* p_xs) {
     int32_t l0_i = {0};
     int32_t t1 = {0};
     int32_t t2 = {0};
+#line 1 "memory-assign-order.byn"
+    (void)byn_cov[11]++;
 #line 2 "memory-assign-order.byn"
     (void)byn_cov[0]++;
 #line 2 "memory-assign-order.byn"
@@ -157,7 +159,7 @@ break_1:;
 #line 6 "memory-assign-order.byn"
     return INT64_C(7);
 }
-#line 161 "main.c"
+#line 163 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -225,7 +227,7 @@ void byn_main__main(void) {
 #line 9 "memory-assign-order.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 229 "main.c"
+#line 231 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -489,6 +489,7 @@ T11CoverageMap t5Instrument(ref semantics.Ctx c, to ref T11LCtx l) uses alloc {
     l.coverage.statements = map.probes.statements.take()
     l.coverage.branches = map.probes.branches.take()
     l.coverage.errors = map.probes.errors.take()
+    l.coverage.functions = map.probes.functions.take()
     return map
 }
 
@@ -758,7 +759,7 @@ T9Remembered? t5Recall(
 /// The executable name `t9BuildCached` gives a program built for `target` (`--target`, else the host).
 string t5ProgramName(string? target) uses alloc {
     let t = target ?? targetHost()
-    // coverage-exempt: Q1114 `t` is null only on a host no target names, as in `t9BuildCached`
+    // coverage-exempt: Q1286 (Q1114) `t` is null only on a host no target names, as in `t9BuildCached`
     return targetExecutableName("program", for: t ?? (Target.os is .windows ? "windows" : ""))
 }
 

@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -130,9 +130,11 @@ void byn_main__main(void) {
 
 int64_t byn_main__id__i64(int64_t p_v) {
 #line 1 "generics-var-literal-rollback.byn"
+    (void)byn_cov[5]++;
+#line 1 "generics-var-literal-rollback.byn"
     return p_v;
 }
-#line 136 "main.c"
+#line 138 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

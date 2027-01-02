@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[19];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -108,15 +108,19 @@ byn_err byn_main__Lines__next(bynt_main__Lines* self, bynt_opt_i64* byn_out);
 
 bynt_opt_i64 byn_main__half(int64_t p_n) {
 #line 3 "while-let.byn"
+    (void)byn_cov[16]++;
+#line 3 "while-let.byn"
     return (((byn_rem_i64(p_n, INT64_C(2), byn_file_0, 3) == INT64_C(0)) ? (byn_cov[0]++, true) : (byn_cov[1]++, false)) ? ((bynt_opt_i64){true, byn_div_i64(p_n, INT64_C(2), byn_file_0, 3)}) : ((bynt_opt_i64){0}));
 }
-#line 114 "main.c"
+#line 116 "main.c"
 
 byn_err byn_main__readAll(void) {
     bynt_main__Lines l0_lines = {0};
     byn_err t1 = {0};
     bynt_opt_i64 t2 = {0};
     int64_t l3_line = {0};
+#line 23 "while-let.byn"
+    (void)byn_cov[17]++;
 #line 24 "while-let.byn"
     (void)byn_cov[2]++;
 #line 24 "while-let.byn"
@@ -156,7 +160,7 @@ byn_err byn_main__readAll(void) {
 break_1:;
     return (byn_err){0};
 }
-#line 160 "main.c"
+#line 164 "main.c"
 
 byn_err byn_main__main(void) {
     int64_t l0_n = {0};
@@ -219,9 +223,11 @@ break_1:;
     }
     return (byn_err){0};
 }
-#line 223 "main.c"
+#line 227 "main.c"
 
 byn_err byn_main__Lines__next(bynt_main__Lines* self, bynt_opt_i64* byn_out) {
+#line 9 "while-let.byn"
+    (void)byn_cov[18]++;
 #line 10 "while-let.byn"
     (void)byn_cov[10]++;
 #line 10 "while-let.byn"
@@ -242,7 +248,7 @@ byn_err byn_main__Lines__next(bynt_main__Lines* self, bynt_opt_i64* byn_out) {
     *byn_out = ((bynt_opt_i64){true, byn_mul_i64((*self).at, INT64_C(10), byn_file_0, 12)});
     return (byn_err){0};
 }
-#line 246 "main.c"
+#line 252 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

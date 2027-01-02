@@ -1,5 +1,5 @@
 == w.byn
-count 31 statements 21 branches 5 errors 0
+count 39 statements 21 branches 5 errors 0
 0 line w.byn 2:5 - - - -
 1 line w.byn 3:5 - - - -
 2 line w.byn 4:5 - - - -
@@ -31,3 +31,11 @@ count 31 statements 21 branches 5 errors 0
 28 branch w.byn 37:8 - - - false
 29 line w.byn 38:9 - - - -
 30 line w.byn 39:9 - - - -
+31 function w.byn 1:5 folds - - -
+32 function w.byn 19:5 half - - -
+33 function w.byn 21:5 twice - - -
+34 function w.byn 25:8 quoted - - -
+35 function w.byn 27:5 plusNever - - -
+36 function w.byn 29:6 andNever - - -
+37 function w.byn 31:6 ifNever - - -
+38 function w.byn 35:6 main - - -

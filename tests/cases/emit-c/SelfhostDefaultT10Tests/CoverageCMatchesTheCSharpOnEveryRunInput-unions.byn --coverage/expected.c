@@ -104,7 +104,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[52];
+static uint64_t byn_cov[56];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -253,6 +253,8 @@ float byn_main__area(byn_main_Shape p_s) {
     float l1_r = {0};
     float l2_w = {0};
     float l3_h = {0};
+#line 22 "unions.byn"
+    (void)byn_cov[52]++;
 #line 23 "unions.byn"
     if (((p_s.tag == ((int32_t)0)) && ((l1_r = p_s.u.circle.r), true))) {
 #line 23 "unions.byn"
@@ -280,12 +282,14 @@ switch_end_1:;
 #line 22 "unions.byn"
     return t0;
 }
-#line 284 "main.c"
+#line 286 "main.c"
 
 void byn_main__describe(byn_main_Shape p_s) {
     float l0_r = {0};
     float l1_r = {0};
     float l2_w = {0};
+#line 28 "unions.byn"
+    (void)byn_cov[53]++;
 #line 29 "unions.byn"
     (void)byn_cov[0]++;
 #line 30 "unions.byn"
@@ -340,13 +344,15 @@ void byn_main__describe(byn_main_Shape p_s) {
     }
 switch_end_1:;
 }
-#line 344 "main.c"
+#line 348 "main.c"
 
 byn_main_Shape byn_main__square(float p_side) {
 #line 41 "unions.byn"
+    (void)byn_cov[54]++;
+#line 41 "unions.byn"
     return ((byn_main_Shape){.tag = 1, .u.rect = {p_side, p_side}});
 }
-#line 350 "main.c"
+#line 356 "main.c"
 
 void byn_main__main(void) {
     byn_main_Shape l0_c = {0};
@@ -764,9 +770,11 @@ break_4:;
 #line 66 "unions.byn"
     bynh_rel_list_main__Shape(&l7_shapes);
 }
-#line 768 "main.c"
+#line 774 "main.c"
 
 void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
+#line 17 "unions.byn"
+    (void)byn_cov[55]++;
 #line 18 "unions.byn"
     (void)byn_cov[51]++;
 #line 18 "unions.byn"
@@ -781,7 +789,7 @@ void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 785 "main.c"
+#line 793 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

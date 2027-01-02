@@ -83,7 +83,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[16];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -164,6 +164,8 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
 }
 
 void byn_main__fill(byn_dyn_main__IStack p_s) {
+#line 19 "dyn-ref-unique.byn"
+    (void)byn_cov[10]++;
 #line 20 "dyn-ref-unique.byn"
     (void)byn_cov[0]++;
 #line 20 "dyn-ref-unique.byn"
@@ -177,10 +179,12 @@ void byn_main__fill(byn_dyn_main__IStack p_s) {
 #line 22 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(3));
 }
-#line 181 "main.c"
+#line 183 "main.c"
 
 void byn_main__report(byn_dyn_main__IStack p_s) {
     int64_t t0 = {0};
+#line 25 "dyn-ref-unique.byn"
+    (void)byn_cov[11]++;
 #line 25 "dyn-ref-unique.byn"
     t0 = p_s.vt->get_count(p_s.data);
 #line 25 "dyn-ref-unique.byn"
@@ -194,10 +198,12 @@ void byn_main__report(byn_dyn_main__IStack p_s) {
         byn_w_println(w);
     }
 }
-#line 198 "main.c"
+#line 202 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Stack l0_s = {0};
+#line 27 "dyn-ref-unique.byn"
+    (void)byn_cov[12]++;
 #line 28 "dyn-ref-unique.byn"
     (void)byn_cov[3]++;
 #line 28 "dyn-ref-unique.byn"
@@ -232,27 +238,33 @@ void byn_main__main(void) {
 #line 28 "dyn-ref-unique.byn"
     bynh_rel_main__Stack(&l0_s);
 }
-#line 236 "main.c"
+#line 242 "main.c"
 
 int64_t byn_main__Stack__get_count(bynt_main__Stack* self) {
 #line 10 "dyn-ref-unique.byn"
+    (void)byn_cov[13]++;
+#line 10 "dyn-ref-unique.byn"
     return (*self).items.len;
 }
-#line 242 "main.c"
+#line 250 "main.c"
 
 void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
+#line 12 "dyn-ref-unique.byn"
+    (void)byn_cov[14]++;
 #line 13 "dyn-ref-unique.byn"
     (void)byn_cov[9]++;
 #line 13 "dyn-ref-unique.byn"
     (void)bynh_add_list_i64(&(*self).items, p_v);
 }
-#line 250 "main.c"
+#line 260 "main.c"
 
 int64_t byn_main__Stack__top(bynt_main__Stack* self) {
 #line 16 "dyn-ref-unique.byn"
+    (void)byn_cov[15]++;
+#line 16 "dyn-ref-unique.byn"
     return (*bynh_at_list_i64((*self).items, (int64_t)byn_sub_i64((*self).items.len, INT64_C(1), byn_file_0, 16), false, byn_file_0, 16));
 }
-#line 256 "main.c"
+#line 268 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

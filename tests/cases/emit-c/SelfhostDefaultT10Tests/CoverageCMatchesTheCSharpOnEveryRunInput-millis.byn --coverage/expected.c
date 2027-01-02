@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -93,6 +93,8 @@ void byn_main__main(void);
 void byn_main__main(void) {
     int64_t l0_t = {0};
     int64_t l1_u = {0};
+#line 2 "millis.byn"
+    (void)byn_cov[6]++;
 #line 3 "millis.byn"
     (void)byn_cov[0]++;
 #line 3 "millis.byn"
@@ -142,7 +144,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -29,7 +29,7 @@ count 28 statements 28 branches 0 errors 0
 26 line arithmetic.byn 27:1 - - - -
 27 line arithmetic.byn 28:1 - - - -
 == assert-and-right.byn
-count 7 statements 3 branches 2 errors 0
+count 8 statements 3 branches 2 errors 0
 0 line assert-and-right.byn 2:5 - - - -
 1 line assert-and-right.byn 5:1 - - - -
 2 line assert-and-right.byn 6:1 - - - -
@@ -37,15 +37,17 @@ count 7 statements 3 branches 2 errors 0
 4 branch assert-and-right.byn 6:8 - - - false
 5 branch assert-and-right.byn 6:17 - - - true
 6 branch assert-and-right.byn 6:17 - - - false
+7 function assert-and-right.byn 1:5 twice - - -
 == assert-coalesce-skipped.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line assert-coalesce-skipped.byn 2:5 - - - -
 1 line assert-coalesce-skipped.byn 3:5 - - - -
 2 line assert-coalesce-skipped.byn 6:1 - - - -
 3 line assert-coalesce-skipped.byn 7:1 - - - -
 4 line assert-coalesce-skipped.byn 8:1 - - - -
+5 function assert-coalesce-skipped.byn 1:5 bump - - -
 == assert-conditional-branch.byn
-count 7 statements 5 branches 1 errors 0
+count 8 statements 5 branches 1 errors 0
 0 line assert-conditional-branch.byn 2:5 - - - -
 1 line assert-conditional-branch.byn 3:5 - - - -
 2 line assert-conditional-branch.byn 6:1 - - - -
@@ -53,12 +55,13 @@ count 7 statements 5 branches 1 errors 0
 4 line assert-conditional-branch.byn 8:1 - - - -
 5 branch assert-conditional-branch.byn 8:9 - - - true
 6 branch assert-conditional-branch.byn 8:9 - - - false
+7 function assert-conditional-branch.byn 1:5 bump - - -
 == assert-nested.byn
 count 2 statements 2 branches 0 errors 0
 0 line assert-nested.byn 10:1 - - - -
 1 line assert-nested.byn 11:1 - - - -
 == assert-or-skipped.byn
-count 11 statements 5 branches 3 errors 0
+count 12 statements 5 branches 3 errors 0
 0 line assert-or-skipped.byn 2:5 - - - -
 1 line assert-or-skipped.byn 3:5 - - - -
 2 line assert-or-skipped.byn 6:1 - - - -
@@ -70,6 +73,7 @@ count 11 statements 5 branches 3 errors 0
 8 branch assert-or-skipped.byn 8:9 - - - false
 9 branch assert-or-skipped.byn 8:18 - - - true
 10 branch assert-or-skipped.byn 8:18 - - - false
+11 function assert-or-skipped.byn 1:5 bump - - -
 == assert-pass.byn
 count 11 statements 7 branches 2 errors 0
 0 line assert-pass.byn 10:1 - - - -
@@ -93,19 +97,21 @@ count 7 statements 3 branches 2 errors 0
 5 branch assert-plain.byn 3:17 - - - true
 6 branch assert-plain.byn 3:17 - - - false
 == assert-side-effect.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line assert-side-effect.byn 2:5 - - - -
 1 line assert-side-effect.byn 3:5 - - - -
 2 line assert-side-effect.byn 6:1 - - - -
 3 line assert-side-effect.byn 7:1 - - - -
+4 function assert-side-effect.byn 1:5 next - - -
 == assert-values-once.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line assert-values-once.byn 2:5 - - - -
 1 line assert-values-once.byn 3:5 - - - -
 2 line assert-values-once.byn 6:1 - - - -
 3 line assert-values-once.byn 7:1 - - - -
 4 line assert-values-once.byn 8:1 - - - -
 5 line assert-values-once.byn 9:1 - - - -
+6 function assert-values-once.byn 1:5 bump - - -
 == assert-values-types.byn
 count 10 statements 10 branches 0 errors 0
 0 line assert-values-types.byn 6:1 - - - -
@@ -123,7 +129,7 @@ count 2 statements 2 branches 0 errors 0
 0 line assert-values.byn 1:1 - - - -
 1 line assert-values.byn 2:1 - - - -
 == call-result-ref-plain-struct.byn
-count 9 statements 9 branches 0 errors 0
+count 12 statements 9 branches 0 errors 0
 0 line call-result-ref-plain-struct.byn 9:5 - - - -
 1 line call-result-ref-plain-struct.byn 10:5 - - - -
 2 line call-result-ref-plain-struct.byn 14:5 - - - -
@@ -133,8 +139,11 @@ count 9 statements 9 branches 0 errors 0
 6 line call-result-ref-plain-struct.byn 18:5 - - - -
 7 line call-result-ref-plain-struct.byn 19:5 - - - -
 8 line call-result-ref-plain-struct.byn 5:27 - - - -
+9 function call-result-ref-plain-struct.byn 8:19 pick - - -
+10 function call-result-ref-plain-struct.byn 13:6 main - - -
+11 function call-result-ref-plain-struct.byn 5:10 C.bump - - -
 == catch-switch-block-arm.byn
-count 15 statements 9 branches 2 errors 2
+count 18 statements 9 branches 2 errors 2
 0 line catch-switch-block-arm.byn 8:5 - - - -
 1 branch catch-switch-block-arm.byn 8:18 - - - true
 2 branch catch-switch-block-arm.byn 8:18 - - - false
@@ -150,8 +159,11 @@ count 15 statements 9 branches 2 errors 2
 12 line catch-switch-block-arm.byn 22:5 - - - -
 13 line catch-switch-block-arm.byn 23:5 - - - -
 14 line catch-switch-block-arm.byn 24:5 - - - -
+15 function catch-switch-block-arm.byn 7:5 parse - - -
+16 function catch-switch-block-arm.byn 13:5 handle - - -
+17 function catch-switch-block-arm.byn 21:6 main - - -
 == collection-copy.byn
-count 52 statements 44 branches 4 errors 0
+count 53 statements 44 branches 4 errors 0
 0 line collection-copy.byn 2:5 - - - -
 1 line collection-copy.byn 3:5 - - - -
 2 line collection-copy.byn 3:19 - - - -
@@ -204,8 +216,9 @@ count 52 statements 44 branches 4 errors 0
 49 line collection-copy.byn 46:9 - - - -
 50 line collection-copy.byn 49:1 - - - -
 51 line collection-copy.byn 50:1 - - - -
+52 function collection-copy.byn 1:6 showList - - -
 == collection-literals.byn
-count 29 statements 29 branches 0 errors 0
+count 30 statements 29 branches 0 errors 0
 0 line collection-literals.byn 2:5 - - - -
 1 line collection-literals.byn 3:5 - - - -
 2 line collection-literals.byn 3:19 - - - -
@@ -235,6 +248,7 @@ count 29 statements 29 branches 0 errors 0
 26 line collection-literals.byn 36:1 - - - -
 27 line collection-literals.byn 37:1 - - - -
 28 line collection-literals.byn 38:1 - - - -
+29 function collection-literals.byn 1:6 show - - -
 == condition-cast.byn
 count 15 statements 9 branches 3 errors 0
 0 line condition-cast.byn 1:1 - - - -
@@ -343,12 +357,14 @@ count 8 statements 8 branches 0 errors 0
 6 line copy-default-allocator.byn 8:1 - - - -
 7 line copy-default-allocator.byn 9:1 - - - -
 == csharp-primitive-names.byn
-count 3 statements 3 branches 0 errors 0
+count 5 statements 3 branches 0 errors 0
 0 line csharp-primitive-names.byn 4:5 - - - -
 1 line csharp-primitive-names.byn 5:5 - - - -
 2 line csharp-primitive-names.byn 6:5 - - - -
+3 function csharp-primitive-names.byn 1:6 twice - - -
+4 function csharp-primitive-names.byn 3:6 main - - -
 == data-enums.byn
-count 23 statements 23 branches 0 errors 0
+count 25 statements 23 branches 0 errors 0
 0 line data-enums.byn 27:1 - - - -
 1 line data-enums.byn 28:1 - - - -
 2 line data-enums.byn 29:5 - - - -
@@ -372,8 +388,10 @@ count 23 statements 23 branches 0 errors 0
 20 line data-enums.byn 54:1 - - - -
 21 line data-enums.byn 55:5 - - - -
 22 line data-enums.byn 57:1 - - - -
+23 function data-enums.byn 20:5 surfaceGravity - - -
+24 function data-enums.byn 22:8 climate - - -
 == defer-call-named-failing.byn
-count 7 statements 7 branches 0 errors 0
+count 10 statements 7 branches 0 errors 0
 0 line defer-call-named-failing.byn 2:5 - - - -
 1 line defer-call-named-failing.byn 6:5 - - - -
 2 line defer-call-named-failing.byn 10:5 - - - -
@@ -381,8 +399,11 @@ count 7 statements 7 branches 0 errors 0
 4 line defer-call-named-failing.byn 12:5 - - - -
 5 line defer-call-named-failing.byn 13:5 - - - -
 6 line defer-call-named-failing.byn 16:1 - - - -
+7 function defer-call-named-failing.byn 1:6 failing - - -
+8 function defer-call-named-failing.byn 5:6 panicking - - -
+9 function defer-call-named-failing.byn 9:6 work - - -
 == defer-modifier-errdefer.byn
-count 8 statements 7 branches 0 errors 1
+count 10 statements 7 branches 0 errors 1
 0 line defer-modifier-errdefer.byn 7:5 - - - -
 1 line defer-modifier-errdefer.byn 8:5 - - - -
 2 line defer-modifier-errdefer.byn 9:5 - - - -
@@ -391,19 +412,22 @@ count 8 statements 7 branches 0 errors 1
 5 error defer-modifier-errdefer.byn 11:5 f E.bad fail -
 6 line defer-modifier-errdefer.byn 15:5 - - - -
 7 line defer-modifier-errdefer.byn 15:17 - - - -
+8 function defer-modifier-errdefer.byn 6:6 f - - -
+9 function defer-modifier-errdefer.byn 14:6 main - - -
 == defer-modifier-registration.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line defer-modifier-registration.byn 3:5 - - - -
 1 line defer-modifier-registration.byn 4:5 - - - -
 2 line defer-modifier-registration.byn 5:5 - - - -
 3 line defer-modifier-registration.byn 6:5 - - - -
 4 line defer-modifier-registration.byn 8:1 - - - -
+5 function defer-modifier-registration.byn 2:6 f - - -
 == division-by-zero.byn
 count 2 statements 2 branches 0 errors 0
 0 line division-by-zero.byn 1:1 - - - -
 1 line division-by-zero.byn 2:1 - - - -
 == dyn-ref-argument-plain-field.byn
-count 7 statements 7 branches 0 errors 0
+count 10 statements 7 branches 0 errors 0
 0 line dyn-ref-argument-plain-field.byn 11:27 - - - -
 1 line dyn-ref-argument-plain-field.byn 13:5 - - - -
 2 line dyn-ref-argument-plain-field.byn 14:5 - - - -
@@ -411,16 +435,29 @@ count 7 statements 7 branches 0 errors 0
 4 line dyn-ref-argument-plain-field.byn 16:5 - - - -
 5 line dyn-ref-argument-plain-field.byn 17:5 - - - -
 6 line dyn-ref-argument-plain-field.byn 5:27 - - - -
+7 function dyn-ref-argument-plain-field.byn 11:6 poke - - -
+8 function dyn-ref-argument-plain-field.byn 12:6 main - - -
+9 function dyn-ref-argument-plain-field.byn 5:10 C.bump - - -
 == dyn-ref-dispatch.byn
-count 6 statements 6 branches 0 errors 0
+count 16 statements 6 branches 0 errors 0
 0 line dyn-ref-dispatch.byn 31:5 - - - -
 1 line dyn-ref-dispatch.byn 32:5 - - - -
 2 line dyn-ref-dispatch.byn 36:5 - - - -
 3 line dyn-ref-dispatch.byn 37:5 - - - -
 4 line dyn-ref-dispatch.byn 38:5 - - - -
 5 line dyn-ref-dispatch.byn 39:5 - - - -
+6 function dyn-ref-dispatch.byn 30:6 show - - -
+7 function dyn-ref-dispatch.byn 35:6 main - - -
+8 function dyn-ref-dispatch.byn 11:9 Square.area - - -
+9 function dyn-ref-dispatch.byn 13:12 Square.name - - -
+10 function dyn-ref-dispatch.byn 15:9 Square.times - - -
+11 function dyn-ref-dispatch.byn 21:9 Circle.area - - -
+12 function dyn-ref-dispatch.byn 23:12 Circle.name - - -
+13 function dyn-ref-dispatch.byn 25:9 Circle.times - - -
+14 function dyn-ref-dispatch.byn 27:10 Circle.describe - - -
+15 function dyn-ref-dispatch.byn 5:10 Square.describe - - -
 == dyn-ref-fails.byn
-count 42 statements 20 branches 7 errors 5
+count 48 statements 20 branches 7 errors 5
 0 line dyn-ref-fails.byn 30:5 - - - -
 1 branch dyn-ref-fails.byn 30:26 - - - true
 2 branch dyn-ref-fails.byn 30:26 - - - false
@@ -463,8 +500,14 @@ count 42 statements 20 branches 7 errors 5
 39 error dyn-ref-fails.byn 24:17 Digits.check ParseError.empty try -
 40 error dyn-ref-fails.byn 24:17 Digits.check ParseError.notDigit try -
 41 line dyn-ref-fails.byn 25:9 - - - -
+42 function dyn-ref-fails.byn 29:5 report - - -
+43 function dyn-ref-fails.byn 34:6 attempt - - -
+44 function dyn-ref-fails.byn 44:6 run - - -
+45 function dyn-ref-fails.byn 50:6 main - - -
+46 function dyn-ref-fails.byn 16:9 Digits.parse - - -
+47 function dyn-ref-fails.byn 23:10 Digits.check - - -
 == dyn-ref-list-element.byn
-count 9 statements 9 branches 0 errors 0
+count 12 statements 9 branches 0 errors 0
 0 line dyn-ref-list-element.byn 14:5 - - - -
 1 line dyn-ref-list-element.byn 15:5 - - - -
 2 line dyn-ref-list-element.byn 16:5 - - - -
@@ -474,8 +517,11 @@ count 9 statements 9 branches 0 errors 0
 6 line dyn-ref-list-element.byn 20:5 - - - -
 7 line dyn-ref-list-element.byn 21:5 - - - -
 8 line dyn-ref-list-element.byn 22:5 - - - -
+9 function dyn-ref-list-element.byn 11:6 show - - -
+10 function dyn-ref-list-element.byn 13:6 main - - -
+11 function dyn-ref-list-element.byn 8:9 S.get - - -
 == dyn-ref-places.byn
-count 15 statements 15 branches 0 errors 0
+count 25 statements 15 branches 0 errors 0
 0 line dyn-ref-places.byn 25:5 - - - -
 1 line dyn-ref-places.byn 26:5 - - - -
 2 line dyn-ref-places.byn 32:5 - - - -
@@ -491,8 +537,18 @@ count 15 statements 15 branches 0 errors 0
 12 line dyn-ref-places.byn 49:5 - - - -
 13 line dyn-ref-places.byn 50:5 - - - -
 14 line dyn-ref-places.byn 13:9 - - - -
+15 function dyn-ref-places.byn 24:6 advance - - -
+16 function dyn-ref-places.byn 29:6 observe - - -
+17 function dyn-ref-places.byn 31:6 throughRef - - -
+18 function dyn-ref-places.byn 36:18 pick - - -
+19 function dyn-ref-places.byn 38:9 make - - -
+20 function dyn-ref-places.byn 40:6 main - - -
+21 function dyn-ref-places.byn 10:9 Counter.value - - -
+22 function dyn-ref-places.byn 12:10 Counter.bump - - -
+23 function dyn-ref-places.byn 16:10 Counter.show - - -
+24 function dyn-ref-places.byn 4:10 Counter.report - - -
 == dyn-ref-readonly-this-argument.byn
-count 7 statements 7 branches 0 errors 0
+count 11 statements 7 branches 0 errors 0
 0 line dyn-ref-readonly-this-argument.byn 15:40 - - - -
 1 line dyn-ref-readonly-this-argument.byn 18:5 - - - -
 2 line dyn-ref-readonly-this-argument.byn 19:5 - - - -
@@ -500,25 +556,38 @@ count 7 statements 7 branches 0 errors 0
 4 line dyn-ref-readonly-this-argument.byn 9:9 - - - -
 5 line dyn-ref-readonly-this-argument.byn 10:9 - - - -
 6 line dyn-ref-readonly-this-argument.byn 11:9 - - - -
+7 function dyn-ref-readonly-this-argument.byn 15:6 show - - -
+8 function dyn-ref-readonly-this-argument.byn 17:6 main - - -
+9 function dyn-ref-readonly-this-argument.byn 6:9 B.count - - -
+10 function dyn-ref-readonly-this-argument.byn 8:10 B.run - - -
 == dyn-ref-this-field.byn
-count 3 statements 3 branches 0 errors 0
+count 6 statements 3 branches 0 errors 0
 0 line dyn-ref-this-field.byn 18:5 - - - -
 1 line dyn-ref-this-field.byn 19:5 - - - -
 2 line dyn-ref-this-field.byn 20:5 - - - -
+3 function dyn-ref-this-field.byn 17:6 main - - -
+4 function dyn-ref-this-field.byn 8:9 S.get - - -
+5 function dyn-ref-this-field.byn 14:20 Box.pick - - -
 == dyn-ref-this-list-field.byn
-count 4 statements 4 branches 0 errors 0
+count 7 statements 4 branches 0 errors 0
 0 line dyn-ref-this-list-field.byn 18:5 - - - -
 1 line dyn-ref-this-list-field.byn 19:5 - - - -
 2 line dyn-ref-this-list-field.byn 20:5 - - - -
 3 line dyn-ref-this-list-field.byn 21:5 - - - -
+4 function dyn-ref-this-list-field.byn 17:6 main - - -
+5 function dyn-ref-this-list-field.byn 8:9 S.get - - -
+6 function dyn-ref-this-list-field.byn 14:20 Bag.first - - -
 == dyn-ref-this-map-slot.byn
-count 4 statements 4 branches 0 errors 0
+count 7 statements 4 branches 0 errors 0
 0 line dyn-ref-this-map-slot.byn 18:5 - - - -
 1 line dyn-ref-this-map-slot.byn 19:5 - - - -
 2 line dyn-ref-this-map-slot.byn 20:5 - - - -
 3 line dyn-ref-this-map-slot.byn 21:5 - - - -
+4 function dyn-ref-this-map-slot.byn 17:6 main - - -
+5 function dyn-ref-this-map-slot.byn 8:9 S.get - - -
+6 function dyn-ref-this-map-slot.byn 14:20 Bag.entry - - -
 == dyn-ref-this-region.byn
-count 8 statements 8 branches 0 errors 0
+count 13 statements 8 branches 0 errors 0
 0 line dyn-ref-this-region.byn 25:5 - - - -
 1 line dyn-ref-this-region.byn 26:5 - - - -
 2 line dyn-ref-this-region.byn 11:9 - - - -
@@ -527,8 +596,13 @@ count 8 statements 8 branches 0 errors 0
 5 line dyn-ref-this-region.byn 16:9 - - - -
 6 line dyn-ref-this-region.byn 18:13 - - - -
 7 line dyn-ref-this-region.byn 20:9 - - - -
+8 function dyn-ref-this-region.byn 23:16 take - - -
+9 function dyn-ref-this-region.byn 24:6 main - - -
+10 function dyn-ref-this-region.byn 5:9 S.get - - -
+11 function dyn-ref-this-region.byn 9:20 Box.pick - - -
+12 function dyn-ref-this-region.byn 10:10 Box.run - - -
 == dyn-ref-unique.byn
-count 10 statements 10 branches 0 errors 0
+count 16 statements 10 branches 0 errors 0
 0 line dyn-ref-unique.byn 20:5 - - - -
 1 line dyn-ref-unique.byn 21:5 - - - -
 2 line dyn-ref-unique.byn 22:5 - - - -
@@ -539,12 +613,18 @@ count 10 statements 10 branches 0 errors 0
 7 line dyn-ref-unique.byn 32:5 - - - -
 8 line dyn-ref-unique.byn 33:5 - - - -
 9 line dyn-ref-unique.byn 13:9 - - - -
+10 function dyn-ref-unique.byn 19:6 fill - - -
+11 function dyn-ref-unique.byn 25:6 report - - -
+12 function dyn-ref-unique.byn 27:6 main - - -
+13 function dyn-ref-unique.byn 10:9 Stack.count - - -
+14 function dyn-ref-unique.byn 12:10 Stack.push - - -
+15 function dyn-ref-unique.byn 16:9 Stack.top - - -
 == ensures-identifier.byn
 count 2 statements 2 branches 0 errors 0
 0 line ensures-identifier.byn 1:1 - - - -
 1 line ensures-identifier.byn 2:1 - - - -
 == enums.byn
-count 36 statements 36 branches 0 errors 0
+count 39 statements 36 branches 0 errors 0
 0 line enums.byn 29:5 - - - -
 1 line enums.byn 31:13 - - - -
 2 line enums.byn 33:13 - - - -
@@ -581,13 +661,17 @@ count 36 statements 36 branches 0 errors 0
 33 line enums.byn 77:1 - - - -
 34 line enums.byn 78:1 - - - -
 35 line enums.byn 19:9 - - - -
+36 function enums.byn 23:8 describe - - -
+37 function enums.byn 28:6 kind - - -
+38 function enums.byn 18:10 Card.formatInto - - -
 == env-get.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line env-get.byn 3:5 - - - -
 1 line env-get.byn 3:36 - - - -
 2 line env-get.byn 4:5 - - - -
 3 line env-get.byn 6:1 - - - -
 4 line env-get.byn 7:1 - - - -
+5 function env-get.byn 2:8 show - - -
 == error-equality-other-set.byn
 count 7 statements 7 branches 0 errors 0
 0 line error-equality-other-set.byn 11:1 - - - -
@@ -598,7 +682,7 @@ count 7 statements 7 branches 0 errors 0
 5 line error-equality-other-set.byn 16:1 - - - -
 6 line error-equality-other-set.byn 17:1 - - - -
 == error-equality-payload.byn
-count 10 statements 8 branches 1 errors 0
+count 11 statements 8 branches 1 errors 0
 0 line error-equality-payload.byn 7:5 - - - -
 1 branch error-equality-payload.byn 7:32 - - - true
 2 branch error-equality-payload.byn 7:32 - - - false
@@ -609,8 +693,9 @@ count 10 statements 8 branches 1 errors 0
 7 line error-equality-payload.byn 14:1 - - - -
 8 line error-equality-payload.byn 16:1 - - - -
 9 line error-equality-payload.byn 17:1 - - - -
+10 function error-equality-payload.byn 6:25 held - - -
 == errors-catch-block-assign.byn
-count 18 statements 12 branches 2 errors 2
+count 21 statements 12 branches 2 errors 2
 0 line errors-catch-block-assign.byn 4:5 - - - -
 1 branch errors-catch-block-assign.byn 4:18 - - - true
 2 branch errors-catch-block-assign.byn 4:18 - - - false
@@ -629,8 +714,11 @@ count 18 statements 12 branches 2 errors 2
 15 line errors-catch-block-assign.byn 22:1 - - - -
 16 line errors-catch-block-assign.byn 22:26 - - - -
 17 line errors-catch-block-assign.byn 23:1 - - - -
+18 function errors-catch-block-assign.byn 3:5 mk - - -
+19 function errors-catch-block-assign.byn 8:6 touch - - -
+20 function errors-catch-block-assign.byn 12:5 get - - -
 == errors-catch-block.byn
-count 49 statements 33 branches 6 errors 3
+count 56 statements 33 branches 6 errors 3
 0 line errors-catch-block.byn 9:5 - - - -
 1 branch errors-catch-block.byn 9:20 - - - true
 2 branch errors-catch-block.byn 9:20 - - - false
@@ -680,8 +768,15 @@ count 49 statements 33 branches 6 errors 3
 46 line errors-catch-block.byn 61:1 - - - -
 47 line errors-catch-block.byn 61:20 - - - -
 48 line errors-catch-block.byn 62:1 - - - -
+49 function errors-catch-block.byn 8:5 digit - - -
+50 function errors-catch-block.byn 15:6 check - - -
+51 function errors-catch-block.byn 20:5 orMinusOne - - -
+52 function errors-catch-block.byn 25:5 failed - - -
+53 function errors-catch-block.byn 30:5 describe - - -
+54 function errors-catch-block.byn 37:5 sumDigits - - -
+55 function errors-catch-block.byn 49:5 mustDigit - - -
 == errors-catch-struct-literal.byn
-count 9 statements 6 branches 1 errors 1
+count 10 statements 6 branches 1 errors 1
 0 line errors-catch-struct-literal.byn 8:5 - - - -
 1 branch errors-catch-struct-literal.byn 8:18 - - - true
 2 branch errors-catch-struct-literal.byn 8:18 - - - false
@@ -691,8 +786,9 @@ count 9 statements 6 branches 1 errors 1
 6 line errors-catch-struct-literal.byn 13:1 - - - -
 7 line errors-catch-struct-literal.byn 14:1 - - - -
 8 line errors-catch-struct-literal.byn 15:1 - - - -
+9 function errors-catch-struct-literal.byn 7:3 mk - - -
 == errors-catch-switch.byn
-count 37 statements 13 branches 7 errors 6
+count 43 statements 13 branches 7 errors 6
 0 line errors-catch-switch.byn 20:5 - - - -
 1 branch errors-catch-switch.byn 20:22 - - - true
 2 branch errors-catch-switch.byn 20:22 - - - false
@@ -730,8 +826,14 @@ count 37 statements 13 branches 7 errors 6
 34 line errors-catch-switch.byn 52:5 - - - -
 35 line errors-catch-switch.byn 53:5 - - - -
 36 line errors-catch-switch.byn 54:5 - - - -
+37 function errors-catch-switch.byn 19:5 signUp - - -
+38 function errors-catch-switch.byn 28:5 code - - -
+39 function errors-catch-switch.byn 30:5 handle - - -
+40 function errors-catch-switch.byn 36:6 check - - -
+41 function errors-catch-switch.byn 40:6 report - - -
+42 function errors-catch-switch.byn 48:6 main - - -
 == errors-catch.byn
-count 57 statements 33 branches 6 errors 6
+count 68 statements 33 branches 6 errors 6
 0 line errors-catch.byn 16:5 - - - -
 1 branch errors-catch.byn 16:20 - - - true
 2 branch errors-catch.byn 16:20 - - - false
@@ -789,8 +891,19 @@ count 57 statements 33 branches 6 errors 6
 54 line errors-catch.byn 75:1 - - - -
 55 line errors-catch.byn 76:1 - - - -
 56 line errors-catch.byn 80:1 - - - -
+57 function errors-catch.byn 15:5 digit - - -
+58 function errors-catch.byn 22:5 positive - - -
+59 function errors-catch.byn 28:5 relay - - -
+60 function errors-catch.byn 30:5 orDefault - - -
+61 function errors-catch.byn 32:5 earlyReturn - - -
+62 function errors-catch.byn 37:5 classify - - -
+63 function errors-catch.byn 43:5 onlyEmpty - - -
+64 function errors-catch.byn 45:6 find - - -
+65 function errors-catch.byn 47:5 sumUntilMissing - - -
+66 function errors-catch.byn 56:5 skipMissing - - -
+67 function errors-catch.byn 65:5 returnMissing - - -
 == errors-cleanup.byn
-count 36 statements 28 branches 3 errors 2
+count 40 statements 28 branches 3 errors 2
 0 line errors-cleanup.byn 7:5 - - - -
 1 line errors-cleanup.byn 11:5 - - - -
 2 line errors-cleanup.byn 12:5 - - - -
@@ -827,8 +940,12 @@ count 36 statements 28 branches 3 errors 2
 33 line errors-cleanup.byn 48:1 - - - -
 34 line errors-cleanup.byn 49:1 - - - -
 35 line errors-cleanup.byn 50:1 - - - -
+36 function errors-cleanup.byn 6:6 note - - -
+37 function errors-cleanup.byn 10:5 work - - -
+38 function errors-cleanup.byn 27:6 loops - - -
+39 function errors-cleanup.byn 36:5 outer - - -
 == errors-defer-failing.byn
-count 11 statements 8 branches 1 errors 1
+count 12 statements 8 branches 1 errors 1
 0 line errors-defer-failing.byn 7:5 - - - -
 1 line errors-defer-failing.byn 8:5 - - - -
 2 line errors-defer-failing.byn 9:5 - - - -
@@ -840,8 +957,9 @@ count 11 statements 8 branches 1 errors 1
 8 line errors-defer-failing.byn 14:1 - - - -
 9 line errors-defer-failing.byn 15:1 - - - -
 10 line errors-defer-failing.byn 16:1 - - - -
+11 function errors-defer-failing.byn 6:5 work - - -
 == errors-defer-return-value.byn
-count 7 statements 7 branches 0 errors 0
+count 9 statements 7 branches 0 errors 0
 0 line errors-defer-return-value.byn 6:5 - - - -
 1 line errors-defer-return-value.byn 7:5 - - - -
 2 line errors-defer-return-value.byn 8:5 - - - -
@@ -849,8 +967,10 @@ count 7 statements 7 branches 0 errors 0
 4 line errors-defer-return-value.byn 13:5 - - - -
 5 line errors-defer-return-value.byn 14:5 - - - -
 6 line errors-defer-return-value.byn 17:1 - - - -
+7 function errors-defer-return-value.byn 5:5 field - - -
+8 function errors-defer-return-value.byn 11:5 local - - -
 == errors-except-narrowing.byn
-count 30 statements 15 branches 5 errors 4
+count 34 statements 15 branches 5 errors 4
 0 line errors-except-narrowing.byn 10:5 - - - -
 1 branch errors-except-narrowing.byn 10:8 - - - true
 2 branch errors-except-narrowing.byn 10:8 - - - false
@@ -881,8 +1001,12 @@ count 30 statements 15 branches 5 errors 4
 27 line errors-except-narrowing.byn 31:5 - - - -
 28 line errors-except-narrowing.byn 32:5 - - - -
 29 line errors-except-narrowing.byn 33:5 - - - -
+30 function errors-except-narrowing.byn 9:5 quote - - -
+31 function errors-except-narrowing.byn 15:5 retry - - -
+32 function errors-except-narrowing.byn 21:8 describe - - -
+33 function errors-except-narrowing.byn 29:6 main - - -
 == errors-main-fails.byn
-count 11 statements 6 branches 1 errors 3
+count 13 statements 6 branches 1 errors 3
 0 line errors-main-fails.byn 7:5 - - - -
 1 branch errors-main-fails.byn 7:22 - - - true
 2 branch errors-main-fails.byn 7:22 - - - false
@@ -894,8 +1018,10 @@ count 11 statements 6 branches 1 errors 3
 8 line errors-main-fails.byn 14:5 - - - -
 9 error errors-main-fails.byn 14:5 main ConfigError.missing try -
 10 line errors-main-fails.byn 15:5 - - - -
+11 function errors-main-fails.byn 6:6 load - - -
+12 function errors-main-fails.byn 10:6 main - - -
 == errors-payload-binding.byn
-count 51 statements 29 branches 6 errors 6
+count 59 statements 29 branches 6 errors 6
 0 line errors-payload-binding.byn 16:5 - - - -
 1 branch errors-payload-binding.byn 16:37 - - - true
 2 branch errors-payload-binding.byn 16:37 - - - false
@@ -947,8 +1073,16 @@ count 51 statements 29 branches 6 errors 6
 48 line errors-payload-binding.byn 77:5 - - - -
 49 line errors-payload-binding.byn 78:5 - - - -
 50 line errors-payload-binding.byn 79:5 - - - -
+51 function errors-payload-binding.byn 15:5 send - - -
+52 function errors-payload-binding.byn 22:5 quote - - -
+53 function errors-payload-binding.byn 27:5 retry - - -
+54 function errors-payload-binding.byn 32:6 positional - - -
+55 function errors-payload-binding.byn 42:6 whole - - -
+56 function errors-payload-binding.byn 60:27 held - - -
+57 function errors-payload-binding.byn 65:5 waited - - -
+58 function errors-payload-binding.byn 70:6 main - - -
 == errors-payload.byn
-count 40 statements 21 branches 7 errors 5
+count 43 statements 21 branches 7 errors 5
 0 line errors-payload.byn 8:5 - - - -
 1 line errors-payload.byn 9:5 - - - -
 2 line errors-payload.byn 13:5 - - - -
@@ -989,8 +1123,11 @@ count 40 statements 21 branches 7 errors 5
 37 line errors-payload.byn 35:1 - - - -
 38 line errors-payload.byn 36:1 - - - -
 39 line errors-payload.byn 37:1 - - - -
+40 function errors-payload.byn 7:5 noted - - -
+41 function errors-payload.byn 12:5 send - - -
+42 function errors-payload.byn 22:6 report - - -
 == errors-result.byn
-count 16 statements 12 branches 2 errors 0
+count 18 statements 12 branches 2 errors 0
 0 line errors-result.byn 9:5 - - - -
 1 branch errors-result.byn 9:22 - - - true
 2 branch errors-result.byn 9:22 - - - false
@@ -1007,8 +1144,10 @@ count 16 statements 12 branches 2 errors 0
 13 line errors-result.byn 26:1 - - - -
 14 line errors-result.byn 27:1 - - - -
 15 line errors-result.byn 28:1 - - - -
+16 function errors-result.byn 8:26 lookup - - -
+17 function errors-result.byn 17:5 orZero - - -
 == fail-statement.byn
-count 27 statements 13 branches 5 errors 4
+count 31 statements 13 branches 5 errors 4
 0 line fail-statement.byn 15:5 - - - -
 1 branch fail-statement.byn 15:18 - - - true
 2 branch fail-statement.byn 15:18 - - - false
@@ -1036,6 +1175,10 @@ count 27 statements 13 branches 5 errors 4
 24 line fail-statement.byn 36:1 - - - -
 25 line fail-statement.byn 37:1 - - - -
 26 line fail-statement.byn 38:1 - - - -
+27 function fail-statement.byn 14:5 check - - -
+28 function fail-statement.byn 22:6 positive - - -
+29 function fail-statement.byn 24:5 require - - -
+30 function fail-statement.byn 30:6 size - - -
 == float-format.byn
 count 15 statements 15 branches 0 errors 0
 0 line float-format.byn 1:1 - - - -
@@ -1054,7 +1197,7 @@ count 15 statements 15 branches 0 errors 0
 13 line float-format.byn 14:1 - - - -
 14 line float-format.byn 15:1 - - - -
 == float-try-parse.byn
-count 16 statements 12 branches 2 errors 0
+count 19 statements 12 branches 2 errors 0
 0 line float-try-parse.byn 4:5 - - - -
 1 branch float-try-parse.byn 4:8 - - - true
 2 branch float-try-parse.byn 4:8 - - - false
@@ -1071,8 +1214,11 @@ count 16 statements 12 branches 2 errors 0
 13 line float-try-parse.byn 18:9 - - - -
 14 line float-try-parse.byn 20:5 - - - -
 15 line float-try-parse.byn 21:9 - - - -
+16 function float-try-parse.byn 3:8 show - - -
+17 function float-try-parse.byn 8:8 showSingle - - -
+18 function float-try-parse.byn 13:6 main - - -
 == for-constraint.byn
-count 13 statements 13 branches 0 errors 0
+count 19 statements 13 branches 0 errors 0
 0 line for-constraint.byn 34:1 - - - -
 1 line for-constraint.byn 35:1 - - - -
 2 line for-constraint.byn 36:1 - - - -
@@ -1086,15 +1232,22 @@ count 13 statements 13 branches 0 errors 0
 10 line for-constraint.byn 28:5 - - - -
 11 line for-constraint.byn 29:9 - - - -
 12 line for-constraint.byn 31:5 - - - -
+13 function for-constraint.byn 4:9 Digits.count - - -
+14 function for-constraint.byn 5:9 Digits.get - - -
+15 function for-constraint.byn 11:9 Ints.current - - -
+16 function for-constraint.byn 12:10 Ints.moveNext - - -
+17 function for-constraint.byn 18:5 steps - - -
+18 function for-constraint.byn 26:5 moves - - -
 == for-dyn-ref-array.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line for-dyn-ref-array.byn 11:1 - - - -
 1 line for-dyn-ref-array.byn 12:1 - - - -
 2 line for-dyn-ref-array.byn 13:1 - - - -
 3 line for-dyn-ref-array.byn 14:5 - - - -
 4 line for-dyn-ref-array.byn 16:1 - - - -
+5 function for-dyn-ref-array.byn 8:9 Sq.area - - -
 == for-dyn-ref-list.byn
-count 12 statements 12 branches 0 errors 0
+count 15 statements 12 branches 0 errors 0
 0 line for-dyn-ref-list.byn 20:5 - - - -
 1 line for-dyn-ref-list.byn 21:5 - - - -
 2 line for-dyn-ref-list.byn 22:9 - - - -
@@ -1107,8 +1260,11 @@ count 12 statements 12 branches 0 errors 0
 9 line for-dyn-ref-list.byn 13:5 - - - -
 10 line for-dyn-ref-list.byn 14:9 - - - -
 11 line for-dyn-ref-list.byn 16:5 - - - -
+12 function for-dyn-ref-list.byn 19:5 totalDyn - - -
+13 function for-dyn-ref-list.byn 8:9 Sq.area - - -
+14 function for-dyn-ref-list.byn 11:5 total - - -
 == for-dyn-ref-mutate.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line for-dyn-ref-mutate.byn 15:5 - - - -
 1 line for-dyn-ref-mutate.byn 16:5 - - - -
 2 line for-dyn-ref-mutate.byn 17:9 - - - -
@@ -1118,8 +1274,10 @@ count 9 statements 9 branches 0 errors 0
 6 line for-dyn-ref-mutate.byn 22:9 - - - -
 7 line for-dyn-ref-mutate.byn 24:5 - - - -
 8 line for-dyn-ref-mutate.byn 10:9 - - - -
+9 function for-dyn-ref-mutate.byn 14:6 main - - -
+10 function for-dyn-ref-mutate.byn 9:10 C.bump - - -
 == for-dyn-ref-reset-element.byn
-count 7 statements 7 branches 0 errors 0
+count 9 statements 7 branches 0 errors 0
 0 line for-dyn-ref-reset-element.byn 11:5 - - - -
 1 line for-dyn-ref-reset-element.byn 12:5 - - - -
 2 line for-dyn-ref-reset-element.byn 13:5 - - - -
@@ -1127,8 +1285,10 @@ count 7 statements 7 branches 0 errors 0
 4 line for-dyn-ref-reset-element.byn 14:5 - - - -
 5 line for-dyn-ref-reset-element.byn 6:9 - - - -
 6 line for-dyn-ref-reset-element.byn 7:9 - - - -
+7 function for-dyn-ref-reset-element.byn 10:6 main - - -
+8 function for-dyn-ref-reset-element.byn 5:10 B.reset - - -
 == for-dyn-ref-spans.byn
-count 10 statements 10 branches 0 errors 0
+count 12 statements 10 branches 0 errors 0
 0 line for-dyn-ref-spans.byn 15:5 - - - -
 1 line for-dyn-ref-spans.byn 16:5 - - - -
 2 line for-dyn-ref-spans.byn 17:5 - - - -
@@ -1139,8 +1299,10 @@ count 10 statements 10 branches 0 errors 0
 7 line for-dyn-ref-spans.byn 23:5 - - - -
 8 line for-dyn-ref-spans.byn 24:9 - - - -
 9 line for-dyn-ref-spans.byn 10:9 - - - -
+10 function for-dyn-ref-spans.byn 14:6 main - - -
+11 function for-dyn-ref-spans.byn 9:10 C.bump - - -
 == for-dyn-ref-temporary-index.byn
-count 9 statements 9 branches 0 errors 0
+count 12 statements 9 branches 0 errors 0
 0 line for-dyn-ref-temporary-index.byn 11:5 - - - -
 1 line for-dyn-ref-temporary-index.byn 12:5 - - - -
 2 line for-dyn-ref-temporary-index.byn 13:5 - - - -
@@ -1150,8 +1312,11 @@ count 9 statements 9 branches 0 errors 0
 6 line for-dyn-ref-temporary-index.byn 19:9 - - - -
 7 line for-dyn-ref-temporary-index.byn 20:9 - - - -
 8 line for-dyn-ref-temporary-index.byn 8:27 - - - -
+9 function for-dyn-ref-temporary-index.byn 10:15 make - - -
+10 function for-dyn-ref-temporary-index.byn 17:6 main - - -
+11 function for-dyn-ref-temporary-index.byn 8:10 C.bump - - -
 == for-dyn-ref-temporary.byn
-count 7 statements 7 branches 0 errors 0
+count 11 statements 7 branches 0 errors 0
 0 line for-dyn-ref-temporary.byn 15:5 - - - -
 1 line for-dyn-ref-temporary.byn 16:5 - - - -
 2 line for-dyn-ref-temporary.byn 17:5 - - - -
@@ -1159,8 +1324,12 @@ count 7 statements 7 branches 0 errors 0
 4 line for-dyn-ref-temporary.byn 22:9 - - - -
 5 line for-dyn-ref-temporary.byn 23:9 - - - -
 6 line for-dyn-ref-temporary.byn 11:27 - - - -
+7 function for-dyn-ref-temporary.byn 14:9 make - - -
+8 function for-dyn-ref-temporary.byn 20:6 main - - -
+9 function for-dyn-ref-temporary.byn 10:9 S.get - - -
+10 function for-dyn-ref-temporary.byn 11:10 S.bump - - -
 == for-dyn-ref-var-array.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line for-dyn-ref-var-array.byn 10:5 - - - -
 1 line for-dyn-ref-var-array.byn 11:5 - - - -
 2 line for-dyn-ref-var-array.byn 11:29 - - - -
@@ -1170,16 +1339,19 @@ count 9 statements 9 branches 0 errors 0
 6 line for-dyn-ref-var-array.byn 14:29 - - - -
 7 line for-dyn-ref-var-array.byn 15:5 - - - -
 8 line for-dyn-ref-var-array.byn 7:27 - - - -
+9 function for-dyn-ref-var-array.byn 9:6 main - - -
+10 function for-dyn-ref-var-array.byn 7:10 C.bump - - -
 == for-enumerator-field-current.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line for-enumerator-field-current.byn 13:1 - - - -
 1 line for-enumerator-field-current.byn 14:1 - - - -
 2 line for-enumerator-field-current.byn 15:5 - - - -
 3 line for-enumerator-field-current.byn 7:9 - - - -
 4 line for-enumerator-field-current.byn 8:9 - - - -
 5 line for-enumerator-field-current.byn 9:9 - - - -
+6 function for-enumerator-field-current.byn 6:10 Ints.moveNext - - -
 == for-enumerator-rvalue.byn
-count 8 statements 8 branches 0 errors 0
+count 12 statements 8 branches 0 errors 0
 0 line for-enumerator-rvalue.byn 15:5 - - - -
 1 line for-enumerator-rvalue.byn 16:5 - - - -
 2 line for-enumerator-rvalue.byn 20:5 - - - -
@@ -1188,8 +1360,12 @@ count 8 statements 8 branches 0 errors 0
 5 line for-enumerator-rvalue.byn 24:9 - - - -
 6 line for-enumerator-rvalue.byn 7:9 - - - -
 7 line for-enumerator-rvalue.byn 8:9 - - - -
+8 function for-enumerator-rvalue.byn 14:11 from - - -
+9 function for-enumerator-rvalue.byn 19:6 main - - -
+10 function for-enumerator-rvalue.byn 6:10 Countdown.moveNext - - -
+11 function for-enumerator-rvalue.byn 11:9 Countdown.current - - -
 == for-enumerator-var.byn
-count 9 statements 9 branches 0 errors 0
+count 12 statements 9 branches 0 errors 0
 0 line for-enumerator-var.byn 15:5 - - - -
 1 line for-enumerator-var.byn 16:5 - - - -
 2 line for-enumerator-var.byn 17:9 - - - -
@@ -1199,6 +1375,9 @@ count 9 statements 9 branches 0 errors 0
 6 line for-enumerator-var.byn 23:5 - - - -
 7 line for-enumerator-var.byn 7:9 - - - -
 8 line for-enumerator-var.byn 8:9 - - - -
+9 function for-enumerator-var.byn 14:6 main - - -
+10 function for-enumerator-var.byn 6:10 Countdown.moveNext - - -
+11 function for-enumerator-var.byn 11:9 Countdown.current - - -
 == for-in.byn
 count 23 statements 19 branches 2 errors 0
 0 line for-in.byn 1:1 - - - -
@@ -1225,19 +1404,24 @@ count 23 statements 19 branches 2 errors 0
 21 line for-in.byn 21:9 - - - -
 22 line for-in.byn 24:1 - - - -
 == for-indexable-count-once.byn
-count 5 statements 5 branches 0 errors 0
+count 9 statements 5 branches 0 errors 0
 0 line for-indexable-count-once.byn 12:5 - - - -
 1 line for-indexable-count-once.byn 13:5 - - - -
 2 line for-indexable-count-once.byn 17:5 - - - -
 3 line for-indexable-count-once.byn 18:5 - - - -
 4 line for-indexable-count-once.byn 19:9 - - - -
+5 function for-indexable-count-once.byn 11:5 counted - - -
+6 function for-indexable-count-once.byn 16:6 main - - -
+7 function for-indexable-count-once.byn 6:9 Digits.count - - -
+8 function for-indexable-count-once.byn 8:9 Digits.get - - -
 == for-indexable-field-count.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line for-indexable-field-count.byn 8:1 - - - -
 1 line for-indexable-field-count.byn 9:1 - - - -
 2 line for-indexable-field-count.byn 10:5 - - - -
+3 function for-indexable-field-count.byn 5:9 Digits.get - - -
 == for-indexable-nested.byn
-count 8 statements 4 branches 2 errors 0
+count 11 statements 4 branches 2 errors 0
 0 line for-indexable-nested.byn 12:5 - - - -
 1 line for-indexable-nested.byn 13:5 - - - -
 2 line for-indexable-nested.byn 14:9 - - - -
@@ -1246,13 +1430,16 @@ count 8 statements 4 branches 2 errors 0
 5 branch for-indexable-nested.byn 8:30 - - - false
 6 branch for-indexable-nested.byn 8:49 - - - true
 7 branch for-indexable-nested.byn 8:49 - - - false
+8 function for-indexable-nested.byn 11:6 main - - -
+9 function for-indexable-nested.byn 6:9 Letters.count - - -
+10 function for-indexable-nested.byn 8:12 Letters.get - - -
 == for-paren-single-variable.byn
 count 3 statements 3 branches 0 errors 0
 0 line for-paren-single-variable.byn 1:1 - - - -
 1 line for-paren-single-variable.byn 2:1 - - - -
 2 line for-paren-single-variable.byn 3:5 - - - -
 == for-try-var.byn
-count 16 statements 10 branches 2 errors 2
+count 18 statements 10 branches 2 errors 2
 0 line for-try-var.byn 15:5 - - - -
 1 line for-try-var.byn 16:5 - - - -
 2 error for-try-var.byn 16:20 run ReadError.broken try -
@@ -1269,8 +1456,10 @@ count 16 statements 10 branches 2 errors 2
 13 line for-try-var.byn 8:26 - - - -
 14 line for-try-var.byn 9:9 - - - -
 15 line for-try-var.byn 10:9 - - - -
+16 function for-try-var.byn 14:6 run - - -
+17 function for-try-var.byn 7:10 Rows.next - - -
 == for-try.byn
-count 28 statements 16 branches 5 errors 3
+count 30 statements 16 branches 5 errors 3
 0 line for-try.byn 18:5 - - - -
 1 line for-try.byn 19:5 - - - -
 2 error for-try.byn 19:20 total ReadError.broken try -
@@ -1299,8 +1488,10 @@ count 28 statements 16 branches 5 errors 3
 25 line for-try.byn 11:26 - - - -
 26 line for-try.byn 12:9 - - - -
 27 line for-try.byn 13:9 - - - -
+28 function for-try.byn 17:5 total - - -
+29 function for-try.byn 9:10 Rows.next - - -
 == for-user-break-defer.byn
-count 26 statements 22 branches 2 errors 0
+count 33 statements 22 branches 2 errors 0
 0 line for-user-break-defer.byn 25:5 - - - -
 1 line for-user-break-defer.byn 26:5 - - - -
 2 line for-user-break-defer.byn 27:5 - - - -
@@ -1327,6 +1518,13 @@ count 26 statements 22 branches 2 errors 0
 23 line for-user-break-defer.byn 52:5 - - - -
 24 line for-user-break-defer.byn 17:9 - - - -
 25 line for-user-break-defer.byn 18:9 - - - -
+26 function for-user-break-defer.byn 24:6 indexed - - -
+27 function for-user-break-defer.byn 37:6 enumerated - - -
+28 function for-user-break-defer.byn 50:6 main - - -
+29 function for-user-break-defer.byn 6:9 Digits.count - - -
+30 function for-user-break-defer.byn 8:9 Digits.get - - -
+31 function for-user-break-defer.byn 16:10 Countdown.moveNext - - -
+32 function for-user-break-defer.byn 21:9 Countdown.current - - -
 == format-debug-rune-escapes.byn
 count 4 statements 4 branches 0 errors 0
 0 line format-debug-rune-escapes.byn 1:1 - - - -
@@ -1334,14 +1532,15 @@ count 4 statements 4 branches 0 errors 0
 2 line format-debug-rune-escapes.byn 3:1 - - - -
 3 line format-debug-rune-escapes.byn 4:1 - - - -
 == format-debug-struct.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line format-debug-struct.byn 24:1 - - - -
 1 line format-debug-struct.byn 25:1 - - - -
 2 line format-debug-struct.byn 26:1 - - - -
 3 line format-debug-struct.byn 27:1 - - - -
 4 line format-debug-struct.byn 20:9 - - - -
+5 function format-debug-struct.byn 19:17 Point.formatInto - - -
 == format-into-both-forms.byn
-count 16 statements 12 branches 2 errors 0
+count 18 statements 12 branches 2 errors 0
 0 line format-into-both-forms.byn 19:1 - - - -
 1 line format-into-both-forms.byn 20:1 - - - -
 2 line format-into-both-forms.byn 21:1 - - - -
@@ -1358,8 +1557,10 @@ count 16 statements 12 branches 2 errors 0
 13 branch format-into-both-forms.byn 11:19 - - - false
 14 line format-into-both-forms.byn 12:13 - - - -
 15 line format-into-both-forms.byn 14:13 - - - -
+16 function format-into-both-forms.byn 4:17 B.formatInto - - -
+17 function format-into-both-forms.byn 8:17 B.formatInto - - -
 == format-spec-struct.byn
-count 50 statements 30 branches 10 errors 0
+count 52 statements 30 branches 10 errors 0
 0 line format-spec-struct.byn 42:1 - - - -
 1 line format-spec-struct.byn 43:1 - - - -
 2 line format-spec-struct.byn 44:1 - - - -
@@ -1410,6 +1611,8 @@ count 50 statements 30 branches 10 errors 0
 47 branch format-spec-struct.byn 27:23 - - - false
 48 line format-spec-struct.byn 28:13 - - - -
 49 line format-spec-struct.byn 38:9 - - - -
+50 function format-spec-struct.byn 4:17 Money.formatInto - - -
+51 function format-spec-struct.byn 37:17 Point.formatInto - - -
 == format-specs.byn
 count 16 statements 16 branches 0 errors 0
 0 line format-specs.byn 1:1 - - - -
@@ -1437,7 +1640,7 @@ count 6 statements 6 branches 0 errors 0
 4 line format-width-cut-code-point.byn 6:1 - - - -
 5 line format-width-cut-code-point.byn 7:1 - - - -
 == fs-copy.byn
-count 79 statements 9 branches 0 errors 5
+count 80 statements 9 branches 0 errors 5
 0 line fs-copy.byn 3:5 - - - -
 1 line fs-copy.byn 4:5 - - - -
 2 error fs-copy.byn 4:5 main IoError.notFound try -
@@ -1517,8 +1720,9 @@ count 79 statements 9 branches 0 errors 5
 76 error fs-copy.byn 10:5 main IoError.closed try -
 77 error fs-copy.byn 10:5 main IoError.lineTooLong try -
 78 error fs-copy.byn 10:5 main IoError.alreadyExists try -
+79 function fs-copy.byn 2:6 main - - -
 == fs-file-exists.byn
-count 19 statements 5 branches 0 errors 1
+count 20 statements 5 branches 0 errors 1
 0 line fs-file-exists.byn 3:5 - - - -
 1 line fs-file-exists.byn 4:5 - - - -
 2 error fs-file-exists.byn 4:5 main IoError.notFound try -
@@ -1538,8 +1742,9 @@ count 19 statements 5 branches 0 errors 1
 16 line fs-file-exists.byn 5:5 - - - -
 17 line fs-file-exists.byn 6:5 - - - -
 18 line fs-file-exists.byn 7:5 - - - -
+19 function fs-file-exists.byn 2:6 main - - -
 == fs-modified.byn
-count 49 statements 7 branches 0 errors 3
+count 50 statements 7 branches 0 errors 3
 0 line fs-modified.byn 3:5 - - - -
 1 line fs-modified.byn 4:5 - - - -
 2 error fs-modified.byn 4:5 main IoError.notFound try -
@@ -1589,8 +1794,9 @@ count 49 statements 7 branches 0 errors 3
 46 error fs-modified.byn 11:5 main IoError.closed try -
 47 error fs-modified.byn 11:5 main IoError.lineTooLong try -
 48 error fs-modified.byn 11:5 main IoError.alreadyExists try -
+49 function fs-modified.byn 2:6 main - - -
 == fs-real-path.byn
-count 49 statements 7 branches 0 errors 3
+count 50 statements 7 branches 0 errors 3
 0 line fs-real-path.byn 3:5 - - - -
 1 error fs-real-path.byn 3:5 main IoError.notFound try -
 2 error fs-real-path.byn 3:5 main IoError.permissionDenied try -
@@ -1640,8 +1846,9 @@ count 49 statements 7 branches 0 errors 3
 46 error fs-real-path.byn 12:5 main IoError.closed try -
 47 error fs-real-path.byn 12:5 main IoError.lineTooLong try -
 48 error fs-real-path.byn 12:5 main IoError.alreadyExists try -
+49 function fs-real-path.byn 2:6 main - - -
 == fs-rename.byn
-count 80 statements 10 branches 0 errors 5
+count 81 statements 10 branches 0 errors 5
 0 line fs-rename.byn 3:5 - - - -
 1 line fs-rename.byn 4:5 - - - -
 2 line fs-rename.byn 5:5 - - - -
@@ -1722,8 +1929,9 @@ count 80 statements 10 branches 0 errors 5
 77 error fs-rename.byn 18:5 main IoError.closed try -
 78 error fs-rename.byn 18:5 main IoError.lineTooLong try -
 79 error fs-rename.byn 18:5 main IoError.alreadyExists try -
+80 function fs-rename.byn 2:6 main - - -
 == fs-set-modified.byn
-count 64 statements 8 branches 0 errors 4
+count 65 statements 8 branches 0 errors 4
 0 line fs-set-modified.byn 3:5 - - - -
 1 line fs-set-modified.byn 4:5 - - - -
 2 error fs-set-modified.byn 4:5 main IoError.notFound try -
@@ -1788,27 +1996,35 @@ count 64 statements 8 branches 0 errors 4
 61 error fs-set-modified.byn 9:5 main IoError.closed try -
 62 error fs-set-modified.byn 9:5 main IoError.lineTooLong try -
 63 error fs-set-modified.byn 9:5 main IoError.alreadyExists try -
+64 function fs-set-modified.byn 2:6 main - - -
 == function-type-key-nested-fails.byn
-count 5 statements 5 branches 0 errors 0
+count 8 statements 5 branches 0 errors 0
 0 line function-type-key-nested-fails.byn 6:5 - - - -
 1 line function-type-key-nested-fails.byn 7:5 - - - -
 2 line function-type-key-nested-fails.byn 8:5 - - - -
 3 line function-type-key-nested-fails.byn 11:5 - - - -
 4 line function-type-key-nested-fails.byn 12:5 - - - -
+5 function function-type-key-nested-fails.byn 4:5 g - - -
+6 function function-type-key-nested-fails.byn 5:5 h - - -
+7 function function-type-key-nested-fails.byn 10:6 main - - -
 == function-value-receiver-once.byn
-count 3 statements 3 branches 0 errors 0
+count 6 statements 3 branches 0 errors 0
 0 line function-value-receiver-once.byn 6:5 - - - -
 1 line function-value-receiver-once.byn 7:9 - - - -
 2 line function-value-receiver-once.byn 8:9 - - - -
+3 function function-value-receiver-once.byn 1:5 inc - - -
+4 function function-value-receiver-once.byn 3:5 call - - -
+5 function function-value-receiver-once.byn 5:6 main - - -
 == generic-ref-known-state.byn
-count 5 statements 3 branches 1 errors 0
+count 6 statements 3 branches 1 errors 0
 0 line generic-ref-known-state.byn 12:1 - - - -
 1 line generic-ref-known-state.byn 13:1 - - - -
 2 branch generic-ref-known-state.byn 13:4 - - - true
 3 branch generic-ref-known-state.byn 13:4 - - - false
 4 line generic-ref-known-state.byn 14:5 - - - -
+5 function generic-ref-known-state.byn 10:5 touch - - -
 == generics-functions.byn
-count 28 statements 25 branches 6 errors 0
+count 34 statements 25 branches 6 errors 0
 0 line generics-functions.byn 26:1 - - - -
 1 line generics-functions.byn 27:1 - - - -
 2 line generics-functions.byn 28:1 - - - -
@@ -1837,8 +2053,14 @@ count 28 statements 25 branches 6 errors 0
 25 branch generics-functions.byn 22:8 - - - false
 26 line generics-functions.byn 22:17 - - - -
 27 line generics-functions.byn 23:5 - - - -
+28 function generics-functions.byn 5:10 Point.formatInto - - -
+29 function generics-functions.byn 10:3 pick - - -
+30 function generics-functions.byn 12:8 first - - -
+31 function generics-functions.byn 17:6 same - - -
+32 function generics-functions.byn 19:3 twice - - -
+33 function generics-functions.byn 21:5 countDown - - -
 == generics-types.byn
-count 45 statements 47 branches 3 errors 0
+count 64 statements 47 branches 3 errors 0
 0 line generics-types.byn 57:1 - - - -
 1 line generics-types.byn 58:1 - - - -
 2 line generics-types.byn 59:1 - - - -
@@ -1884,18 +2106,38 @@ count 45 statements 47 branches 3 errors 0
 42 line generics-types.byn 53:5 - - - -
 43 line generics-types.byn 53:18 - - - -
 44 line generics-types.byn 54:5 - - - -
+45 function generics-types.byn 10:10 Pair.formatInto - - -
+46 function generics-types.byn 10:10 Pair.formatInto - - -
+47 function generics-types.byn 14:16 Pair.swap - - -
+48 function generics-types.byn 16:10 Pair.sameFirst - - -
+49 function generics-types.byn 14:16 Pair.swap - - -
+50 function generics-types.byn 16:10 Pair.sameFirst - - -
+51 function generics-types.byn 10:10 Pair.formatInto - - -
+52 function generics-types.byn 10:10 Pair.formatInto - - -
+53 function generics-types.byn 14:16 Pair.swap - - -
+54 function generics-types.byn 16:10 Pair.sameFirst - - -
+55 function generics-types.byn 14:16 Pair.swap - - -
+56 function generics-types.byn 16:10 Pair.sameFirst - - -
+57 function generics-types.byn 49:12 wrap - - -
+58 function generics-types.byn 44:8 show - - -
+59 function generics-types.byn 10:10 Pair.formatInto - - -
+60 function generics-types.byn 14:16 Pair.swap - - -
+61 function generics-types.byn 16:10 Pair.sameFirst - - -
+62 function generics-types.byn 33:10 Box.replace - - -
+63 function generics-types.byn 51:5 total - - -
 == generics-var-literal-rollback.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line generics-var-literal-rollback.byn 3:1 - - - -
 1 line generics-var-literal-rollback.byn 4:1 - - - -
 2 line generics-var-literal-rollback.byn 5:1 - - - -
 3 line generics-var-literal-rollback.byn 6:1 - - - -
 4 line generics-var-literal-rollback.byn 7:1 - - - -
+5 function generics-var-literal-rollback.byn 1:3 id - - -
 == hello.byn
 count 1 statements 1 branches 0 errors 0
 0 line hello.byn 1:1 - - - -
 == hex-decode.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line hex-decode.byn 4:5 - - - -
 1 line hex-decode.byn 6:13 - - - -
 2 line hex-decode.byn 7:13 - - - -
@@ -1905,6 +2147,8 @@ count 9 statements 9 branches 0 errors 0
 6 line hex-decode.byn 16:5 - - - -
 7 line hex-decode.byn 17:5 - - - -
 8 line hex-decode.byn 18:5 - - - -
+9 function hex-decode.byn 3:6 show - - -
+10 function hex-decode.byn 14:6 main - - -
 == hex-encode.byn
 count 7 statements 7 branches 0 errors 0
 0 line hex-encode.byn 1:1 - - - -
@@ -1915,7 +2159,7 @@ count 7 statements 7 branches 0 errors 0
 5 line hex-encode.byn 6:1 - - - -
 6 line hex-encode.byn 7:1 - - - -
 == if-never-return.byn
-count 9 statements 7 branches 1 errors 0
+count 10 statements 7 branches 1 errors 0
 0 line if-never-return.byn 2:5 - - - -
 1 branch if-never-return.byn 2:14 - - - true
 2 branch if-never-return.byn 2:14 - - - false
@@ -1925,8 +2169,9 @@ count 9 statements 7 branches 1 errors 0
 6 line if-never-return.byn 9:1 - - - -
 7 line if-never-return.byn 10:1 - - - -
 8 line if-never-return.byn 11:1 - - - -
+9 function if-never-return.byn 1:5 pick - - -
 == if-never.byn
-count 8 statements 6 branches 1 errors 0
+count 9 statements 6 branches 1 errors 0
 0 line if-never.byn 7:5 - - - -
 1 branch if-never.byn 7:14 - - - true
 2 branch if-never.byn 7:14 - - - false
@@ -1935,8 +2180,9 @@ count 8 statements 6 branches 1 errors 0
 5 line if-never.byn 13:1 - - - -
 6 line if-never.byn 14:1 - - - -
 7 line if-never.byn 15:1 - - - -
+8 function if-never.byn 6:6 check - - -
 == in-range.byn
-count 15 statements 15 branches 0 errors 0
+count 16 statements 15 branches 0 errors 0
 0 line in-range.byn 10:5 - - - -
 1 line in-range.byn 11:5 - - - -
 2 line in-range.byn 1:1 - - - -
@@ -1952,8 +2198,9 @@ count 15 statements 15 branches 0 errors 0
 12 line in-range.byn 15:1 - - - -
 13 line in-range.byn 16:1 - - - -
 14 line in-range.byn 17:1 - - - -
+15 function in-range.byn 9:5 next - - -
 == int-parse.byn
-count 21 statements 13 branches 0 errors 4
+count 23 statements 13 branches 0 errors 4
 0 line int-parse.byn 4:5 - - - -
 1 line int-parse.byn 5:30 - - - -
 2 line int-parse.byn 6:22 - - - -
@@ -1975,6 +2222,8 @@ count 21 statements 13 branches 0 errors 4
 18 line int-parse.byn 20:5 - - - -
 19 error int-parse.byn 20:13 main ParseError.badDigit try -
 20 error int-parse.byn 20:13 main ParseError.overflow try -
+21 function int-parse.byn 3:8 read - - -
+22 function int-parse.byn 11:6 main - - -
 == int-try-parse.byn
 count 5 statements 5 branches 0 errors 0
 0 line int-try-parse.byn 2:1 - - - -
@@ -1983,21 +2232,27 @@ count 5 statements 5 branches 0 errors 0
 3 line int-try-parse.byn 6:1 - - - -
 4 line int-try-parse.byn 7:1 - - - -
 == interface-associated-type-early.byn
-count 4 statements 4 branches 0 errors 0
+count 6 statements 4 branches 0 errors 0
 0 line interface-associated-type-early.byn 22:5 - - - -
 1 line interface-associated-type-early.byn 25:1 - - - -
 2 line interface-associated-type-early.byn 26:1 - - - -
 3 line interface-associated-type-early.byn 27:1 - - - -
+4 function interface-associated-type-early.byn 21:6 show - - -
+5 function interface-associated-type-early.byn 18:9 Ints.first - - -
 == interface-associated-type.byn
-count 3 statements 3 branches 0 errors 0
+count 6 statements 3 branches 0 errors 0
 0 line interface-associated-type.byn 14:1 - - - -
 1 line interface-associated-type.byn 10:5 - - - -
 2 line interface-associated-type.byn 11:5 - - - -
+3 function interface-associated-type.byn 4:9 Digits.count - - -
+4 function interface-associated-type.byn 6:9 Digits.get - - -
+5 function interface-associated-type.byn 9:6 show - - -
 == interface-bare-fails-member.byn
-count 1 statements 1 branches 0 errors 0
+count 2 statements 1 branches 0 errors 0
 0 line interface-bare-fails-member.byn 11:5 - - - -
+1 function interface-bare-fails-member.byn 10:6 main - - -
 == interface-constraint-unique.byn
-count 7 statements 7 branches 0 errors 0
+count 12 statements 7 branches 0 errors 0
 0 line interface-constraint-unique.byn 23:5 - - - -
 1 line interface-constraint-unique.byn 24:5 - - - -
 2 line interface-constraint-unique.byn 25:5 - - - -
@@ -2005,40 +2260,66 @@ count 7 statements 7 branches 0 errors 0
 4 line interface-constraint-unique.byn 13:9 - - - -
 5 line interface-constraint-unique.byn 18:5 - - - -
 6 line interface-constraint-unique.byn 19:5 - - - -
+7 function interface-constraint-unique.byn 22:6 main - - -
+8 function interface-constraint-unique.byn 10:9 Tile.area - - -
+9 function interface-constraint-unique.byn 12:10 Tile.grow - - -
+10 function interface-constraint-unique.byn 4:12 Tile.describe - - -
+11 function interface-constraint-unique.byn 17:6 enlarge - - -
 == interface-default-bare-name.byn
-count 2 statements 2 branches 0 errors 0
+count 7 statements 2 branches 0 errors 0
 0 line interface-default-bare-name.byn 23:1 - - - -
 1 line interface-default-bare-name.byn 24:1 - - - -
+2 function interface-default-bare-name.byn 3:5 size - - -
+3 function interface-default-bare-name.byn 13:9 Sq.area - - -
+4 function interface-default-bare-name.byn 14:9 Sq.size - - -
+5 function interface-default-bare-name.byn 20:9 Label.area - - -
+6 function interface-default-bare-name.byn 7:9 Sq.twice - - -
 == interface-default-generic.byn
-count 4 statements 4 branches 0 errors 0
+count 7 statements 4 branches 0 errors 0
 0 line interface-default-generic.byn 13:1 - - - -
 1 line interface-default-generic.byn 14:1 - - - -
 2 line interface-default-generic.byn 15:1 - - - -
 3 line interface-default-generic.byn 16:1 - - - -
+4 function interface-default-generic.byn 10:9 Wrapper.area - - -
+5 function interface-default-generic.byn 3:12 Wrapper.describe - - -
+6 function interface-default-generic.byn 10:9 Wrapper.area - - -
 == interface-default-method.byn
-count 5 statements 5 branches 0 errors 0
+count 10 statements 5 branches 0 errors 0
 0 line interface-default-method.byn 21:1 - - - -
 1 line interface-default-method.byn 22:1 - - - -
 2 line interface-default-method.byn 23:1 - - - -
 3 line interface-default-method.byn 24:1 - - - -
 4 line interface-default-method.byn 25:1 - - - -
+5 function interface-default-method.byn 10:9 Square.area - - -
+6 function interface-default-method.byn 16:9 Circle.area - - -
+7 function interface-default-method.byn 18:12 Circle.describe - - -
+8 function interface-default-method.byn 3:12 Square.describe - - -
+9 function interface-default-method.byn 4:12 Square.kind - - -
 == interface-direct-call.byn
-count 2 statements 2 branches 0 errors 0
+count 5 statements 2 branches 0 errors 0
 0 line interface-direct-call.byn 18:1 - - - -
 1 line interface-direct-call.byn 19:1 - - - -
+2 function interface-direct-call.byn 11:9 Rect.area - - -
+3 function interface-direct-call.byn 13:12 Rect.name - - -
+4 function interface-direct-call.byn 15:9 Rect.times - - -
 == interface-field-witness-dyn.byn
-count 3 statements 3 branches 0 errors 0
+count 6 statements 3 branches 0 errors 0
 0 line interface-field-witness-dyn.byn 15:1 - - - -
 1 line interface-field-witness-dyn.byn 16:1 - - - -
 2 line interface-field-witness-dyn.byn 17:1 - - - -
+3 function interface-field-witness-dyn.byn 11:8 viaDyn - - -
+4 function interface-field-witness-dyn.byn 4:12 Person.greet - - -
+5 function interface-field-witness-dyn.byn 13:8 viaConstraint - - -
 == interface-field-witness.byn
-count 4 statements 4 branches 0 errors 0
+count 6 statements 4 branches 0 errors 0
 0 line interface-field-witness.byn 20:1 - - - -
 1 line interface-field-witness.byn 21:1 - - - -
 2 line interface-field-witness.byn 22:1 - - - -
 3 line interface-field-witness.byn 23:1 - - - -
+4 function interface-field-witness.byn 8:12 Box.show - - -
+5 function interface-field-witness.byn 7:9 Empty.size - - -
 == interpolation-expression.byn
-count 17 statements 17 branches 0 errors 0
+count 20 statements 17 branches 0 errors 0
 0 line interpolation-expression.byn 7:5 - - - -
 1 line interpolation-expression.byn 11:5 - - - -
 2 line interpolation-expression.byn 15:5 - - - -
@@ -2056,8 +2337,11 @@ count 17 statements 17 branches 0 errors 0
 14 line interpolation-expression.byn 28:5 - - - -
 15 line interpolation-expression.byn 29:9 - - - -
 16 line interpolation-expression.byn 30:9 - - - -
+17 function interpolation-expression.byn 6:8 describe - - -
+18 function interpolation-expression.byn 10:5 width - - -
+19 function interpolation-expression.byn 14:6 main - - -
 == io-copy-file.byn
-count 102 statements 14 branches 2 errors 6
+count 104 statements 14 branches 2 errors 6
 0 line io-copy-file.byn 3:5 - - - -
 1 branch io-copy-file.byn 3:21 - - - true
 2 branch io-copy-file.byn 3:21 - - - false
@@ -2160,8 +2444,10 @@ count 102 statements 14 branches 2 errors 6
 99 error io-copy-file.byn 19:26 main IoError.lineTooLong try -
 100 error io-copy-file.byn 19:26 main IoError.alreadyExists try -
 101 line io-copy-file.byn 20:5 - - - -
+102 function io-copy-file.byn 2:6 same - - -
+103 function io-copy-file.byn 10:6 main - - -
 == io-create-directory.byn
-count 126 statements 14 branches 0 errors 8
+count 127 statements 14 branches 0 errors 8
 0 line io-create-directory.byn 3:5 - - - -
 1 error io-create-directory.byn 3:5 main IoError.notFound try -
 2 error io-create-directory.byn 3:5 main IoError.permissionDenied try -
@@ -2288,8 +2574,9 @@ count 126 statements 14 branches 0 errors 8
 123 error io-create-directory.byn 14:9 main IoError.alreadyExists try -
 124 line io-create-directory.byn 15:9 - - - -
 125 line io-create-directory.byn 17:5 - - - -
+126 function io-create-directory.byn 2:6 main - - -
 == io-error-signaled-timeout.byn
-count 27 statements 18 branches 3 errors 3
+count 29 statements 18 branches 3 errors 3
 0 line io-error-signaled-timeout.byn 7:5 - - - -
 1 branch io-error-signaled-timeout.byn 7:58 - - - true
 2 branch io-error-signaled-timeout.byn 7:58 - - - false
@@ -2317,8 +2604,10 @@ count 27 statements 18 branches 3 errors 3
 24 line io-error-signaled-timeout.byn 36:1 - - - -
 25 line io-error-signaled-timeout.byn 37:1 - - - -
 26 line io-error-signaled-timeout.byn 38:1 - - - -
+27 function io-error-signaled-timeout.byn 6:5 job - - -
+28 function io-error-signaled-timeout.byn 13:6 report - - -
 == io-invalid-utf8.byn
-count 49 statements 7 branches 0 errors 3
+count 50 statements 7 branches 0 errors 3
 0 line io-invalid-utf8.byn 3:5 - - - -
 1 line io-invalid-utf8.byn 4:5 - - - -
 2 error io-invalid-utf8.byn 4:5 main IoError.notFound try -
@@ -2368,8 +2657,9 @@ count 49 statements 7 branches 0 errors 3
 46 error io-invalid-utf8.byn 12:13 main IoError.closed try -
 47 error io-invalid-utf8.byn 12:13 main IoError.lineTooLong try -
 48 error io-invalid-utf8.byn 12:13 main IoError.alreadyExists try -
+49 function io-invalid-utf8.byn 2:6 main - - -
 == io-list-dir.byn
-count 82 statements 12 branches 0 errors 5
+count 85 statements 12 branches 0 errors 5
 0 line io-list-dir.byn 3:5 - - - -
 1 error io-list-dir.byn 3:17 count IoError.notFound try -
 2 error io-list-dir.byn 3:17 count IoError.permissionDenied try -
@@ -2452,21 +2742,27 @@ count 82 statements 12 branches 0 errors 5
 79 line io-list-dir.byn 20:25 - - - -
 80 line io-list-dir.byn 21:5 - - - -
 81 line io-list-dir.byn 22:5 - - - -
+82 function io-list-dir.byn 2:8 count - - -
+83 function io-list-dir.byn 7:8 describe - - -
+84 function io-list-dir.byn 13:6 main - - -
 == io-missing-file.byn
-count 4 statements 4 branches 0 errors 0
+count 6 statements 4 branches 0 errors 0
 0 line io-missing-file.byn 18:5 - - - -
 1 line io-missing-file.byn 19:5 - - - -
 2 line io-missing-file.byn 19:59 - - - -
 3 line io-missing-file.byn 20:5 - - - -
+4 function io-missing-file.byn 2:8 describe - - -
+5 function io-missing-file.byn 17:6 main - - -
 == io-random-u64.byn
-count 5 statements 3 branches 1 errors 0
+count 6 statements 3 branches 1 errors 0
 0 line io-random-u64.byn 3:5 - - - -
 1 line io-random-u64.byn 4:5 - - - -
 2 line io-random-u64.byn 5:5 - - - -
 3 branch io-random-u64.byn 5:11 - - - true
 4 branch io-random-u64.byn 5:11 - - - false
+5 function io-random-u64.byn 2:6 main - - -
 == io-remove-directory.byn
-count 83 statements 13 branches 0 errors 5
+count 84 statements 13 branches 0 errors 5
 0 line io-remove-directory.byn 3:5 - - - -
 1 error io-remove-directory.byn 3:5 main IoError.notFound try -
 2 error io-remove-directory.byn 3:5 main IoError.permissionDenied try -
@@ -2550,8 +2846,9 @@ count 83 statements 13 branches 0 errors 5
 80 error io-remove-directory.byn 11:5 main IoError.lineTooLong try -
 81 error io-remove-directory.byn 11:5 main IoError.alreadyExists try -
 82 line io-remove-directory.byn 12:5 - - - -
+83 function io-remove-directory.byn 2:6 main - - -
 == io-remove.byn
-count 53 statements 11 branches 0 errors 3
+count 54 statements 11 branches 0 errors 3
 0 line io-remove.byn 3:5 - - - -
 1 line io-remove.byn 4:5 - - - -
 2 error io-remove.byn 4:5 main IoError.notFound try -
@@ -2605,8 +2902,9 @@ count 53 statements 11 branches 0 errors 3
 50 line io-remove.byn 11:9 - - - -
 51 line io-remove.byn 12:9 - - - -
 52 line io-remove.byn 14:5 - - - -
+53 function io-remove.byn 2:6 main - - -
 == io-run-batch.byn
-count 8 statements 8 branches 0 errors 0
+count 10 statements 8 branches 0 errors 0
 0 line io-run-batch.byn 4:5 - - - -
 1 line io-run-batch.byn 5:5 - - - -
 2 line io-run-batch.byn 6:25 - - - -
@@ -2615,8 +2913,10 @@ count 8 statements 8 branches 0 errors 0
 5 line io-run-batch.byn 10:5 - - - -
 6 line io-run-batch.byn 14:5 - - - -
 7 line io-run-batch.byn 15:5 - - - -
+8 function io-run-batch.byn 3:8 describe - - -
+9 function io-run-batch.byn 13:6 main - - -
 == io-run-directory.byn
-count 97 statements 13 branches 0 errors 6
+count 100 statements 13 branches 0 errors 6
 0 line io-run-directory.byn 4:5 - - - -
 1 line io-run-directory.byn 5:5 - - - -
 2 error io-run-directory.byn 5:13 listIn IoError.notFound try -
@@ -2714,8 +3014,11 @@ count 97 statements 13 branches 0 errors 6
 94 error io-run-directory.byn 27:12 main IoError.closed try -
 95 error io-run-directory.byn 27:12 main IoError.lineTooLong try -
 96 error io-run-directory.byn 27:12 main IoError.alreadyExists try -
+97 function io-run-directory.byn 3:8 listIn - - -
+98 function io-run-directory.byn 9:8 describe - - -
+99 function io-run-directory.byn 15:6 main - - -
 == io-run-env-path.byn
-count 64 statements 8 branches 0 errors 4
+count 65 statements 8 branches 0 errors 4
 0 line io-run-env-path.byn 5:5 - - - -
 1 error io-run-env-path.byn 5:5 main IoError.notFound try -
 2 error io-run-env-path.byn 5:5 main IoError.permissionDenied try -
@@ -2780,8 +3083,9 @@ count 64 statements 8 branches 0 errors 4
 61 error io-run-env-path.byn 12:12 main IoError.closed try -
 62 error io-run-env-path.byn 12:12 main IoError.lineTooLong try -
 63 error io-run-env-path.byn 12:12 main IoError.alreadyExists try -
+64 function io-run-env-path.byn 4:6 main - - -
 == io-run-env-unset.byn
-count 54 statements 12 branches 0 errors 3
+count 55 statements 12 branches 0 errors 3
 0 line io-run-env-unset.byn 5:5 - - - -
 1 line io-run-env-unset.byn 6:5 - - - -
 2 line io-run-env-unset.byn 7:5 - - - -
@@ -2836,8 +3140,9 @@ count 54 statements 12 branches 0 errors 3
 51 error io-run-env-unset.byn 18:12 main IoError.closed try -
 52 error io-run-env-unset.byn 18:12 main IoError.lineTooLong try -
 53 error io-run-env-unset.byn 18:12 main IoError.alreadyExists try -
+54 function io-run-env-unset.byn 4:6 main - - -
 == io-run-env.byn
-count 37 statements 9 branches 0 errors 2
+count 38 statements 9 branches 0 errors 2
 0 line io-run-env.byn 4:5 - - - -
 1 line io-run-env.byn 5:5 - - - -
 2 line io-run-env.byn 6:5 - - - -
@@ -2875,8 +3180,9 @@ count 37 statements 9 branches 0 errors 2
 34 error io-run-env.byn 14:12 main IoError.closed try -
 35 error io-run-env.byn 14:12 main IoError.lineTooLong try -
 36 error io-run-env.byn 14:12 main IoError.alreadyExists try -
+37 function io-run-env.byn 3:6 main - - -
 == io-run-input.byn
-count 70 statements 14 branches 0 errors 4
+count 71 statements 14 branches 0 errors 4
 0 line io-run-input.byn 4:5 - - - -
 1 line io-run-input.byn 5:5 - - - -
 2 line io-run-input.byn 6:5 - - - -
@@ -2947,8 +3253,9 @@ count 70 statements 14 branches 0 errors 4
 67 error io-run-input.byn 19:26 main IoError.closed try -
 68 error io-run-input.byn 19:26 main IoError.lineTooLong try -
 69 error io-run-input.byn 19:26 main IoError.alreadyExists try -
+70 function io-run-input.byn 3:6 main - - -
 == io-run-missing.byn
-count 19 statements 5 branches 0 errors 1
+count 22 statements 5 branches 0 errors 1
 0 line io-run-missing.byn 3:5 - - - -
 1 line io-run-missing.byn 4:5 - - - -
 2 error io-run-missing.byn 4:13 exitOf IoError.notFound try -
@@ -2968,8 +3275,11 @@ count 19 statements 5 branches 0 errors 1
 16 line io-run-missing.byn 5:5 - - - -
 17 line io-run-missing.byn 14:5 - - - -
 18 line io-run-missing.byn 15:5 - - - -
+19 function io-run-missing.byn 2:8 exitOf - - -
+20 function io-run-missing.byn 8:8 describe - - -
+21 function io-run-missing.byn 13:6 main - - -
 == io-run-named.byn
-count 157 statements 17 branches 0 errors 10
+count 158 statements 17 branches 0 errors 10
 0 line io-run-named.byn 5:5 - - - -
 1 error io-run-named.byn 5:5 main IoError.notFound try -
 2 error io-run-named.byn 5:5 main IoError.permissionDenied try -
@@ -3127,8 +3437,9 @@ count 157 statements 17 branches 0 errors 10
 154 error io-run-named.byn 21:12 main IoError.closed try -
 155 error io-run-named.byn 21:12 main IoError.lineTooLong try -
 156 error io-run-named.byn 21:12 main IoError.alreadyExists try -
+157 function io-run-named.byn 4:6 main - - -
 == io-run-omitted.byn
-count 38 statements 10 branches 0 errors 2
+count 39 statements 10 branches 0 errors 2
 0 line io-run-omitted.byn 6:5 - - - -
 1 line io-run-omitted.byn 7:5 - - - -
 2 error io-run-omitted.byn 7:19 main IoError.notFound try -
@@ -3167,8 +3478,9 @@ count 38 statements 10 branches 0 errors 2
 35 error io-run-omitted.byn 14:17 main IoError.lineTooLong try -
 36 error io-run-omitted.byn 14:17 main IoError.alreadyExists try -
 37 line io-run-omitted.byn 15:5 - - - -
+38 function io-run-omitted.byn 5:6 main - - -
 == io-run-relative-program.byn
-count 47 statements 5 branches 0 errors 3
+count 48 statements 5 branches 0 errors 3
 0 line io-run-relative-program.byn 5:5 - - - -
 1 line io-run-relative-program.byn 6:5 - - - -
 2 error io-run-relative-program.byn 6:13 main IoError.notFound try -
@@ -3216,8 +3528,9 @@ count 47 statements 5 branches 0 errors 3
 44 error io-run-relative-program.byn 9:12 main IoError.closed try -
 45 error io-run-relative-program.byn 9:12 main IoError.lineTooLong try -
 46 error io-run-relative-program.byn 9:12 main IoError.alreadyExists try -
+47 function io-run-relative-program.byn 4:6 main - - -
 == io-run-signal.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line io-run-signal.byn 5:5 - - - -
 1 line io-run-signal.byn 6:5 - - - -
 2 line io-run-signal.byn 8:13 - - - -
@@ -3225,8 +3538,9 @@ count 7 statements 7 branches 0 errors 0
 4 line io-run-signal.byn 12:13 - - - -
 5 line io-run-signal.byn 13:13 - - - -
 6 line io-run-signal.byn 16:5 - - - -
+7 function io-run-signal.byn 4:6 main - - -
 == io-run-timeout-closed-pipes.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line io-run-timeout-closed-pipes.byn 5:5 - - - -
 1 line io-run-timeout-closed-pipes.byn 6:5 - - - -
 2 line io-run-timeout-closed-pipes.byn 8:13 - - - -
@@ -3234,8 +3548,9 @@ count 7 statements 7 branches 0 errors 0
 4 line io-run-timeout-closed-pipes.byn 12:13 - - - -
 5 line io-run-timeout-closed-pipes.byn 13:13 - - - -
 6 line io-run-timeout-closed-pipes.byn 16:5 - - - -
+7 function io-run-timeout-closed-pipes.byn 4:6 main - - -
 == io-run-timeout-exit.byn
-count 17 statements 3 branches 0 errors 1
+count 18 statements 3 branches 0 errors 1
 0 line io-run-timeout-exit.byn 4:5 - - - -
 1 line io-run-timeout-exit.byn 5:5 - - - -
 2 error io-run-timeout-exit.byn 5:13 main IoError.notFound try -
@@ -3253,8 +3568,9 @@ count 17 statements 3 branches 0 errors 1
 14 error io-run-timeout-exit.byn 5:13 main IoError.lineTooLong try -
 15 error io-run-timeout-exit.byn 5:13 main IoError.alreadyExists try -
 16 line io-run-timeout-exit.byn 6:5 - - - -
+17 function io-run-timeout-exit.byn 3:6 main - - -
 == io-run-timeout-output.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line io-run-timeout-output.byn 4:5 - - - -
 1 line io-run-timeout-output.byn 5:5 - - - -
 2 line io-run-timeout-output.byn 7:13 - - - -
@@ -3262,8 +3578,9 @@ count 7 statements 7 branches 0 errors 0
 4 line io-run-timeout-output.byn 11:13 - - - -
 5 line io-run-timeout-output.byn 12:13 - - - -
 6 line io-run-timeout-output.byn 15:5 - - - -
+7 function io-run-timeout-output.byn 3:6 main - - -
 == io-run-timeout.byn
-count 24 statements 10 branches 0 errors 1
+count 25 statements 10 branches 0 errors 1
 0 line io-run-timeout.byn 5:5 - - - -
 1 line io-run-timeout.byn 6:5 - - - -
 2 line io-run-timeout.byn 8:13 - - - -
@@ -3288,8 +3605,9 @@ count 24 statements 10 branches 0 errors 1
 21 line io-run-timeout.byn 15:13 - - - -
 22 line io-run-timeout.byn 16:13 - - - -
 23 line io-run-timeout.byn 19:5 - - - -
+24 function io-run-timeout.byn 4:6 main - - -
 == io-run.byn
-count 50 statements 8 branches 0 errors 3
+count 52 statements 8 branches 0 errors 3
 0 line io-run.byn 4:5 - - - -
 1 line io-run.byn 8:5 - - - -
 2 line io-run.byn 9:5 - - - -
@@ -3340,15 +3658,18 @@ count 50 statements 8 branches 0 errors 3
 47 error io-run.byn 14:13 main IoError.lineTooLong try -
 48 error io-run.byn 14:13 main IoError.alreadyExists try -
 49 line io-run.byn 15:5 - - - -
+50 function io-run.byn 3:6 show - - -
+51 function io-run.byn 7:6 main - - -
 == io-stdin-bytes-move.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line io-stdin-bytes-move.byn 3:5 - - - -
 1 line io-stdin-bytes-move.byn 3:47 - - - -
 2 line io-stdin-bytes-move.byn 4:5 - - - -
 3 line io-stdin-bytes-move.byn 5:5 - - - -
 4 line io-stdin-bytes-move.byn 6:5 - - - -
+5 function io-stdin-bytes-move.byn 2:6 main - - -
 == io-stdin-bytes.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line io-stdin-bytes.byn 3:5 - - - -
 1 line io-stdin-bytes.byn 4:9 - - - -
 2 line io-stdin-bytes.byn 5:9 - - - -
@@ -3356,6 +3677,7 @@ count 7 statements 7 branches 0 errors 0
 4 line io-stdin-bytes.byn 8:5 - - - -
 5 line io-stdin-bytes.byn 9:5 - - - -
 6 line io-stdin-bytes.byn 9:22 - - - -
+7 function io-stdin-bytes.byn 2:6 main - - -
 == io-stdin-invalid-utf8.byn
 count 6 statements 4 branches 1 errors 0
 0 line io-stdin-invalid-utf8.byn 2:1 - - - -
@@ -3381,7 +3703,7 @@ count 14 statements 10 branches 2 errors 0
 12 line io-stdin.byn 10:24 - - - -
 13 line io-stdin.byn 12:5 - - - -
 == io-stdout-stderr.byn
-count 11 statements 9 branches 1 errors 0
+count 12 statements 9 branches 1 errors 0
 0 line io-stdout-stderr.byn 3:5 - - - -
 1 line io-stdout-stderr.byn 4:5 - - - -
 2 line io-stdout-stderr.byn 5:5 - - - -
@@ -3393,8 +3715,9 @@ count 11 statements 9 branches 1 errors 0
 8 line io-stdout-stderr.byn 11:5 - - - -
 9 branch io-stdout-stderr.byn 11:18 - - - true
 10 branch io-stdout-stderr.byn 11:18 - - - false
+11 function io-stdout-stderr.byn 2:6 main - - -
 == lambda-alias-any.byn
-count 10 statements 8 branches 1 errors 0
+count 13 statements 8 branches 1 errors 0
 0 line lambda-alias-any.byn 4:5 - - - -
 1 line lambda-alias-any.byn 5:9 - - - -
 2 branch lambda-alias-any.byn 5:12 - - - true
@@ -3405,8 +3728,11 @@ count 10 statements 8 branches 1 errors 0
 7 line lambda-alias-any.byn 16:5 - - - -
 8 line lambda-alias-any.byn 17:5 - - - -
 9 line lambda-alias-any.byn 18:5 - - - -
+10 function lambda-alias-any.byn 3:6 any - - -
+11 function lambda-alias-any.byn 12:6 isBig - - -
+12 function lambda-alias-any.byn 14:6 main - - -
 == lambda-block-body-loop.byn
-count 12 statements 10 branches 1 errors 0
+count 14 statements 10 branches 1 errors 0
 0 line lambda-block-body-loop.byn 4:5 - - - -
 1 line lambda-block-body-loop.byn 5:9 - - - -
 2 line lambda-block-body-loop.byn 16:9 - - - -
@@ -3419,8 +3745,10 @@ count 12 statements 10 branches 1 errors 0
 9 line lambda-block-body-loop.byn 10:21 - - - -
 10 line lambda-block-body-loop.byn 12:17 - - - -
 11 line lambda-block-body-loop.byn 14:13 - - - -
+12 function lambda-block-body-loop.byn 1:5 run - - -
+13 function lambda-block-body-loop.byn 3:6 main - - -
 == lambda-block-body.byn
-count 16 statements 14 branches 1 errors 0
+count 19 statements 14 branches 1 errors 0
 0 line lambda-block-body.byn 4:5 - - - -
 1 line lambda-block-body.byn 5:5 - - - -
 2 line lambda-block-body.byn 9:5 - - - -
@@ -3437,8 +3765,11 @@ count 16 statements 14 branches 1 errors 0
 13 line lambda-block-body.byn 15:9 - - - -
 14 line lambda-block-body.byn 21:9 - - - -
 15 line lambda-block-body.byn 22:9 - - - -
+16 function lambda-block-body.byn 1:5 apply - - -
+17 function lambda-block-body.byn 3:6 twice - - -
+18 function lambda-block-body.byn 8:6 main - - -
 == lambda-capture-by-copy.byn
-count 150 statements 150 branches 0 errors 0
+count 166 statements 150 branches 0 errors 0
 0 line lambda-capture-by-copy.byn 19:5 - - - -
 1 line lambda-capture-by-copy.byn 20:5 - - - -
 2 line lambda-capture-by-copy.byn 22:9 - - - -
@@ -3589,12 +3920,30 @@ count 150 statements 150 branches 0 errors 0
 147 line lambda-capture-by-copy.byn 277:5 - - - -
 148 line lambda-capture-by-copy.byn 278:5 - - - -
 149 line lambda-capture-by-copy.byn 279:5 - - - -
+150 function lambda-capture-by-copy.byn 18:6 i64Row - - -
+151 function lambda-capture-by-copy.byn 36:6 i32Row - - -
+152 function lambda-capture-by-copy.byn 54:6 u8Row - - -
+153 function lambda-capture-by-copy.byn 72:6 f64Row - - -
+154 function lambda-capture-by-copy.byn 90:6 boolRow - - -
+155 function lambda-capture-by-copy.byn 108:6 runeRow - - -
+156 function lambda-capture-by-copy.byn 126:6 stringRow - - -
+157 function lambda-capture-by-copy.byn 144:6 structRow - - -
+158 function lambda-capture-by-copy.byn 162:6 enumRow - - -
+159 function lambda-capture-by-copy.byn 180:6 unionRow - - -
+160 function lambda-capture-by-copy.byn 198:6 optionalRow - - -
+161 function lambda-capture-by-copy.byn 216:6 tupleRow - - -
+162 function lambda-capture-by-copy.byn 234:6 functionRow - - -
+163 function lambda-capture-by-copy.byn 251:5 call - - -
+164 function lambda-capture-by-copy.byn 254:6 parameterRow - - -
+165 function lambda-capture-by-copy.byn 262:6 main - - -
 == lambda-capture-no-alloc.byn
-count 2 statements 2 branches 0 errors 0
+count 4 statements 2 branches 0 errors 0
 0 line lambda-capture-no-alloc.byn 4:5 - - - -
 1 line lambda-capture-no-alloc.byn 5:5 - - - -
+2 function lambda-capture-no-alloc.byn 1:5 apply - - -
+3 function lambda-capture-no-alloc.byn 3:6 main - - -
 == lambda-captures.byn
-count 28 statements 26 branches 1 errors 0
+count 37 statements 26 branches 1 errors 0
 0 line lambda-captures.byn 8:5 - - - -
 1 line lambda-captures.byn 9:5 - - - -
 2 line lambda-captures.byn 13:5 - - - -
@@ -3623,8 +3972,17 @@ count 28 statements 26 branches 1 errors 0
 25 line lambda-captures.byn 53:5 - - - -
 26 line lambda-captures.byn 33:9 - - - -
 27 line lambda-captures.byn 34:9 - - - -
+28 function lambda-captures.byn 1:5 apply - - -
+29 function lambda-captures.byn 3:5 relay - - -
+30 function lambda-captures.byn 5:5 forward - - -
+31 function lambda-captures.byn 7:5 shifted - - -
+32 function lambda-captures.byn 12:5 scaled - - -
+33 function lambda-captures.byn 17:5 nested - - -
+34 function lambda-captures.byn 22:5 maybe - - -
+35 function lambda-captures.byn 38:6 main - - -
+36 function lambda-captures.byn 32:9 Scale.times - - -
 == lambda-fails.byn
-count 25 statements 12 branches 3 errors 5
+count 30 statements 12 branches 3 errors 5
 0 line lambda-fails.byn 7:5 - - - -
 1 branch lambda-fails.byn 7:20 - - - true
 2 branch lambda-fails.byn 7:20 - - - false
@@ -3650,12 +4008,20 @@ count 25 statements 12 branches 3 errors 5
 22 line lambda-fails.byn 26:9 - - - -
 23 error lambda-fails.byn 26:16 main$lambda1 LexError.bad try -
 24 error lambda-fails.byn 26:16 main$lambda1 LexError.empty try -
+25 function lambda-fails.byn 6:5 parse - - -
+26 function lambda-fails.byn 12:5 check - - -
+27 function lambda-fails.byn 14:5 orZero - - -
+28 function lambda-fails.byn 16:5 why - - -
+29 function lambda-fails.byn 21:6 main - - -
 == lambda-generic.byn
-count 2 statements 2 branches 0 errors 0
+count 5 statements 2 branches 0 errors 0
 0 line lambda-generic.byn 6:5 - - - -
 1 line lambda-generic.byn 7:5 - - - -
+2 function lambda-generic.byn 5:6 main - - -
+3 function lambda-generic.byn 3:3 twice - - -
+4 function lambda-generic.byn 1:3 apply - - -
 == lambda-named-function.byn
-count 19 statements 17 branches 1 errors 0
+count 27 statements 17 branches 1 errors 0
 0 line lambda-named-function.byn 4:5 - - - -
 1 branch lambda-named-function.byn 4:8 - - - true
 2 branch lambda-named-function.byn 4:8 - - - false
@@ -3675,11 +4041,26 @@ count 19 statements 17 branches 1 errors 0
 16 line lambda-named-function.byn 34:5 - - - -
 17 line lambda-named-function.byn 35:5 - - - -
 18 line lambda-named-function.byn 36:5 - - - -
+19 function lambda-named-function.byn 1:6 isBig - - -
+20 function lambda-named-function.byn 3:5 clamp - - -
+21 function lambda-named-function.byn 10:8 shout - - -
+22 function lambda-named-function.byn 12:6 greet - - -
+23 function lambda-named-function.byn 16:6 keep - - -
+24 function lambda-named-function.byn 18:8 hooked - - -
+25 function lambda-named-function.byn 20:6 each - - -
+26 function lambda-named-function.byn 25:6 main - - -
 == lambda-nested-function-types.byn
-count 1 statements 1 branches 0 errors 0
+count 8 statements 1 branches 0 errors 0
 0 line lambda-nested-function-types.byn 8:5 - - - -
+1 function lambda-nested-function-types.byn 1:5 add - - -
+2 function lambda-nested-function-types.byn 2:5 inc - - -
+3 function lambda-nested-function-types.byn 3:5 useA - - -
+4 function lambda-nested-function-types.byn 4:5 useB - - -
+5 function lambda-nested-function-types.byn 5:5 callA - - -
+6 function lambda-nested-function-types.byn 6:5 callB - - -
+7 function lambda-nested-function-types.byn 7:6 main - - -
 == lambda-non-capturing.byn
-count 7 statements 7 branches 0 errors 0
+count 12 statements 7 branches 0 errors 0
 0 line lambda-non-capturing.byn 10:5 - - - -
 1 line lambda-non-capturing.byn 11:5 - - - -
 2 line lambda-non-capturing.byn 12:5 - - - -
@@ -3687,8 +4068,13 @@ count 7 statements 7 branches 0 errors 0
 4 line lambda-non-capturing.byn 14:5 - - - -
 5 line lambda-non-capturing.byn 15:5 - - - -
 6 line lambda-non-capturing.byn 16:5 - - - -
+7 function lambda-non-capturing.byn 1:5 apply - - -
+8 function lambda-non-capturing.byn 3:6 keep - - -
+9 function lambda-non-capturing.byn 5:5 combine - - -
+10 function lambda-non-capturing.byn 7:5 seven - - -
+11 function lambda-non-capturing.byn 9:6 main - - -
 == lambda-uses-provide.byn
-count 10 statements 10 branches 0 errors 0
+count 12 statements 10 branches 0 errors 0
 0 line lambda-uses-provide.byn 4:5 - - - -
 1 line lambda-uses-provide.byn 5:5 - - - -
 2 line lambda-uses-provide.byn 6:5 - - - -
@@ -3699,6 +4085,8 @@ count 10 statements 10 branches 0 errors 0
 7 line lambda-uses-provide.byn 8:9 - - - -
 8 line lambda-uses-provide.byn 9:13 - - - -
 9 line lambda-uses-provide.byn 11:9 - - - -
+10 function lambda-uses-provide.byn 1:5 build - - -
+11 function lambda-uses-provide.byn 3:6 main - - -
 == lines-trailing-cr.byn
 count 4 statements 4 branches 0 errors 0
 0 line lines-trailing-cr.byn 2:1 - - - -
@@ -3715,7 +4103,7 @@ count 7 statements 7 branches 0 errors 0
 5 line list-remove-at-panics.byn 6:1 - - - -
 6 line list-remove-at-panics.byn 7:1 - - - -
 == list-remove-forms.byn
-count 28 statements 28 branches 0 errors 0
+count 30 statements 28 branches 0 errors 0
 0 line list-remove-forms.byn 2:5 - - - -
 1 line list-remove-forms.byn 3:5 - - - -
 2 line list-remove-forms.byn 3:19 - - - -
@@ -3744,6 +4132,8 @@ count 28 statements 28 branches 0 errors 0
 25 line list-remove-forms.byn 35:1 - - - -
 26 line list-remove-forms.byn 36:1 - - - -
 27 line list-remove-forms.byn 37:1 - - - -
+28 function list-remove-forms.byn 1:8 show - - -
+29 function list-remove-forms.byn 7:11 make - - -
 == list-remove-range-panics.byn
 count 7 statements 7 branches 0 errors 0
 0 line list-remove-range-panics.byn 1:1 - - - -
@@ -3764,7 +4154,7 @@ count 8 statements 8 branches 0 errors 0
 6 line list-remove-range-past-end.byn 6:1 - - - -
 7 line list-remove-range-past-end.byn 7:1 - - - -
 == list-remove-range.byn
-count 35 statements 35 branches 0 errors 0
+count 37 statements 35 branches 0 errors 0
 0 line list-remove-range.byn 2:5 - - - -
 1 line list-remove-range.byn 3:5 - - - -
 2 line list-remove-range.byn 3:19 - - - -
@@ -3800,6 +4190,8 @@ count 35 statements 35 branches 0 errors 0
 32 line list-remove-range.byn 41:1 - - - -
 33 line list-remove-range.byn 41:18 - - - -
 34 line list-remove-range.byn 42:1 - - - -
+35 function list-remove-range.byn 1:8 show - - -
+36 function list-remove-range.byn 7:11 make - - -
 == list-remove-through-panics.byn
 count 8 statements 8 branches 0 errors 0
 0 line list-remove-through-panics.byn 1:1 - - - -
@@ -3811,7 +4203,7 @@ count 8 statements 8 branches 0 errors 0
 6 line list-remove-through-panics.byn 6:1 - - - -
 7 line list-remove-through-panics.byn 7:1 - - - -
 == list-replace.byn
-count 25 statements 25 branches 0 errors 0
+count 26 statements 25 branches 0 errors 0
 0 line list-replace.byn 2:5 - - - -
 1 line list-replace.byn 3:5 - - - -
 2 line list-replace.byn 3:19 - - - -
@@ -3837,8 +4229,9 @@ count 25 statements 25 branches 0 errors 0
 22 line list-replace.byn 29:1 - - - -
 23 line list-replace.byn 32:1 - - - -
 24 line list-replace.byn 33:1 - - - -
+25 function list-replace.byn 1:6 show - - -
 == list-sort-receiver-once.byn
-count 9 statements 9 branches 0 errors 0
+count 10 statements 9 branches 0 errors 0
 0 line list-sort-receiver-once.byn 2:5 - - - -
 1 line list-sort-receiver-once.byn 3:5 - - - -
 2 line list-sort-receiver-once.byn 6:1 - - - -
@@ -3848,8 +4241,9 @@ count 9 statements 9 branches 0 errors 0
 6 line list-sort-receiver-once.byn 10:1 - - - -
 7 line list-sort-receiver-once.byn 11:1 - - - -
 8 line list-sort-receiver-once.byn 12:1 - - - -
+9 function list-sort-receiver-once.byn 1:5 pick - - -
 == list-sort.byn
-count 44 statements 36 branches 4 errors 0
+count 45 statements 36 branches 4 errors 0
 0 line list-sort.byn 3:5 - - - -
 1 line list-sort.byn 4:5 - - - -
 2 line list-sort.byn 5:5 - - - -
@@ -3894,6 +4288,7 @@ count 44 statements 36 branches 4 errors 0
 41 line list-sort.byn 36:5 - - - -
 42 line list-sort.byn 37:5 - - - -
 43 line list-sort.byn 38:5 - - - -
+44 function list-sort.byn 2:6 main - - -
 == list-try-get.byn
 count 8 statements 8 branches 0 errors 0
 0 line list-try-get.byn 1:1 - - - -
@@ -3905,19 +4300,23 @@ count 8 statements 8 branches 0 errors 0
 6 line list-try-get.byn 7:1 - - - -
 7 line list-try-get.byn 8:1 - - - -
 == loan-starts-at-stored-borrow.byn
-count 6 statements 6 branches 0 errors 0
+count 9 statements 6 branches 0 errors 0
 0 line loan-starts-at-stored-borrow.byn 14:5 - - - -
 1 line loan-starts-at-stored-borrow.byn 15:5 - - - -
 2 line loan-starts-at-stored-borrow.byn 16:5 - - - -
 3 line loan-starts-at-stored-borrow.byn 17:5 - - - -
 4 line loan-starts-at-stored-borrow.byn 6:9 - - - -
 5 line loan-starts-at-stored-borrow.byn 7:9 - - - -
+6 function loan-starts-at-stored-borrow.byn 11:19 second - - -
+7 function loan-starts-at-stored-borrow.byn 13:6 main - - -
+8 function loan-starts-at-stored-borrow.byn 5:9 W.grow - - -
 == log-backslash.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line log-backslash.byn 3:5 - - - -
 1 line log-backslash.byn 4:5 - - - -
+2 function log-backslash.byn 2:6 main - - -
 == log-builtin.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line log-builtin.byn 2:5 - - - -
 1 line log-builtin.byn 3:5 - - - -
 2 line log-builtin.byn 4:5 - - - -
@@ -3925,8 +4324,9 @@ count 7 statements 7 branches 0 errors 0
 4 line log-builtin.byn 6:5 - - - -
 5 line log-builtin.byn 7:5 - - - -
 6 line log-builtin.byn 8:5 - - - -
+7 function log-builtin.byn 1:6 main - - -
 == log-level-after-text.byn
-count 7 statements 5 branches 1 errors 0
+count 10 statements 5 branches 1 errors 0
 0 line log-level-after-text.byn 3:5 - - - -
 1 line log-level-after-text.byn 4:5 - - - -
 2 line log-level-after-text.byn 8:5 - - - -
@@ -3934,8 +4334,11 @@ count 7 statements 5 branches 1 errors 0
 4 line log-level-after-text.byn 13:5 - - - -
 5 branch log-level-after-text.byn 13:27 - - - true
 6 branch log-level-after-text.byn 13:27 - - - false
+7 function log-level-after-text.byn 2:5 val - - -
+8 function log-level-after-text.byn 7:6 pick - - -
+9 function log-level-after-text.byn 12:6 main - - -
 == loop-item-array-of-structs.byn
-count 10 statements 10 branches 0 errors 0
+count 11 statements 10 branches 0 errors 0
 0 line loop-item-array-of-structs.byn 8:1 - - - -
 1 line loop-item-array-of-structs.byn 9:1 - - - -
 2 line loop-item-array-of-structs.byn 10:1 - - - -
@@ -3946,8 +4349,9 @@ count 10 statements 10 branches 0 errors 0
 7 line loop-item-array-of-structs.byn 15:5 - - - -
 8 line loop-item-array-of-structs.byn 16:9 - - - -
 9 line loop-item-array-of-structs.byn 19:1 - - - -
+10 function loop-item-array-of-structs.byn 6:22 pass - - -
 == loop-item-ledger.byn
-count 17 statements 17 branches 0 errors 0
+count 20 statements 17 branches 0 errors 0
 0 line loop-item-ledger.byn 8:5 - - - -
 1 line loop-item-ledger.byn 9:5 - - - -
 2 line loop-item-ledger.byn 10:9 - - - -
@@ -3965,8 +4369,11 @@ count 17 statements 17 branches 0 errors 0
 14 line loop-item-ledger.byn 33:1 - - - -
 15 line loop-item-ledger.byn 34:1 - - - -
 16 line loop-item-ledger.byn 35:5 - - - -
+17 function loop-item-ledger.byn 7:14 everyone - - -
+18 function loop-item-ledger.byn 15:6 credit - - -
+19 function loop-item-ledger.byn 19:14 names - - -
 == loop-item-nested-field.byn
-count 9 statements 9 branches 0 errors 0
+count 10 statements 9 branches 0 errors 0
 0 line loop-item-nested-field.byn 12:1 - - - -
 1 line loop-item-nested-field.byn 13:1 - - - -
 2 line loop-item-nested-field.byn 14:1 - - - -
@@ -3976,17 +4383,20 @@ count 9 statements 9 branches 0 errors 0
 6 line loop-item-nested-field.byn 18:5 - - - -
 7 line loop-item-nested-field.byn 19:9 - - - -
 8 line loop-item-nested-field.byn 22:1 - - - -
+9 function loop-item-nested-field.byn 10:22 pass - - -
 == main-args.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line main-args.byn 3:5 - - - -
 1 line main-args.byn 4:5 - - - -
 2 line main-args.byn 4:23 - - - -
+3 function main-args.byn 2:6 main - - -
 == main-exit-code.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line main-exit-code.byn 3:5 - - - -
 1 line main-exit-code.byn 4:5 - - - -
+2 function main-exit-code.byn 2:5 main - - -
 == main-fails-exit-code.byn
-count 12 statements 5 branches 1 errors 3
+count 14 statements 5 branches 1 errors 3
 0 line main-fails-exit-code.byn 11:5 - - - -
 1 branch main-fails-exit-code.byn 11:24 - - - true
 2 branch main-fails-exit-code.byn 11:24 - - - false
@@ -3999,8 +4409,10 @@ count 12 statements 5 branches 1 errors 3
 9 error main-fails-exit-code.byn 17:5 main ConfigError.missing try -
 10 error main-fails-exit-code.byn 17:5 main ConfigError.malformed try -
 11 line main-fails-exit-code.byn 18:5 - - - -
+12 function main-fails-exit-code.byn 10:6 load - - -
+13 function main-fails-exit-code.byn 14:6 main - - -
 == map-basics.byn
-count 54 statements 52 branches 1 errors 0
+count 56 statements 52 branches 1 errors 0
 0 line map-basics.byn 18:5 - - - -
 1 line map-basics.byn 19:5 - - - -
 2 line map-basics.byn 23:1 - - - -
@@ -4055,6 +4467,8 @@ count 54 statements 52 branches 1 errors 0
 51 line map-basics.byn 75:1 - - - -
 52 line map-basics.byn 76:1 - - - -
 53 line map-basics.byn 13:9 - - - -
+54 function map-basics.byn 17:6 restock - - -
+55 function map-basics.byn 12:10 Inventory.formatInto - - -
 == map-coalesce-assign-missing.byn
 count 6 statements 6 branches 0 errors 0
 0 line map-coalesce-assign-missing.byn 2:1 - - - -
@@ -4074,7 +4488,7 @@ count 8 statements 8 branches 0 errors 0
 6 line map-compound-missing.byn 8:1 - - - -
 7 line map-compound-missing.byn 9:1 - - - -
 == map-copy-allowed.byn
-count 49 statements 47 branches 1 errors 0
+count 56 statements 47 branches 1 errors 0
 0 line map-copy-allowed.byn 17:5 - - - -
 1 line map-copy-allowed.byn 18:5 - - - -
 2 line map-copy-allowed.byn 19:5 - - - -
@@ -4124,6 +4538,13 @@ count 49 statements 47 branches 1 errors 0
 46 line map-copy-allowed.byn 7:9 - - - -
 47 line map-copy-allowed.byn 40:9 - - - -
 48 line map-copy-allowed.byn 41:9 - - - -
+49 function map-copy-allowed.byn 16:18 fresh - - -
+50 function map-copy-allowed.byn 22:18 passThrough - - -
+51 function map-copy-allowed.byn 26:5 total - - -
+52 function map-copy-allowed.byn 32:6 bump - - -
+53 function map-copy-allowed.byn 45:39 found - - -
+54 function map-copy-allowed.byn 6:10 Store.formatInto - - -
+55 function map-copy-allowed.byn 39:12 Counted.Counted - - -
 == map-increment-missing.byn
 count 6 statements 6 branches 0 errors 0
 0 line map-increment-missing.byn 2:1 - - - -
@@ -4139,7 +4560,7 @@ count 4 statements 4 branches 0 errors 0
 2 line map-index-panic.byn 3:1 - - - -
 3 line map-index-panic.byn 4:1 - - - -
 == map-key-struct-padding.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line map-key-struct-padding.byn 8:5 - - - -
 1 line map-key-struct-padding.byn 9:5 - - - -
 2 line map-key-struct-padding.byn 10:5 - - - -
@@ -4149,8 +4570,10 @@ count 9 statements 9 branches 0 errors 0
 6 line map-key-struct-padding.byn 17:5 - - - -
 7 line map-key-struct-padding.byn 18:5 - - - -
 8 line map-key-struct-padding.byn 19:5 - - - -
+9 function map-key-struct-padding.byn 7:5 build - - -
+10 function map-key-struct-padding.byn 14:6 main - - -
 == map-key-symbol.byn
-count 18 statements 18 branches 0 errors 0
+count 20 statements 18 branches 0 errors 0
 0 line map-key-symbol.byn 3:5 - - - -
 1 line map-key-symbol.byn 7:5 - - - -
 2 line map-key-symbol.byn 8:5 - - - -
@@ -4169,8 +4592,10 @@ count 18 statements 18 branches 0 errors 0
 15 line map-key-symbol.byn 22:5 - - - -
 16 line map-key-symbol.byn 23:5 - - - -
 17 line map-key-symbol.byn 24:5 - - - -
+18 function map-key-symbol.byn 2:6 bump - - -
+19 function map-key-symbol.byn 6:6 main - - -
 == map-key-tuple.byn
-count 10 statements 10 branches 0 errors 0
+count 11 statements 10 branches 0 errors 0
 0 line map-key-tuple.byn 3:5 - - - -
 1 line map-key-tuple.byn 4:5 - - - -
 2 line map-key-tuple.byn 5:5 - - - -
@@ -4181,6 +4606,7 @@ count 10 statements 10 branches 0 errors 0
 7 line map-key-tuple.byn 10:5 - - - -
 8 line map-key-tuple.byn 11:9 - - - -
 9 line map-key-tuple.byn 13:5 - - - -
+10 function map-key-tuple.byn 2:6 main - - -
 == map-many.byn
 count 45 statements 35 branches 5 errors 0
 0 line map-many.byn 2:1 - - - -
@@ -4229,7 +4655,7 @@ count 45 statements 35 branches 5 errors 0
 43 line map-many.byn 40:5 - - - -
 44 line map-many.byn 42:1 - - - -
 == map-model.byn
-count 19 statements 17 branches 1 errors 0
+count 20 statements 17 branches 1 errors 0
 0 line map-model.byn 4:5 - - - -
 1 line map-model.byn 5:5 - - - -
 2 line map-model.byn 6:5 - - - -
@@ -4249,8 +4675,9 @@ count 19 statements 17 branches 1 errors 0
 16 line map-model.byn 19:1 - - - -
 17 line map-model.byn 20:1 - - - -
 18 line map-model.byn 20:14 - - - -
+19 function map-model.byn 3:5 next - - -
 == map-slot.byn
-count 27 statements 27 branches 0 errors 0
+count 29 statements 27 branches 0 errors 0
 0 line map-slot.byn 33:5 - - - -
 1 line map-slot.byn 11:1 - - - -
 2 line map-slot.byn 12:1 - - - -
@@ -4278,20 +4705,24 @@ count 27 statements 27 branches 0 errors 0
 24 line map-slot.byn 43:1 - - - -
 25 line map-slot.byn 44:1 - - - -
 26 line map-slot.byn 6:9 - - - -
+27 function map-slot.byn 32:6 bump - - -
+28 function map-slot.byn 5:10 Tally.formatInto - - -
 == memory-arena-padded-too-large.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line memory-arena-padded-too-large.byn 3:5 - - - -
 1 line memory-arena-padded-too-large.byn 4:5 - - - -
 2 line memory-arena-padded-too-large.byn 5:9 - - - -
 3 line memory-arena-padded-too-large.byn 6:9 - - - -
+4 function memory-arena-padded-too-large.byn 2:6 main - - -
 == memory-arena-repeated-too-large.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line memory-arena-repeated-too-large.byn 3:5 - - - -
 1 line memory-arena-repeated-too-large.byn 4:5 - - - -
 2 line memory-arena-repeated-too-large.byn 5:9 - - - -
 3 line memory-arena-repeated-too-large.byn 6:9 - - - -
+4 function memory-arena-repeated-too-large.byn 2:6 main - - -
 == memory-arena.byn
-count 29 statements 29 branches 0 errors 0
+count 31 statements 29 branches 0 errors 0
 0 line memory-arena.byn 7:5 - - - -
 1 line memory-arena.byn 8:5 - - - -
 2 line memory-arena.byn 9:9 - - - -
@@ -4321,8 +4752,10 @@ count 29 statements 29 branches 0 errors 0
 26 line memory-arena.byn 39:9 - - - -
 27 line memory-arena.byn 41:5 - - - -
 28 line memory-arena.byn 42:5 - - - -
+29 function memory-arena.byn 6:11 squares - - -
+30 function memory-arena.byn 14:6 main - - -
 == memory-assign-order.byn
-count 11 statements 11 branches 0 errors 0
+count 12 statements 11 branches 0 errors 0
 0 line memory-assign-order.byn 2:5 - - - -
 1 line memory-assign-order.byn 3:5 - - - -
 2 line memory-assign-order.byn 4:9 - - - -
@@ -4334,6 +4767,7 @@ count 11 statements 11 branches 0 errors 0
 8 line memory-assign-order.byn 13:1 - - - -
 9 line memory-assign-order.byn 14:1 - - - -
 10 line memory-assign-order.byn 15:1 - - - -
+11 function memory-assign-order.byn 1:5 grow - - -
 == memory-index-out-of-range.byn
 count 8 statements 6 branches 1 errors 0
 0 line memory-index-out-of-range.byn 1:1 - - - -
@@ -4345,7 +4779,7 @@ count 8 statements 6 branches 1 errors 0
 6 line memory-index-out-of-range.byn 5:5 - - - -
 7 line memory-index-out-of-range.byn 6:5 - - - -
 == memory-readonly-span.byn
-count 20 statements 18 branches 1 errors 0
+count 22 statements 18 branches 1 errors 0
 0 line memory-readonly-span.byn 2:5 - - - -
 1 line memory-readonly-span.byn 3:5 - - - -
 2 line memory-readonly-span.byn 4:9 - - - -
@@ -4366,6 +4800,8 @@ count 20 statements 18 branches 1 errors 0
 17 line memory-readonly-span.byn 24:1 - - - -
 18 line memory-readonly-span.byn 25:1 - - - -
 19 line memory-readonly-span.byn 26:1 - - - -
+20 function memory-readonly-span.byn 1:5 count - - -
+21 function memory-readonly-span.byn 9:5 sum - - -
 == memory-slice-mid-codepoint.byn
 count 2 statements 2 branches 0 errors 0
 0 line memory-slice-mid-codepoint.byn 1:1 - - - -
@@ -4412,15 +4848,16 @@ count 12 statements 12 branches 0 errors 0
 10 line memory-stackalloc.byn 13:1 - - - -
 11 line memory-stackalloc.byn 14:1 - - - -
 == millis.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line millis.byn 3:5 - - - -
 1 line millis.byn 4:5 - - - -
 2 line millis.byn 5:5 - - - -
 3 line millis.byn 6:5 - - - -
 4 line millis.byn 7:5 - - - -
 5 line millis.byn 8:5 - - - -
+6 function millis.byn 2:6 main - - -
 == move-after-borrow-last-use.byn
-count 18 statements 18 branches 0 errors 0
+count 21 statements 18 branches 0 errors 0
 0 line move-after-borrow-last-use.byn 13:5 - - - -
 1 line move-after-borrow-last-use.byn 17:5 - - - -
 2 line move-after-borrow-last-use.byn 18:5 - - - -
@@ -4439,8 +4876,11 @@ count 18 statements 18 branches 0 errors 0
 15 line move-after-borrow-last-use.byn 31:5 - - - -
 16 line move-after-borrow-last-use.byn 32:5 - - - -
 17 line move-after-borrow-last-use.byn 33:5 - - - -
+18 function move-after-borrow-last-use.byn 12:6 keep - - -
+19 function move-after-borrow-last-use.byn 16:6 main - - -
+20 function move-after-borrow-last-use.byn 9:9 S.get - - -
 == move-narrowed.byn
-count 20 statements 14 branches 3 errors 0
+count 22 statements 14 branches 3 errors 0
 0 line move-narrowed.byn 3:5 - - - -
 1 branch move-narrowed.byn 3:8 - - - true
 2 branch move-narrowed.byn 3:8 - - - false
@@ -4461,8 +4901,10 @@ count 20 statements 14 branches 3 errors 0
 17 branch move-narrowed.byn 17:8 - - - false
 18 line move-narrowed.byn 18:9 - - - -
 19 line move-narrowed.byn 20:17 - - - -
+20 function move-narrowed.byn 2:12 make - - -
+21 function move-narrowed.byn 10:6 main - - -
 == mutable-span.byn
-count 9 statements 9 branches 0 errors 0
+count 10 statements 9 branches 0 errors 0
 0 line mutable-span.byn 3:5 - - - -
 1 line mutable-span.byn 4:5 - - - -
 2 line mutable-span.byn 5:5 - - - -
@@ -4472,8 +4914,9 @@ count 9 statements 9 branches 0 errors 0
 6 line mutable-span.byn 9:5 - - - -
 7 line mutable-span.byn 10:5 - - - -
 8 line mutable-span.byn 11:5 - - - -
+9 function mutable-span.byn 2:6 main - - -
 == null-narrowing.byn
-count 63 statements 40 branches 11 errors 1
+count 73 statements 40 branches 11 errors 1
 0 branch null-narrowing.byn 9:21 - - - true
 1 branch null-narrowing.byn 9:21 - - - false
 2 branch null-narrowing.byn 11:20 - - - true
@@ -4537,13 +4980,26 @@ count 63 statements 40 branches 11 errors 1
 60 line null-narrowing.byn 79:1 - - - -
 61 line null-narrowing.byn 80:1 - - - -
 62 line null-narrowing.byn 81:1 - - - -
+63 function null-narrowing.byn 9:6 find - - -
+64 function null-narrowing.byn 11:6 box - - -
+65 function null-narrowing.byn 14:5 inc - - -
+66 function null-narrowing.byn 22:5 tenfold - - -
+67 function null-narrowing.byn 28:5 add - - -
+68 function null-narrowing.byn 36:5 lookup - - -
+69 function null-narrowing.byn 41:5 quiet - - -
+70 function null-narrowing.byn 46:5 untilMissing - - -
+71 function null-narrowing.byn 55:5 skipMissing - - -
+72 function null-narrowing.byn 64:6 show - - -
 == on-panic-order.byn
-count 5 statements 5 branches 0 errors 0
+count 8 statements 5 branches 0 errors 0
 0 line on-panic-order.byn 2:5 - - - -
 1 line on-panic-order.byn 6:5 - - - -
 2 line on-panic-order.byn 7:5 - - - -
 3 line on-panic-order.byn 11:5 - - - -
 4 line on-panic-order.byn 12:5 - - - -
+5 function on-panic-order.byn 1:6 onCrash - - -
+6 function on-panic-order.byn 5:6 work - - -
+7 function on-panic-order.byn 10:6 main - - -
 == overflow-add.byn
 count 4 statements 4 branches 0 errors 0
 0 line overflow-add.byn 1:1 - - - -
@@ -4562,12 +5018,16 @@ count 4 statements 4 branches 0 errors 0
 2 line overflow-fast.byn 4:1 - - - -
 3 line overflow-fast.byn 5:1 - - - -
 == overloads.byn
-count 3 statements 3 branches 0 errors 0
+count 7 statements 3 branches 0 errors 0
 0 line overloads.byn 13:1 - - - -
 1 line overloads.byn 14:1 - - - -
 2 line overloads.byn 15:1 - - - -
+3 function overloads.byn 10:5 shift - - -
+4 function overloads.byn 11:5 shift - - -
+5 function overloads.byn 6:9 Pos.plus - - -
+6 function overloads.byn 7:9 Pos.plus - - -
 == owned-expr.byn
-count 29 statements 23 branches 3 errors 0
+count 34 statements 23 branches 3 errors 0
 0 line owned-expr.byn 15:5 - - - -
 1 branch owned-expr.byn 15:8 - - - true
 2 branch owned-expr.byn 15:8 - - - false
@@ -4597,8 +5057,13 @@ count 29 statements 23 branches 3 errors 0
 26 line owned-expr.byn 49:9 - - - -
 27 line owned-expr.byn 50:9 - - - -
 28 line owned-expr.byn 51:9 - - - -
+29 function owned-expr.byn 7:5 eval - - -
+30 function owned-expr.byn 14:6 sum - - -
+31 function owned-expr.byn 22:6 sample - - -
+32 function owned-expr.byn 24:5 depth - - -
+33 function owned-expr.byn 39:6 main - - -
 == owned-list.byn
-count 28 statements 28 branches 0 errors 0
+count 34 statements 28 branches 0 errors 0
 0 line owned-list.byn 23:5 - - - -
 1 line owned-list.byn 23:23 - - - -
 2 line owned-list.byn 24:5 - - - -
@@ -4627,21 +5092,30 @@ count 28 statements 28 branches 0 errors 0
 25 line owned-list.byn 10:9 - - - -
 26 line owned-list.byn 10:27 - - - -
 27 line owned-list.byn 11:9 - - - -
+28 function owned-list.byn 20:14 push - - -
+29 function owned-list.byn 22:8 show - - -
+30 function owned-list.byn 27:5 count - - -
+31 function owned-list.byn 35:6 main - - -
+32 function owned-list.byn 5:10 Node.formatInto - - -
+33 function owned-list.byn 9:9 Node.total - - -
 == panic-handler-binding.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line panic-handler-binding.byn 2:5 - - - -
 1 line panic-handler-binding.byn 3:5 - - - -
 2 line panic-handler-binding.byn 7:5 - - - -
 3 line panic-handler-binding.byn 10:1 - - - -
+4 function panic-handler-binding.byn 1:6 check - - -
 == panic-handler-order.byn
-count 5 statements 5 branches 0 errors 0
+count 7 statements 5 branches 0 errors 0
 0 line panic-handler-order.byn 2:5 - - - -
 1 line panic-handler-order.byn 3:5 - - - -
 2 line panic-handler-order.byn 7:5 - - - -
 3 line panic-handler-order.byn 8:5 - - - -
 4 line panic-handler-order.byn 11:1 - - - -
+5 function panic-handler-order.byn 1:6 inner - - -
+6 function panic-handler-order.byn 6:6 outer - - -
 == panic-handler-skips-defer.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line panic-handler-skips-defer.byn 6:5 - - - -
 1 line panic-handler-skips-defer.byn 7:5 - - - -
 2 line panic-handler-skips-defer.byn 8:5 - - - -
@@ -4649,17 +5123,19 @@ count 7 statements 7 branches 0 errors 0
 4 line panic-handler-skips-defer.byn 11:9 - - - -
 5 line panic-handler-skips-defer.byn 13:5 - - - -
 6 line panic-handler-skips-defer.byn 16:1 - - - -
+7 function panic-handler-skips-defer.byn 5:5 work - - -
 == panic-in-panic-handler.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line panic-in-panic-handler.byn 2:5 - - - -
 1 line panic-in-panic-handler.byn 3:5 - - - -
 2 line panic-in-panic-handler.byn 4:5 - - - -
 3 line panic-in-panic-handler.byn 7:1 - - - -
+4 function panic-in-panic-handler.byn 1:6 work - - -
 == panic-message-utf8-cut.byn
 count 1 statements 1 branches 0 errors 0
 0 line panic-message-utf8-cut.byn 2:1 - - - -
 == path-combine-span.byn
-count 10 statements 10 branches 0 errors 0
+count 11 statements 10 branches 0 errors 0
 0 line path-combine-span.byn 5:1 - - - -
 1 line path-combine-span.byn 6:1 - - - -
 2 line path-combine-span.byn 7:1 - - - -
@@ -4670,37 +5146,43 @@ count 10 statements 10 branches 0 errors 0
 7 line path-combine-span.byn 12:1 - - - -
 8 line path-combine-span.byn 13:1 - - - -
 9 line path-combine-span.byn 14:1 - - - -
+10 function path-combine-span.byn 3:8 join - - -
 == path-combine.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line path-combine.byn 5:1 - - - -
 1 line path-combine.byn 6:1 - - - -
 2 line path-combine.byn 7:5 - - - -
+3 function path-combine.byn 3:8 join - - -
 == path-directory-name.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line path-directory-name.byn 4:5 - - - -
 1 line path-directory-name.byn 5:5 - - - -
 2 line path-directory-name.byn 5:22 - - - -
 3 line path-directory-name.byn 6:5 - - - -
 4 line path-directory-name.byn 9:1 - - - -
 5 line path-directory-name.byn 10:5 - - - -
+6 function path-directory-name.byn 3:8 show - - -
 == path-file-name.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line path-file-name.byn 4:1 - - - -
 1 line path-file-name.byn 5:5 - - - -
+2 function path-file-name.byn 2:8 name - - -
 == path-full-path-empty.byn
 count 2 statements 2 branches 0 errors 0
 0 line path-full-path-empty.byn 3:1 - - - -
 1 line path-full-path-empty.byn 4:1 - - - -
 == path-full-path.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line path-full-path.byn 5:1 - - - -
 1 line path-full-path.byn 6:5 - - - -
+2 function path-full-path.byn 3:8 full - - -
 == path-is-rooted.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line path-is-rooted.byn 4:1 - - - -
 1 line path-is-rooted.byn 5:5 - - - -
+2 function path-is-rooted.byn 2:6 rooted - - -
 == path-outlives-source.byn
-count 8 statements 8 branches 0 errors 0
+count 9 statements 8 branches 0 errors 0
 0 line path-outlives-source.byn 3:5 - - - -
 1 line path-outlives-source.byn 4:5 - - - -
 2 line path-outlives-source.byn 5:5 - - - -
@@ -4709,6 +5191,7 @@ count 8 statements 8 branches 0 errors 0
 5 line path-outlives-source.byn 8:5 - - - -
 6 line path-outlives-source.byn 9:5 - - - -
 7 line path-outlives-source.byn 10:5 - - - -
+8 function path-outlives-source.byn 2:6 main - - -
 == path-relative-empty.byn
 count 2 statements 2 branches 0 errors 0
 0 line path-relative-empty.byn 2:1 - - - -
@@ -4718,10 +5201,11 @@ count 2 statements 2 branches 0 errors 0
 0 line path-relative-nul.byn 2:1 - - - -
 1 line path-relative-nul.byn 3:1 - - - -
 == path-relative.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line path-relative.byn 5:1 - - - -
 1 line path-relative.byn 8:1 - - - -
 2 line path-relative.byn 9:5 - - - -
+3 function path-relative.byn 3:8 rel - - -
 == path-windows-combine.byn
 count 6 statements 6 branches 0 errors 0
 0 line path-windows-combine.byn 3:1 - - - -
@@ -4783,7 +5267,7 @@ count 8 statements 8 branches 0 errors 0
 6 line plain-field-write.byn 16:1 - - - -
 7 line plain-field-write.byn 17:1 - - - -
 == positional-requires.byn
-count 7 statements 5 branches 0 errors 2
+count 9 statements 5 branches 0 errors 2
 0 error positional-requires.byn 8:59 at ValidationError.invalid try -
 1 line positional-requires.byn 10:1 - - - -
 2 line positional-requires.byn 11:1 - - - -
@@ -4791,12 +5275,14 @@ count 7 statements 5 branches 0 errors 2
 4 line positional-requires.byn 13:1 - - - -
 5 line positional-requires.byn 14:1 - - - -
 6 error positional-requires.byn 1:1 Point.requires ValidationError.invalid fail -
+7 function positional-requires.byn 8:7 at - - -
+8 function positional-requires.byn 2:8 Point.requires - - -
 == positional.byn
 count 2 statements 2 branches 0 errors 0
 0 line positional.byn 7:1 - - - -
 1 line positional.byn 8:1 - - - -
 == postfix-modifiers.byn
-count 18 statements 14 branches 2 errors 0
+count 20 statements 14 branches 2 errors 0
 0 line postfix-modifiers.byn 11:5 - - - -
 1 branch postfix-modifiers.byn 11:15 - - - true
 2 branch postfix-modifiers.byn 11:15 - - - false
@@ -4815,8 +5301,10 @@ count 18 statements 14 branches 2 errors 0
 15 line postfix-modifiers.byn 24:5 - - - -
 16 line postfix-modifiers.byn 5:9 - - - -
 17 line postfix-modifiers.byn 6:9 - - - -
+18 function postfix-modifiers.byn 10:6 check - - -
+19 function postfix-modifiers.byn 4:9 Counter.touch - - -
 == print-stderr.byn
-count 8 statements 8 branches 0 errors 0
+count 10 statements 8 branches 0 errors 0
 0 line print-stderr.byn 3:5 - - - -
 1 line print-stderr.byn 7:5 - - - -
 2 line print-stderr.byn 8:5 - - - -
@@ -4825,8 +5313,10 @@ count 8 statements 8 branches 0 errors 0
 5 line print-stderr.byn 11:5 - - - -
 6 line print-stderr.byn 12:5 - - - -
 7 line print-stderr.byn 13:5 - - - -
+8 function print-stderr.byn 2:6 onCrash - - -
+9 function print-stderr.byn 6:6 main - - -
 == property-block.byn
-count 9 statements 7 branches 1 errors 0
+count 10 statements 7 branches 1 errors 0
 0 line property-block.byn 14:1 - - - -
 1 line property-block.byn 15:1 - - - -
 2 line property-block.byn 16:1 - - - -
@@ -4836,8 +5326,9 @@ count 9 statements 7 branches 1 errors 0
 6 branch property-block.byn 7:12 - - - false
 7 line property-block.byn 8:13 - - - -
 8 line property-block.byn 10:9 - - - -
+9 function property-block.byn 5:16 Cart.total - - -
 == provide-alloc.byn
-count 8 statements 8 branches 0 errors 0
+count 10 statements 8 branches 0 errors 0
 0 line provide-alloc.byn 2:5 - - - -
 1 line provide-alloc.byn 3:5 - - - -
 2 line provide-alloc.byn 4:9 - - - -
@@ -4846,6 +5337,8 @@ count 8 statements 8 branches 0 errors 0
 5 line provide-alloc.byn 11:5 - - - -
 6 line provide-alloc.byn 12:9 - - - -
 7 line provide-alloc.byn 13:9 - - - -
+8 function provide-alloc.byn 1:11 evens - - -
+9 function provide-alloc.byn 9:6 main - - -
 == range-binds-looser-than-arithmetic.byn
 count 11 statements 11 branches 0 errors 0
 0 line range-binds-looser-than-arithmetic.byn 1:1 - - - -
@@ -4860,7 +5353,7 @@ count 11 statements 11 branches 0 errors 0
 9 line range-binds-looser-than-arithmetic.byn 12:1 - - - -
 10 line range-binds-looser-than-arithmetic.byn 13:5 - - - -
 == ref-and-value-element-copy.byn
-count 11 statements 11 branches 0 errors 0
+count 15 statements 11 branches 0 errors 0
 0 line ref-and-value-element-copy.byn 4:33 - - - -
 1 line ref-and-value-element-copy.byn 7:5 - - - -
 2 line ref-and-value-element-copy.byn 8:5 - - - -
@@ -4872,8 +5365,12 @@ count 11 statements 11 branches 0 errors 0
 8 line ref-and-value-element-copy.byn 14:5 - - - -
 9 line ref-and-value-element-copy.byn 15:5 - - - -
 10 line ref-and-value-element-copy.byn 16:5 - - - -
+11 function ref-and-value-element-copy.byn 2:5 sum - - -
+12 function ref-and-value-element-copy.byn 3:5 sumArr - - -
+13 function ref-and-value-element-copy.byn 4:6 add - - -
+14 function ref-and-value-element-copy.byn 6:6 main - - -
 == ref-list-element-in-loop.byn
-count 10 statements 10 branches 0 errors 0
+count 12 statements 10 branches 0 errors 0
 0 line ref-list-element-in-loop.byn 2:24 - - - -
 1 line ref-list-element-in-loop.byn 5:5 - - - -
 2 line ref-list-element-in-loop.byn 6:5 - - - -
@@ -4884,8 +5381,10 @@ count 10 statements 10 branches 0 errors 0
 7 line ref-list-element-in-loop.byn 12:5 - - - -
 8 line ref-list-element-in-loop.byn 13:9 - - - -
 9 line ref-list-element-in-loop.byn 15:5 - - - -
+10 function ref-list-element-in-loop.byn 2:6 bump - - -
+11 function ref-list-element-in-loop.byn 4:6 main - - -
 == ref-out-copy-only.byn
-count 15 statements 15 branches 0 errors 0
+count 18 statements 15 branches 0 errors 0
 0 line ref-out-copy-only.byn 2:5 - - - -
 1 line ref-out-copy-only.byn 6:5 - - - -
 2 line ref-out-copy-only.byn 18:1 - - - -
@@ -4901,15 +5400,20 @@ count 15 statements 15 branches 0 errors 0
 12 line ref-out-copy-only.byn 30:1 - - - -
 13 line ref-out-copy-only.byn 31:1 - - - -
 14 line ref-out-copy-only.byn 14:9 - - - -
+15 function ref-out-copy-only.byn 1:6 put - - -
+16 function ref-out-copy-only.byn 5:6 keep - - -
+17 function ref-out-copy-only.byn 13:10 Box.put - - -
 == ref-out-lambda-block.byn
-count 5 statements 5 branches 0 errors 0
+count 7 statements 5 branches 0 errors 0
 0 line ref-out-lambda-block.byn 3:5 - - - -
 1 line ref-out-lambda-block.byn 7:5 - - - -
 2 line ref-out-lambda-block.byn 9:9 - - - -
 3 line ref-out-lambda-block.byn 10:9 - - - -
 4 line ref-out-lambda-block.byn 12:5 - - - -
+5 function ref-out-lambda-block.byn 2:6 pass - - -
+6 function ref-out-lambda-block.byn 6:6 main - - -
 == ref-this.byn
-count 21 statements 21 branches 0 errors 0
+count 24 statements 21 branches 0 errors 0
 0 line ref-this.byn 20:1 - - - -
 1 line ref-this.byn 21:1 - - - -
 2 line ref-this.byn 22:1 - - - -
@@ -4931,8 +5435,11 @@ count 21 statements 21 branches 0 errors 0
 18 line ref-this.byn 8:9 - - - -
 19 line ref-this.byn 13:9 - - - -
 20 line ref-this.byn 14:9 - - - -
+21 function ref-this.byn 6:10 Stat.record - - -
+22 function ref-this.byn 12:10 Stat.recordTwice - - -
+23 function ref-this.byn 17:9 Stat.average - - -
 == region-combo-all-three-in-time.byn
-count 12 statements 12 branches 0 errors 0
+count 17 statements 12 branches 0 errors 0
 0 line region-combo-all-three-in-time.byn 3:5 - - - -
 1 line region-combo-all-three-in-time.byn 7:5 - - - -
 2 line region-combo-all-three-in-time.byn 19:5 - - - -
@@ -4945,8 +5452,13 @@ count 12 statements 12 branches 0 errors 0
 9 line region-combo-all-three-in-time.byn 30:9 - - - -
 10 line region-combo-all-three-in-time.byn 31:9 - - - -
 11 line region-combo-all-three-in-time.byn 14:9 - - - -
+12 function region-combo-all-three-in-time.byn 2:8 mk - - -
+13 function region-combo-all-three-in-time.byn 6:8 mk2 - - -
+14 function region-combo-all-three-in-time.byn 18:6 pass - - -
+15 function region-combo-all-three-in-time.byn 22:6 main - - -
+16 function region-combo-all-three-in-time.byn 13:10 Bag.put - - -
 == region-combo-ref-this-map-two-levels-in-time.byn
-count 7 statements 7 branches 0 errors 0
+count 11 statements 7 branches 0 errors 0
 0 line region-combo-ref-this-map-two-levels-in-time.byn 3:5 - - - -
 1 line region-combo-ref-this-map-two-levels-in-time.byn 7:5 - - - -
 2 line region-combo-ref-this-map-two-levels-in-time.byn 20:9 - - - -
@@ -4954,8 +5466,12 @@ count 7 statements 7 branches 0 errors 0
 4 line region-combo-ref-this-map-two-levels-in-time.byn 22:9 - - - -
 5 line region-combo-ref-this-map-two-levels-in-time.byn 23:9 - - - -
 6 line region-combo-ref-this-map-two-levels-in-time.byn 14:9 - - - -
+7 function region-combo-ref-this-map-two-levels-in-time.byn 2:8 mk - - -
+8 function region-combo-ref-this-map-two-levels-in-time.byn 6:8 mk2 - - -
+9 function region-combo-ref-this-map-two-levels-in-time.byn 18:6 main - - -
+10 function region-combo-ref-this-map-two-levels-in-time.byn 13:10 Bag.put - - -
 == region-combo-store-ref-this-map-in-time.byn
-count 10 statements 10 branches 0 errors 0
+count 13 statements 10 branches 0 errors 0
 0 line region-combo-store-ref-this-map-in-time.byn 11:5 - - - -
 1 line region-combo-store-ref-this-map-in-time.byn 16:9 - - - -
 2 line region-combo-store-ref-this-map-in-time.byn 17:9 - - - -
@@ -4966,8 +5482,11 @@ count 10 statements 10 branches 0 errors 0
 7 line region-combo-store-ref-this-map-in-time.byn 22:9 - - - -
 8 line region-combo-store-ref-this-map-in-time.byn 23:9 - - - -
 9 line region-combo-store-ref-this-map-in-time.byn 6:9 - - - -
+10 function region-combo-store-ref-this-map-in-time.byn 10:6 pass - - -
+11 function region-combo-store-ref-this-map-in-time.byn 14:6 main - - -
+12 function region-combo-store-ref-this-map-in-time.byn 5:10 Bag.put - - -
 == region-combo-store-through-ref-this-map-in-time.byn
-count 7 statements 7 branches 0 errors 0
+count 10 statements 7 branches 0 errors 0
 0 line region-combo-store-through-ref-this-map-in-time.byn 11:5 - - - -
 1 line region-combo-store-through-ref-this-map-in-time.byn 16:9 - - - -
 2 line region-combo-store-through-ref-this-map-in-time.byn 17:9 - - - -
@@ -4975,8 +5494,11 @@ count 7 statements 7 branches 0 errors 0
 4 line region-combo-store-through-ref-this-map-in-time.byn 19:9 - - - -
 5 line region-combo-store-through-ref-this-map-in-time.byn 20:9 - - - -
 6 line region-combo-store-through-ref-this-map-in-time.byn 6:9 - - - -
+7 function region-combo-store-through-ref-this-map-in-time.byn 10:6 fill - - -
+8 function region-combo-store-through-ref-this-map-in-time.byn 14:6 main - - -
+9 function region-combo-store-through-ref-this-map-in-time.byn 5:10 Bag.put - - -
 == region-combo-store-two-levels-in-time.byn
-count 7 statements 7 branches 0 errors 0
+count 11 statements 7 branches 0 errors 0
 0 line region-combo-store-two-levels-in-time.byn 3:5 - - - -
 1 line region-combo-store-two-levels-in-time.byn 7:5 - - - -
 2 line region-combo-store-two-levels-in-time.byn 11:5 - - - -
@@ -4984,16 +5506,21 @@ count 7 statements 7 branches 0 errors 0
 4 line region-combo-store-two-levels-in-time.byn 17:9 - - - -
 5 line region-combo-store-two-levels-in-time.byn 18:9 - - - -
 6 line region-combo-store-two-levels-in-time.byn 19:9 - - - -
+7 function region-combo-store-two-levels-in-time.byn 2:8 mk - - -
+8 function region-combo-store-two-levels-in-time.byn 6:8 mk2 - - -
+9 function region-combo-store-two-levels-in-time.byn 10:6 pass - - -
+10 function region-combo-store-two-levels-in-time.byn 14:6 main - - -
 == requires-block.byn
-count 6 statements 4 branches 1 errors 0
+count 7 statements 4 branches 1 errors 0
 0 branch requires-block.byn 1:35 - - - true
 1 branch requires-block.byn 1:35 - - - false
 2 line requires-block.byn 2:5 - - - -
 3 line requires-block.byn 5:1 - - - -
 4 line requires-block.byn 6:1 - - - -
 5 line requires-block.byn 7:5 - - - -
+6 function requires-block.byn 1:5 firstDigit - - -
 == requires.byn
-count 12 statements 6 branches 3 errors 0
+count 14 statements 6 branches 3 errors 0
 0 branch requires.byn 2:13 - - - true
 1 branch requires.byn 2:13 - - - false
 2 branch requires.byn 3:13 - - - true
@@ -5006,8 +5533,10 @@ count 12 statements 6 branches 3 errors 0
 9 line requires.byn 12:1 - - - -
 10 line requires.byn 13:1 - - - -
 11 line requires.byn 14:1 - - - -
+12 function requires.byn 1:5 discount - - -
+13 function requires.byn 6:5 firstDigit - - -
 == rest.byn
-count 8 statements 8 branches 0 errors 0
+count 9 statements 8 branches 0 errors 0
 0 line rest.byn 4:5 - - - -
 1 line rest.byn 5:5 - - - -
 2 line rest.byn 6:9 - - - -
@@ -5016,6 +5545,7 @@ count 8 statements 8 branches 0 errors 0
 5 line rest.byn 12:1 - - - -
 6 line rest.byn 13:1 - - - -
 7 line rest.byn 14:1 - - - -
+8 function rest.byn 3:5 total - - -
 == round2-names.byn
 count 12 statements 12 branches 0 errors 0
 0 line round2-names.byn 1:1 - - - -
@@ -5031,7 +5561,7 @@ count 12 statements 12 branches 0 errors 0
 10 line round2-names.byn 11:1 - - - -
 11 line round2-names.byn 12:1 - - - -
 == self-hosting-lambdas.byn
-count 52 statements 38 branches 6 errors 2
+count 62 statements 38 branches 6 errors 2
 0 line self-hosting-lambdas.byn 19:5 - - - -
 1 line self-hosting-lambdas.byn 20:9 - - - -
 2 branch self-hosting-lambdas.byn 20:12 - - - true
@@ -5084,8 +5614,18 @@ count 52 statements 38 branches 6 errors 2
 49 line self-hosting-lambdas.byn 92:5 - - - -
 50 line self-hosting-lambdas.byn 93:5 - - - -
 51 line self-hosting-lambdas.byn 94:5 - - - -
+52 function self-hosting-lambdas.byn 18:6 any - - -
+53 function self-hosting-lambdas.byn 27:5 indexWhere - - -
+54 function self-hosting-lambdas.byn 38:5 countWhere - - -
+55 function self-hosting-lambdas.byn 48:6 isNumber - - -
+56 function self-hosting-lambdas.byn 50:5 firstMatch - - -
+57 function self-hosting-lambdas.byn 52:5 findFrom - - -
+58 function self-hosting-lambdas.byn 54:6 ordered - - -
+59 function self-hosting-lambdas.byn 65:8 upper - - -
+60 function self-hosting-lambdas.byn 70:8 render - - -
+61 function self-hosting-lambdas.byn 72:6 main - - -
 == self-hosting-shape.byn
-count 33 statements 33 branches 1 errors 0
+count 49 statements 33 branches 1 errors 0
 0 line self-hosting-shape.byn 75:5 - - - -
 1 line self-hosting-shape.byn 79:5 - - - -
 2 line self-hosting-shape.byn 80:5 - - - -
@@ -5119,8 +5659,24 @@ count 33 statements 33 branches 1 errors 0
 30 line self-hosting-shape.byn 29:9 - - - -
 31 line self-hosting-shape.byn 30:9 - - - -
 32 line self-hosting-shape.byn 71:5 - - - -
+33 function self-hosting-shape.byn 74:6 visitDyn - - -
+34 function self-hosting-shape.byn 78:13 lex - - -
+35 function self-hosting-shape.byn 88:6 main - - -
+36 function self-hosting-shape.byn 17:9 TokenList.count - - -
+37 function self-hosting-shape.byn 19:11 TokenList.get - - -
+38 function self-hosting-shape.byn 28:10 TokenStream.moveNext - - -
+39 function self-hosting-shape.byn 33:11 TokenStream.current - - -
+40 function self-hosting-shape.byn 45:9 Num.eval - - -
+41 function self-hosting-shape.byn 47:12 Num.name - - -
+42 function self-hosting-shape.byn 54:9 Add.eval - - -
+43 function self-hosting-shape.byn 56:12 Add.name - - -
+44 function self-hosting-shape.byn 63:9 Mul.eval - - -
+45 function self-hosting-shape.byn 65:12 Mul.name - - -
+46 function self-hosting-shape.byn 67:12 Mul.describe - - -
+47 function self-hosting-shape.byn 39:12 Num.describe - - -
+48 function self-hosting-shape.byn 70:6 visitStatic - - -
 == selfhost-symbol-tables.byn
-count 69 statements 49 branches 10 errors 0
+count 72 statements 49 branches 10 errors 0
 0 line selfhost-symbol-tables.byn 15:5 - - - -
 1 line selfhost-symbol-tables.byn 19:5 - - - -
 2 line selfhost-symbol-tables.byn 20:5 - - - -
@@ -5190,6 +5746,9 @@ count 69 statements 49 branches 10 errors 0
 66 line selfhost-symbol-tables.byn 81:5 - - - -
 67 line selfhost-symbol-tables.byn 81:25 - - - -
 68 line selfhost-symbol-tables.byn 82:5 - - - -
+69 function selfhost-symbol-tables.byn 14:8 readName - - -
+70 function selfhost-symbol-tables.byn 18:5 resolve - - -
+71 function selfhost-symbol-tables.byn 27:6 main - - -
 == shadowing-type-change.byn
 count 10 statements 8 branches 1 errors 0
 0 line shadowing-type-change.byn 1:1 - - - -
@@ -5213,7 +5772,7 @@ count 3 statements 3 branches 0 errors 0
 1 line slice-inclusive-max.byn 3:1 - - - -
 2 line slice-inclusive-max.byn 4:1 - - - -
 == static-arrays.byn
-count 30 statements 20 branches 5 errors 0
+count 32 statements 20 branches 5 errors 0
 0 line static-arrays.byn 8:5 - - - -
 1 line static-arrays.byn 9:5 - - - -
 2 line static-arrays.byn 10:5 - - - -
@@ -5244,12 +5803,14 @@ count 30 statements 20 branches 5 errors 0
 27 line static-arrays.byn 33:1 - - - -
 28 line static-arrays.byn 34:5 - - - -
 29 line static-arrays.byn 36:1 - - - -
+30 function static-arrays.byn 7:5 search - - -
+31 function static-arrays.byn 21:19 head - - -
 == std-json.byn
-count 619 statements 285 branches 115 errors 44
-0 branch <std>/json/reader.byn 366:23 - - - true
-1 branch <std>/json/reader.byn 366:23 - - - false
-2 branch <std>/json/reader.byn 366:35 - - - true
-3 branch <std>/json/reader.byn 366:35 - - - false
+count 661 statements 290 branches 116 errors 46
+0 branch <std>/json/reader.byn 381:23 - - - true
+1 branch <std>/json/reader.byn 381:23 - - - false
+2 branch <std>/json/reader.byn 381:35 - - - true
+3 branch <std>/json/reader.byn 381:35 - - - false
 4 line <std>/json/value.byn 45:5 - - - -
 5 line <std>/json/value.byn 47:13 - - - -
 6 line <std>/json/value.byn 48:13 - - - -
@@ -5419,452 +5980,494 @@ count 619 statements 285 branches 115 errors 44
 170 line <std>/json/value.byn 178:5 - - - -
 171 line <std>/json/value.byn 179:5 - - - -
 172 line <std>/json/value.byn 180:5 - - - -
-173 line <std>/json/reader.byn 59:9 - - - -
-174 line <std>/json/reader.byn 64:9 - - - -
-175 line <std>/json/reader.byn 65:9 - - - -
-176 branch <std>/json/reader.byn 65:12 - - - true
-177 branch <std>/json/reader.byn 65:12 - - - false
-178 line <std>/json/reader.byn 66:13 - - - -
-179 branch <std>/json/reader.byn 71:18 - - - true
-180 branch <std>/json/reader.byn 71:18 - - - false
-181 error <std>/json/reader.byn 66:13 JsonReader.next JsonError.syntax fail -
-182 line <std>/json/reader.byn 72:13 - - - -
-183 line <std>/json/reader.byn 74:9 - - - -
-184 branch <std>/json/reader.byn 79:14 - - - true
-185 branch <std>/json/reader.byn 79:14 - - - false
-186 error <std>/json/reader.byn 74:9 JsonReader.next JsonError.syntax fail -
-187 line <std>/json/reader.byn 80:9 - - - -
-188 branch <std>/json/reader.byn 80:12 - - - true
-189 branch <std>/json/reader.byn 80:12 - - - false
-190 line <std>/json/reader.byn 81:13 - - - -
-191 branch <std>/json/reader.byn 81:43 - - - true
-192 branch <std>/json/reader.byn 81:43 - - - false
-193 line <std>/json/reader.byn 82:13 - - - -
-194 branch <std>/json/reader.byn 87:18 - - - true
-195 branch <std>/json/reader.byn 87:18 - - - false
-196 error <std>/json/reader.byn 82:13 JsonReader.next JsonError.syntax fail -
-197 line <std>/json/reader.byn 88:13 - - - -
-198 line <std>/json/reader.byn 89:13 - - - -
-199 line <std>/json/reader.byn 90:13 - - - -
-200 line <std>/json/reader.byn 91:16 - - - -
-201 branch <std>/json/reader.byn 91:19 - - - true
-202 branch <std>/json/reader.byn 91:19 - - - false
-203 line <std>/json/reader.byn 92:13 - - - -
-204 branch <std>/json/reader.byn 92:45 - - - true
-205 branch <std>/json/reader.byn 92:45 - - - false
-206 line <std>/json/reader.byn 93:13 - - - -
-207 branch <std>/json/reader.byn 98:18 - - - true
-208 branch <std>/json/reader.byn 98:18 - - - false
-209 error <std>/json/reader.byn 93:13 JsonReader.next JsonError.syntax fail -
-210 line <std>/json/reader.byn 99:13 - - - -
-211 line <std>/json/reader.byn 100:13 - - - -
-212 line <std>/json/reader.byn 101:13 - - - -
-213 line <std>/json/reader.byn 102:16 - - - -
-214 branch <std>/json/reader.byn 102:19 - - - true
-215 branch <std>/json/reader.byn 102:19 - - - false
-216 line <std>/json/reader.byn 103:13 - - - -
-217 branch <std>/json/reader.byn 103:102 - - - true
-218 branch <std>/json/reader.byn 103:102 - - - false
-219 error <std>/json/reader.byn 103:13 JsonReader.next JsonError.syntax fail -
-220 line <std>/json/reader.byn 104:13 - - - -
-221 line <std>/json/reader.byn 105:13 - - - -
-222 line <std>/json/reader.byn 106:13 - - - -
-223 line <std>/json/reader.byn 108:9 - - - -
-224 branch <std>/json/reader.byn 113:14 - - - true
-225 branch <std>/json/reader.byn 113:14 - - - false
-226 error <std>/json/reader.byn 108:9 JsonReader.next JsonError.syntax fail -
-227 line <std>/json/reader.byn 114:9 - - - -
-228 line <std>/json/reader.byn 115:9 - - - -
-229 branch <std>/json/reader.byn 115:39 - - - true
-230 branch <std>/json/reader.byn 115:39 - - - false
-231 branch <std>/json/reader.byn 115:39 - - - true
-232 branch <std>/json/reader.byn 115:39 - - - false
-233 branch <std>/json/reader.byn 115:62 - - - true
-234 branch <std>/json/reader.byn 115:62 - - - false
-235 line <std>/json/reader.byn 116:9 - - - -
-236 branch <std>/json/reader.byn 116:41 - - - true
-237 branch <std>/json/reader.byn 116:41 - - - false
-238 branch <std>/json/reader.byn 116:41 - - - true
-239 branch <std>/json/reader.byn 116:41 - - - false
-240 branch <std>/json/reader.byn 116:66 - - - true
-241 branch <std>/json/reader.byn 116:66 - - - false
-242 line <std>/json/reader.byn 117:9 - - - -
-243 branch <std>/json/reader.byn 117:12 - - - true
-244 branch <std>/json/reader.byn 117:12 - - - false
-245 line <std>/json/reader.byn 118:13 - - - -
-246 branch <std>/json/reader.byn 118:111 - - - true
-247 branch <std>/json/reader.byn 118:111 - - - false
-248 error <std>/json/reader.byn 118:13 JsonReader.next JsonError.syntax fail -
-249 line <std>/json/reader.byn 119:13 - - - -
-250 error <std>/json/reader.byn 119:24 JsonReader.next JsonError.syntax try -
-251 error <std>/json/reader.byn 119:24 JsonReader.next JsonError.tooDeep try -
-252 error <std>/json/reader.byn 119:24 JsonReader.next JsonError.nonFinite try -
-253 error <std>/json/reader.byn 119:24 JsonReader.next JsonError.nestedTooDeep try -
-254 line <std>/json/reader.byn 120:13 - - - -
-255 line <std>/json/reader.byn 121:13 - - - -
-256 line <std>/json/reader.byn 123:9 - - - -
-257 error <std>/json/reader.byn 123:16 JsonReader.next JsonError.syntax try -
-258 error <std>/json/reader.byn 123:16 JsonReader.next JsonError.tooDeep try -
-259 error <std>/json/reader.byn 123:16 JsonReader.next JsonError.nonFinite try -
-260 error <std>/json/reader.byn 123:16 JsonReader.next JsonError.nestedTooDeep try -
-261 branch <std>/json/reader.byn 127:18 - - - true
-262 branch <std>/json/reader.byn 127:18 - - - false
-263 line <std>/json/reader.byn 130:9 - - - -
-264 branch <std>/json/reader.byn 130:15 - - - true
-265 branch <std>/json/reader.byn 130:15 - - - false
-266 line <std>/json/reader.byn 131:13 - - - -
-267 line <std>/json/reader.byn 132:13 - - - -
-268 branch <std>/json/reader.byn 132:16 - - - true
-269 branch <std>/json/reader.byn 132:16 - - - false
-270 line <std>/json/reader.byn 133:17 - - - -
-271 line <std>/json/reader.byn 134:17 - - - -
-272 line <std>/json/reader.byn 135:20 - - - -
-273 branch <std>/json/reader.byn 135:23 - - - true
-274 branch <std>/json/reader.byn 135:23 - - - false
-275 branch <std>/json/reader.byn 135:48 - - - true
-276 branch <std>/json/reader.byn 135:48 - - - false
-277 branch <std>/json/reader.byn 135:23 - - - true
-278 branch <std>/json/reader.byn 135:23 - - - false
-279 branch <std>/json/reader.byn 135:35 - - - true
-280 branch <std>/json/reader.byn 135:35 - - - false
-281 line <std>/json/reader.byn 136:17 - - - -
-282 line <std>/json/reader.byn 138:13 - - - -
-283 line <std>/json/reader.byn 147:9 - - - -
-284 branch <std>/json/reader.byn 147:12 - - - true
-285 branch <std>/json/reader.byn 147:12 - - - false
-286 line <std>/json/reader.byn 148:13 - - - -
-287 line <std>/json/reader.byn 149:16 - - - -
-288 branch <std>/json/reader.byn 149:19 - - - true
-289 branch <std>/json/reader.byn 149:19 - - - false
-290 line <std>/json/reader.byn 150:13 - - - -
-291 line <std>/json/reader.byn 152:13 - - - -
-292 line <std>/json/reader.byn 157:9 - - - -
-293 line <std>/json/reader.byn 158:9 - - - -
-294 line <std>/json/reader.byn 159:9 - - - -
-295 line <std>/json/reader.byn 160:9 - - - -
-296 line <std>/json/reader.byn 164:9 - - - -
-297 branch <std>/json/reader.byn 164:74 - - - true
-298 branch <std>/json/reader.byn 164:74 - - - false
-299 error <std>/json/reader.byn 164:9 JsonReader.openContainer JsonError.tooDeep fail -
-300 line <std>/json/reader.byn 165:9 - - - -
-301 line <std>/json/reader.byn 166:9 - - - -
-302 line <std>/json/reader.byn 167:9 - - - -
-303 branch <std>/json/reader.byn 167:17 - - - true
-304 branch <std>/json/reader.byn 167:17 - - - false
-305 line <std>/json/reader.byn 168:9 - - - -
-306 branch <std>/json/reader.byn 168:16 - - - true
-307 branch <std>/json/reader.byn 168:16 - - - false
-308 line <std>/json/reader.byn 172:9 - - - -
-309 line <std>/json/reader.byn 173:9 - - - -
-310 branch <std>/json/reader.byn 173:51 - - - true
-311 branch <std>/json/reader.byn 173:51 - - - false
-312 error <std>/json/reader.byn 173:16 JsonReader.readValue JsonError.syntax try -
-313 error <std>/json/reader.byn 173:16 JsonReader.readValue JsonError.tooDeep try -
-314 error <std>/json/reader.byn 173:16 JsonReader.readValue JsonError.nonFinite try -
-315 error <std>/json/reader.byn 173:16 JsonReader.readValue JsonError.nestedTooDeep try -
-316 line <std>/json/reader.byn 174:9 - - - -
-317 branch <std>/json/reader.byn 174:52 - - - true
-318 branch <std>/json/reader.byn 174:52 - - - false
-319 error <std>/json/reader.byn 174:16 JsonReader.readValue JsonError.syntax try -
-320 error <std>/json/reader.byn 174:16 JsonReader.readValue JsonError.tooDeep try -
-321 error <std>/json/reader.byn 174:16 JsonReader.readValue JsonError.nonFinite try -
-322 error <std>/json/reader.byn 174:16 JsonReader.readValue JsonError.nestedTooDeep try -
-323 line <std>/json/reader.byn 175:9 - - - -
-324 branch <std>/json/reader.byn 175:12 - - - true
-325 branch <std>/json/reader.byn 175:12 - - - false
-326 line <std>/json/reader.byn 176:13 - - - -
-327 error <std>/json/reader.byn 176:25 JsonReader.readValue JsonError.syntax try -
-328 error <std>/json/reader.byn 176:25 JsonReader.readValue JsonError.tooDeep try -
-329 error <std>/json/reader.byn 176:25 JsonReader.readValue JsonError.nonFinite try -
-330 error <std>/json/reader.byn 176:25 JsonReader.readValue JsonError.nestedTooDeep try -
-331 line <std>/json/reader.byn 177:13 - - - -
-332 line <std>/json/reader.byn 178:13 - - - -
-333 line <std>/json/reader.byn 180:9 - - - -
-334 branch <std>/json/reader.byn 180:36 - - - true
-335 branch <std>/json/reader.byn 180:36 - - - false
-336 branch <std>/json/reader.byn 180:36 - - - true
-337 branch <std>/json/reader.byn 180:36 - - - false
-338 branch <std>/json/reader.byn 180:49 - - - true
-339 branch <std>/json/reader.byn 180:49 - - - false
-340 branch <std>/json/reader.byn 180:61 - - - true
-341 branch <std>/json/reader.byn 180:61 - - - false
-342 error <std>/json/reader.byn 180:16 JsonReader.readValue JsonError.syntax try -
-343 error <std>/json/reader.byn 180:16 JsonReader.readValue JsonError.tooDeep try -
-344 error <std>/json/reader.byn 180:16 JsonReader.readValue JsonError.nonFinite try -
-345 error <std>/json/reader.byn 180:16 JsonReader.readValue JsonError.nestedTooDeep try -
-346 line <std>/json/reader.byn 181:9 - - - -
-347 branch <std>/json/reader.byn 181:12 - - - true
-348 branch <std>/json/reader.byn 181:12 - - - false
-349 line <std>/json/reader.byn 182:13 - - - -
-350 line <std>/json/reader.byn 183:13 - - - -
-351 line <std>/json/reader.byn 185:9 - - - -
-352 branch <std>/json/reader.byn 185:12 - - - true
-353 branch <std>/json/reader.byn 185:12 - - - false
-354 line <std>/json/reader.byn 186:13 - - - -
-355 line <std>/json/reader.byn 187:13 - - - -
-356 line <std>/json/reader.byn 189:9 - - - -
-357 branch <std>/json/reader.byn 189:12 - - - true
-358 branch <std>/json/reader.byn 189:12 - - - false
-359 line <std>/json/reader.byn 190:13 - - - -
-360 line <std>/json/reader.byn 191:13 - - - -
-361 line <std>/json/reader.byn 193:9 - - - -
-362 error <std>/json/reader.byn 193:9 JsonReader.readValue JsonError.syntax fail -
-363 line <std>/json/reader.byn 198:9 - - - -
-364 branch <std>/json/reader.byn 198:25 - - - true
-365 branch <std>/json/reader.byn 198:25 - - - false
-366 line <std>/json/reader.byn 199:9 - - - -
-367 line <std>/json/reader.byn 200:9 - - - -
-368 line <std>/json/reader.byn 205:9 - - - -
-369 line <std>/json/reader.byn 206:9 - - - -
-370 branch <std>/json/reader.byn 206:12 - - - true
-371 branch <std>/json/reader.byn 206:12 - - - false
-372 line <std>/json/reader.byn 207:13 - - - -
-373 line <std>/json/reader.byn 209:9 - - - -
-374 branch <std>/json/reader.byn 209:12 - - - true
-375 branch <std>/json/reader.byn 209:12 - - - false
-376 line <std>/json/reader.byn 210:13 - - - -
-377 line <std>/json/reader.byn 211:13 - - - -
-378 branch <std>/json/reader.byn 216:18 - - - true
-379 branch <std>/json/reader.byn 216:18 - - - false
-380 error <std>/json/reader.byn 211:13 JsonReader.readNumber JsonError.syntax fail -
-381 line <std>/json/reader.byn 217:16 - - - -
-382 branch <std>/json/reader.byn 217:19 - - - true
-383 branch <std>/json/reader.byn 217:19 - - - false
-384 line <std>/json/reader.byn 218:13 - - - -
-385 branch <std>/json/reader.byn 218:19 - - - true
-386 branch <std>/json/reader.byn 218:19 - - - false
-387 line <std>/json/reader.byn 219:17 - - - -
-388 line <std>/json/reader.byn 222:13 - - - -
-389 error <std>/json/reader.byn 222:13 JsonReader.readNumber JsonError.syntax fail -
-390 line <std>/json/reader.byn 224:9 - - - -
-391 branch <std>/json/reader.byn 224:12 - - - true
-392 branch <std>/json/reader.byn 224:12 - - - false
-393 line <std>/json/reader.byn 225:13 - - - -
-394 line <std>/json/reader.byn 226:13 - - - -
-395 branch <std>/json/reader.byn 231:18 - - - true
-396 branch <std>/json/reader.byn 231:18 - - - false
-397 error <std>/json/reader.byn 226:13 JsonReader.readNumber JsonError.syntax fail -
-398 line <std>/json/reader.byn 232:13 - - - -
-399 branch <std>/json/reader.byn 232:19 - - - true
-400 branch <std>/json/reader.byn 232:19 - - - false
-401 line <std>/json/reader.byn 233:17 - - - -
-402 line <std>/json/reader.byn 236:9 - - - -
-403 branch <std>/json/reader.byn 236:12 - - - true
-404 branch <std>/json/reader.byn 236:12 - - - false
-405 branch <std>/json/reader.byn 236:12 - - - true
-406 branch <std>/json/reader.byn 236:12 - - - false
-407 branch <std>/json/reader.byn 236:29 - - - true
-408 branch <std>/json/reader.byn 236:29 - - - false
-409 line <std>/json/reader.byn 237:13 - - - -
-410 line <std>/json/reader.byn 238:13 - - - -
-411 branch <std>/json/reader.byn 238:16 - - - true
-412 branch <std>/json/reader.byn 238:16 - - - false
-413 branch <std>/json/reader.byn 238:16 - - - true
-414 branch <std>/json/reader.byn 238:16 - - - false
-415 branch <std>/json/reader.byn 238:33 - - - true
-416 branch <std>/json/reader.byn 238:33 - - - false
-417 line <std>/json/reader.byn 239:17 - - - -
-418 line <std>/json/reader.byn 241:13 - - - -
-419 branch <std>/json/reader.byn 246:18 - - - true
-420 branch <std>/json/reader.byn 246:18 - - - false
-421 error <std>/json/reader.byn 241:13 JsonReader.readNumber JsonError.syntax fail -
-422 line <std>/json/reader.byn 247:13 - - - -
-423 branch <std>/json/reader.byn 247:19 - - - true
-424 branch <std>/json/reader.byn 247:19 - - - false
-425 line <std>/json/reader.byn 248:17 - - - -
-426 line <std>/json/reader.byn 251:9 - - - -
-427 line <std>/json/reader.byn 252:9 - - - -
-428 line <std>/json/reader.byn 253:16 - - - -
-429 error <std>/json/reader.byn 253:16 JsonReader.readNumber JsonError.syntax fail -
-430 line <std>/json/reader.byn 254:9 - - - -
-431 line <std>/json/reader.byn 255:9 - - - -
-432 line <std>/json/reader.byn 260:9 - - - -
-433 line <std>/json/reader.byn 261:9 - - - -
-434 line <std>/json/reader.byn 262:9 - - - -
-435 line <std>/json/reader.byn 263:9 - - - -
-436 line <std>/json/reader.byn 264:9 - - - -
-437 line <std>/json/reader.byn 265:9 - - - -
-438 line <std>/json/reader.byn 266:13 - - - -
-439 branch <std>/json/reader.byn 271:18 - - - true
-440 branch <std>/json/reader.byn 271:18 - - - false
-441 error <std>/json/reader.byn 266:13 JsonReader.readString JsonError.syntax fail -
-442 line <std>/json/reader.byn 272:13 - - - -
-443 line <std>/json/reader.byn 273:13 - - - -
-444 branch <std>/json/reader.byn 273:16 - - - true
-445 branch <std>/json/reader.byn 273:16 - - - false
-446 line <std>/json/reader.byn 274:17 - - - -
-447 line <std>/json/reader.byn 275:17 - - - -
-448 branch <std>/json/reader.byn 275:46 - - - true
-449 branch <std>/json/reader.byn 275:46 - - - false
-450 line <std>/json/reader.byn 276:17 - - - -
-451 line <std>/json/reader.byn 277:17 - - - -
-452 line <std>/json/reader.byn 279:13 - - - -
-453 branch <std>/json/reader.byn 284:18 - - - true
-454 branch <std>/json/reader.byn 284:18 - - - false
-455 error <std>/json/reader.byn 279:13 JsonReader.readString JsonError.syntax fail -
-456 line <std>/json/reader.byn 285:13 - - - -
-457 branch <std>/json/reader.byn 285:16 - - - true
-458 branch <std>/json/reader.byn 285:16 - - - false
-459 line <std>/json/reader.byn 286:17 - - - -
-460 line <std>/json/reader.byn 287:17 - - - -
-461 line <std>/json/reader.byn 289:13 - - - -
-462 line <std>/json/reader.byn 290:13 - - - -
-463 line <std>/json/reader.byn 291:13 - - - -
-464 line <std>/json/reader.byn 292:13 - - - -
-465 line <std>/json/reader.byn 293:13 - - - -
-466 line <std>/json/reader.byn 294:13 - - - -
-467 branch <std>/json/reader.byn 294:16 - - - true
-468 branch <std>/json/reader.byn 294:16 - - - false
-469 branch <std>/json/reader.byn 294:41 - - - true
-470 branch <std>/json/reader.byn 294:41 - - - false
-471 branch <std>/json/reader.byn 294:16 - - - true
-472 branch <std>/json/reader.byn 294:16 - - - false
-473 branch <std>/json/reader.byn 294:28 - - - true
-474 branch <std>/json/reader.byn 294:28 - - - false
-475 line <std>/json/reader.byn 295:17 - - - -
-476 line <std>/json/reader.byn 296:17 - - - -
-477 line <std>/json/reader.byn 297:20 - - - -
-478 branch <std>/json/reader.byn 297:23 - - - true
-479 branch <std>/json/reader.byn 297:23 - - - false
-480 line <std>/json/reader.byn 298:17 - - - -
-481 line <std>/json/reader.byn 299:17 - - - -
-482 line <std>/json/reader.byn 300:20 - - - -
-483 branch <std>/json/reader.byn 300:23 - - - true
-484 branch <std>/json/reader.byn 300:23 - - - false
-485 line <std>/json/reader.byn 301:17 - - - -
-486 line <std>/json/reader.byn 302:17 - - - -
-487 line <std>/json/reader.byn 303:20 - - - -
-488 branch <std>/json/reader.byn 303:23 - - - true
-489 branch <std>/json/reader.byn 303:23 - - - false
-490 line <std>/json/reader.byn 304:17 - - - -
-491 line <std>/json/reader.byn 305:17 - - - -
-492 line <std>/json/reader.byn 306:20 - - - -
-493 branch <std>/json/reader.byn 306:23 - - - true
-494 branch <std>/json/reader.byn 306:23 - - - false
-495 line <std>/json/reader.byn 307:17 - - - -
-496 line <std>/json/reader.byn 308:17 - - - -
-497 line <std>/json/reader.byn 309:20 - - - -
-498 branch <std>/json/reader.byn 309:23 - - - true
-499 branch <std>/json/reader.byn 309:23 - - - false
-500 line <std>/json/reader.byn 310:17 - - - -
-501 line <std>/json/reader.byn 311:17 - - - -
-502 line <std>/json/reader.byn 312:20 - - - -
-503 branch <std>/json/reader.byn 312:23 - - - true
-504 branch <std>/json/reader.byn 312:23 - - - false
-505 line <std>/json/reader.byn 313:17 - - - -
-506 line <std>/json/reader.byn 314:17 - - - -
-507 error <std>/json/reader.byn 314:26 JsonReader.readString JsonError.syntax try -
-508 error <std>/json/reader.byn 314:26 JsonReader.readString JsonError.tooDeep try -
-509 error <std>/json/reader.byn 314:26 JsonReader.readString JsonError.nonFinite try -
-510 error <std>/json/reader.byn 314:26 JsonReader.readString JsonError.nestedTooDeep try -
-511 line <std>/json/reader.byn 315:17 - - - -
-512 branch <std>/json/reader.byn 315:20 - - - true
-513 branch <std>/json/reader.byn 315:20 - - - false
-514 line <std>/json/reader.byn 316:21 - - - -
-515 branch <std>/json/reader.byn 321:26 - - - true
-516 branch <std>/json/reader.byn 321:26 - - - false
-517 error <std>/json/reader.byn 316:21 JsonReader.readString JsonError.syntax fail -
-518 line <std>/json/reader.byn 322:21 - - - -
-519 line <std>/json/reader.byn 323:21 - - - -
-520 line <std>/json/reader.byn 324:21 - - - -
-521 error <std>/json/reader.byn 324:31 JsonReader.readString JsonError.syntax try -
-522 error <std>/json/reader.byn 324:31 JsonReader.readString JsonError.tooDeep try -
-523 error <std>/json/reader.byn 324:31 JsonReader.readString JsonError.nonFinite try -
-524 error <std>/json/reader.byn 324:31 JsonReader.readString JsonError.nestedTooDeep try -
-525 line <std>/json/reader.byn 325:21 - - - -
-526 branch <std>/json/reader.byn 330:26 - - - true
-527 branch <std>/json/reader.byn 330:26 - - - false
-528 error <std>/json/reader.byn 325:21 JsonReader.readString JsonError.syntax fail -
-529 line <std>/json/reader.byn 332:21 - - - -
-530 line <std>/json/reader.byn 333:24 - - - -
-531 branch <std>/json/reader.byn 333:27 - - - true
-532 branch <std>/json/reader.byn 333:27 - - - false
-533 line <std>/json/reader.byn 334:21 - - - -
-534 error <std>/json/reader.byn 334:21 JsonReader.readString JsonError.syntax fail -
-535 line <std>/json/reader.byn 336:17 - - - -
-536 line <std>/json/reader.byn 338:17 - - - -
-537 error <std>/json/reader.byn 338:17 JsonReader.readString JsonError.syntax fail -
-538 line <std>/json/reader.byn 340:13 - - - -
-539 line <std>/json/reader.byn 346:9 - - - -
-540 line <std>/json/reader.byn 347:9 - - - -
-541 line <std>/json/reader.byn 348:13 - - - -
-542 line <std>/json/reader.byn 349:13 - - - -
-543 line <std>/json/reader.byn 350:13 - - - -
-544 branch <std>/json/reader.byn 350:16 - - - true
-545 branch <std>/json/reader.byn 350:16 - - - false
-546 branch <std>/json/reader.byn 350:16 - - - true
-547 branch <std>/json/reader.byn 350:16 - - - false
-548 branch <std>/json/reader.byn 350:28 - - - true
-549 branch <std>/json/reader.byn 350:28 - - - false
+173 line <std>/json/reader.byn 61:9 - - - -
+174 line <std>/json/reader.byn 67:9 - - - -
+175 branch <std>/json/reader.byn 67:12 - - - true
+176 branch <std>/json/reader.byn 67:12 - - - false
+177 line <std>/json/reader.byn 68:13 - - - -
+178 error <std>/json/reader.byn 68:13 JsonReader.next JsonError.syntax fail -
+179 error <std>/json/reader.byn 68:13 JsonReader.next JsonError.tooDeep fail -
+180 error <std>/json/reader.byn 68:13 JsonReader.next JsonError.nonFinite fail -
+181 error <std>/json/reader.byn 68:13 JsonReader.next JsonError.nestedTooDeep fail -
+182 line <std>/json/reader.byn 70:9 - - - -
+183 line <std>/json/reader.byn 72:17 - - - -
+184 line <std>/json/reader.byn 73:17 - - - -
+185 error <std>/json/reader.byn 73:17 JsonReader.next JsonError.syntax fail -
+186 error <std>/json/reader.byn 73:17 JsonReader.next JsonError.tooDeep fail -
+187 error <std>/json/reader.byn 73:17 JsonReader.next JsonError.nonFinite fail -
+188 error <std>/json/reader.byn 73:17 JsonReader.next JsonError.nestedTooDeep fail -
+189 line <std>/json/reader.byn 79:9 - - - -
+190 line <std>/json/reader.byn 80:9 - - - -
+191 branch <std>/json/reader.byn 80:12 - - - true
+192 branch <std>/json/reader.byn 80:12 - - - false
+193 line <std>/json/reader.byn 81:13 - - - -
+194 branch <std>/json/reader.byn 86:18 - - - true
+195 branch <std>/json/reader.byn 86:18 - - - false
+196 error <std>/json/reader.byn 81:13 JsonReader.nextToken JsonError.syntax fail -
+197 line <std>/json/reader.byn 87:13 - - - -
+198 line <std>/json/reader.byn 89:9 - - - -
+199 branch <std>/json/reader.byn 94:14 - - - true
+200 branch <std>/json/reader.byn 94:14 - - - false
+201 error <std>/json/reader.byn 89:9 JsonReader.nextToken JsonError.syntax fail -
+202 line <std>/json/reader.byn 95:9 - - - -
+203 branch <std>/json/reader.byn 95:12 - - - true
+204 branch <std>/json/reader.byn 95:12 - - - false
+205 line <std>/json/reader.byn 96:13 - - - -
+206 branch <std>/json/reader.byn 96:43 - - - true
+207 branch <std>/json/reader.byn 96:43 - - - false
+208 line <std>/json/reader.byn 97:13 - - - -
+209 branch <std>/json/reader.byn 102:18 - - - true
+210 branch <std>/json/reader.byn 102:18 - - - false
+211 error <std>/json/reader.byn 97:13 JsonReader.nextToken JsonError.syntax fail -
+212 line <std>/json/reader.byn 103:13 - - - -
+213 line <std>/json/reader.byn 104:13 - - - -
+214 line <std>/json/reader.byn 105:13 - - - -
+215 line <std>/json/reader.byn 106:16 - - - -
+216 branch <std>/json/reader.byn 106:19 - - - true
+217 branch <std>/json/reader.byn 106:19 - - - false
+218 line <std>/json/reader.byn 107:13 - - - -
+219 branch <std>/json/reader.byn 107:45 - - - true
+220 branch <std>/json/reader.byn 107:45 - - - false
+221 line <std>/json/reader.byn 108:13 - - - -
+222 branch <std>/json/reader.byn 113:18 - - - true
+223 branch <std>/json/reader.byn 113:18 - - - false
+224 error <std>/json/reader.byn 108:13 JsonReader.nextToken JsonError.syntax fail -
+225 line <std>/json/reader.byn 114:13 - - - -
+226 line <std>/json/reader.byn 115:13 - - - -
+227 line <std>/json/reader.byn 116:13 - - - -
+228 line <std>/json/reader.byn 117:16 - - - -
+229 branch <std>/json/reader.byn 117:19 - - - true
+230 branch <std>/json/reader.byn 117:19 - - - false
+231 line <std>/json/reader.byn 118:13 - - - -
+232 branch <std>/json/reader.byn 118:102 - - - true
+233 branch <std>/json/reader.byn 118:102 - - - false
+234 error <std>/json/reader.byn 118:13 JsonReader.nextToken JsonError.syntax fail -
+235 line <std>/json/reader.byn 119:13 - - - -
+236 line <std>/json/reader.byn 120:13 - - - -
+237 line <std>/json/reader.byn 121:13 - - - -
+238 line <std>/json/reader.byn 123:9 - - - -
+239 branch <std>/json/reader.byn 128:14 - - - true
+240 branch <std>/json/reader.byn 128:14 - - - false
+241 error <std>/json/reader.byn 123:9 JsonReader.nextToken JsonError.syntax fail -
+242 line <std>/json/reader.byn 129:9 - - - -
+243 line <std>/json/reader.byn 130:9 - - - -
+244 branch <std>/json/reader.byn 130:39 - - - true
+245 branch <std>/json/reader.byn 130:39 - - - false
+246 branch <std>/json/reader.byn 130:39 - - - true
+247 branch <std>/json/reader.byn 130:39 - - - false
+248 branch <std>/json/reader.byn 130:62 - - - true
+249 branch <std>/json/reader.byn 130:62 - - - false
+250 line <std>/json/reader.byn 131:9 - - - -
+251 branch <std>/json/reader.byn 131:41 - - - true
+252 branch <std>/json/reader.byn 131:41 - - - false
+253 branch <std>/json/reader.byn 131:41 - - - true
+254 branch <std>/json/reader.byn 131:41 - - - false
+255 branch <std>/json/reader.byn 131:66 - - - true
+256 branch <std>/json/reader.byn 131:66 - - - false
+257 line <std>/json/reader.byn 132:9 - - - -
+258 branch <std>/json/reader.byn 132:12 - - - true
+259 branch <std>/json/reader.byn 132:12 - - - false
+260 line <std>/json/reader.byn 133:13 - - - -
+261 branch <std>/json/reader.byn 133:111 - - - true
+262 branch <std>/json/reader.byn 133:111 - - - false
+263 error <std>/json/reader.byn 133:13 JsonReader.nextToken JsonError.syntax fail -
+264 line <std>/json/reader.byn 134:13 - - - -
+265 error <std>/json/reader.byn 134:24 JsonReader.nextToken JsonError.syntax try -
+266 error <std>/json/reader.byn 134:24 JsonReader.nextToken JsonError.tooDeep try -
+267 error <std>/json/reader.byn 134:24 JsonReader.nextToken JsonError.nonFinite try -
+268 error <std>/json/reader.byn 134:24 JsonReader.nextToken JsonError.nestedTooDeep try -
+269 line <std>/json/reader.byn 135:13 - - - -
+270 line <std>/json/reader.byn 136:13 - - - -
+271 line <std>/json/reader.byn 138:9 - - - -
+272 error <std>/json/reader.byn 138:16 JsonReader.nextToken JsonError.syntax try -
+273 error <std>/json/reader.byn 138:16 JsonReader.nextToken JsonError.tooDeep try -
+274 error <std>/json/reader.byn 138:16 JsonReader.nextToken JsonError.nonFinite try -
+275 error <std>/json/reader.byn 138:16 JsonReader.nextToken JsonError.nestedTooDeep try -
+276 branch <std>/json/reader.byn 142:18 - - - true
+277 branch <std>/json/reader.byn 142:18 - - - false
+278 line <std>/json/reader.byn 145:9 - - - -
+279 branch <std>/json/reader.byn 145:15 - - - true
+280 branch <std>/json/reader.byn 145:15 - - - false
+281 line <std>/json/reader.byn 146:13 - - - -
+282 line <std>/json/reader.byn 147:13 - - - -
+283 branch <std>/json/reader.byn 147:16 - - - true
+284 branch <std>/json/reader.byn 147:16 - - - false
+285 line <std>/json/reader.byn 148:17 - - - -
+286 line <std>/json/reader.byn 149:17 - - - -
+287 line <std>/json/reader.byn 150:20 - - - -
+288 branch <std>/json/reader.byn 150:23 - - - true
+289 branch <std>/json/reader.byn 150:23 - - - false
+290 branch <std>/json/reader.byn 150:48 - - - true
+291 branch <std>/json/reader.byn 150:48 - - - false
+292 branch <std>/json/reader.byn 150:23 - - - true
+293 branch <std>/json/reader.byn 150:23 - - - false
+294 branch <std>/json/reader.byn 150:35 - - - true
+295 branch <std>/json/reader.byn 150:35 - - - false
+296 line <std>/json/reader.byn 151:17 - - - -
+297 line <std>/json/reader.byn 153:13 - - - -
+298 line <std>/json/reader.byn 162:9 - - - -
+299 branch <std>/json/reader.byn 162:12 - - - true
+300 branch <std>/json/reader.byn 162:12 - - - false
+301 line <std>/json/reader.byn 163:13 - - - -
+302 line <std>/json/reader.byn 164:16 - - - -
+303 branch <std>/json/reader.byn 164:19 - - - true
+304 branch <std>/json/reader.byn 164:19 - - - false
+305 line <std>/json/reader.byn 165:13 - - - -
+306 line <std>/json/reader.byn 167:13 - - - -
+307 line <std>/json/reader.byn 172:9 - - - -
+308 line <std>/json/reader.byn 173:9 - - - -
+309 line <std>/json/reader.byn 174:9 - - - -
+310 line <std>/json/reader.byn 175:9 - - - -
+311 line <std>/json/reader.byn 179:9 - - - -
+312 branch <std>/json/reader.byn 179:74 - - - true
+313 branch <std>/json/reader.byn 179:74 - - - false
+314 error <std>/json/reader.byn 179:9 JsonReader.openContainer JsonError.tooDeep fail -
+315 line <std>/json/reader.byn 180:9 - - - -
+316 line <std>/json/reader.byn 181:9 - - - -
+317 line <std>/json/reader.byn 182:9 - - - -
+318 branch <std>/json/reader.byn 182:17 - - - true
+319 branch <std>/json/reader.byn 182:17 - - - false
+320 line <std>/json/reader.byn 183:9 - - - -
+321 branch <std>/json/reader.byn 183:16 - - - true
+322 branch <std>/json/reader.byn 183:16 - - - false
+323 line <std>/json/reader.byn 187:9 - - - -
+324 line <std>/json/reader.byn 188:9 - - - -
+325 branch <std>/json/reader.byn 188:51 - - - true
+326 branch <std>/json/reader.byn 188:51 - - - false
+327 error <std>/json/reader.byn 188:16 JsonReader.readValue JsonError.syntax try -
+328 error <std>/json/reader.byn 188:16 JsonReader.readValue JsonError.tooDeep try -
+329 error <std>/json/reader.byn 188:16 JsonReader.readValue JsonError.nonFinite try -
+330 error <std>/json/reader.byn 188:16 JsonReader.readValue JsonError.nestedTooDeep try -
+331 line <std>/json/reader.byn 189:9 - - - -
+332 branch <std>/json/reader.byn 189:52 - - - true
+333 branch <std>/json/reader.byn 189:52 - - - false
+334 error <std>/json/reader.byn 189:16 JsonReader.readValue JsonError.syntax try -
+335 error <std>/json/reader.byn 189:16 JsonReader.readValue JsonError.tooDeep try -
+336 error <std>/json/reader.byn 189:16 JsonReader.readValue JsonError.nonFinite try -
+337 error <std>/json/reader.byn 189:16 JsonReader.readValue JsonError.nestedTooDeep try -
+338 line <std>/json/reader.byn 190:9 - - - -
+339 branch <std>/json/reader.byn 190:12 - - - true
+340 branch <std>/json/reader.byn 190:12 - - - false
+341 line <std>/json/reader.byn 191:13 - - - -
+342 error <std>/json/reader.byn 191:25 JsonReader.readValue JsonError.syntax try -
+343 error <std>/json/reader.byn 191:25 JsonReader.readValue JsonError.tooDeep try -
+344 error <std>/json/reader.byn 191:25 JsonReader.readValue JsonError.nonFinite try -
+345 error <std>/json/reader.byn 191:25 JsonReader.readValue JsonError.nestedTooDeep try -
+346 line <std>/json/reader.byn 192:13 - - - -
+347 line <std>/json/reader.byn 193:13 - - - -
+348 line <std>/json/reader.byn 195:9 - - - -
+349 branch <std>/json/reader.byn 195:36 - - - true
+350 branch <std>/json/reader.byn 195:36 - - - false
+351 branch <std>/json/reader.byn 195:36 - - - true
+352 branch <std>/json/reader.byn 195:36 - - - false
+353 branch <std>/json/reader.byn 195:49 - - - true
+354 branch <std>/json/reader.byn 195:49 - - - false
+355 branch <std>/json/reader.byn 195:61 - - - true
+356 branch <std>/json/reader.byn 195:61 - - - false
+357 error <std>/json/reader.byn 195:16 JsonReader.readValue JsonError.syntax try -
+358 error <std>/json/reader.byn 195:16 JsonReader.readValue JsonError.tooDeep try -
+359 error <std>/json/reader.byn 195:16 JsonReader.readValue JsonError.nonFinite try -
+360 error <std>/json/reader.byn 195:16 JsonReader.readValue JsonError.nestedTooDeep try -
+361 line <std>/json/reader.byn 196:9 - - - -
+362 branch <std>/json/reader.byn 196:12 - - - true
+363 branch <std>/json/reader.byn 196:12 - - - false
+364 line <std>/json/reader.byn 197:13 - - - -
+365 line <std>/json/reader.byn 198:13 - - - -
+366 line <std>/json/reader.byn 200:9 - - - -
+367 branch <std>/json/reader.byn 200:12 - - - true
+368 branch <std>/json/reader.byn 200:12 - - - false
+369 line <std>/json/reader.byn 201:13 - - - -
+370 line <std>/json/reader.byn 202:13 - - - -
+371 line <std>/json/reader.byn 204:9 - - - -
+372 branch <std>/json/reader.byn 204:12 - - - true
+373 branch <std>/json/reader.byn 204:12 - - - false
+374 line <std>/json/reader.byn 205:13 - - - -
+375 line <std>/json/reader.byn 206:13 - - - -
+376 line <std>/json/reader.byn 208:9 - - - -
+377 error <std>/json/reader.byn 208:9 JsonReader.readValue JsonError.syntax fail -
+378 line <std>/json/reader.byn 213:9 - - - -
+379 branch <std>/json/reader.byn 213:25 - - - true
+380 branch <std>/json/reader.byn 213:25 - - - false
+381 line <std>/json/reader.byn 214:9 - - - -
+382 line <std>/json/reader.byn 215:9 - - - -
+383 line <std>/json/reader.byn 220:9 - - - -
+384 line <std>/json/reader.byn 221:9 - - - -
+385 branch <std>/json/reader.byn 221:12 - - - true
+386 branch <std>/json/reader.byn 221:12 - - - false
+387 line <std>/json/reader.byn 222:13 - - - -
+388 line <std>/json/reader.byn 224:9 - - - -
+389 branch <std>/json/reader.byn 224:12 - - - true
+390 branch <std>/json/reader.byn 224:12 - - - false
+391 line <std>/json/reader.byn 225:13 - - - -
+392 line <std>/json/reader.byn 226:13 - - - -
+393 branch <std>/json/reader.byn 231:18 - - - true
+394 branch <std>/json/reader.byn 231:18 - - - false
+395 error <std>/json/reader.byn 226:13 JsonReader.readNumber JsonError.syntax fail -
+396 line <std>/json/reader.byn 232:16 - - - -
+397 branch <std>/json/reader.byn 232:19 - - - true
+398 branch <std>/json/reader.byn 232:19 - - - false
+399 line <std>/json/reader.byn 233:13 - - - -
+400 branch <std>/json/reader.byn 233:19 - - - true
+401 branch <std>/json/reader.byn 233:19 - - - false
+402 line <std>/json/reader.byn 234:17 - - - -
+403 line <std>/json/reader.byn 237:13 - - - -
+404 error <std>/json/reader.byn 237:13 JsonReader.readNumber JsonError.syntax fail -
+405 line <std>/json/reader.byn 239:9 - - - -
+406 branch <std>/json/reader.byn 239:12 - - - true
+407 branch <std>/json/reader.byn 239:12 - - - false
+408 line <std>/json/reader.byn 240:13 - - - -
+409 line <std>/json/reader.byn 241:13 - - - -
+410 branch <std>/json/reader.byn 246:18 - - - true
+411 branch <std>/json/reader.byn 246:18 - - - false
+412 error <std>/json/reader.byn 241:13 JsonReader.readNumber JsonError.syntax fail -
+413 line <std>/json/reader.byn 247:13 - - - -
+414 branch <std>/json/reader.byn 247:19 - - - true
+415 branch <std>/json/reader.byn 247:19 - - - false
+416 line <std>/json/reader.byn 248:17 - - - -
+417 line <std>/json/reader.byn 251:9 - - - -
+418 branch <std>/json/reader.byn 251:12 - - - true
+419 branch <std>/json/reader.byn 251:12 - - - false
+420 branch <std>/json/reader.byn 251:12 - - - true
+421 branch <std>/json/reader.byn 251:12 - - - false
+422 branch <std>/json/reader.byn 251:29 - - - true
+423 branch <std>/json/reader.byn 251:29 - - - false
+424 line <std>/json/reader.byn 252:13 - - - -
+425 line <std>/json/reader.byn 253:13 - - - -
+426 branch <std>/json/reader.byn 253:16 - - - true
+427 branch <std>/json/reader.byn 253:16 - - - false
+428 branch <std>/json/reader.byn 253:16 - - - true
+429 branch <std>/json/reader.byn 253:16 - - - false
+430 branch <std>/json/reader.byn 253:33 - - - true
+431 branch <std>/json/reader.byn 253:33 - - - false
+432 line <std>/json/reader.byn 254:17 - - - -
+433 line <std>/json/reader.byn 256:13 - - - -
+434 branch <std>/json/reader.byn 261:18 - - - true
+435 branch <std>/json/reader.byn 261:18 - - - false
+436 error <std>/json/reader.byn 256:13 JsonReader.readNumber JsonError.syntax fail -
+437 line <std>/json/reader.byn 262:13 - - - -
+438 branch <std>/json/reader.byn 262:19 - - - true
+439 branch <std>/json/reader.byn 262:19 - - - false
+440 line <std>/json/reader.byn 263:17 - - - -
+441 line <std>/json/reader.byn 266:9 - - - -
+442 line <std>/json/reader.byn 267:9 - - - -
+443 line <std>/json/reader.byn 268:16 - - - -
+444 error <std>/json/reader.byn 268:16 JsonReader.readNumber JsonError.syntax fail -
+445 line <std>/json/reader.byn 269:9 - - - -
+446 line <std>/json/reader.byn 270:9 - - - -
+447 line <std>/json/reader.byn 275:9 - - - -
+448 line <std>/json/reader.byn 276:9 - - - -
+449 line <std>/json/reader.byn 277:9 - - - -
+450 line <std>/json/reader.byn 278:9 - - - -
+451 line <std>/json/reader.byn 279:9 - - - -
+452 line <std>/json/reader.byn 280:9 - - - -
+453 line <std>/json/reader.byn 281:13 - - - -
+454 branch <std>/json/reader.byn 286:18 - - - true
+455 branch <std>/json/reader.byn 286:18 - - - false
+456 error <std>/json/reader.byn 281:13 JsonReader.readString JsonError.syntax fail -
+457 line <std>/json/reader.byn 287:13 - - - -
+458 line <std>/json/reader.byn 288:13 - - - -
+459 branch <std>/json/reader.byn 288:16 - - - true
+460 branch <std>/json/reader.byn 288:16 - - - false
+461 line <std>/json/reader.byn 289:17 - - - -
+462 line <std>/json/reader.byn 290:17 - - - -
+463 branch <std>/json/reader.byn 290:46 - - - true
+464 branch <std>/json/reader.byn 290:46 - - - false
+465 line <std>/json/reader.byn 291:17 - - - -
+466 line <std>/json/reader.byn 292:17 - - - -
+467 line <std>/json/reader.byn 294:13 - - - -
+468 branch <std>/json/reader.byn 299:18 - - - true
+469 branch <std>/json/reader.byn 299:18 - - - false
+470 error <std>/json/reader.byn 294:13 JsonReader.readString JsonError.syntax fail -
+471 line <std>/json/reader.byn 300:13 - - - -
+472 branch <std>/json/reader.byn 300:16 - - - true
+473 branch <std>/json/reader.byn 300:16 - - - false
+474 line <std>/json/reader.byn 301:17 - - - -
+475 line <std>/json/reader.byn 302:17 - - - -
+476 line <std>/json/reader.byn 304:13 - - - -
+477 line <std>/json/reader.byn 305:13 - - - -
+478 line <std>/json/reader.byn 306:13 - - - -
+479 line <std>/json/reader.byn 307:13 - - - -
+480 line <std>/json/reader.byn 308:13 - - - -
+481 line <std>/json/reader.byn 309:13 - - - -
+482 branch <std>/json/reader.byn 309:16 - - - true
+483 branch <std>/json/reader.byn 309:16 - - - false
+484 branch <std>/json/reader.byn 309:41 - - - true
+485 branch <std>/json/reader.byn 309:41 - - - false
+486 branch <std>/json/reader.byn 309:16 - - - true
+487 branch <std>/json/reader.byn 309:16 - - - false
+488 branch <std>/json/reader.byn 309:28 - - - true
+489 branch <std>/json/reader.byn 309:28 - - - false
+490 line <std>/json/reader.byn 310:17 - - - -
+491 line <std>/json/reader.byn 311:17 - - - -
+492 line <std>/json/reader.byn 312:20 - - - -
+493 branch <std>/json/reader.byn 312:23 - - - true
+494 branch <std>/json/reader.byn 312:23 - - - false
+495 line <std>/json/reader.byn 313:17 - - - -
+496 line <std>/json/reader.byn 314:17 - - - -
+497 line <std>/json/reader.byn 315:20 - - - -
+498 branch <std>/json/reader.byn 315:23 - - - true
+499 branch <std>/json/reader.byn 315:23 - - - false
+500 line <std>/json/reader.byn 316:17 - - - -
+501 line <std>/json/reader.byn 317:17 - - - -
+502 line <std>/json/reader.byn 318:20 - - - -
+503 branch <std>/json/reader.byn 318:23 - - - true
+504 branch <std>/json/reader.byn 318:23 - - - false
+505 line <std>/json/reader.byn 319:17 - - - -
+506 line <std>/json/reader.byn 320:17 - - - -
+507 line <std>/json/reader.byn 321:20 - - - -
+508 branch <std>/json/reader.byn 321:23 - - - true
+509 branch <std>/json/reader.byn 321:23 - - - false
+510 line <std>/json/reader.byn 322:17 - - - -
+511 line <std>/json/reader.byn 323:17 - - - -
+512 line <std>/json/reader.byn 324:20 - - - -
+513 branch <std>/json/reader.byn 324:23 - - - true
+514 branch <std>/json/reader.byn 324:23 - - - false
+515 line <std>/json/reader.byn 325:17 - - - -
+516 line <std>/json/reader.byn 326:17 - - - -
+517 line <std>/json/reader.byn 327:20 - - - -
+518 branch <std>/json/reader.byn 327:23 - - - true
+519 branch <std>/json/reader.byn 327:23 - - - false
+520 line <std>/json/reader.byn 328:17 - - - -
+521 line <std>/json/reader.byn 329:17 - - - -
+522 error <std>/json/reader.byn 329:26 JsonReader.readString JsonError.syntax try -
+523 error <std>/json/reader.byn 329:26 JsonReader.readString JsonError.tooDeep try -
+524 error <std>/json/reader.byn 329:26 JsonReader.readString JsonError.nonFinite try -
+525 error <std>/json/reader.byn 329:26 JsonReader.readString JsonError.nestedTooDeep try -
+526 line <std>/json/reader.byn 330:17 - - - -
+527 branch <std>/json/reader.byn 330:20 - - - true
+528 branch <std>/json/reader.byn 330:20 - - - false
+529 line <std>/json/reader.byn 331:21 - - - -
+530 branch <std>/json/reader.byn 336:26 - - - true
+531 branch <std>/json/reader.byn 336:26 - - - false
+532 error <std>/json/reader.byn 331:21 JsonReader.readString JsonError.syntax fail -
+533 line <std>/json/reader.byn 337:21 - - - -
+534 line <std>/json/reader.byn 338:21 - - - -
+535 line <std>/json/reader.byn 339:21 - - - -
+536 error <std>/json/reader.byn 339:31 JsonReader.readString JsonError.syntax try -
+537 error <std>/json/reader.byn 339:31 JsonReader.readString JsonError.tooDeep try -
+538 error <std>/json/reader.byn 339:31 JsonReader.readString JsonError.nonFinite try -
+539 error <std>/json/reader.byn 339:31 JsonReader.readString JsonError.nestedTooDeep try -
+540 line <std>/json/reader.byn 340:21 - - - -
+541 branch <std>/json/reader.byn 345:26 - - - true
+542 branch <std>/json/reader.byn 345:26 - - - false
+543 error <std>/json/reader.byn 340:21 JsonReader.readString JsonError.syntax fail -
+544 line <std>/json/reader.byn 347:21 - - - -
+545 line <std>/json/reader.byn 348:24 - - - -
+546 branch <std>/json/reader.byn 348:27 - - - true
+547 branch <std>/json/reader.byn 348:27 - - - false
+548 line <std>/json/reader.byn 349:21 - - - -
+549 error <std>/json/reader.byn 349:21 JsonReader.readString JsonError.syntax fail -
 550 line <std>/json/reader.byn 351:17 - - - -
-551 line <std>/json/reader.byn 352:20 - - - -
-552 branch <std>/json/reader.byn 352:23 - - - true
-553 branch <std>/json/reader.byn 352:23 - - - false
-554 branch <std>/json/reader.byn 352:23 - - - true
-555 branch <std>/json/reader.byn 352:23 - - - false
-556 branch <std>/json/reader.byn 352:35 - - - true
-557 branch <std>/json/reader.byn 352:35 - - - false
-558 line <std>/json/reader.byn 353:17 - - - -
-559 line <std>/json/reader.byn 354:20 - - - -
-560 branch <std>/json/reader.byn 354:23 - - - true
-561 branch <std>/json/reader.byn 354:23 - - - false
-562 branch <std>/json/reader.byn 354:23 - - - true
-563 branch <std>/json/reader.byn 354:23 - - - false
-564 branch <std>/json/reader.byn 354:35 - - - true
-565 branch <std>/json/reader.byn 354:35 - - - false
-566 line <std>/json/reader.byn 355:17 - - - -
-567 line <std>/json/reader.byn 357:17 - - - -
-568 error <std>/json/reader.byn 357:17 JsonReader.hex4 JsonError.syntax fail -
-569 line <std>/json/reader.byn 359:13 - - - -
-570 line <std>/json/reader.byn 360:13 - - - -
-571 line <std>/json/reader.byn 362:9 - - - -
-572 line <std>/json/value.byn 24:9 - - - -
-573 line <std>/json/value.byn 25:9 - - - -
-574 error <std>/json/value.byn 25:22 Json.parse JsonError.syntax try -
-575 error <std>/json/value.byn 25:22 Json.parse JsonError.tooDeep try -
-576 error <std>/json/value.byn 25:22 Json.parse JsonError.nonFinite try -
-577 error <std>/json/value.byn 25:22 Json.parse JsonError.nestedTooDeep try -
-578 line <std>/json/value.byn 26:9 - - - -
-579 error <std>/json/value.byn 26:21 Json.parse JsonError.syntax try -
-580 error <std>/json/value.byn 26:21 Json.parse JsonError.tooDeep try -
-581 error <std>/json/value.byn 26:21 Json.parse JsonError.nonFinite try -
-582 error <std>/json/value.byn 26:21 Json.parse JsonError.nestedTooDeep try -
-583 line <std>/json/value.byn 27:9 - - - -
-584 error <std>/json/value.byn 27:17 Json.parse JsonError.syntax try -
-585 error <std>/json/value.byn 27:17 Json.parse JsonError.tooDeep try -
-586 error <std>/json/value.byn 27:17 Json.parse JsonError.nonFinite try -
-587 error <std>/json/value.byn 27:17 Json.parse JsonError.nestedTooDeep try -
-588 line <std>/json/value.byn 28:9 - - - -
-589 line <std>/json/value.byn 37:9 - - - -
-590 line <std>/json/value.byn 38:9 - - - -
-591 error <std>/json/value.byn 38:9 Json.encode JsonError.syntax try -
-592 error <std>/json/value.byn 38:9 Json.encode JsonError.tooDeep try -
-593 error <std>/json/value.byn 38:9 Json.encode JsonError.nonFinite try -
-594 error <std>/json/value.byn 38:9 Json.encode JsonError.nestedTooDeep try -
-595 line <std>/json/value.byn 39:9 - - - -
-596 line std-json.byn 5:5 - - - -
-597 line std-json.byn 7:13 - - - -
-598 line std-json.byn 8:13 - - - -
-599 line std-json.byn 11:13 - - - -
-600 line std-json.byn 12:13 - - - -
-601 line std-json.byn 16:5 - - - -
-602 line std-json.byn 17:5 - - - -
-603 branch std-json.byn 17:8 - - - true
-604 branch std-json.byn 17:8 - - - false
-605 line std-json.byn 18:9 - - - -
-606 line std-json.byn 19:13 - - - -
-607 branch std-json.byn 19:16 - - - true
-608 branch std-json.byn 19:16 - - - false
-609 branch std-json.byn 19:16 - - - true
-610 branch std-json.byn 19:16 - - - false
-611 branch std-json.byn 19:35 - - - true
-612 branch std-json.byn 19:35 - - - false
-613 line std-json.byn 19:64 - - - -
-614 line std-json.byn 22:5 - - - -
-615 line std-json.byn 23:5 - - - -
-616 line std-json.byn 27:5 - - - -
-617 line std-json.byn 28:5 - - - -
-618 line std-json.byn 29:5 - - - -
+551 line <std>/json/reader.byn 353:17 - - - -
+552 error <std>/json/reader.byn 353:17 JsonReader.readString JsonError.syntax fail -
+553 line <std>/json/reader.byn 355:13 - - - -
+554 line <std>/json/reader.byn 361:9 - - - -
+555 line <std>/json/reader.byn 362:9 - - - -
+556 line <std>/json/reader.byn 363:13 - - - -
+557 line <std>/json/reader.byn 364:13 - - - -
+558 line <std>/json/reader.byn 365:13 - - - -
+559 branch <std>/json/reader.byn 365:16 - - - true
+560 branch <std>/json/reader.byn 365:16 - - - false
+561 branch <std>/json/reader.byn 365:16 - - - true
+562 branch <std>/json/reader.byn 365:16 - - - false
+563 branch <std>/json/reader.byn 365:28 - - - true
+564 branch <std>/json/reader.byn 365:28 - - - false
+565 line <std>/json/reader.byn 366:17 - - - -
+566 line <std>/json/reader.byn 367:20 - - - -
+567 branch <std>/json/reader.byn 367:23 - - - true
+568 branch <std>/json/reader.byn 367:23 - - - false
+569 branch <std>/json/reader.byn 367:23 - - - true
+570 branch <std>/json/reader.byn 367:23 - - - false
+571 branch <std>/json/reader.byn 367:35 - - - true
+572 branch <std>/json/reader.byn 367:35 - - - false
+573 line <std>/json/reader.byn 368:17 - - - -
+574 line <std>/json/reader.byn 369:20 - - - -
+575 branch <std>/json/reader.byn 369:23 - - - true
+576 branch <std>/json/reader.byn 369:23 - - - false
+577 branch <std>/json/reader.byn 369:23 - - - true
+578 branch <std>/json/reader.byn 369:23 - - - false
+579 branch <std>/json/reader.byn 369:35 - - - true
+580 branch <std>/json/reader.byn 369:35 - - - false
+581 line <std>/json/reader.byn 370:17 - - - -
+582 line <std>/json/reader.byn 372:17 - - - -
+583 error <std>/json/reader.byn 372:17 JsonReader.hex4 JsonError.syntax fail -
+584 line <std>/json/reader.byn 374:13 - - - -
+585 line <std>/json/reader.byn 375:13 - - - -
+586 line <std>/json/reader.byn 377:9 - - - -
+587 line <std>/json/value.byn 24:9 - - - -
+588 line <std>/json/value.byn 25:9 - - - -
+589 error <std>/json/value.byn 25:22 Json.parse JsonError.syntax try -
+590 error <std>/json/value.byn 25:22 Json.parse JsonError.tooDeep try -
+591 error <std>/json/value.byn 25:22 Json.parse JsonError.nonFinite try -
+592 error <std>/json/value.byn 25:22 Json.parse JsonError.nestedTooDeep try -
+593 line <std>/json/value.byn 26:9 - - - -
+594 error <std>/json/value.byn 26:21 Json.parse JsonError.syntax try -
+595 error <std>/json/value.byn 26:21 Json.parse JsonError.tooDeep try -
+596 error <std>/json/value.byn 26:21 Json.parse JsonError.nonFinite try -
+597 error <std>/json/value.byn 26:21 Json.parse JsonError.nestedTooDeep try -
+598 line <std>/json/value.byn 27:9 - - - -
+599 error <std>/json/value.byn 27:17 Json.parse JsonError.syntax try -
+600 error <std>/json/value.byn 27:17 Json.parse JsonError.tooDeep try -
+601 error <std>/json/value.byn 27:17 Json.parse JsonError.nonFinite try -
+602 error <std>/json/value.byn 27:17 Json.parse JsonError.nestedTooDeep try -
+603 line <std>/json/value.byn 28:9 - - - -
+604 line <std>/json/value.byn 37:9 - - - -
+605 line <std>/json/value.byn 38:9 - - - -
+606 error <std>/json/value.byn 38:9 Json.encode JsonError.syntax try -
+607 error <std>/json/value.byn 38:9 Json.encode JsonError.tooDeep try -
+608 error <std>/json/value.byn 38:9 Json.encode JsonError.nonFinite try -
+609 error <std>/json/value.byn 38:9 Json.encode JsonError.nestedTooDeep try -
+610 line <std>/json/value.byn 39:9 - - - -
+611 line std-json.byn 5:5 - - - -
+612 line std-json.byn 7:13 - - - -
+613 line std-json.byn 8:13 - - - -
+614 line std-json.byn 11:13 - - - -
+615 line std-json.byn 12:13 - - - -
+616 line std-json.byn 16:5 - - - -
+617 line std-json.byn 17:5 - - - -
+618 branch std-json.byn 17:8 - - - true
+619 branch std-json.byn 17:8 - - - false
+620 line std-json.byn 18:9 - - - -
+621 line std-json.byn 19:13 - - - -
+622 branch std-json.byn 19:16 - - - true
+623 branch std-json.byn 19:16 - - - false
+624 branch std-json.byn 19:16 - - - true
+625 branch std-json.byn 19:16 - - - false
+626 branch std-json.byn 19:35 - - - true
+627 branch std-json.byn 19:35 - - - false
+628 line std-json.byn 19:64 - - - -
+629 line std-json.byn 22:5 - - - -
+630 line std-json.byn 23:5 - - - -
+631 line std-json.byn 27:5 - - - -
+632 line std-json.byn 28:5 - - - -
+633 line std-json.byn 29:5 - - - -
+634 function <std>/json/reader.byn 381:6 isDigit - - -
+635 function <std>/json/value.byn 44:11 treeOf - - -
+636 function <std>/json/value.byn 74:6 encodeInto - - -
+637 function <std>/json/value.byn 113:6 numberInto - - -
+638 function <std>/json/value.byn 123:6 isNumberText - - -
+639 function <std>/json/value.byn 130:6 separate - - -
+640 function <std>/json/value.byn 137:6 newline - - -
+641 function <std>/json/value.byn 145:6 quoteInto - - -
+642 function <std>/json/value.byn 176:6 unitInto - - -
+643 function <std>/json/reader.byn 60:30 JsonReader.over - - -
+644 function <std>/json/reader.byn 66:23 JsonReader.next - - -
+645 function <std>/json/reader.byn 78:16 JsonReader.nextToken - - -
+646 function <std>/json/reader.byn 142:8 JsonReader.peek - - -
+647 function <std>/json/reader.byn 144:10 JsonReader.skipSpace - - -
+648 function <std>/json/reader.byn 158:9 JsonReader.columnAt - - -
+649 function <std>/json/reader.byn 161:10 JsonReader.finishValue - - -
+650 function <std>/json/reader.byn 171:15 JsonReader.close - - -
+651 function <std>/json/reader.byn 178:15 JsonReader.openContainer - - -
+652 function <std>/json/reader.byn 186:15 JsonReader.readValue - - -
+653 function <std>/json/reader.byn 212:10 JsonReader.literal - - -
+654 function <std>/json/reader.byn 219:15 JsonReader.readNumber - - -
+655 function <std>/json/reader.byn 274:12 JsonReader.readString - - -
+656 function <std>/json/reader.byn 360:9 JsonReader.hex4 - - -
+657 function <std>/json/value.byn 23:40 Json.parse - - -
+658 function <std>/json/value.byn 36:26 Json.encode - - -
+659 function std-json.byn 4:6 show - - -
+660 function std-json.byn 26:6 main - - -
 == strbuf-append-repeated-negative.byn
 count 5 statements 5 branches 0 errors 0
 0 line strbuf-append-repeated-negative.byn 1:1 - - - -
@@ -5881,7 +6484,7 @@ count 6 statements 6 branches 0 errors 0
 4 line strbuf-finish-then-append.byn 5:1 - - - -
 5 line strbuf-finish-then-append.byn 6:1 - - - -
 == strbuf-grow.byn
-count 22 statements 20 branches 1 errors 0
+count 24 statements 20 branches 1 errors 0
 0 line strbuf-grow.byn 2:5 - - - -
 1 line strbuf-grow.byn 3:5 - - - -
 2 line strbuf-grow.byn 4:9 - - - -
@@ -5904,6 +6507,8 @@ count 22 statements 20 branches 1 errors 0
 19 line strbuf-grow.byn 28:5 - - - -
 20 line strbuf-grow.byn 29:5 - - - -
 21 line strbuf-grow.byn 30:5 - - - -
+22 function strbuf-grow.byn 1:5 fill - - -
+23 function strbuf-grow.byn 15:6 main - - -
 == strbuf-insert-splits-rune.byn
 count 6 statements 6 branches 0 errors 0
 0 line strbuf-insert-splits-rune.byn 1:1 - - - -
@@ -5913,7 +6518,7 @@ count 6 statements 6 branches 0 errors 0
 4 line strbuf-insert-splits-rune.byn 5:1 - - - -
 5 line strbuf-insert-splits-rune.byn 6:1 - - - -
 == strbuf-insert.byn
-count 25 statements 25 branches 0 errors 0
+count 26 statements 25 branches 0 errors 0
 0 line strbuf-insert.byn 10:1 - - - -
 1 line strbuf-insert.byn 11:1 - - - -
 2 line strbuf-insert.byn 12:1 - - - -
@@ -5939,6 +6544,7 @@ count 25 statements 25 branches 0 errors 0
 22 line strbuf-insert.byn 34:1 - - - -
 23 line strbuf-insert.byn 35:1 - - - -
 24 line strbuf-insert.byn 6:9 - - - -
+25 function strbuf-insert.byn 5:17 Point.formatInto - - -
 == strbuf-loan-safe-members.byn
 count 10 statements 10 branches 0 errors 0
 0 line strbuf-loan-safe-members.byn 2:1 - - - -
@@ -5966,13 +6572,14 @@ count 12 statements 12 branches 0 errors 0
 10 line strbuf-over.byn 12:1 - - - -
 11 line strbuf-over.byn 13:1 - - - -
 == string-case.byn
-count 4 statements 4 branches 0 errors 0
+count 5 statements 4 branches 0 errors 0
 0 line string-case.byn 3:5 - - - -
 1 line string-case.byn 4:5 - - - -
 2 line string-case.byn 5:5 - - - -
 3 line string-case.byn 6:5 - - - -
+4 function string-case.byn 2:6 main - - -
 == string-copies.byn
-count 9 statements 9 branches 0 errors 0
+count 10 statements 9 branches 0 errors 0
 0 line string-copies.byn 3:5 - - - -
 1 line string-copies.byn 4:5 - - - -
 2 line string-copies.byn 5:5 - - - -
@@ -5982,8 +6589,9 @@ count 9 statements 9 branches 0 errors 0
 6 line string-copies.byn 9:5 - - - -
 7 line string-copies.byn 10:5 - - - -
 8 line string-copies.byn 11:5 - - - -
+9 function string-copies.byn 2:6 main - - -
 == string-copy-default.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line string-copy-default.byn 3:5 - - - -
 1 line string-copy-default.byn 4:5 - - - -
 2 line string-copy-default.byn 5:5 - - - -
@@ -5993,8 +6601,10 @@ count 9 statements 9 branches 0 errors 0
 6 line string-copy-default.byn 12:5 - - - -
 7 line string-copy-default.byn 13:5 - - - -
 8 line string-copy-default.byn 14:5 - - - -
+9 function string-copy-default.byn 2:8 keep - - -
+10 function string-copy-default.byn 11:6 main - - -
 == string-from-invalid.byn
-count 18 statements 17 branches 0 errors 1
+count 20 statements 17 branches 0 errors 1
 0 line string-from-invalid.byn 3:5 - - - -
 1 line string-from-invalid.byn 6:5 - - - -
 2 line string-from-invalid.byn 7:5 - - - -
@@ -6013,8 +6623,10 @@ count 18 statements 17 branches 0 errors 1
 15 line string-from-invalid.byn 23:5 - - - -
 16 line string-from-invalid.byn 24:5 - - - -
 17 error string-from-invalid.byn 24:13 main Utf8Error.invalidSequence try -
+18 function string-from-invalid.byn 2:8 describe - - -
+19 function string-from-invalid.byn 11:6 main - - -
 == string-from.byn
-count 23 statements 18 branches 0 errors 5
+count 25 statements 18 branches 0 errors 5
 0 line string-from.byn 3:5 - - - -
 1 line string-from.byn 4:5 - - - -
 2 line string-from.byn 5:5 - - - -
@@ -6038,10 +6650,13 @@ count 23 statements 18 branches 0 errors 5
 20 line string-from.byn 21:5 - - - -
 21 line string-from.byn 22:5 - - - -
 22 line string-from.byn 23:5 - - - -
+23 function string-from.byn 2:8 decode - - -
+24 function string-from.byn 11:6 main - - -
 == string-lowercase-unicode.byn
-count 2 statements 2 branches 0 errors 0
+count 3 statements 2 branches 0 errors 0
 0 line string-lowercase-unicode.byn 4:5 - - - -
 1 line string-lowercase-unicode.byn 5:9 - - - -
+2 function string-lowercase-unicode.byn 3:6 main - - -
 == string-of-bytes.byn
 count 5 statements 5 branches 0 errors 0
 0 line string-of-bytes.byn 2:1 - - - -
@@ -6061,12 +6676,13 @@ count 4 statements 4 branches 0 errors 0
 2 line string-padded.byn 4:1 - - - -
 3 line string-padded.byn 5:1 - - - -
 == string-position.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line string-position.byn 3:5 - - - -
 1 line string-position.byn 4:5 - - - -
 2 line string-position.byn 5:5 - - - -
 3 line string-position.byn 6:5 - - - -
 4 line string-position.byn 7:5 - - - -
+5 function string-position.byn 2:6 main - - -
 == string-radix.byn
 count 8 statements 8 branches 0 errors 0
 0 line string-radix.byn 1:1 - - - -
@@ -6078,10 +6694,11 @@ count 8 statements 8 branches 0 errors 0
 6 line string-radix.byn 7:1 - - - -
 7 line string-radix.byn 8:1 - - - -
 == string-rune-count.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line string-rune-count.byn 3:5 - - - -
 1 line string-rune-count.byn 4:5 - - - -
 2 line string-rune-count.byn 5:5 - - - -
+3 function string-rune-count.byn 2:6 main - - -
 == string-rune-views.byn
 count 6 statements 6 branches 0 errors 0
 0 line string-rune-views.byn 2:1 - - - -
@@ -6091,15 +6708,16 @@ count 6 statements 6 branches 0 errors 0
 4 line string-rune-views.byn 8:1 - - - -
 5 line string-rune-views.byn 9:1 - - - -
 == string-trimmed.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line string-trimmed.byn 3:5 - - - -
 1 line string-trimmed.byn 4:5 - - - -
 2 line string-trimmed.byn 5:5 - - - -
 3 line string-trimmed.byn 6:5 - - - -
 4 line string-trimmed.byn 7:5 - - - -
 5 line string-trimmed.byn 8:5 - - - -
+6 function string-trimmed.byn 2:6 main - - -
 == string-views.byn
-count 14 statements 14 branches 0 errors 0
+count 15 statements 14 branches 0 errors 0
 0 line string-views.byn 3:5 - - - -
 1 line string-views.byn 4:5 - - - -
 2 line string-views.byn 5:9 - - - -
@@ -6114,20 +6732,24 @@ count 14 statements 14 branches 0 errors 0
 11 line string-views.byn 18:9 - - - -
 12 line string-views.byn 20:5 - - - -
 13 line string-views.byn 21:9 - - - -
+14 function string-views.byn 2:6 main - - -
 == struct-default-forward-struct.byn
 count 2 statements 2 branches 0 errors 0
 0 line struct-default-forward-struct.byn 3:1 - - - -
 1 line struct-default-forward-struct.byn 4:1 - - - -
 == struct-field-enum.byn
-count 6 statements 5 branches 0 errors 1
+count 9 statements 5 branches 0 errors 1
 0 line struct-field-enum.byn 13:5 - - - -
 1 line struct-field-enum.byn 14:5 - - - -
 2 line struct-field-enum.byn 15:5 - - - -
 3 line struct-field-enum.byn 16:9 - - - -
 4 line struct-field-enum.byn 18:5 - - - -
 5 error struct-field-enum.byn 1:1 Booking.requires ValidationError.invalid fail -
+6 function struct-field-enum.byn 7:8 describe - - -
+7 function struct-field-enum.byn 12:6 main - - -
+8 function struct-field-enum.byn 1:8 Booking.requires - - -
 == struct-literal-colon.byn
-count 9 statements 9 branches 0 errors 0
+count 11 statements 9 branches 0 errors 0
 0 line struct-literal-colon.byn 19:1 - - - -
 1 line struct-literal-colon.byn 20:1 - - - -
 2 line struct-literal-colon.byn 21:1 - - - -
@@ -6137,8 +6759,10 @@ count 9 statements 9 branches 0 errors 0
 6 line struct-literal-colon.byn 25:1 - - - -
 7 line struct-literal-colon.byn 5:9 - - - -
 8 line struct-literal-colon.byn 15:9 - - - -
+9 function struct-literal-colon.byn 4:10 Money.formatInto - - -
+10 function struct-literal-colon.byn 14:10 LineItem.formatInto - - -
 == struct-requires.byn
-count 24 statements 18 branches 0 errors 6
+count 29 statements 18 branches 0 errors 6
 0 error struct-requires.byn 11:58 built ValidationError.invalid try -
 1 line struct-requires.byn 14:5 - - - -
 2 error struct-requires.byn 14:12 grown ValidationError.invalid try -
@@ -6163,8 +6787,13 @@ count 24 statements 18 branches 0 errors 6
 21 line struct-requires.byn 36:1 - - - -
 22 error struct-requires.byn 1:25 Qty.requires ValidationError.invalid fail -
 23 error struct-requires.byn 3:1 Box.requires ValidationError.invalid fail -
+24 function struct-requires.byn 11:5 built - - -
+25 function struct-requires.byn 13:5 grown - - -
+26 function struct-requires.byn 17:5 doubled - - -
+27 function struct-requires.byn 1:15 Qty.requires - - -
+28 function struct-requires.byn 3:8 Box.requires - - -
 == structs.byn
-count 16 statements 16 branches 0 errors 0
+count 21 statements 16 branches 0 errors 0
 0 line structs.byn 27:1 - - - -
 1 line structs.byn 28:1 - - - -
 2 line structs.byn 29:1 - - - -
@@ -6181,8 +6810,13 @@ count 16 statements 16 branches 0 errors 0
 13 line structs.byn 8:9 - - - -
 14 line structs.byn 9:9 - - - -
 15 line structs.byn 17:9 - - - -
+16 function structs.byn 5:9 Point.sum - - -
+17 function structs.byn 7:10 Point.shift - - -
+18 function structs.byn 12:18 Point.origin - - -
+19 function structs.byn 14:9 Point.dot - - -
+20 function structs.byn 16:10 Point.formatInto - - -
 == style-fix-conditions-patterns-fixed.byn
-count 50 statements 24 branches 13 errors 0
+count 69 statements 24 branches 13 errors 0
 0 line style-fix-conditions-patterns-fixed.byn 14:5 - - - -
 1 line style-fix-conditions-patterns-fixed.byn 18:5 - - - -
 2 line style-fix-conditions-patterns-fixed.byn 22:5 - - - -
@@ -6233,8 +6867,27 @@ count 50 statements 24 branches 13 errors 0
 47 line style-fix-conditions-patterns-fixed.byn 94:5 - - - -
 48 line style-fix-conditions-patterns-fixed.byn 95:5 - - - -
 49 line style-fix-conditions-patterns-fixed.byn 96:5 - - - -
+50 function style-fix-conditions-patterns-fixed.byn 13:6 digit - - -
+51 function style-fix-conditions-patterns-fixed.byn 17:6 small - - -
+52 function style-fix-conditions-patterns-fixed.byn 21:6 additive - - -
+53 function style-fix-conditions-patterns-fixed.byn 26:6 mixed - - -
+54 function style-fix-conditions-patterns-fixed.byn 30:6 named - - -
+55 function style-fix-conditions-patterns-fixed.byn 34:6 field - - -
+56 function style-fix-conditions-patterns-fixed.byn 38:6 indexed - - -
+57 function style-fix-conditions-patterns-fixed.byn 42:6 control - - -
+58 function style-fix-conditions-patterns-fixed.byn 46:6 flipped - - -
+59 function style-fix-conditions-patterns-fixed.byn 51:6 lone - - -
+60 function style-fix-conditions-patterns-fixed.byn 56:6 between - - -
+61 function style-fix-conditions-patterns-fixed.byn 61:5 size - - -
+62 function style-fix-conditions-patterns-fixed.byn 65:6 calls - - -
+63 function style-fix-conditions-patterns-fixed.byn 70:6 partial - - -
+64 function style-fix-conditions-patterns-fixed.byn 75:6 single - - -
+65 function style-fix-conditions-patterns-fixed.byn 79:6 reversed - - -
+66 function style-fix-conditions-patterns-fixed.byn 83:6 floats - - -
+67 function style-fix-conditions-patterns-fixed.byn 87:6 optional - - -
+68 function style-fix-conditions-patterns-fixed.byn 91:6 main - - -
 == style-fix-conditions-patterns.byn
-count 94 statements 24 branches 35 errors 0
+count 113 statements 24 branches 35 errors 0
 0 line style-fix-conditions-patterns.byn 14:5 - - - -
 1 branch style-fix-conditions-patterns.byn 14:12 - - - true
 2 branch style-fix-conditions-patterns.byn 14:12 - - - false
@@ -6329,8 +6982,27 @@ count 94 statements 24 branches 35 errors 0
 91 line style-fix-conditions-patterns.byn 94:5 - - - -
 92 line style-fix-conditions-patterns.byn 95:5 - - - -
 93 line style-fix-conditions-patterns.byn 96:5 - - - -
+94 function style-fix-conditions-patterns.byn 13:6 digit - - -
+95 function style-fix-conditions-patterns.byn 17:6 small - - -
+96 function style-fix-conditions-patterns.byn 21:6 additive - - -
+97 function style-fix-conditions-patterns.byn 26:6 mixed - - -
+98 function style-fix-conditions-patterns.byn 30:6 named - - -
+99 function style-fix-conditions-patterns.byn 34:6 field - - -
+100 function style-fix-conditions-patterns.byn 38:6 indexed - - -
+101 function style-fix-conditions-patterns.byn 42:6 control - - -
+102 function style-fix-conditions-patterns.byn 46:6 flipped - - -
+103 function style-fix-conditions-patterns.byn 51:6 lone - - -
+104 function style-fix-conditions-patterns.byn 56:6 between - - -
+105 function style-fix-conditions-patterns.byn 61:5 size - - -
+106 function style-fix-conditions-patterns.byn 65:6 calls - - -
+107 function style-fix-conditions-patterns.byn 70:6 partial - - -
+108 function style-fix-conditions-patterns.byn 75:6 single - - -
+109 function style-fix-conditions-patterns.byn 79:6 reversed - - -
+110 function style-fix-conditions-patterns.byn 83:6 floats - - -
+111 function style-fix-conditions-patterns.byn 87:6 optional - - -
+112 function style-fix-conditions-patterns.byn 91:6 main - - -
 == style-fix-literals-empty-fixed.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line style-fix-literals-empty-fixed.byn 14:5 - - - -
 1 line style-fix-literals-empty-fixed.byn 15:5 - - - -
 2 line style-fix-literals-empty-fixed.byn 16:5 - - - -
@@ -6338,8 +7010,9 @@ count 7 statements 7 branches 0 errors 0
 4 line style-fix-literals-empty-fixed.byn 18:5 - - - -
 5 line style-fix-literals-empty-fixed.byn 19:5 - - - -
 6 line style-fix-literals-empty-fixed.byn 20:5 - - - -
+7 function style-fix-literals-empty-fixed.byn 13:6 main - - -
 == style-fix-literals-empty.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line style-fix-literals-empty.byn 14:5 - - - -
 1 line style-fix-literals-empty.byn 15:5 - - - -
 2 line style-fix-literals-empty.byn 16:5 - - - -
@@ -6347,8 +7020,9 @@ count 7 statements 7 branches 0 errors 0
 4 line style-fix-literals-empty.byn 18:5 - - - -
 5 line style-fix-literals-empty.byn 19:5 - - - -
 6 line style-fix-literals-empty.byn 20:5 - - - -
+7 function style-fix-literals-empty.byn 13:6 main - - -
 == style-fix-optionals-bind-fixed.byn
-count 51 statements 41 branches 5 errors 0
+count 62 statements 41 branches 5 errors 0
 0 line style-fix-optionals-bind-fixed.byn 3:5 - - - -
 1 line style-fix-optionals-bind-fixed.byn 4:9 - - - -
 2 branch style-fix-optionals-bind-fixed.byn 4:21 - - - true
@@ -6400,16 +7074,33 @@ count 51 statements 41 branches 5 errors 0
 48 line style-fix-optionals-bind-fixed.byn 71:5 - - - -
 49 line style-fix-optionals-bind-fixed.byn 72:5 - - - -
 50 line style-fix-optionals-bind-fixed.byn 73:5 - - - -
+51 function style-fix-optionals-bind-fixed.byn 2:6 find - - -
+52 function style-fix-optionals-bind-fixed.byn 9:5 viaReturn - - -
+53 function style-fix-optionals-bind-fixed.byn 15:5 viaLongReturn - - -
+54 function style-fix-optionals-bind-fixed.byn 21:5 viaParameter - - -
+55 function style-fix-optionals-bind-fixed.byn 26:5 viaLet - - -
+56 function style-fix-optionals-bind-fixed.byn 32:5 viaWhile - - -
+57 function style-fix-optionals-bind-fixed.byn 42:5 viaContinue - - -
+58 function style-fix-optionals-bind-fixed.byn 51:5 hitOnly - - -
+59 function style-fix-optionals-bind-fixed.byn 58:5 inAnd - - -
+60 function style-fix-optionals-bind-fixed.byn 63:5 varOperand - - -
+61 function style-fix-optionals-bind-fixed.byn 70:6 main - - -
 == style-fix-optionals-bind.byn
 errors
 == style-fix-sections-banner-fixed.byn
-count 1 statements 1 branches 0 errors 0
+count 4 statements 1 branches 0 errors 0
 0 line style-fix-sections-banner-fixed.byn 11:5 - - - -
+1 function style-fix-sections-banner-fixed.byn 4:5 one - - -
+2 function style-fix-sections-banner-fixed.byn 7:5 two - - -
+3 function style-fix-sections-banner-fixed.byn 9:6 main - - -
 == style-fix-sections-banner.byn
-count 1 statements 1 branches 0 errors 0
+count 4 statements 1 branches 0 errors 0
 0 line style-fix-sections-banner.byn 11:5 - - - -
+1 function style-fix-sections-banner.byn 4:5 one - - -
+2 function style-fix-sections-banner.byn 7:5 two - - -
+3 function style-fix-sections-banner.byn 9:6 main - - -
 == suq-money.byn
-count 55 statements 29 branches 10 errors 5
+count 63 statements 29 branches 10 errors 5
 0 line suq-money.byn 61:5 - - - -
 1 line suq-money.byn 62:27 - - - -
 2 line suq-money.byn 64:5 - - - -
@@ -6465,8 +7156,16 @@ count 55 statements 29 branches 10 errors 5
 52 branch suq-money.byn 55:27 - - - true
 53 branch suq-money.byn 55:27 - - - false
 54 line suq-money.byn 56:9 - - - -
+55 function suq-money.byn 10:8 code - - -
+56 function suq-money.byn 60:8 addText - - -
+57 function suq-money.byn 67:6 tryAdd - - -
+58 function suq-money.byn 26:18 Money.plus - - -
+59 function suq-money.byn 32:18 Money.minus - - -
+60 function suq-money.byn 37:18 Money.times - - -
+61 function suq-money.byn 40:18 Money.atRate - - -
+62 function suq-money.byn 46:17 Money.formatInto - - -
 == suq-order.byn
-count 186 statements 67 branches 30 errors 23
+count 203 statements 67 branches 30 errors 23
 0 line suq-order.byn 189:1 - - - -
 1 line suq-order.byn 190:1 - - - -
 2 error suq-order.byn 190:1 main OrderError.wrongState try -
@@ -6653,8 +7352,25 @@ count 186 statements 67 branches 30 errors 23
 183 branch suq-order.byn 173:50 - - - false
 184 error suq-order.byn 173:9 Order.cancel OrderError.wrongState fail -
 185 line suq-order.byn 174:9 - - - -
+186 function suq-order.byn 12:8 code - - -
+187 function suq-order.byn 178:8 errorName - - -
+188 function suq-order.byn 186:6 tea - - -
+189 function suq-order.byn 28:18 Money.plus - - -
+190 function suq-order.byn 34:18 Money.minus - - -
+191 function suq-order.byn 39:18 Money.times - - -
+192 function suq-order.byn 42:18 Money.atRate - - -
+193 function suq-order.byn 48:17 Money.formatInto - - -
+194 function suq-order.byn 106:18 Order.total - - -
+195 function suq-order.byn 114:19 Order.statusLabel - - -
+196 function suq-order.byn 122:19 Order.tracking - - -
+197 function suq-order.byn 130:17 Order.addLine - - -
+198 function suq-order.byn 138:17 Order.removeLine - - -
+199 function suq-order.byn 145:17 Order.place - - -
+200 function suq-order.byn 155:17 Order.markPaid - - -
+201 function suq-order.byn 160:17 Order.markShipped - - -
+202 function suq-order.byn 172:17 Order.cancel - - -
 == suq-packing.byn
-count 106 statements 75 branches 15 errors 1
+count 113 statements 75 branches 15 errors 1
 0 line suq-packing.byn 32:5 - - - -
 1 line suq-packing.byn 33:9 - - - -
 2 branch suq-packing.byn 33:21 - - - true
@@ -6761,8 +7477,15 @@ count 106 statements 75 branches 15 errors 1
 103 branch suq-packing.byn 10:64 - - - false
 104 branch suq-packing.byn 10:88 - - - true
 105 branch suq-packing.byn 10:88 - - - false
+106 function suq-packing.byn 19:9 boxSizes - - -
+107 function suq-packing.byn 31:5 findSmallestBox - - -
+108 function suq-packing.byn 45:12 pack - - -
+109 function suq-packing.byn 84:13 sortPicks - - -
+110 function suq-packing.byn 100:11 computeCheckDigit - - -
+111 function suq-packing.byn 108:6 report - - -
+112 function suq-packing.byn 10:10 PackItem.comesAfter - - -
 == suq-quote.byn
-count 119 statements 67 branches 16 errors 13
+count 133 statements 67 branches 16 errors 13
 0 line suq-quote.byn 110:5 - - - -
 1 line suq-quote.byn 111:5 - - - -
 2 line suq-quote.byn 112:5 - - - -
@@ -6882,8 +7605,22 @@ count 119 statements 67 branches 16 errors 13
 116 line suq-quote.byn 97:9 - - - -
 117 error suq-quote.byn 97:16 Quote.total PricingError.currencyMismatch try -
 118 error suq-quote.byn 97:16 Quote.total PricingError.overflow try -
+119 function suq-quote.byn 12:8 code - - -
+120 function suq-quote.byn 109:14 quote - - -
+121 function suq-quote.byn 137:7 bestDiscount - - -
+122 function suq-quote.byn 150:5 percentDiscount - - -
+123 function suq-quote.byn 162:5 freeUnitsDiscount - - -
+124 function suq-quote.byn 169:5 shippingFee - - -
+125 function suq-quote.byn 176:8 describe - - -
+126 function suq-quote.byn 185:7 myr - - -
+127 function suq-quote.byn 28:18 Money.plus - - -
+128 function suq-quote.byn 34:18 Money.minus - - -
+129 function suq-quote.byn 39:18 Money.times - - -
+130 function suq-quote.byn 42:18 Money.atRate - - -
+131 function suq-quote.byn 48:17 Money.formatInto - - -
+132 function suq-quote.byn 94:18 Quote.total - - -
 == switch-move-guard.byn
-count 23 statements 19 branches 2 errors 0
+count 24 statements 19 branches 2 errors 0
 0 line switch-move-guard.byn 15:5 - - - -
 1 line switch-move-guard.byn 16:5 - - - -
 2 line switch-move-guard.byn 17:5 - - - -
@@ -6907,8 +7644,9 @@ count 23 statements 19 branches 2 errors 0
 20 line switch-move-guard.byn 41:5 - - - -
 21 line switch-move-guard.byn 43:13 - - - -
 22 line switch-move-guard.byn 45:13 - - - -
+23 function switch-move-guard.byn 14:6 main - - -
 == switch-move-loop.byn
-count 17 statements 15 branches 1 errors 0
+count 19 statements 15 branches 1 errors 0
 0 line switch-move-loop.byn 9:5 - - - -
 1 line switch-move-loop.byn 13:5 - - - -
 2 line switch-move-loop.byn 14:9 - - - -
@@ -6926,8 +7664,10 @@ count 17 statements 15 branches 1 errors 0
 14 line switch-move-loop.byn 27:9 - - - -
 15 line switch-move-loop.byn 31:9 - - - -
 16 line switch-move-loop.byn 32:9 - - - -
+17 function switch-move-loop.byn 8:6 consume - - -
+18 function switch-move-loop.byn 12:6 main - - -
 == switch-move.byn
-count 30 statements 30 branches 0 errors 0
+count 33 statements 30 branches 0 errors 0
 0 line switch-move.byn 12:5 - - - -
 1 line switch-move.byn 13:5 - - - -
 2 line switch-move.byn 13:19 - - - -
@@ -6958,8 +7698,11 @@ count 30 statements 30 branches 0 errors 0
 27 line switch-move.byn 57:13 - - - -
 28 line switch-move.byn 60:5 - - - -
 29 line switch-move.byn 62:13 - - - -
+30 function switch-move.byn 11:5 keep - - -
+31 function switch-move.byn 17:5 drain - - -
+32 function switch-move.byn 26:6 main - - -
 == switch.byn
-count 17 statements 15 branches 1 errors 0
+count 19 statements 15 branches 1 errors 0
 0 line switch.byn 14:5 - - - -
 1 branch switch.byn 17:29 - - - true
 2 branch switch.byn 17:29 - - - false
@@ -6977,20 +7720,24 @@ count 17 statements 15 branches 1 errors 0
 14 line switch.byn 31:1 - - - -
 15 line switch.byn 32:1 - - - -
 16 line switch.byn 36:1 - - - -
+17 function switch.byn 1:8 describe - - -
+18 function switch.byn 13:6 category - - -
 == symbol-const.byn
-count 5 statements 5 branches 0 errors 0
+count 6 statements 5 branches 0 errors 0
 0 line symbol-const.byn 5:3 - - - -
 1 line symbol-const.byn 6:3 - - - -
 2 line symbol-const.byn 7:3 - - - -
 3 line symbol-const.byn 8:3 - - - -
 4 line symbol-const.byn 9:3 - - - -
+5 function symbol-const.byn 4:13 main - - -
 == symbol-debug-field.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line symbol-debug-field.byn 8:5 - - - -
 1 line symbol-debug-field.byn 9:5 - - - -
 2 line symbol-debug-field.byn 10:5 - - - -
+3 function symbol-debug-field.byn 7:6 main - - -
 == symbol-literal-runtime.byn
-count 8 statements 8 branches 0 errors 0
+count 9 statements 8 branches 0 errors 0
 0 line symbol-literal-runtime.byn 3:5 - - - -
 1 line symbol-literal-runtime.byn 4:5 - - - -
 2 line symbol-literal-runtime.byn 5:5 - - - -
@@ -6999,8 +7746,9 @@ count 8 statements 8 branches 0 errors 0
 5 line symbol-literal-runtime.byn 8:5 - - - -
 6 line symbol-literal-runtime.byn 9:5 - - - -
 7 line symbol-literal-runtime.byn 10:5 - - - -
+8 function symbol-literal-runtime.byn 2:6 main - - -
 == symbol-literals.byn
-count 21 statements 21 branches 0 errors 0
+count 24 statements 21 branches 0 errors 0
 0 line symbol-literals.byn 10:5 - - - -
 1 line symbol-literals.byn 14:5 - - - -
 2 line symbol-literals.byn 15:5 - - - -
@@ -7022,8 +7770,11 @@ count 21 statements 21 branches 0 errors 0
 18 line symbol-literals.byn 32:5 - - - -
 19 line symbol-literals.byn 33:5 - - - -
 20 line symbol-literals.byn 34:5 - - - -
+21 function symbol-literals.byn 7:8 same - - -
+22 function symbol-literals.byn 9:8 keyword - - -
+23 function symbol-literals.byn 13:6 main - - -
 == symbol-order.byn
-count 15 statements 15 branches 0 errors 0
+count 17 statements 15 branches 0 errors 0
 0 line symbol-order.byn 3:5 - - - -
 1 line symbol-order.byn 4:5 - - - -
 2 line symbol-order.byn 5:5 - - - -
@@ -7039,8 +7790,10 @@ count 15 statements 15 branches 0 errors 0
 12 line symbol-order.byn 20:5 - - - -
 13 line symbol-order.byn 21:5 - - - -
 14 line symbol-order.byn 22:5 - - - -
+15 function symbol-order.byn 2:8 read - - -
+16 function symbol-order.byn 8:6 main - - -
 == symbol-switch.byn
-count 10 statements 10 branches 0 errors 0
+count 12 statements 10 branches 0 errors 0
 0 line symbol-switch.byn 3:5 - - - -
 1 line symbol-switch.byn 4:19 - - - -
 2 line symbol-switch.byn 5:19 - - - -
@@ -7051,16 +7804,19 @@ count 10 statements 10 branches 0 errors 0
 7 line symbol-switch.byn 14:19 - - - -
 8 line symbol-switch.byn 15:17 - - - -
 9 line symbol-switch.byn 17:5 - - - -
+10 function symbol-switch.byn 2:6 pick - - -
+11 function symbol-switch.byn 10:6 main - - -
 == symbol-text-outlives.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line symbol-text-outlives.byn 3:5 - - - -
 1 line symbol-text-outlives.byn 4:5 - - - -
 2 line symbol-text-outlives.byn 5:5 - - - -
 3 line symbol-text-outlives.byn 6:5 - - - -
 4 line symbol-text-outlives.byn 7:5 - - - -
 5 line symbol-text-outlives.byn 8:5 - - - -
+6 function symbol-text-outlives.byn 2:6 main - - -
 == take.byn
-count 62 statements 62 branches 0 errors 0
+count 66 statements 62 branches 0 errors 0
 0 line take.byn 9:5 - - - -
 1 line take.byn 10:5 - - - -
 2 line take.byn 10:19 - - - -
@@ -7123,6 +7879,10 @@ count 62 statements 62 branches 0 errors 0
 59 line take.byn 82:5 - - - -
 60 line take.byn 83:5 - - - -
 61 line take.byn 84:5 - - - -
+62 function take.byn 8:5 sum - - -
+63 function take.byn 14:11 drain - - -
+64 function take.byn 16:5 pick - - -
+65 function take.byn 21:6 main - - -
 == target-host.byn
 count 16 statements 12 branches 2 errors 0
 0 line target-host.byn 2:1 - - - -
@@ -7142,13 +7902,15 @@ count 16 statements 12 branches 2 errors 0
 14 line target-host.byn 12:1 - - - -
 15 line target-host.byn 13:1 - - - -
 == time-from-nanos.byn
-count 3 statements 3 branches 0 errors 0
+count 4 statements 3 branches 0 errors 0
 0 line time-from-nanos.byn 3:5 - - - -
 1 line time-from-nanos.byn 4:5 - - - -
 2 line time-from-nanos.byn 5:5 - - - -
+3 function time-from-nanos.byn 2:6 main - - -
 == time-now.byn
-count 1 statements 1 branches 0 errors 0
+count 2 statements 1 branches 0 errors 0
 0 line time-now.byn 3:5 - - - -
+1 function time-now.byn 2:6 main - - -
 == to-hex.byn
 count 36 statements 36 branches 0 errors 0
 0 line to-hex.byn 1:1 - - - -
@@ -7218,11 +7980,13 @@ count 18 statements 18 branches 0 errors 0
 16 line tryfrom-float-bounds.byn 18:1 - - - -
 17 line tryfrom-float-bounds.byn 19:1 - - - -
 == type-alias-static-call.byn
-count 2 statements 2 branches 0 errors 0
+count 4 statements 2 branches 0 errors 0
 0 line type-alias-static-call.byn 7:5 - - - -
 1 line type-alias-static-call.byn 8:5 - - - -
+2 function type-alias-static-call.byn 6:6 main - - -
+3 function type-alias-static-call.byn 3:14 L.make - - -
 == typestate-order.byn
-count 28 statements 24 branches 2 errors 0
+count 35 statements 24 branches 2 errors 0
 0 line typestate-order.byn 39:1 - - - -
 1 line typestate-order.byn 40:1 - - - -
 2 line typestate-order.byn 41:1 - - - -
@@ -7251,8 +8015,15 @@ count 28 statements 24 branches 2 errors 0
 25 line typestate-order.byn 22:9 - - - -
 26 line typestate-order.byn 24:17 - - - -
 27 line typestate-order.byn 26:17 - - - -
+28 function typestate-order.byn 31:8 describe - - -
+29 function typestate-order.byn 37:5 plainId - - -
+30 function typestate-order.byn 8:10 Order.pay - - -
+31 function typestate-order.byn 11:10 Order.ship - - -
+32 function typestate-order.byn 14:9 Order.amount - - -
+33 function typestate-order.byn 15:9 Order.paidOnly - - -
+34 function typestate-order.byn 21:9 Order.trackingNumber - - -
 == union-values.byn
-count 11 statements 11 branches 0 errors 0
+count 13 statements 11 branches 0 errors 0
 0 line union-values.byn 22:5 - - - -
 1 line union-values.byn 24:13 - - - -
 2 line union-values.byn 26:13 - - - -
@@ -7264,8 +8035,10 @@ count 11 statements 11 branches 0 errors 0
 8 line union-values.byn 37:1 - - - -
 9 line union-values.byn 38:1 - - - -
 10 line union-values.byn 39:1 - - - -
+11 function union-values.byn 14:8 describe - - -
+12 function union-values.byn 21:6 show - - -
 == unions.byn
-count 52 statements 46 branches 3 errors 0
+count 56 statements 46 branches 3 errors 0
 0 line unions.byn 29:5 - - - -
 1 branch unions.byn 30:39 - - - true
 2 branch unions.byn 30:39 - - - false
@@ -7318,8 +8091,12 @@ count 52 statements 46 branches 3 errors 0
 49 line unions.byn 91:5 - - - -
 50 line unions.byn 96:5 - - - -
 51 line unions.byn 18:9 - - - -
+52 function unions.byn 22:5 area - - -
+53 function unions.byn 28:6 describe - - -
+54 function unions.byn 41:7 square - - -
+55 function unions.byn 17:10 Slot.formatInto - - -
 == unique-checker-clean.byn
-count 66 statements 66 branches 0 errors 0
+count 71 statements 66 branches 0 errors 0
 0 line unique-checker-clean.byn 15:5 - - - -
 1 line unique-checker-clean.byn 16:5 - - - -
 2 line unique-checker-clean.byn 16:19 - - - -
@@ -7386,8 +8163,13 @@ count 66 statements 66 branches 0 errors 0
 63 line unique-checker-clean.byn 93:13 - - - -
 64 line unique-checker-clean.byn 94:13 - - - -
 65 line unique-checker-clean.byn 97:5 - - - -
+66 function unique-checker-clean.byn 14:5 sum - - -
+67 function unique-checker-clean.byn 20:11 grow - - -
+68 function unique-checker-clean.byn 26:5 pack - - -
+69 function unique-checker-clean.byn 34:5 count - - -
+70 function unique-checker-clean.byn 39:6 main - - -
 == unique-move.byn
-count 27 statements 27 branches 0 errors 0
+count 29 statements 27 branches 0 errors 0
 0 line unique-move.byn 8:5 - - - -
 1 line unique-move.byn 9:5 - - - -
 2 line unique-move.byn 9:19 - - - -
@@ -7415,8 +8197,10 @@ count 27 statements 27 branches 0 errors 0
 24 line unique-move.byn 39:5 - - - -
 25 line unique-move.byn 40:5 - - - -
 26 line unique-move.byn 41:5 - - - -
+27 function unique-move.byn 7:5 sum - - -
+28 function unique-move.byn 13:6 main - - -
 == unique-return.byn
-count 13 statements 13 branches 0 errors 0
+count 17 statements 13 branches 0 errors 0
 0 line unique-return.byn 8:5 - - - -
 1 line unique-return.byn 9:5 - - - -
 2 line unique-return.byn 9:25 - - - -
@@ -7430,6 +8214,10 @@ count 13 statements 13 branches 0 errors 0
 10 line unique-return.byn 25:5 - - - -
 11 line unique-return.byn 26:5 - - - -
 12 line unique-return.byn 27:5 - - - -
+13 function unique-return.byn 7:11 numbers - - -
+14 function unique-return.byn 13:8 ledger - - -
+15 function unique-return.byn 19:11 handOver - - -
+16 function unique-return.byn 21:6 main - - -
 == untrusted-clean-facts.byn
 count 12 statements 10 branches 1 errors 0
 0 line untrusted-clean-facts.byn 2:1 - - - -
@@ -7455,7 +8243,7 @@ count 8 statements 8 branches 0 errors 0
 6 line untrusted-trust.byn 8:1 - - - -
 7 line untrusted-trust.byn 9:1 - - - -
 == utf8-decode.byn
-count 16 statements 15 branches 0 errors 1
+count 18 statements 15 branches 0 errors 1
 0 line utf8-decode.byn 4:5 - - - -
 1 line utf8-decode.byn 7:5 - - - -
 2 line utf8-decode.byn 8:5 - - - -
@@ -7472,8 +8260,10 @@ count 16 statements 15 branches 0 errors 1
 13 line utf8-decode.byn 24:5 - - - -
 14 line utf8-decode.byn 25:5 - - - -
 15 error utf8-decode.byn 25:11 main Utf8Error.invalidSequence try -
+16 function utf8-decode.byn 3:8 describe - - -
+17 function utf8-decode.byn 12:6 main - - -
 == validation-error-composed.byn
-count 11 statements 7 branches 0 errors 4
+count 16 statements 7 branches 0 errors 4
 0 line validation-error-composed.byn 15:5 - - - -
 1 error validation-error-composed.byn 15:13 register ValidationError.invalid try -
 2 line validation-error-composed.byn 16:5 - - - -
@@ -7485,8 +8275,13 @@ count 11 statements 7 branches 0 errors 4
 8 line validation-error-composed.byn 30:5 - - - -
 9 error validation-error-composed.byn 2:1 Signup.requires ValidationError.invalid fail -
 10 error validation-error-composed.byn 7:1 Address.requires ValidationError.invalid fail -
+11 function validation-error-composed.byn 14:6 register - - -
+12 function validation-error-composed.byn 20:6 attempt - - -
+13 function validation-error-composed.byn 27:6 main - - -
+14 function validation-error-composed.byn 2:8 Signup.requires - - -
+15 function validation-error-composed.byn 7:8 Address.requires - - -
 == validation-error-partial.byn
-count 12 statements 7 branches 0 errors 5
+count 17 statements 7 branches 0 errors 5
 0 line validation-error-partial.byn 12:5 - - - -
 1 error validation-error-partial.byn 12:13 register ValidationError.invalid try -
 2 line validation-error-partial.byn 13:5 - - - -
@@ -7499,8 +8294,13 @@ count 12 statements 7 branches 0 errors 5
 9 line validation-error-partial.byn 26:5 - - - -
 10 error validation-error-partial.byn 1:1 Signup.requires ValidationError.invalid fail -
 11 error validation-error-partial.byn 6:1 Address.requires ValidationError.invalid fail -
+12 function validation-error-partial.byn 11:6 register - - -
+13 function validation-error-partial.byn 17:6 attempt - - -
+14 function validation-error-partial.byn 24:6 main - - -
+15 function validation-error-partial.byn 1:8 Signup.requires - - -
+16 function validation-error-partial.byn 6:8 Address.requires - - -
 == validation-violations.byn
-count 18 statements 16 branches 0 errors 2
+count 24 statements 16 branches 0 errors 2
 0 line validation-violations.byn 14:5 - - - -
 1 error validation-violations.byn 14:12 signup ValidationError.invalid try -
 2 line validation-violations.byn 18:5 - - - -
@@ -7519,8 +8319,14 @@ count 18 statements 16 branches 0 errors 2
 15 line validation-violations.byn 53:5 - - - -
 16 line validation-violations.byn 55:5 - - - -
 17 error validation-violations.byn 2:1 Signup.requires ValidationError.invalid fail -
+18 function validation-violations.byn 13:15 signup - - -
+19 function validation-violations.byn 17:6 report - - -
+20 function validation-violations.byn 29:6 byPosition - - -
+21 function validation-violations.byn 39:6 byValue - - -
+22 function validation-violations.byn 49:6 main - - -
+23 function validation-violations.byn 2:15 Signup.requires - - -
 == var-literal-inference.byn
-count 24 statements 20 branches 2 errors 0
+count 28 statements 20 branches 2 errors 0
 0 line var-literal-inference.byn 6:5 - - - -
 1 line var-literal-inference.byn 7:5 - - - -
 2 line var-literal-inference.byn 8:5 - - - -
@@ -7545,8 +8351,12 @@ count 24 statements 20 branches 2 errors 0
 21 line var-literal-inference.byn 33:1 - - - -
 22 branch var-literal-inference.byn 3:49 - - - true
 23 branch var-literal-inference.byn 3:49 - - - false
+24 function var-literal-inference.byn 5:5 sum - - -
+25 function var-literal-inference.byn 15:4 low - - -
+26 function var-literal-inference.byn 1:3 echo - - -
+27 function var-literal-inference.byn 3:3 pick - - -
 == while-let.byn
-count 16 statements 10 branches 2 errors 2
+count 19 statements 10 branches 2 errors 2
 0 branch while-let.byn 3:21 - - - true
 1 branch while-let.byn 3:21 - - - false
 2 line while-let.byn 24:5 - - - -
@@ -7563,8 +8373,11 @@ count 16 statements 10 branches 2 errors 2
 13 line while-let.byn 10:26 - - - -
 14 line while-let.byn 11:9 - - - -
 15 line while-let.byn 12:9 - - - -
+16 function while-let.byn 3:6 half - - -
+17 function while-let.byn 23:6 readAll - - -
+18 function while-let.byn 9:10 Lines.next - - -
 == whole-value-binding.byn
-count 8 statements 6 branches 1 errors 0
+count 10 statements 6 branches 1 errors 0
 0 branch whole-value-binding.byn 10:19 - - - true
 1 branch whole-value-binding.byn 10:19 - - - false
 2 line whole-value-binding.byn 16:5 - - - -
@@ -7573,16 +8386,19 @@ count 8 statements 6 branches 1 errors 0
 5 line whole-value-binding.byn 24:1 - - - -
 6 line whole-value-binding.byn 25:1 - - - -
 7 line whole-value-binding.byn 26:1 - - - -
+8 function whole-value-binding.byn 8:5 price - - -
+9 function whole-value-binding.byn 15:6 show - - -
 == with-move-unique.byn
-count 6 statements 6 branches 0 errors 0
+count 7 statements 6 branches 0 errors 0
 0 line with-move-unique.byn 8:5 - - - -
 1 line with-move-unique.byn 9:5 - - - -
 2 line with-move-unique.byn 10:5 - - - -
 3 line with-move-unique.byn 11:5 - - - -
 4 line with-move-unique.byn 12:5 - - - -
 5 line with-move-unique.byn 13:5 - - - -
+6 function with-move-unique.byn 7:6 main - - -
 == with-self-move.byn
-count 7 statements 7 branches 0 errors 0
+count 8 statements 7 branches 0 errors 0
 0 line with-self-move.byn 7:5 - - - -
 1 line with-self-move.byn 8:5 - - - -
 2 line with-self-move.byn 9:5 - - - -
@@ -7590,6 +8406,7 @@ count 7 statements 7 branches 0 errors 0
 4 line with-self-move.byn 11:5 - - - -
 5 line with-self-move.byn 12:5 - - - -
 6 line with-self-move.byn 13:5 - - - -
+7 function with-self-move.byn 6:6 main - - -
 == wrapping-fast.byn
 count 5 statements 5 branches 0 errors 0
 0 line wrapping-fast.byn 2:1 - - - -

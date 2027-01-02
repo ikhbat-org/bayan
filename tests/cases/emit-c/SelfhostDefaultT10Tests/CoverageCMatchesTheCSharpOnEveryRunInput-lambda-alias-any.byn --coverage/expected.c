@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[13];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -128,6 +128,8 @@ bool byn_main__any(bynt_span_i32 p_xs, bynt_fn1_i32_bool p_p) {
     int32_t l0_x = {0};
     bynt_span_i32 t1 = {0};
     int64_t t2 = {0};
+#line 3 "lambda-alias-any.byn"
+    (void)byn_cov[10]++;
 #line 4 "lambda-alias-any.byn"
     (void)byn_cov[0]++;
 #line 4 "lambda-alias-any.byn"
@@ -162,13 +164,15 @@ break_1:;
 #line 9 "lambda-alias-any.byn"
     return false;
 }
-#line 166 "main.c"
+#line 168 "main.c"
 
 bool byn_main__isBig(int32_t p_x) {
 #line 12 "lambda-alias-any.byn"
+    (void)byn_cov[11]++;
+#line 12 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 172 "main.c"
+#line 176 "main.c"
 
 void byn_main__main(void) {
     bynt_span_i32 l0_xs = {0};
@@ -179,6 +183,8 @@ void byn_main__main(void) {
     bool t5 = {0};
     bool t6 = {0};
     bool t7 = {0};
+#line 14 "lambda-alias-any.byn"
+    (void)byn_cov[12]++;
 #line 15 "lambda-alias-any.byn"
     (void)byn_cov[6]++;
 #line 15 "lambda-alias-any.byn"
@@ -228,35 +234,35 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 232 "main.c"
+#line 238 "main.c"
 
 bool byn_main__main__lambda1(void* env, int32_t p_it) {
     (void)env;
 #line 17 "lambda-alias-any.byn"
     return (p_it > ((int32_t)2));
 }
-#line 239 "main.c"
+#line 245 "main.c"
 
 bool byn_main__main__lambda2(void* env, int32_t p_x) {
     (void)env;
 #line 17 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 246 "main.c"
+#line 252 "main.c"
 
 bool byn_main__main__lambda3(void* env, int32_t p_it) {
     (void)env;
 #line 18 "lambda-alias-any.byn"
     return (p_it > ((int32_t)2));
 }
-#line 253 "main.c"
+#line 259 "main.c"
 
 bool byn_main__main__lambda4(void* env, int32_t p_x) {
     (void)env;
 #line 18 "lambda-alias-any.byn"
     return (p_x > ((int32_t)2));
 }
-#line 260 "main.c"
+#line 266 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

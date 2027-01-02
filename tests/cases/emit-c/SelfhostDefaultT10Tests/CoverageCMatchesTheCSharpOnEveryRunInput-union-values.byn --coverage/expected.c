@@ -79,7 +79,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[13];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -156,6 +156,8 @@ static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p) {
 
 byn_str byn_main__describe(byn_main_Mode p_m) {
     byn_str t0 = {0};
+#line 14 "union-values.byn"
+    (void)byn_cov[11]++;
 #line 15 "union-values.byn"
     if ((p_m.tag == ((int32_t)1))) {
 #line 15 "union-values.byn"
@@ -190,10 +192,12 @@ switch_end_1:;
 #line 14 "union-values.byn"
     return t0;
 }
-#line 194 "main.c"
+#line 196 "main.c"
 
 void byn_main__show(byn_main_Reply p_r) {
     byn_str l0_to = {0};
+#line 21 "union-values.byn"
+    (void)byn_cov[12]++;
 #line 22 "union-values.byn"
     (void)byn_cov[0]++;
 #line 23 "union-values.byn"
@@ -232,7 +236,7 @@ void byn_main__show(byn_main_Reply p_r) {
     }
 switch_end_1:;
 }
-#line 236 "main.c"
+#line 240 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Mode l0_modes = {0};
@@ -313,7 +317,7 @@ break_1:;
 #line 32 "union-values.byn"
     bynh_rel_list_main__Mode(&l0_modes);
 }
-#line 317 "main.c"
+#line 321 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

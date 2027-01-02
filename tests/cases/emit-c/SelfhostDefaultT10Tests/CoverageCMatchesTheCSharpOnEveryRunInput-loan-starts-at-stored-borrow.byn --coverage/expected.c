@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[9];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -144,15 +144,19 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 bynt_span_i64 byn_main__second(int64_t p_a, int64_t p_b, bynt_span_i64 p_s) {
 #line 11 "loan-starts-at-stored-borrow.byn"
+    (void)byn_cov[6]++;
+#line 11 "loan-starts-at-stored-borrow.byn"
     return p_s;
 }
-#line 150 "main.c"
+#line 152 "main.c"
 
 void byn_main__main(void) {
     bynt_main__W l0_w = {0};
     bynt_span_i64 l1_s = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+#line 13 "loan-starts-at-stored-borrow.byn"
+    (void)byn_cov[7]++;
 #line 14 "loan-starts-at-stored-borrow.byn"
     (void)byn_cov[0]++;
 #line 14 "loan-starts-at-stored-borrow.byn"
@@ -182,9 +186,11 @@ void byn_main__main(void) {
 #line 14 "loan-starts-at-stored-borrow.byn"
     bynh_rel_main__W(&l0_w);
 }
-#line 186 "main.c"
+#line 190 "main.c"
 
 int64_t byn_main__W__grow(bynt_main__W* self) {
+#line 5 "loan-starts-at-stored-borrow.byn"
+    (void)byn_cov[8]++;
 #line 6 "loan-starts-at-stored-borrow.byn"
     (void)byn_cov[4]++;
 #line 6 "loan-starts-at-stored-borrow.byn"
@@ -194,7 +200,7 @@ int64_t byn_main__W__grow(bynt_main__W* self) {
 #line 7 "loan-starts-at-stored-borrow.byn"
     return INT64_C(0);
 }
-#line 198 "main.c"
+#line 204 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

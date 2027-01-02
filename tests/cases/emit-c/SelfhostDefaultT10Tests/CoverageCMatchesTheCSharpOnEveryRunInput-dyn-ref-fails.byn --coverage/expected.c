@@ -82,7 +82,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[42];
+static uint64_t byn_cov[48];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -160,6 +160,8 @@ static bynt_span_u8 bynh_str_bytes(byn_str s) {
 }
 
 int64_t byn_main__report(byn_err p_e) {
+#line 29 "dyn-ref-fails.byn"
+    (void)byn_cov[42]++;
 #line 30 "dyn-ref-fails.byn"
     (void)byn_cov[0]++;
 #line 30 "dyn-ref-fails.byn"
@@ -176,7 +178,7 @@ int64_t byn_main__report(byn_err p_e) {
 #line 31 "dyn-ref-fails.byn"
     return INT64_C(-1);
 }
-#line 180 "main.c"
+#line 182 "main.c"
 
 void byn_main__attempt(byn_dyn_main__IParser p_p, byn_str p_s) {
     int64_t l0_n = {0};
@@ -185,6 +187,8 @@ void byn_main__attempt(byn_dyn_main__IParser p_p, byn_str p_s) {
     byn_err t3 = {0};
     int64_t t4 = {0};
     byn_err l5_e = {0};
+#line 34 "dyn-ref-fails.byn"
+    (void)byn_cov[43]++;
 #line 35 "dyn-ref-fails.byn"
     (void)byn_cov[4]++;
 #line 35 "dyn-ref-fails.byn"
@@ -229,11 +233,13 @@ void byn_main__attempt(byn_dyn_main__IParser p_p, byn_str p_s) {
         byn_w_println(w);
     }
 }
-#line 233 "main.c"
+#line 237 "main.c"
 
 byn_err byn_main__run(byn_dyn_main__IParser p_p) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 44 "dyn-ref-fails.byn"
+    (void)byn_cov[44]++;
 #line 45 "dyn-ref-fails.byn"
     (void)byn_cov[10]++;
 #line 45 "dyn-ref-fails.byn"
@@ -278,13 +284,15 @@ byn_err byn_main__run(byn_dyn_main__IParser p_p) {
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("not reached", 11));
     return (byn_err){0};
 }
-#line 282 "main.c"
+#line 288 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Digits l0_d = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
     byn_err l3_e = {0};
+#line 50 "dyn-ref-fails.byn"
+    (void)byn_cov[45]++;
 #line 51 "dyn-ref-fails.byn"
     (void)byn_cov[17]++;
 #line 51 "dyn-ref-fails.byn"
@@ -328,12 +336,14 @@ void byn_main__main(void) {
     switch_end_1:;
     }
 }
-#line 332 "main.c"
+#line 340 "main.c"
 
 byn_err byn_main__Digits__parse(bynt_main__Digits* self, byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
     uint8_t l1_c = {0};
     byn_err t2 = {0};
+#line 16 "dyn-ref-fails.byn"
+    (void)byn_cov[46]++;
 #line 17 "dyn-ref-fails.byn"
     (void)byn_cov[24]++;
 #line 17 "dyn-ref-fails.byn"
@@ -372,12 +382,14 @@ byn_err byn_main__Digits__parse(bynt_main__Digits* self, byn_str p_s, int64_t* b
     *byn_out = byn_add_i64((*self).base, ((int64_t)byn_sub_u8(l1_c, ((uint8_t)48), byn_file_0, 20)), byn_file_0, 20);
     return (byn_err){0};
 }
-#line 376 "main.c"
+#line 386 "main.c"
 
 byn_err byn_main__Digits__check(bynt_main__Digits* self, byn_str p_s) {
     int64_t l0_d = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
+#line 23 "dyn-ref-fails.byn"
+    (void)byn_cov[47]++;
 #line 24 "dyn-ref-fails.byn"
     (void)byn_cov[38]++;
 #line 24 "dyn-ref-fails.byn"
@@ -412,7 +424,7 @@ byn_err byn_main__Digits__check(bynt_main__Digits* self, byn_str p_s) {
     }
     return (byn_err){0};
 }
-#line 416 "main.c"
+#line 428 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

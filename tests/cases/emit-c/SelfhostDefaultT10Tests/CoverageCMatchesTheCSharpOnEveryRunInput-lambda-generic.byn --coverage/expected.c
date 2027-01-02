@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -121,6 +121,8 @@ byn_str byn_main__twice__str__lambda1(void* env, byn_str p_v);
 
 
 void byn_main__main(void) {
+#line 5 "lambda-generic.byn"
+    (void)byn_cov[2]++;
 #line 6 "lambda-generic.byn"
     (void)byn_cov[0]++;
 #line 6 "lambda-generic.byn"
@@ -136,32 +138,36 @@ void byn_main__main(void) {
 #line 7 "lambda-generic.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__twice__str(BYN_STR("a", 1), ((bynt_fn1_str_str){byn_main__main__lambda2, NULL})));
 }
-#line 140 "main.c"
+#line 142 "main.c"
 
 int32_t byn_main__twice__i32(int32_t p_x, bynt_fn1_i32_i32 p_step) {
     bynt_tup1_fn1_i32_i32 t0 = {0};
+#line 3 "lambda-generic.byn"
+    (void)byn_cov[3]++;
 #line 3 "lambda-generic.byn"
     t0 = ((bynt_tup1_fn1_i32_i32){p_step});
 #line 3 "lambda-generic.byn"
     return byn_main__apply__i32(((bynt_fn1_i32_i32){byn_main__twice__i32__lambda1, &t0}), p_x);
 }
-#line 149 "main.c"
+#line 153 "main.c"
 
 int32_t byn_main__main__lambda1(void* env, int32_t p_it) {
     (void)env;
 #line 6 "lambda-generic.byn"
     return byn_mul_i32(p_it, ((int32_t)2), byn_file_0, 6);
 }
-#line 156 "main.c"
+#line 160 "main.c"
 
 byn_str byn_main__twice__str(byn_str p_x, bynt_fn1_str_str p_step) {
     bynt_tup1_fn1_str_str t0 = {0};
+#line 3 "lambda-generic.byn"
+    (void)byn_cov[3]++;
 #line 3 "lambda-generic.byn"
     t0 = ((bynt_tup1_fn1_str_str){p_step});
 #line 3 "lambda-generic.byn"
     return byn_main__apply__str(((bynt_fn1_str_str){byn_main__twice__str__lambda1, &t0}), p_x);
 }
-#line 165 "main.c"
+#line 171 "main.c"
 
 byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
     byn_writer t0 = {0};
@@ -179,31 +185,35 @@ byn_str byn_main__main__lambda2(void* env, byn_str p_s) {
 #line 7 "lambda-generic.byn"
     return byn_strbuf_text(t0);
 }
-#line 183 "main.c"
+#line 189 "main.c"
 
 int32_t byn_main__apply__i32(bynt_fn1_i32_i32 p_f, int32_t p_x) {
 #line 1 "lambda-generic.byn"
+    (void)byn_cov[4]++;
+#line 1 "lambda-generic.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 189 "main.c"
+#line 197 "main.c"
 
 int32_t byn_main__twice__i32__lambda1(void* env, int32_t p_v) {
 #line 3 "lambda-generic.byn"
     return ((bynt_tup1_fn1_i32_i32*)env)->item1.fn(((bynt_tup1_fn1_i32_i32*)env)->item1.env, ((bynt_tup1_fn1_i32_i32*)env)->item1.fn(((bynt_tup1_fn1_i32_i32*)env)->item1.env, p_v));
 }
-#line 195 "main.c"
+#line 203 "main.c"
 
 byn_str byn_main__apply__str(bynt_fn1_str_str p_f, byn_str p_x) {
 #line 1 "lambda-generic.byn"
+    (void)byn_cov[4]++;
+#line 1 "lambda-generic.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 201 "main.c"
+#line 211 "main.c"
 
 byn_str byn_main__twice__str__lambda1(void* env, byn_str p_v) {
 #line 3 "lambda-generic.byn"
     return ((bynt_tup1_fn1_str_str*)env)->item1.fn(((bynt_tup1_fn1_str_str*)env)->item1.env, ((bynt_tup1_fn1_str_str*)env)->item1.fn(((bynt_tup1_fn1_str_str*)env)->item1.env, p_v));
 }
-#line 207 "main.c"
+#line 217 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -81,7 +81,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[16];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -168,6 +168,8 @@ static byn_str bynh_vt_main__Circle_main__IShape_get_name(void* self) {
 void byn_main__show(byn_dyn_main__IShape p_s) {
     byn_str t0 = {0};
     int64_t t1 = {0};
+#line 30 "dyn-ref-dispatch.byn"
+    (void)byn_cov[6]++;
 #line 31 "dyn-ref-dispatch.byn"
     (void)byn_cov[0]++;
 #line 31 "dyn-ref-dispatch.byn"
@@ -191,11 +193,13 @@ void byn_main__show(byn_dyn_main__IShape p_s) {
         byn_w_println(w);
     }
 }
-#line 195 "main.c"
+#line 197 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Square l0_s = {0};
     bynt_main__Circle l1_c = {0};
+#line 35 "dyn-ref-dispatch.byn"
+    (void)byn_cov[7]++;
 #line 36 "dyn-ref-dispatch.byn"
     (void)byn_cov[2]++;
 #line 36 "dyn-ref-dispatch.byn"
@@ -213,45 +217,59 @@ void byn_main__main(void) {
 #line 39 "dyn-ref-dispatch.byn"
     (void)byn_main__show(((byn_dyn_main__IShape){&l1_c, &bynh_vtab_main__Circle_main__IShape}));
 }
-#line 217 "main.c"
+#line 221 "main.c"
 
 int64_t byn_main__Square__area(bynt_main__Square* self) {
 #line 11 "dyn-ref-dispatch.byn"
+    (void)byn_cov[8]++;
+#line 11 "dyn-ref-dispatch.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 11);
-}
-#line 223 "main.c"
-
-byn_str byn_main__Square__get_name(bynt_main__Square* self) {
-#line 13 "dyn-ref-dispatch.byn"
-    return BYN_STR("square", 6);
 }
 #line 229 "main.c"
 
+byn_str byn_main__Square__get_name(bynt_main__Square* self) {
+#line 13 "dyn-ref-dispatch.byn"
+    (void)byn_cov[9]++;
+#line 13 "dyn-ref-dispatch.byn"
+    return BYN_STR("square", 6);
+}
+#line 237 "main.c"
+
 int64_t byn_main__Square__times(bynt_main__Square* self, int64_t p_by) {
+#line 15 "dyn-ref-dispatch.byn"
+    (void)byn_cov[10]++;
 #line 15 "dyn-ref-dispatch.byn"
     return byn_mul_i64(byn_main__Square__area(&(*self)), p_by, byn_file_0, 15);
 }
-#line 235 "main.c"
+#line 245 "main.c"
 
 int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 #line 21 "dyn-ref-dispatch.byn"
+    (void)byn_cov[11]++;
+#line 21 "dyn-ref-dispatch.byn"
     return byn_mul_i64(byn_mul_i64(INT64_C(3), (*self).r, byn_file_0, 21), (*self).r, byn_file_0, 21);
-}
-#line 241 "main.c"
-
-byn_str byn_main__Circle__get_name(bynt_main__Circle* self) {
-#line 23 "dyn-ref-dispatch.byn"
-    return BYN_STR("circle", 6);
-}
-#line 247 "main.c"
-
-int64_t byn_main__Circle__times(bynt_main__Circle* self, int64_t p_by) {
-#line 25 "dyn-ref-dispatch.byn"
-    return byn_mul_i64(byn_main__Circle__area(&(*self)), p_by, byn_file_0, 25);
 }
 #line 253 "main.c"
 
+byn_str byn_main__Circle__get_name(bynt_main__Circle* self) {
+#line 23 "dyn-ref-dispatch.byn"
+    (void)byn_cov[12]++;
+#line 23 "dyn-ref-dispatch.byn"
+    return BYN_STR("circle", 6);
+}
+#line 261 "main.c"
+
+int64_t byn_main__Circle__times(bynt_main__Circle* self, int64_t p_by) {
+#line 25 "dyn-ref-dispatch.byn"
+    (void)byn_cov[13]++;
+#line 25 "dyn-ref-dispatch.byn"
+    return byn_mul_i64(byn_main__Circle__area(&(*self)), p_by, byn_file_0, 25);
+}
+#line 269 "main.c"
+
 void byn_main__Circle__describe(bynt_main__Circle* self) {
+#line 27 "dyn-ref-dispatch.byn"
+    (void)byn_cov[14]++;
 #line 27 "dyn-ref-dispatch.byn"
     {
         uint8_t wb[256];
@@ -262,10 +280,12 @@ void byn_main__Circle__describe(bynt_main__Circle* self) {
         byn_w_println(w);
     }
 }
-#line 266 "main.c"
+#line 284 "main.c"
 
 void byn_main__Square__describe(bynt_main__Square* self) {
     byn_str t0 = {0};
+#line 5 "dyn-ref-dispatch.byn"
+    (void)byn_cov[15]++;
 #line 5 "dyn-ref-dispatch.byn"
     t0 = byn_main__Square__get_name(&(*self));
 #line 5 "dyn-ref-dispatch.byn"
@@ -279,7 +299,7 @@ void byn_main__Square__describe(bynt_main__Square* self) {
         byn_w_println(w);
     }
 }
-#line 283 "main.c"
+#line 303 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

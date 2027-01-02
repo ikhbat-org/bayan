@@ -1,5 +1,5 @@
 == r.byn
-count 52 statements 34 branches 6 errors 4
+count 60 statements 34 branches 6 errors 4
 0 line r.byn 19:5 - - - -
 1 branch r.byn 19:25 - - - true
 2 branch r.byn 19:25 - - - false
@@ -52,3 +52,11 @@ count 52 statements 34 branches 6 errors 4
 49 line r.byn 60:5 - - - -
 50 line r.byn 61:5 - - - -
 51 line r.byn 62:5 - - - -
+52 function r.byn 18:5 risky - - -
+53 function r.byn 25:5 chain - - -
+54 function r.byn 30:5 loops - - -
+55 function r.byn 56:8 escapes - - -
+56 function r.byn 58:6 main - - -
+57 function r.byn 11:9 Point.sum - - -
+58 function r.byn 13:9 Point.scaled - - -
+59 function r.byn 16:3 pick - - -

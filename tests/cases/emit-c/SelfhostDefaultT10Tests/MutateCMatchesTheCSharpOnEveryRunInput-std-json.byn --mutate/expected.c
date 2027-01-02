@@ -35,6 +35,9 @@ struct byn_err {
 
 struct byn_std_json_ReadState {
     int32_t tag;
+    union {
+        struct { byn_err error; } failed;
+    } u;
 };
 
 struct bynt_list_bool {
@@ -198,6 +201,7 @@ void byn_std_json__quoteInto(byn_writer* p_sb, byn_str p_s);
 void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit);
 bynt_std_json__JsonReader byn_std_json__JsonReader__over(byn_str p_text);
 byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out);
+byn_err byn_std_json__JsonReader__nextToken(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out);
 uint8_t byn_std_json__JsonReader__peek(bynt_std_json__JsonReader* self);
 void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self);
 int64_t byn_std_json__JsonReader__columnAt(bynt_std_json__JsonReader* self, int64_t p_at);
@@ -229,6 +233,7 @@ static bynt_std_json__JsonMember* bynh_at_list_std_json__JsonMember(bynt_list_st
 static void bynh_rel_std_json__JsonReader(bynt_std_json__JsonReader* p);
 static void bynh_rel_list_bool(bynt_list_bool* p);
 static void bynh_strbuf_repeat(byn_writer* w, uint32_t c, int64_t n, const char* file, int line);
+static bool bynh_eq_err(byn_err a, byn_err b);
 static uint8_t* bynh_at_span_u8(bynt_span_u8 s, int64_t i, bool from_end, const char* file, int line);
 static bynt_span_u8 bynh_str_bytes(byn_str s);
 static byn_str bynh_slice_str(byn_str s, int64_t a, int am, int64_t b, int bm, bool incl, const char* file, int line);
@@ -354,6 +359,29 @@ static void bynh_strbuf_repeat(byn_writer* w, uint32_t c, int64_t n, const char*
     for (int64_t i = 0; i < n; i++) byn_w_char(w, c);
 }
 
+static bool bynh_eq_err(byn_err a, byn_err b) {
+    if (a.code != b.code) return false;
+    switch (a.code) {
+    case 10: return (a.p.e10.signal == b.p.e10.signal)
+        && byn_str_eq(a.p.e10.stdout_, b.p.e10.stdout_)
+        && byn_str_eq(a.p.e10.stderr_, b.p.e10.stderr_);
+    case 11: return (a.p.e11.after == b.p.e11.after)
+        && byn_str_eq(a.p.e11.stdout_, b.p.e11.stdout_)
+        && byn_str_eq(a.p.e11.stderr_, b.p.e11.stderr_);
+    case 13: return (a.p.e13.limit == b.p.e13.limit);
+    case 15: return (a.p.e15.at == b.p.e15.at);
+    case 16: return (a.p.e16.at == b.p.e16.at);
+    case 20: return byn_str_eq(a.p.e20.message, b.p.e20.message)
+        && (a.p.e20.offset == b.p.e20.offset)
+        && (a.p.e20.line == b.p.e20.line)
+        && (a.p.e20.column == b.p.e20.column);
+    case 21: return (a.p.e21.offset == b.p.e21.offset)
+        && (a.p.e21.line == b.p.e21.line)
+        && (a.p.e21.column == b.p.e21.column);
+    }
+    return true;
+}
+
 static uint8_t* bynh_at_span_u8(bynt_span_u8 s, int64_t i, bool from_end, const char* file, int line) {
     if (from_end) i = s.len - i;
     return &s.ptr[byn_index(i, s.len, file, line)];
@@ -392,10 +420,10 @@ static bynt_opt_f64 bynh_try_parse_opt_f64(byn_str s) {
 }
 
 bool byn_std_json__isDigit(uint8_t p_b) {
-#line 366 "<std>/json/reader.byn"
+#line 381 "<std>/json/reader.byn"
     return (byn_mutant_is(1) ? ((byn_mutant_is(2) ? (p_b > ((uint8_t)48)) : (byn_mutant_is(3) ? (p_b < ((uint8_t)48)) : (p_b >= ((uint8_t)48)))) || (byn_mutant_is(4) ? (p_b < ((uint8_t)57)) : (byn_mutant_is(5) ? (p_b > ((uint8_t)57)) : (p_b <= ((uint8_t)57))))) : ((byn_mutant_is(2) ? (p_b > ((uint8_t)48)) : (byn_mutant_is(3) ? (p_b < ((uint8_t)48)) : (p_b >= ((uint8_t)48)))) && (byn_mutant_is(4) ? (p_b < ((uint8_t)57)) : (byn_mutant_is(5) ? (p_b > ((uint8_t)57)) : (p_b <= ((uint8_t)57))))));
 }
-#line 399 "main.c"
+#line 427 "main.c"
 
 byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_JsonToken p_first, byn_std_json_JsonValue* byn_out) {
     bynt_list_std_json__JsonValue l0_items = {0};
@@ -628,7 +656,7 @@ byn_err byn_std_json__treeOf(bynt_std_json__JsonReader* p_reader, byn_std_json_J
     (void)byn_panic_str(BYN_STR("std.json: a reader starts a value with a value token", 52), byn_file_1, 69);
 switch_end_1:;
 }
-#line 632 "main.c"
+#line 660 "main.c"
 
 byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, int64_t p_indent, int64_t p_level) {
     bool l0_value = {0};
@@ -882,7 +910,7 @@ byn_err byn_std_json__encodeInto(byn_writer* p_sb, byn_std_json_JsonValue p_v, i
 switch_end_1:;
     return (byn_err){0};
 }
-#line 886 "main.c"
+#line 914 "main.c"
 
 byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_text) {
     byn_err t0 = {0};
@@ -921,7 +949,7 @@ byn_err byn_std_json__numberInto(byn_writer* p_sb, double p_value, byn_str p_tex
     }
     return (byn_err){0};
 }
-#line 925 "main.c"
+#line 953 "main.c"
 
 bool byn_std_json__isNumberText(byn_str p_text) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -991,7 +1019,7 @@ bool byn_std_json__isNumberText(byn_str p_text) {
 #line 124 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 995 "main.c"
+#line 1023 "main.c"
 
 void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level, bool p_first) {
 #line 131 "<std>/json/value.byn"
@@ -1014,7 +1042,7 @@ void byn_std_json__separate(byn_writer* p_sb, int64_t p_indent, int64_t p_level,
         }
     }
 }
-#line 1018 "main.c"
+#line 1046 "main.c"
 
 void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) {
 #line 138 "<std>/json/value.byn"
@@ -1039,7 +1067,7 @@ void byn_std_json__newline(byn_writer* p_sb, int64_t p_indent, int64_t p_level) 
         }
     }
 }
-#line 1043 "main.c"
+#line 1071 "main.c"
 
 void byn_std_json__quoteInto(byn_writer* p_sb, byn_str p_s) {
     uint32_t l0_r = {0};
@@ -1213,7 +1241,7 @@ break_1:;
         }
     }
 }
-#line 1217 "main.c"
+#line 1245 "main.c"
 
 void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
     byn_str l0_digits = {0};
@@ -1244,15 +1272,80 @@ void byn_std_json__unitInto(byn_writer* p_sb, uint32_t p_unit) {
         }
     }
 }
-#line 1248 "main.c"
+#line 1276 "main.c"
 
 bynt_std_json__JsonReader byn_std_json__JsonReader__over(byn_str p_text) {
-#line 59 "<std>/json/reader.byn"
+#line 61 "<std>/json/reader.byn"
     return ((bynt_std_json__JsonReader){p_text, INT64_C(0), INT64_C(1), INT64_C(0), ((byn_std_json_ReadState){.tag = 0}), ((bynt_list_bool){NULL, 0, 0, byn_context})});
 }
-#line 1254 "main.c"
+#line 1282 "main.c"
 
 byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out) {
+    byn_err l0_err = {0};
+    byn_err t1 = {0};
+    byn_err t2 = {0};
+    bynt_opt_std_json__JsonToken t3 = {0};
+    byn_err t4 = {0};
+    bynt_opt_std_json__JsonToken t5 = {0};
+    byn_err l6_e = {0};
+    byn_std_json_ReadState t7 = {0};
+    byn_err t8 = {0};
+    bynt_opt_std_json__JsonToken t9 = {0};
+#line 67 "<std>/json/reader.byn"
+    if ((((*self).state.tag == ((int32_t)10)) && ((l0_err = (*self).state.u.failed.error), true))) {
+#line 68 "<std>/json/reader.byn"
+        t1 = l0_err;
+#line 68 "<std>/json/reader.byn"
+        return t1;
+    }
+#line 70 "<std>/json/reader.byn"
+    if (byn_mutant_is(143)) {
+#line 70 "<std>/json/reader.byn"
+        t9 = ((bynt_opt_std_json__JsonToken){0});
+    } else {
+        {
+#line 70 "<std>/json/reader.byn"
+            t2 = byn_std_json__JsonReader__nextToken(&(*self), &t3);
+#line 70 "<std>/json/reader.byn"
+            if ((!(t2.code == ((uint32_t)0)))) {
+#line 70 "<std>/json/reader.byn"
+                t4 = t2;
+#line 71 "<std>/json/reader.byn"
+                if ((((((t4.code == ((byn_err){ .code = UINT32_C(20) }).code) || (t4.code == ((byn_err){ .code = UINT32_C(21) }).code)) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(22) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(23) }))) && ((l6_e = t4), true))) {
+#line 72 "<std>/json/reader.byn"
+                    if (byn_mutant_is(144)) {
+                    } else {
+                        {
+#line 72 "<std>/json/reader.byn"
+                            t7 = ((byn_std_json_ReadState){.tag = 10, .u.failed = {l6_e}});
+#line 72 "<std>/json/reader.byn"
+                            (*self).state = t7;
+                        }
+                    }
+#line 73 "<std>/json/reader.byn"
+                    t8 = l6_e;
+#line 73 "<std>/json/reader.byn"
+                    return t8;
+#line 71 "<std>/json/reader.byn"
+                    goto switch_end_1;
+                }
+#line 70 "<std>/json/reader.byn"
+                byn_panic("no switch arm matched", byn_file_0, 70);
+            switch_end_1:;
+#line 70 "<std>/json/reader.byn"
+                t3 = t5;
+            }
+#line 70 "<std>/json/reader.byn"
+            t9 = t3;
+        }
+    }
+#line 70 "<std>/json/reader.byn"
+    *byn_out = t9;
+    return (byn_err){0};
+}
+#line 1347 "main.c"
+
+byn_err byn_std_json__JsonReader__nextToken(bynt_std_json__JsonReader* self, bynt_opt_std_json__JsonToken* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
@@ -1277,267 +1370,267 @@ byn_err byn_std_json__JsonReader__next(bynt_std_json__JsonReader* self, bynt_opt
     byn_err t21 = {0};
     byn_std_json_JsonToken t22 = {0};
     bynt_opt_std_json__JsonToken t23 = {0};
-#line 64 "<std>/json/reader.byn"
-    if (byn_mutant_is(143)) {
+#line 79 "<std>/json/reader.byn"
+    if (byn_mutant_is(145)) {
     } else {
         {
-#line 64 "<std>/json/reader.byn"
+#line 79 "<std>/json/reader.byn"
             (void)byn_std_json__JsonReader__skipSpace(&(*self));
         }
     }
-#line 65 "<std>/json/reader.byn"
+#line 80 "<std>/json/reader.byn"
     if (((*self).state.tag == ((int32_t)9))) {
-#line 66 "<std>/json/reader.byn"
-        if ((byn_mutant_is(144) ? (!((*self).pos < (*self).text.len)) : (byn_mutant_is(145) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(146) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len))))) {
-#line 66 "<std>/json/reader.byn"
+#line 81 "<std>/json/reader.byn"
+        if ((byn_mutant_is(146) ? (!((*self).pos < (*self).text.len)) : (byn_mutant_is(147) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(148) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len))))) {
+#line 81 "<std>/json/reader.byn"
             t0 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("unexpected content after the value", 34), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 66 "<std>/json/reader.byn"
+#line 81 "<std>/json/reader.byn"
             return t0;
         }
-#line 72 "<std>/json/reader.byn"
+#line 87 "<std>/json/reader.byn"
         *byn_out = ((bynt_opt_std_json__JsonToken){0});
         return (byn_err){0};
     }
-#line 74 "<std>/json/reader.byn"
-    if ((byn_mutant_is(147) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(148) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(149) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
-#line 74 "<std>/json/reader.byn"
+#line 89 "<std>/json/reader.byn"
+    if ((byn_mutant_is(149) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(150) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(151) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
+#line 89 "<std>/json/reader.byn"
         t1 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("unexpected end of input", 23), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 74 "<std>/json/reader.byn"
+#line 89 "<std>/json/reader.byn"
         return t1;
     }
-#line 80 "<std>/json/reader.byn"
+#line 95 "<std>/json/reader.byn"
     if (((*self).state.tag == ((int32_t)3))) {
-#line 81 "<std>/json/reader.byn"
-        if ((byn_mutant_is(150) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))) : (byn_mutant_is(151) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))))) {
-#line 81 "<std>/json/reader.byn"
-            *byn_out = (byn_mutant_is(152) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 3}))}));
+#line 96 "<std>/json/reader.byn"
+        if ((byn_mutant_is(152) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))) : (byn_mutant_is(153) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)93))))) {
+#line 96 "<std>/json/reader.byn"
+            *byn_out = (byn_mutant_is(154) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 3}))}));
             return (byn_err){0};
         }
-#line 82 "<std>/json/reader.byn"
-        if ((byn_mutant_is(153) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))) : (byn_mutant_is(154) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))))) {
-#line 82 "<std>/json/reader.byn"
+#line 97 "<std>/json/reader.byn"
+        if ((byn_mutant_is(155) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))) : (byn_mutant_is(156) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))))) {
+#line 97 "<std>/json/reader.byn"
             t2 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("expected `,` or `]`", 19), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 82 "<std>/json/reader.byn"
+#line 97 "<std>/json/reader.byn"
             return t2;
         }
-#line 88 "<std>/json/reader.byn"
-        if (byn_mutant_is(155)) {
+#line 103 "<std>/json/reader.byn"
+        if (byn_mutant_is(157)) {
         } else {
-#line 88 "<std>/json/reader.byn"
-            if (byn_mutant_is(156)) {
-#line 88 "<std>/json/reader.byn"
-                t4 = (byn_mutant_is(157) ? INT64_C(2) : (byn_mutant_is(158) ? INT64_C(0) : INT64_C(1)));
-#line 88 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t4, byn_file_0, 88);
+#line 103 "<std>/json/reader.byn"
+            if (byn_mutant_is(158)) {
+#line 103 "<std>/json/reader.byn"
+                t4 = (byn_mutant_is(159) ? INT64_C(2) : (byn_mutant_is(160) ? INT64_C(0) : INT64_C(1)));
+#line 103 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t4, byn_file_0, 103);
             } else {
                 {
-#line 88 "<std>/json/reader.byn"
-                    t3 = (byn_mutant_is(157) ? INT64_C(2) : (byn_mutant_is(158) ? INT64_C(0) : INT64_C(1)));
-#line 88 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t3, byn_file_0, 88);
+#line 103 "<std>/json/reader.byn"
+                    t3 = (byn_mutant_is(159) ? INT64_C(2) : (byn_mutant_is(160) ? INT64_C(0) : INT64_C(1)));
+#line 103 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t3, byn_file_0, 103);
                 }
             }
         }
-#line 89 "<std>/json/reader.byn"
-        if (byn_mutant_is(159)) {
+#line 104 "<std>/json/reader.byn"
+        if (byn_mutant_is(161)) {
         } else {
             {
-#line 89 "<std>/json/reader.byn"
+#line 104 "<std>/json/reader.byn"
                 (void)byn_std_json__JsonReader__skipSpace(&(*self));
             }
         }
-#line 90 "<std>/json/reader.byn"
-        if (byn_mutant_is(160)) {
+#line 105 "<std>/json/reader.byn"
+        if (byn_mutant_is(162)) {
         } else {
             {
-#line 90 "<std>/json/reader.byn"
+#line 105 "<std>/json/reader.byn"
                 t5 = ((byn_std_json_ReadState){.tag = 2});
-#line 90 "<std>/json/reader.byn"
+#line 105 "<std>/json/reader.byn"
                 (*self).state = t5;
             }
         }
     } else {
-#line 91 "<std>/json/reader.byn"
+#line 106 "<std>/json/reader.byn"
         if (((*self).state.tag == ((int32_t)8))) {
-#line 92 "<std>/json/reader.byn"
-            if ((byn_mutant_is(161) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))) : (byn_mutant_is(162) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))))) {
-#line 92 "<std>/json/reader.byn"
-                *byn_out = (byn_mutant_is(163) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 1}))}));
+#line 107 "<std>/json/reader.byn"
+            if ((byn_mutant_is(163) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))) : (byn_mutant_is(164) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)125))))) {
+#line 107 "<std>/json/reader.byn"
+                *byn_out = (byn_mutant_is(165) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 1}))}));
                 return (byn_err){0};
             }
-#line 93 "<std>/json/reader.byn"
-            if ((byn_mutant_is(164) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))) : (byn_mutant_is(165) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))))) {
-#line 93 "<std>/json/reader.byn"
+#line 108 "<std>/json/reader.byn"
+            if ((byn_mutant_is(166) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))) : (byn_mutant_is(167) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)44)))))) {
+#line 108 "<std>/json/reader.byn"
                 t6 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("expected `,` or `}`", 19), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 93 "<std>/json/reader.byn"
+#line 108 "<std>/json/reader.byn"
                 return t6;
             }
-#line 99 "<std>/json/reader.byn"
-            if (byn_mutant_is(166)) {
+#line 114 "<std>/json/reader.byn"
+            if (byn_mutant_is(168)) {
             } else {
-#line 99 "<std>/json/reader.byn"
-                if (byn_mutant_is(167)) {
-#line 99 "<std>/json/reader.byn"
-                    t8 = (byn_mutant_is(168) ? INT64_C(2) : (byn_mutant_is(169) ? INT64_C(0) : INT64_C(1)));
-#line 99 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t8, byn_file_0, 99);
+#line 114 "<std>/json/reader.byn"
+                if (byn_mutant_is(169)) {
+#line 114 "<std>/json/reader.byn"
+                    t8 = (byn_mutant_is(170) ? INT64_C(2) : (byn_mutant_is(171) ? INT64_C(0) : INT64_C(1)));
+#line 114 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t8, byn_file_0, 114);
                 } else {
                     {
-#line 99 "<std>/json/reader.byn"
-                        t7 = (byn_mutant_is(168) ? INT64_C(2) : (byn_mutant_is(169) ? INT64_C(0) : INT64_C(1)));
-#line 99 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t7, byn_file_0, 99);
+#line 114 "<std>/json/reader.byn"
+                        t7 = (byn_mutant_is(170) ? INT64_C(2) : (byn_mutant_is(171) ? INT64_C(0) : INT64_C(1)));
+#line 114 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t7, byn_file_0, 114);
                     }
                 }
             }
-#line 100 "<std>/json/reader.byn"
-            if (byn_mutant_is(170)) {
+#line 115 "<std>/json/reader.byn"
+            if (byn_mutant_is(172)) {
             } else {
                 {
-#line 100 "<std>/json/reader.byn"
+#line 115 "<std>/json/reader.byn"
                     (void)byn_std_json__JsonReader__skipSpace(&(*self));
                 }
             }
-#line 101 "<std>/json/reader.byn"
-            if (byn_mutant_is(171)) {
+#line 116 "<std>/json/reader.byn"
+            if (byn_mutant_is(173)) {
             } else {
                 {
-#line 101 "<std>/json/reader.byn"
+#line 116 "<std>/json/reader.byn"
                     t9 = ((byn_std_json_ReadState){.tag = 5});
-#line 101 "<std>/json/reader.byn"
+#line 116 "<std>/json/reader.byn"
                     (*self).state = t9;
                 }
             }
         } else {
-#line 102 "<std>/json/reader.byn"
+#line 117 "<std>/json/reader.byn"
             if (((*self).state.tag == ((int32_t)6))) {
-#line 103 "<std>/json/reader.byn"
-                if ((byn_mutant_is(172) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)))) : (byn_mutant_is(173) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)))))) {
-#line 103 "<std>/json/reader.byn"
+#line 118 "<std>/json/reader.byn"
+                if ((byn_mutant_is(174) ? (!(!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)))) : (byn_mutant_is(175) ? (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)) : (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)58)))))) {
+#line 118 "<std>/json/reader.byn"
                     t10 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("expected `:`", 12), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 103 "<std>/json/reader.byn"
+#line 118 "<std>/json/reader.byn"
                     return t10;
                 }
-#line 104 "<std>/json/reader.byn"
-                if (byn_mutant_is(174)) {
+#line 119 "<std>/json/reader.byn"
+                if (byn_mutant_is(176)) {
                 } else {
-#line 104 "<std>/json/reader.byn"
-                    if (byn_mutant_is(175)) {
-#line 104 "<std>/json/reader.byn"
-                        t12 = (byn_mutant_is(176) ? INT64_C(2) : (byn_mutant_is(177) ? INT64_C(0) : INT64_C(1)));
-#line 104 "<std>/json/reader.byn"
-                        (*self).pos = byn_sub_i64((*self).pos, t12, byn_file_0, 104);
+#line 119 "<std>/json/reader.byn"
+                    if (byn_mutant_is(177)) {
+#line 119 "<std>/json/reader.byn"
+                        t12 = (byn_mutant_is(178) ? INT64_C(2) : (byn_mutant_is(179) ? INT64_C(0) : INT64_C(1)));
+#line 119 "<std>/json/reader.byn"
+                        (*self).pos = byn_sub_i64((*self).pos, t12, byn_file_0, 119);
                     } else {
                         {
-#line 104 "<std>/json/reader.byn"
-                            t11 = (byn_mutant_is(176) ? INT64_C(2) : (byn_mutant_is(177) ? INT64_C(0) : INT64_C(1)));
-#line 104 "<std>/json/reader.byn"
-                            (*self).pos = byn_add_i64((*self).pos, t11, byn_file_0, 104);
+#line 119 "<std>/json/reader.byn"
+                            t11 = (byn_mutant_is(178) ? INT64_C(2) : (byn_mutant_is(179) ? INT64_C(0) : INT64_C(1)));
+#line 119 "<std>/json/reader.byn"
+                            (*self).pos = byn_add_i64((*self).pos, t11, byn_file_0, 119);
                         }
                     }
                 }
-#line 105 "<std>/json/reader.byn"
-                if (byn_mutant_is(178)) {
+#line 120 "<std>/json/reader.byn"
+                if (byn_mutant_is(180)) {
                 } else {
                     {
-#line 105 "<std>/json/reader.byn"
+#line 120 "<std>/json/reader.byn"
                         (void)byn_std_json__JsonReader__skipSpace(&(*self));
                     }
                 }
-#line 106 "<std>/json/reader.byn"
-                if (byn_mutant_is(179)) {
+#line 121 "<std>/json/reader.byn"
+                if (byn_mutant_is(181)) {
                 } else {
                     {
-#line 106 "<std>/json/reader.byn"
+#line 121 "<std>/json/reader.byn"
                         t13 = ((byn_std_json_ReadState){.tag = 7});
-#line 106 "<std>/json/reader.byn"
+#line 121 "<std>/json/reader.byn"
                         (*self).state = t13;
                     }
                 }
             }
         }
     }
-#line 108 "<std>/json/reader.byn"
-    if ((byn_mutant_is(180) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(181) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(182) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
-#line 108 "<std>/json/reader.byn"
+#line 123 "<std>/json/reader.byn"
+    if ((byn_mutant_is(182) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(183) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(184) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
+#line 123 "<std>/json/reader.byn"
         t14 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("unexpected end of input", 23), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 108 "<std>/json/reader.byn"
+#line 123 "<std>/json/reader.byn"
         return t14;
     }
-#line 114 "<std>/json/reader.byn"
+#line 129 "<std>/json/reader.byn"
     l15_b = byn_std_json__JsonReader__peek(&(*self));
-#line 115 "<std>/json/reader.byn"
-    if ((((*self).state.tag == ((int32_t)1)) && (byn_mutant_is(183) ? (!(l15_b == ((uint8_t)93))) : (l15_b == ((uint8_t)93))))) {
-#line 115 "<std>/json/reader.byn"
-        *byn_out = (byn_mutant_is(184) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 3}))}));
+#line 130 "<std>/json/reader.byn"
+    if ((((*self).state.tag == ((int32_t)1)) && (byn_mutant_is(185) ? (!(l15_b == ((uint8_t)93))) : (l15_b == ((uint8_t)93))))) {
+#line 130 "<std>/json/reader.byn"
+        *byn_out = (byn_mutant_is(186) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 3}))}));
         return (byn_err){0};
     }
-#line 116 "<std>/json/reader.byn"
-    if ((((*self).state.tag == ((int32_t)4)) && (byn_mutant_is(185) ? (!(l15_b == ((uint8_t)125))) : (l15_b == ((uint8_t)125))))) {
-#line 116 "<std>/json/reader.byn"
-        *byn_out = (byn_mutant_is(186) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 1}))}));
+#line 131 "<std>/json/reader.byn"
+    if ((((*self).state.tag == ((int32_t)4)) && (byn_mutant_is(187) ? (!(l15_b == ((uint8_t)125))) : (l15_b == ((uint8_t)125))))) {
+#line 131 "<std>/json/reader.byn"
+        *byn_out = (byn_mutant_is(188) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, byn_std_json__JsonReader__close(&(*self), ((byn_std_json_JsonToken){.tag = 1}))}));
         return (byn_err){0};
     }
-#line 117 "<std>/json/reader.byn"
+#line 132 "<std>/json/reader.byn"
     if ((((*self).state.tag == ((int32_t)4)) || ((*self).state.tag == ((int32_t)5)))) {
-#line 118 "<std>/json/reader.byn"
-        if ((byn_mutant_is(187) ? (!(!(l15_b == ((uint8_t)34)))) : (byn_mutant_is(188) ? (l15_b == ((uint8_t)34)) : (!(l15_b == ((uint8_t)34)))))) {
-#line 118 "<std>/json/reader.byn"
+#line 133 "<std>/json/reader.byn"
+        if ((byn_mutant_is(189) ? (!(!(l15_b == ((uint8_t)34)))) : (byn_mutant_is(190) ? (l15_b == ((uint8_t)34)) : (!(l15_b == ((uint8_t)34)))))) {
+#line 133 "<std>/json/reader.byn"
             t16 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("expected a string key", 21), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 118 "<std>/json/reader.byn"
+#line 133 "<std>/json/reader.byn"
             return t16;
         }
-#line 119 "<std>/json/reader.byn"
+#line 134 "<std>/json/reader.byn"
         t18 = byn_std_json__JsonReader__readString(&(*self), &t19);
-#line 119 "<std>/json/reader.byn"
+#line 134 "<std>/json/reader.byn"
         if ((!(t18.code == ((uint32_t)0)))) {
-#line 119 "<std>/json/reader.byn"
+#line 134 "<std>/json/reader.byn"
             return t18;
         }
-#line 119 "<std>/json/reader.byn"
+#line 134 "<std>/json/reader.byn"
         l17_name = t19;
-#line 120 "<std>/json/reader.byn"
-        if (byn_mutant_is(189)) {
+#line 135 "<std>/json/reader.byn"
+        if (byn_mutant_is(191)) {
         } else {
             {
-#line 120 "<std>/json/reader.byn"
+#line 135 "<std>/json/reader.byn"
                 t20 = ((byn_std_json_ReadState){.tag = 6});
-#line 120 "<std>/json/reader.byn"
+#line 135 "<std>/json/reader.byn"
                 (*self).state = t20;
             }
         }
-#line 121 "<std>/json/reader.byn"
-        *byn_out = (byn_mutant_is(190) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, ((byn_std_json_JsonToken){.tag = 4, .u.key = {l17_name}})}));
+#line 136 "<std>/json/reader.byn"
+        *byn_out = (byn_mutant_is(192) ? ((bynt_opt_std_json__JsonToken){0}) : ((bynt_opt_std_json__JsonToken){true, ((byn_std_json_JsonToken){.tag = 4, .u.key = {l17_name}})}));
         return (byn_err){0};
     }
-#line 123 "<std>/json/reader.byn"
-    if (byn_mutant_is(191)) {
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
+    if (byn_mutant_is(193)) {
+#line 138 "<std>/json/reader.byn"
         t23 = ((bynt_opt_std_json__JsonToken){0});
     } else {
         {
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
             t21 = byn_std_json__JsonReader__readValue(&(*self), &t22);
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
             if ((!(t21.code == ((uint32_t)0)))) {
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
                 return t21;
             }
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
             t23 = ((bynt_opt_std_json__JsonToken){true, t22});
         }
     }
-#line 123 "<std>/json/reader.byn"
+#line 138 "<std>/json/reader.byn"
     *byn_out = t23;
     return (byn_err){0};
 }
-#line 1535 "main.c"
+#line 1628 "main.c"
 
 uint8_t byn_std_json__JsonReader__peek(bynt_std_json__JsonReader* self) {
-#line 127 "<std>/json/reader.byn"
-    return ((byn_mutant_is(192) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(193) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len))) ? (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 127)) : (byn_mutant_is(194) ? ((uint8_t)1) : ((uint8_t)0)));
+#line 142 "<std>/json/reader.byn"
+    return ((byn_mutant_is(194) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(195) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len))) ? (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 142)) : (byn_mutant_is(196) ? ((uint8_t)1) : ((uint8_t)0)));
 }
-#line 1541 "main.c"
+#line 1634 "main.c"
 
 void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     uint8_t l0_b = {0};
@@ -1546,67 +1639,67 @@ void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     int64_t t3 = {0};
     int64_t t4 = {0};
     int64_t t5 = {0};
-#line 130 "<std>/json/reader.byn"
+#line 145 "<std>/json/reader.byn"
     for (;;) {
-#line 130 "<std>/json/reader.byn"
-        if ((!(byn_mutant_is(195) ? (!((*self).pos < (*self).text.len)) : (byn_mutant_is(196) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(197) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len)))))) {
-#line 130 "<std>/json/reader.byn"
+#line 145 "<std>/json/reader.byn"
+        if ((!(byn_mutant_is(197) ? (!((*self).pos < (*self).text.len)) : (byn_mutant_is(198) ? ((*self).pos <= (*self).text.len) : (byn_mutant_is(199) ? ((*self).pos >= (*self).text.len) : ((*self).pos < (*self).text.len)))))) {
+#line 145 "<std>/json/reader.byn"
             goto break_1;
         }
-#line 131 "<std>/json/reader.byn"
-        l0_b = (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 131));
-#line 132 "<std>/json/reader.byn"
-        if ((byn_mutant_is(198) ? (!(l0_b == ((uint8_t)10))) : (byn_mutant_is(199) ? (!(l0_b == ((uint8_t)10))) : (l0_b == ((uint8_t)10))))) {
-#line 133 "<std>/json/reader.byn"
-            if (byn_mutant_is(200)) {
+#line 146 "<std>/json/reader.byn"
+        l0_b = (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 146));
+#line 147 "<std>/json/reader.byn"
+        if ((byn_mutant_is(200) ? (!(l0_b == ((uint8_t)10))) : (byn_mutant_is(201) ? (!(l0_b == ((uint8_t)10))) : (l0_b == ((uint8_t)10))))) {
+#line 148 "<std>/json/reader.byn"
+            if (byn_mutant_is(202)) {
             } else {
-#line 133 "<std>/json/reader.byn"
-                if (byn_mutant_is(201)) {
-#line 133 "<std>/json/reader.byn"
-                    t2 = (byn_mutant_is(202) ? INT64_C(2) : (byn_mutant_is(203) ? INT64_C(0) : INT64_C(1)));
-#line 133 "<std>/json/reader.byn"
-                    (*self).line = byn_sub_i64((*self).line, t2, byn_file_0, 133);
+#line 148 "<std>/json/reader.byn"
+                if (byn_mutant_is(203)) {
+#line 148 "<std>/json/reader.byn"
+                    t2 = (byn_mutant_is(204) ? INT64_C(2) : (byn_mutant_is(205) ? INT64_C(0) : INT64_C(1)));
+#line 148 "<std>/json/reader.byn"
+                    (*self).line = byn_sub_i64((*self).line, t2, byn_file_0, 148);
                 } else {
                     {
-#line 133 "<std>/json/reader.byn"
-                        t1 = (byn_mutant_is(202) ? INT64_C(2) : (byn_mutant_is(203) ? INT64_C(0) : INT64_C(1)));
-#line 133 "<std>/json/reader.byn"
-                        (*self).line = byn_add_i64((*self).line, t1, byn_file_0, 133);
+#line 148 "<std>/json/reader.byn"
+                        t1 = (byn_mutant_is(204) ? INT64_C(2) : (byn_mutant_is(205) ? INT64_C(0) : INT64_C(1)));
+#line 148 "<std>/json/reader.byn"
+                        (*self).line = byn_add_i64((*self).line, t1, byn_file_0, 148);
                     }
                 }
             }
-#line 134 "<std>/json/reader.byn"
-            if (byn_mutant_is(204)) {
+#line 149 "<std>/json/reader.byn"
+            if (byn_mutant_is(206)) {
             } else {
                 {
-#line 134 "<std>/json/reader.byn"
-                    t3 = (byn_mutant_is(205) ? byn_sub_i64((*self).pos, (byn_mutant_is(206) ? INT64_C(2) : (byn_mutant_is(207) ? INT64_C(0) : INT64_C(1))), byn_file_0, 134) : byn_add_i64((*self).pos, (byn_mutant_is(206) ? INT64_C(2) : (byn_mutant_is(207) ? INT64_C(0) : INT64_C(1))), byn_file_0, 134));
-#line 134 "<std>/json/reader.byn"
+#line 149 "<std>/json/reader.byn"
+                    t3 = (byn_mutant_is(207) ? byn_sub_i64((*self).pos, (byn_mutant_is(208) ? INT64_C(2) : (byn_mutant_is(209) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149) : byn_add_i64((*self).pos, (byn_mutant_is(208) ? INT64_C(2) : (byn_mutant_is(209) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149));
+#line 149 "<std>/json/reader.byn"
                     (*self).lineStart = t3;
                 }
             }
         } else {
-#line 135 "<std>/json/reader.byn"
-            if ((byn_mutant_is(208) ? (!((byn_mutant_is(210) ? ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) && (byn_mutant_is(213) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13)))))) : (byn_mutant_is(209) ? ((byn_mutant_is(210) ? ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) || (byn_mutant_is(213) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13))))) : ((byn_mutant_is(210) ? ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(211) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(212) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) && (byn_mutant_is(213) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13)))))))) {
-#line 136 "<std>/json/reader.byn"
+#line 150 "<std>/json/reader.byn"
+            if ((byn_mutant_is(210) ? (!((byn_mutant_is(212) ? ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) && (byn_mutant_is(215) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13)))))) : (byn_mutant_is(211) ? ((byn_mutant_is(212) ? ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) || (byn_mutant_is(215) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13))))) : ((byn_mutant_is(212) ? ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) || (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9))))) : ((byn_mutant_is(213) ? (l0_b == ((uint8_t)32)) : (!(l0_b == ((uint8_t)32)))) && (byn_mutant_is(214) ? (l0_b == ((uint8_t)9)) : (!(l0_b == ((uint8_t)9)))))) && (byn_mutant_is(215) ? (l0_b == ((uint8_t)13)) : (!(l0_b == ((uint8_t)13)))))))) {
+#line 151 "<std>/json/reader.byn"
                 return;
             }
         }
-#line 138 "<std>/json/reader.byn"
-        if (byn_mutant_is(214)) {
+#line 153 "<std>/json/reader.byn"
+        if (byn_mutant_is(216)) {
         } else {
-#line 138 "<std>/json/reader.byn"
-            if (byn_mutant_is(215)) {
-#line 138 "<std>/json/reader.byn"
-                t5 = (byn_mutant_is(216) ? INT64_C(2) : (byn_mutant_is(217) ? INT64_C(0) : INT64_C(1)));
-#line 138 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t5, byn_file_0, 138);
+#line 153 "<std>/json/reader.byn"
+            if (byn_mutant_is(217)) {
+#line 153 "<std>/json/reader.byn"
+                t5 = (byn_mutant_is(218) ? INT64_C(2) : (byn_mutant_is(219) ? INT64_C(0) : INT64_C(1)));
+#line 153 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t5, byn_file_0, 153);
             } else {
                 {
-#line 138 "<std>/json/reader.byn"
-                    t4 = (byn_mutant_is(216) ? INT64_C(2) : (byn_mutant_is(217) ? INT64_C(0) : INT64_C(1)));
-#line 138 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t4, byn_file_0, 138);
+#line 153 "<std>/json/reader.byn"
+                    t4 = (byn_mutant_is(218) ? INT64_C(2) : (byn_mutant_is(219) ? INT64_C(0) : INT64_C(1)));
+#line 153 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t4, byn_file_0, 153);
                 }
             }
         }
@@ -1614,149 +1707,149 @@ void byn_std_json__JsonReader__skipSpace(bynt_std_json__JsonReader* self) {
     }
 break_1:;
 }
-#line 1618 "main.c"
+#line 1711 "main.c"
 
 int64_t byn_std_json__JsonReader__columnAt(bynt_std_json__JsonReader* self, int64_t p_at) {
-#line 143 "<std>/json/reader.byn"
-    return (byn_mutant_is(218) ? byn_sub_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_0, 143)), (byn_mutant_is(219) ? INT64_C(2) : (byn_mutant_is(220) ? INT64_C(0) : INT64_C(1))), byn_file_0, 143) : byn_add_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_0, 143)), (byn_mutant_is(219) ? INT64_C(2) : (byn_mutant_is(220) ? INT64_C(0) : INT64_C(1))), byn_file_0, 143));
+#line 158 "<std>/json/reader.byn"
+    return (byn_mutant_is(220) ? byn_sub_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_0, 158)), (byn_mutant_is(221) ? INT64_C(2) : (byn_mutant_is(222) ? INT64_C(0) : INT64_C(1))), byn_file_0, 158) : byn_add_i64(byn_str_rune_count(bynh_slice_str((*self).text, (int64_t)(*self).lineStart, 0, (int64_t)p_at, 0, false, byn_file_0, 158)), (byn_mutant_is(221) ? INT64_C(2) : (byn_mutant_is(222) ? INT64_C(0) : INT64_C(1))), byn_file_0, 158));
 }
-#line 1624 "main.c"
+#line 1717 "main.c"
 
 void byn_std_json__JsonReader__finishValue(bynt_std_json__JsonReader* self) {
     byn_std_json_ReadState t0 = {0};
     byn_std_json_ReadState t1 = {0};
     byn_std_json_ReadState t2 = {0};
-#line 147 "<std>/json/reader.byn"
-    if ((byn_mutant_is(221) ? (!((*self).open.len == (byn_mutant_is(223) ? INT64_C(1) : (byn_mutant_is(224) ? INT64_C(-1) : INT64_C(0))))) : (byn_mutant_is(222) ? (!((*self).open.len == (byn_mutant_is(223) ? INT64_C(1) : (byn_mutant_is(224) ? INT64_C(-1) : INT64_C(0))))) : ((*self).open.len == (byn_mutant_is(223) ? INT64_C(1) : (byn_mutant_is(224) ? INT64_C(-1) : INT64_C(0))))))) {
-#line 148 "<std>/json/reader.byn"
-        if (byn_mutant_is(225)) {
+#line 162 "<std>/json/reader.byn"
+    if ((byn_mutant_is(223) ? (!((*self).open.len == (byn_mutant_is(225) ? INT64_C(1) : (byn_mutant_is(226) ? INT64_C(-1) : INT64_C(0))))) : (byn_mutant_is(224) ? (!((*self).open.len == (byn_mutant_is(225) ? INT64_C(1) : (byn_mutant_is(226) ? INT64_C(-1) : INT64_C(0))))) : ((*self).open.len == (byn_mutant_is(225) ? INT64_C(1) : (byn_mutant_is(226) ? INT64_C(-1) : INT64_C(0))))))) {
+#line 163 "<std>/json/reader.byn"
+        if (byn_mutant_is(227)) {
         } else {
             {
-#line 148 "<std>/json/reader.byn"
+#line 163 "<std>/json/reader.byn"
                 t0 = ((byn_std_json_ReadState){.tag = 9});
-#line 148 "<std>/json/reader.byn"
+#line 163 "<std>/json/reader.byn"
                 (*self).state = t0;
             }
         }
     } else {
-#line 149 "<std>/json/reader.byn"
-        if ((byn_mutant_is(226) ? (!(*bynh_at_list_bool((*self).open, (int64_t)(byn_mutant_is(227) ? byn_add_i64((*self).open.len, (byn_mutant_is(228) ? INT64_C(2) : (byn_mutant_is(229) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149) : byn_sub_i64((*self).open.len, (byn_mutant_is(228) ? INT64_C(2) : (byn_mutant_is(229) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149)), false, byn_file_0, 149))) : (*bynh_at_list_bool((*self).open, (int64_t)(byn_mutant_is(227) ? byn_add_i64((*self).open.len, (byn_mutant_is(228) ? INT64_C(2) : (byn_mutant_is(229) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149) : byn_sub_i64((*self).open.len, (byn_mutant_is(228) ? INT64_C(2) : (byn_mutant_is(229) ? INT64_C(0) : INT64_C(1))), byn_file_0, 149)), false, byn_file_0, 149)))) {
-#line 150 "<std>/json/reader.byn"
-            if (byn_mutant_is(230)) {
+#line 164 "<std>/json/reader.byn"
+        if ((byn_mutant_is(228) ? (!(*bynh_at_list_bool((*self).open, (int64_t)(byn_mutant_is(229) ? byn_add_i64((*self).open.len, (byn_mutant_is(230) ? INT64_C(2) : (byn_mutant_is(231) ? INT64_C(0) : INT64_C(1))), byn_file_0, 164) : byn_sub_i64((*self).open.len, (byn_mutant_is(230) ? INT64_C(2) : (byn_mutant_is(231) ? INT64_C(0) : INT64_C(1))), byn_file_0, 164)), false, byn_file_0, 164))) : (*bynh_at_list_bool((*self).open, (int64_t)(byn_mutant_is(229) ? byn_add_i64((*self).open.len, (byn_mutant_is(230) ? INT64_C(2) : (byn_mutant_is(231) ? INT64_C(0) : INT64_C(1))), byn_file_0, 164) : byn_sub_i64((*self).open.len, (byn_mutant_is(230) ? INT64_C(2) : (byn_mutant_is(231) ? INT64_C(0) : INT64_C(1))), byn_file_0, 164)), false, byn_file_0, 164)))) {
+#line 165 "<std>/json/reader.byn"
+            if (byn_mutant_is(232)) {
             } else {
                 {
-#line 150 "<std>/json/reader.byn"
+#line 165 "<std>/json/reader.byn"
                     t1 = ((byn_std_json_ReadState){.tag = 8});
-#line 150 "<std>/json/reader.byn"
+#line 165 "<std>/json/reader.byn"
                     (*self).state = t1;
                 }
             }
         } else {
-#line 152 "<std>/json/reader.byn"
-            if (byn_mutant_is(231)) {
+#line 167 "<std>/json/reader.byn"
+            if (byn_mutant_is(233)) {
             } else {
                 {
-#line 152 "<std>/json/reader.byn"
+#line 167 "<std>/json/reader.byn"
                     t2 = ((byn_std_json_ReadState){.tag = 3});
-#line 152 "<std>/json/reader.byn"
+#line 167 "<std>/json/reader.byn"
                     (*self).state = t2;
                 }
             }
         }
     }
 }
-#line 1669 "main.c"
+#line 1762 "main.c"
 
 byn_std_json_JsonToken byn_std_json__JsonReader__close(bynt_std_json__JsonReader* self, byn_std_json_JsonToken p_token) {
     int64_t t0 = {0};
     int64_t t1 = {0};
     bool l2__ = {0};
-#line 157 "<std>/json/reader.byn"
-    if (byn_mutant_is(232)) {
+#line 172 "<std>/json/reader.byn"
+    if (byn_mutant_is(234)) {
     } else {
-#line 157 "<std>/json/reader.byn"
-        if (byn_mutant_is(233)) {
-#line 157 "<std>/json/reader.byn"
-            t1 = (byn_mutant_is(234) ? INT64_C(2) : (byn_mutant_is(235) ? INT64_C(0) : INT64_C(1)));
-#line 157 "<std>/json/reader.byn"
-            (*self).pos = byn_sub_i64((*self).pos, t1, byn_file_0, 157);
+#line 172 "<std>/json/reader.byn"
+        if (byn_mutant_is(235)) {
+#line 172 "<std>/json/reader.byn"
+            t1 = (byn_mutant_is(236) ? INT64_C(2) : (byn_mutant_is(237) ? INT64_C(0) : INT64_C(1)));
+#line 172 "<std>/json/reader.byn"
+            (*self).pos = byn_sub_i64((*self).pos, t1, byn_file_0, 172);
         } else {
             {
-#line 157 "<std>/json/reader.byn"
-                t0 = (byn_mutant_is(234) ? INT64_C(2) : (byn_mutant_is(235) ? INT64_C(0) : INT64_C(1)));
-#line 157 "<std>/json/reader.byn"
-                (*self).pos = byn_add_i64((*self).pos, t0, byn_file_0, 157);
+#line 172 "<std>/json/reader.byn"
+                t0 = (byn_mutant_is(236) ? INT64_C(2) : (byn_mutant_is(237) ? INT64_C(0) : INT64_C(1)));
+#line 172 "<std>/json/reader.byn"
+                (*self).pos = byn_add_i64((*self).pos, t0, byn_file_0, 172);
             }
         }
     }
-#line 158 "<std>/json/reader.byn"
-    l2__ = bynh_pop_list_bool(&(*self).open, byn_file_0, 158);
-#line 159 "<std>/json/reader.byn"
-    if (byn_mutant_is(236)) {
+#line 173 "<std>/json/reader.byn"
+    l2__ = bynh_pop_list_bool(&(*self).open, byn_file_0, 173);
+#line 174 "<std>/json/reader.byn"
+    if (byn_mutant_is(238)) {
     } else {
         {
-#line 159 "<std>/json/reader.byn"
+#line 174 "<std>/json/reader.byn"
             (void)byn_std_json__JsonReader__finishValue(&(*self));
         }
     }
-#line 160 "<std>/json/reader.byn"
+#line 175 "<std>/json/reader.byn"
     return p_token;
 }
-#line 1706 "main.c"
+#line 1799 "main.c"
 
 byn_err byn_std_json__JsonReader__openContainer(bynt_std_json__JsonReader* self, bool p_object, byn_std_json_JsonToken* byn_out) {
     byn_err t0 = {0};
     int64_t t1 = {0};
     int64_t t2 = {0};
     byn_std_json_ReadState t3 = {0};
-#line 164 "<std>/json/reader.byn"
-    if ((byn_mutant_is(237) ? (!((*self).open.len >= INT64_C(128))) : (byn_mutant_is(238) ? ((*self).open.len > INT64_C(128)) : (byn_mutant_is(239) ? ((*self).open.len < INT64_C(128)) : ((*self).open.len >= INT64_C(128)))))) {
-#line 164 "<std>/json/reader.byn"
+#line 179 "<std>/json/reader.byn"
+    if ((byn_mutant_is(239) ? (!((*self).open.len >= INT64_C(128))) : (byn_mutant_is(240) ? ((*self).open.len > INT64_C(128)) : (byn_mutant_is(241) ? ((*self).open.len < INT64_C(128)) : ((*self).open.len >= INT64_C(128)))))) {
+#line 179 "<std>/json/reader.byn"
         t0 = ((byn_err){ .code = UINT32_C(21), .p.e21 = { (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 164 "<std>/json/reader.byn"
+#line 179 "<std>/json/reader.byn"
         return t0;
     }
-#line 165 "<std>/json/reader.byn"
-    if (byn_mutant_is(240)) {
+#line 180 "<std>/json/reader.byn"
+    if (byn_mutant_is(242)) {
     } else {
-#line 165 "<std>/json/reader.byn"
-        if (byn_mutant_is(241)) {
-#line 165 "<std>/json/reader.byn"
-            t2 = (byn_mutant_is(242) ? INT64_C(2) : (byn_mutant_is(243) ? INT64_C(0) : INT64_C(1)));
-#line 165 "<std>/json/reader.byn"
-            (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 165);
+#line 180 "<std>/json/reader.byn"
+        if (byn_mutant_is(243)) {
+#line 180 "<std>/json/reader.byn"
+            t2 = (byn_mutant_is(244) ? INT64_C(2) : (byn_mutant_is(245) ? INT64_C(0) : INT64_C(1)));
+#line 180 "<std>/json/reader.byn"
+            (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 180);
         } else {
             {
-#line 165 "<std>/json/reader.byn"
-                t1 = (byn_mutant_is(242) ? INT64_C(2) : (byn_mutant_is(243) ? INT64_C(0) : INT64_C(1)));
-#line 165 "<std>/json/reader.byn"
-                (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 165);
+#line 180 "<std>/json/reader.byn"
+                t1 = (byn_mutant_is(244) ? INT64_C(2) : (byn_mutant_is(245) ? INT64_C(0) : INT64_C(1)));
+#line 180 "<std>/json/reader.byn"
+                (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 180);
             }
         }
     }
-#line 166 "<std>/json/reader.byn"
-    if (byn_mutant_is(244)) {
+#line 181 "<std>/json/reader.byn"
+    if (byn_mutant_is(246)) {
     } else {
         {
-#line 166 "<std>/json/reader.byn"
+#line 181 "<std>/json/reader.byn"
             (void)bynh_add_list_bool(&(*self).open, p_object);
         }
     }
-#line 167 "<std>/json/reader.byn"
-    if (byn_mutant_is(245)) {
+#line 182 "<std>/json/reader.byn"
+    if (byn_mutant_is(247)) {
     } else {
         {
-#line 167 "<std>/json/reader.byn"
+#line 182 "<std>/json/reader.byn"
             t3 = (p_object ? ((byn_std_json_ReadState){.tag = 4}) : ((byn_std_json_ReadState){.tag = 1}));
-#line 167 "<std>/json/reader.byn"
+#line 182 "<std>/json/reader.byn"
             (*self).state = t3;
         }
     }
-#line 168 "<std>/json/reader.byn"
+#line 183 "<std>/json/reader.byn"
     *byn_out = (p_object ? ((byn_std_json_JsonToken){.tag = 0}) : ((byn_std_json_JsonToken){.tag = 2}));
     return (byn_err){0};
 }
-#line 1760 "main.c"
+#line 1853 "main.c"
 
 byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     uint8_t l0_b = {0};
@@ -1770,155 +1863,155 @@ byn_err byn_std_json__JsonReader__readValue(bynt_std_json__JsonReader* self, byn
     byn_err t8 = {0};
     byn_std_json_JsonToken t9 = {0};
     byn_err t10 = {0};
-#line 172 "<std>/json/reader.byn"
+#line 187 "<std>/json/reader.byn"
     l0_b = byn_std_json__JsonReader__peek(&(*self));
-#line 173 "<std>/json/reader.byn"
-    if ((byn_mutant_is(246) ? (!(l0_b == ((uint8_t)123))) : (byn_mutant_is(247) ? (!(l0_b == ((uint8_t)123))) : (l0_b == ((uint8_t)123))))) {
-#line 173 "<std>/json/reader.byn"
-        t1 = byn_std_json__JsonReader__openContainer(&(*self), (byn_mutant_is(248) ? false : true), &t2);
-#line 173 "<std>/json/reader.byn"
+#line 188 "<std>/json/reader.byn"
+    if ((byn_mutant_is(248) ? (!(l0_b == ((uint8_t)123))) : (byn_mutant_is(249) ? (!(l0_b == ((uint8_t)123))) : (l0_b == ((uint8_t)123))))) {
+#line 188 "<std>/json/reader.byn"
+        t1 = byn_std_json__JsonReader__openContainer(&(*self), (byn_mutant_is(250) ? false : true), &t2);
+#line 188 "<std>/json/reader.byn"
         if ((!(t1.code == ((uint32_t)0)))) {
-#line 173 "<std>/json/reader.byn"
+#line 188 "<std>/json/reader.byn"
             return t1;
         }
-#line 173 "<std>/json/reader.byn"
+#line 188 "<std>/json/reader.byn"
         *byn_out = t2;
         return (byn_err){0};
     }
-#line 174 "<std>/json/reader.byn"
-    if ((byn_mutant_is(249) ? (!(l0_b == ((uint8_t)91))) : (byn_mutant_is(250) ? (!(l0_b == ((uint8_t)91))) : (l0_b == ((uint8_t)91))))) {
-#line 174 "<std>/json/reader.byn"
-        t3 = byn_std_json__JsonReader__openContainer(&(*self), (byn_mutant_is(251) ? true : false), &t4);
-#line 174 "<std>/json/reader.byn"
+#line 189 "<std>/json/reader.byn"
+    if ((byn_mutant_is(251) ? (!(l0_b == ((uint8_t)91))) : (byn_mutant_is(252) ? (!(l0_b == ((uint8_t)91))) : (l0_b == ((uint8_t)91))))) {
+#line 189 "<std>/json/reader.byn"
+        t3 = byn_std_json__JsonReader__openContainer(&(*self), (byn_mutant_is(253) ? true : false), &t4);
+#line 189 "<std>/json/reader.byn"
         if ((!(t3.code == ((uint32_t)0)))) {
-#line 174 "<std>/json/reader.byn"
+#line 189 "<std>/json/reader.byn"
             return t3;
         }
-#line 174 "<std>/json/reader.byn"
+#line 189 "<std>/json/reader.byn"
         *byn_out = t4;
         return (byn_err){0};
     }
-#line 175 "<std>/json/reader.byn"
-    if ((byn_mutant_is(252) ? (!(l0_b == ((uint8_t)34))) : (byn_mutant_is(253) ? (!(l0_b == ((uint8_t)34))) : (l0_b == ((uint8_t)34))))) {
-#line 176 "<std>/json/reader.byn"
+#line 190 "<std>/json/reader.byn"
+    if ((byn_mutant_is(254) ? (!(l0_b == ((uint8_t)34))) : (byn_mutant_is(255) ? (!(l0_b == ((uint8_t)34))) : (l0_b == ((uint8_t)34))))) {
+#line 191 "<std>/json/reader.byn"
         t6 = byn_std_json__JsonReader__readString(&(*self), &t7);
-#line 176 "<std>/json/reader.byn"
+#line 191 "<std>/json/reader.byn"
         if ((!(t6.code == ((uint32_t)0)))) {
-#line 176 "<std>/json/reader.byn"
+#line 191 "<std>/json/reader.byn"
             return t6;
         }
-#line 176 "<std>/json/reader.byn"
+#line 191 "<std>/json/reader.byn"
         l5_value = t7;
-#line 177 "<std>/json/reader.byn"
-        if (byn_mutant_is(254)) {
+#line 192 "<std>/json/reader.byn"
+        if (byn_mutant_is(256)) {
         } else {
             {
-#line 177 "<std>/json/reader.byn"
+#line 192 "<std>/json/reader.byn"
                 (void)byn_std_json__JsonReader__finishValue(&(*self));
             }
         }
-#line 178 "<std>/json/reader.byn"
+#line 193 "<std>/json/reader.byn"
         *byn_out = ((byn_std_json_JsonToken){.tag = 5, .u.text = {l5_value}});
         return (byn_err){0};
     }
-#line 180 "<std>/json/reader.byn"
-    if ((byn_mutant_is(255) ? (!((byn_mutant_is(257) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) || (byn_mutant_is(258) ? ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57)))))))) : (byn_mutant_is(256) ? ((byn_mutant_is(257) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) && (byn_mutant_is(258) ? ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))))) : ((byn_mutant_is(257) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) || (byn_mutant_is(258) ? ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(259) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(260) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(261) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(262) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57)))))))))) {
-#line 180 "<std>/json/reader.byn"
+#line 195 "<std>/json/reader.byn"
+    if ((byn_mutant_is(257) ? (!((byn_mutant_is(259) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) || (byn_mutant_is(260) ? ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57)))))))) : (byn_mutant_is(258) ? ((byn_mutant_is(259) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) && (byn_mutant_is(260) ? ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))))) : ((byn_mutant_is(259) ? (!(l0_b == ((uint8_t)45))) : (l0_b == ((uint8_t)45))) || (byn_mutant_is(260) ? ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) || (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57))))) : ((byn_mutant_is(261) ? (l0_b > ((uint8_t)48)) : (byn_mutant_is(262) ? (l0_b < ((uint8_t)48)) : (l0_b >= ((uint8_t)48)))) && (byn_mutant_is(263) ? (l0_b < ((uint8_t)57)) : (byn_mutant_is(264) ? (l0_b > ((uint8_t)57)) : (l0_b <= ((uint8_t)57)))))))))) {
+#line 195 "<std>/json/reader.byn"
         t8 = byn_std_json__JsonReader__readNumber(&(*self), &t9);
-#line 180 "<std>/json/reader.byn"
+#line 195 "<std>/json/reader.byn"
         if ((!(t8.code == ((uint32_t)0)))) {
-#line 180 "<std>/json/reader.byn"
+#line 195 "<std>/json/reader.byn"
             return t8;
         }
-#line 180 "<std>/json/reader.byn"
+#line 195 "<std>/json/reader.byn"
         *byn_out = t9;
         return (byn_err){0};
     }
-#line 181 "<std>/json/reader.byn"
-    if ((byn_mutant_is(263) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("true", 4))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("true", 4)))) {
-#line 182 "<std>/json/reader.byn"
-        if (byn_mutant_is(264)) {
+#line 196 "<std>/json/reader.byn"
+    if ((byn_mutant_is(265) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("true", 4))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("true", 4)))) {
+#line 197 "<std>/json/reader.byn"
+        if (byn_mutant_is(266)) {
         } else {
             {
-#line 182 "<std>/json/reader.byn"
+#line 197 "<std>/json/reader.byn"
                 (void)byn_std_json__JsonReader__finishValue(&(*self));
             }
         }
-#line 183 "<std>/json/reader.byn"
-        *byn_out = ((byn_std_json_JsonToken){.tag = 7, .u.flag = {(byn_mutant_is(265) ? false : true)}});
+#line 198 "<std>/json/reader.byn"
+        *byn_out = ((byn_std_json_JsonToken){.tag = 7, .u.flag = {(byn_mutant_is(267) ? false : true)}});
         return (byn_err){0};
     }
-#line 185 "<std>/json/reader.byn"
-    if ((byn_mutant_is(266) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("false", 5))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("false", 5)))) {
-#line 186 "<std>/json/reader.byn"
-        if (byn_mutant_is(267)) {
+#line 200 "<std>/json/reader.byn"
+    if ((byn_mutant_is(268) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("false", 5))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("false", 5)))) {
+#line 201 "<std>/json/reader.byn"
+        if (byn_mutant_is(269)) {
         } else {
             {
-#line 186 "<std>/json/reader.byn"
+#line 201 "<std>/json/reader.byn"
                 (void)byn_std_json__JsonReader__finishValue(&(*self));
             }
         }
-#line 187 "<std>/json/reader.byn"
-        *byn_out = ((byn_std_json_JsonToken){.tag = 7, .u.flag = {(byn_mutant_is(268) ? true : false)}});
+#line 202 "<std>/json/reader.byn"
+        *byn_out = ((byn_std_json_JsonToken){.tag = 7, .u.flag = {(byn_mutant_is(270) ? true : false)}});
         return (byn_err){0};
     }
-#line 189 "<std>/json/reader.byn"
-    if ((byn_mutant_is(269) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("null", 4))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("null", 4)))) {
-#line 190 "<std>/json/reader.byn"
-        if (byn_mutant_is(270)) {
+#line 204 "<std>/json/reader.byn"
+    if ((byn_mutant_is(271) ? (!byn_std_json__JsonReader__literal(&(*self), BYN_STR("null", 4))) : byn_std_json__JsonReader__literal(&(*self), BYN_STR("null", 4)))) {
+#line 205 "<std>/json/reader.byn"
+        if (byn_mutant_is(272)) {
         } else {
             {
-#line 190 "<std>/json/reader.byn"
+#line 205 "<std>/json/reader.byn"
                 (void)byn_std_json__JsonReader__finishValue(&(*self));
             }
         }
-#line 191 "<std>/json/reader.byn"
+#line 206 "<std>/json/reader.byn"
         *byn_out = ((byn_std_json_JsonToken){.tag = 8});
         return (byn_err){0};
     }
-#line 193 "<std>/json/reader.byn"
+#line 208 "<std>/json/reader.byn"
     t10 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("expected a value", 16), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 193 "<std>/json/reader.byn"
+#line 208 "<std>/json/reader.byn"
     return t10;
 }
-#line 1885 "main.c"
+#line 1978 "main.c"
 
 bool byn_std_json__JsonReader__literal(bynt_std_json__JsonReader* self, byn_str p_word) {
     int64_t t0 = {0};
     int64_t t1 = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
-#line 198 "<std>/json/reader.byn"
-    if ((byn_mutant_is(271) ? (!(!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 198), p_word))) : (!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 198), p_word)))) {
-#line 198 "<std>/json/reader.byn"
-        return (byn_mutant_is(272) ? true : false);
+#line 213 "<std>/json/reader.byn"
+    if ((byn_mutant_is(273) ? (!(!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 213), p_word))) : (!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 213), p_word)))) {
+#line 213 "<std>/json/reader.byn"
+        return (byn_mutant_is(274) ? true : false);
     }
-#line 199 "<std>/json/reader.byn"
-    if (byn_mutant_is(273)) {
+#line 214 "<std>/json/reader.byn"
+    if (byn_mutant_is(275)) {
     } else {
-#line 199 "<std>/json/reader.byn"
-        if (byn_mutant_is(274)) {
-#line 199 "<std>/json/reader.byn"
+#line 214 "<std>/json/reader.byn"
+        if (byn_mutant_is(276)) {
+#line 214 "<std>/json/reader.byn"
             t2 = (*self).pos;
-#line 199 "<std>/json/reader.byn"
+#line 214 "<std>/json/reader.byn"
             t3 = p_word.len;
-#line 199 "<std>/json/reader.byn"
-            (*self).pos = byn_sub_i64(t2, t3, byn_file_0, 199);
+#line 214 "<std>/json/reader.byn"
+            (*self).pos = byn_sub_i64(t2, t3, byn_file_0, 214);
         } else {
             {
-#line 199 "<std>/json/reader.byn"
+#line 214 "<std>/json/reader.byn"
                 t0 = (*self).pos;
-#line 199 "<std>/json/reader.byn"
+#line 214 "<std>/json/reader.byn"
                 t1 = p_word.len;
-#line 199 "<std>/json/reader.byn"
-                (*self).pos = byn_add_i64(t0, t1, byn_file_0, 199);
+#line 214 "<std>/json/reader.byn"
+                (*self).pos = byn_add_i64(t0, t1, byn_file_0, 214);
             }
         }
     }
-#line 200 "<std>/json/reader.byn"
-    return (byn_mutant_is(275) ? ((bool){0}) : (byn_mutant_is(276) ? false : true));
+#line 215 "<std>/json/reader.byn"
+    return (byn_mutant_is(277) ? ((bool){0}) : (byn_mutant_is(278) ? false : true));
 }
-#line 1922 "main.c"
+#line 2015 "main.c"
 
 byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, byn_std_json_JsonToken* byn_out) {
     int64_t l0_start = {0};
@@ -1947,81 +2040,81 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
     bynt_opt_f64 t23 = {0};
     byn_err t24 = {0};
     double t25 = {0};
-#line 205 "<std>/json/reader.byn"
+#line 220 "<std>/json/reader.byn"
     l0_start = (*self).pos;
-#line 206 "<std>/json/reader.byn"
-    if ((byn_mutant_is(277) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_mutant_is(278) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))) {
-#line 207 "<std>/json/reader.byn"
-        if (byn_mutant_is(279)) {
+#line 221 "<std>/json/reader.byn"
+    if ((byn_mutant_is(279) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_mutant_is(280) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))) {
+#line 222 "<std>/json/reader.byn"
+        if (byn_mutant_is(281)) {
         } else {
-#line 207 "<std>/json/reader.byn"
-            if (byn_mutant_is(280)) {
-#line 207 "<std>/json/reader.byn"
-                t2 = (byn_mutant_is(281) ? INT64_C(2) : (byn_mutant_is(282) ? INT64_C(0) : INT64_C(1)));
-#line 207 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 207);
+#line 222 "<std>/json/reader.byn"
+            if (byn_mutant_is(282)) {
+#line 222 "<std>/json/reader.byn"
+                t2 = (byn_mutant_is(283) ? INT64_C(2) : (byn_mutant_is(284) ? INT64_C(0) : INT64_C(1)));
+#line 222 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 222);
             } else {
                 {
-#line 207 "<std>/json/reader.byn"
-                    t1 = (byn_mutant_is(281) ? INT64_C(2) : (byn_mutant_is(282) ? INT64_C(0) : INT64_C(1)));
-#line 207 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 207);
+#line 222 "<std>/json/reader.byn"
+                    t1 = (byn_mutant_is(283) ? INT64_C(2) : (byn_mutant_is(284) ? INT64_C(0) : INT64_C(1)));
+#line 222 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 222);
                 }
             }
         }
     }
-#line 209 "<std>/json/reader.byn"
-    if ((byn_mutant_is(283) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))) : (byn_mutant_is(284) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))))) {
-#line 210 "<std>/json/reader.byn"
-        if (byn_mutant_is(285)) {
+#line 224 "<std>/json/reader.byn"
+    if ((byn_mutant_is(285) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))) : (byn_mutant_is(286) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)48))))) {
+#line 225 "<std>/json/reader.byn"
+        if (byn_mutant_is(287)) {
         } else {
-#line 210 "<std>/json/reader.byn"
-            if (byn_mutant_is(286)) {
-#line 210 "<std>/json/reader.byn"
-                t4 = (byn_mutant_is(287) ? INT64_C(2) : (byn_mutant_is(288) ? INT64_C(0) : INT64_C(1)));
-#line 210 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t4, byn_file_0, 210);
+#line 225 "<std>/json/reader.byn"
+            if (byn_mutant_is(288)) {
+#line 225 "<std>/json/reader.byn"
+                t4 = (byn_mutant_is(289) ? INT64_C(2) : (byn_mutant_is(290) ? INT64_C(0) : INT64_C(1)));
+#line 225 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t4, byn_file_0, 225);
             } else {
                 {
-#line 210 "<std>/json/reader.byn"
-                    t3 = (byn_mutant_is(287) ? INT64_C(2) : (byn_mutant_is(288) ? INT64_C(0) : INT64_C(1)));
-#line 210 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t3, byn_file_0, 210);
+#line 225 "<std>/json/reader.byn"
+                    t3 = (byn_mutant_is(289) ? INT64_C(2) : (byn_mutant_is(290) ? INT64_C(0) : INT64_C(1)));
+#line 225 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t3, byn_file_0, 225);
                 }
             }
         }
-#line 211 "<std>/json/reader.byn"
-        if ((byn_mutant_is(289) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) {
-#line 211 "<std>/json/reader.byn"
+#line 226 "<std>/json/reader.byn"
+        if ((byn_mutant_is(291) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) {
+#line 226 "<std>/json/reader.byn"
             t5 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("leading zero in a number", 24), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 211 "<std>/json/reader.byn"
+#line 226 "<std>/json/reader.byn"
             return t5;
         }
     } else {
-#line 217 "<std>/json/reader.byn"
-        if ((byn_mutant_is(290) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) {
-#line 218 "<std>/json/reader.byn"
+#line 232 "<std>/json/reader.byn"
+        if ((byn_mutant_is(292) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) {
+#line 233 "<std>/json/reader.byn"
             for (;;) {
-#line 218 "<std>/json/reader.byn"
-                if ((!(byn_mutant_is(291) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
-#line 218 "<std>/json/reader.byn"
+#line 233 "<std>/json/reader.byn"
+                if ((!(byn_mutant_is(293) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
+#line 233 "<std>/json/reader.byn"
                     goto break_1;
                 }
-#line 219 "<std>/json/reader.byn"
-                if (byn_mutant_is(292)) {
+#line 234 "<std>/json/reader.byn"
+                if (byn_mutant_is(294)) {
                 } else {
-#line 219 "<std>/json/reader.byn"
-                    if (byn_mutant_is(293)) {
-#line 219 "<std>/json/reader.byn"
-                        t7 = (byn_mutant_is(294) ? INT64_C(2) : (byn_mutant_is(295) ? INT64_C(0) : INT64_C(1)));
-#line 219 "<std>/json/reader.byn"
-                        (*self).pos = byn_sub_i64((*self).pos, t7, byn_file_0, 219);
+#line 234 "<std>/json/reader.byn"
+                    if (byn_mutant_is(295)) {
+#line 234 "<std>/json/reader.byn"
+                        t7 = (byn_mutant_is(296) ? INT64_C(2) : (byn_mutant_is(297) ? INT64_C(0) : INT64_C(1)));
+#line 234 "<std>/json/reader.byn"
+                        (*self).pos = byn_sub_i64((*self).pos, t7, byn_file_0, 234);
                     } else {
                         {
-#line 219 "<std>/json/reader.byn"
-                            t6 = (byn_mutant_is(294) ? INT64_C(2) : (byn_mutant_is(295) ? INT64_C(0) : INT64_C(1)));
-#line 219 "<std>/json/reader.byn"
-                            (*self).pos = byn_add_i64((*self).pos, t6, byn_file_0, 219);
+#line 234 "<std>/json/reader.byn"
+                            t6 = (byn_mutant_is(296) ? INT64_C(2) : (byn_mutant_is(297) ? INT64_C(0) : INT64_C(1)));
+#line 234 "<std>/json/reader.byn"
+                            (*self).pos = byn_add_i64((*self).pos, t6, byn_file_0, 234);
                         }
                     }
                 }
@@ -2029,61 +2122,61 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
             }
         break_1:;
         } else {
-#line 222 "<std>/json/reader.byn"
+#line 237 "<std>/json/reader.byn"
             t8 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid number", 14), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 222 "<std>/json/reader.byn"
+#line 237 "<std>/json/reader.byn"
             return t8;
         }
     }
-#line 224 "<std>/json/reader.byn"
-    if ((byn_mutant_is(296) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))) : (byn_mutant_is(297) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))))) {
-#line 225 "<std>/json/reader.byn"
-        if (byn_mutant_is(298)) {
+#line 239 "<std>/json/reader.byn"
+    if ((byn_mutant_is(298) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))) : (byn_mutant_is(299) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)46))))) {
+#line 240 "<std>/json/reader.byn"
+        if (byn_mutant_is(300)) {
         } else {
-#line 225 "<std>/json/reader.byn"
-            if (byn_mutant_is(299)) {
-#line 225 "<std>/json/reader.byn"
-                t10 = (byn_mutant_is(300) ? INT64_C(2) : (byn_mutant_is(301) ? INT64_C(0) : INT64_C(1)));
-#line 225 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t10, byn_file_0, 225);
+#line 240 "<std>/json/reader.byn"
+            if (byn_mutant_is(301)) {
+#line 240 "<std>/json/reader.byn"
+                t10 = (byn_mutant_is(302) ? INT64_C(2) : (byn_mutant_is(303) ? INT64_C(0) : INT64_C(1)));
+#line 240 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t10, byn_file_0, 240);
             } else {
                 {
-#line 225 "<std>/json/reader.byn"
-                    t9 = (byn_mutant_is(300) ? INT64_C(2) : (byn_mutant_is(301) ? INT64_C(0) : INT64_C(1)));
-#line 225 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t9, byn_file_0, 225);
+#line 240 "<std>/json/reader.byn"
+                    t9 = (byn_mutant_is(302) ? INT64_C(2) : (byn_mutant_is(303) ? INT64_C(0) : INT64_C(1)));
+#line 240 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t9, byn_file_0, 240);
                 }
             }
         }
-#line 226 "<std>/json/reader.byn"
-        if ((byn_mutant_is(302) ? (!(!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) : (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
-#line 226 "<std>/json/reader.byn"
+#line 241 "<std>/json/reader.byn"
+        if ((byn_mutant_is(304) ? (!(!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) : (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
+#line 241 "<std>/json/reader.byn"
             t11 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid number", 14), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 226 "<std>/json/reader.byn"
+#line 241 "<std>/json/reader.byn"
             return t11;
         }
-#line 232 "<std>/json/reader.byn"
+#line 247 "<std>/json/reader.byn"
         for (;;) {
-#line 232 "<std>/json/reader.byn"
-            if ((!(byn_mutant_is(303) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
-#line 232 "<std>/json/reader.byn"
+#line 247 "<std>/json/reader.byn"
+            if ((!(byn_mutant_is(305) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
+#line 247 "<std>/json/reader.byn"
                 goto break_3;
             }
-#line 233 "<std>/json/reader.byn"
-            if (byn_mutant_is(304)) {
+#line 248 "<std>/json/reader.byn"
+            if (byn_mutant_is(306)) {
             } else {
-#line 233 "<std>/json/reader.byn"
-                if (byn_mutant_is(305)) {
-#line 233 "<std>/json/reader.byn"
-                    t13 = (byn_mutant_is(306) ? INT64_C(2) : (byn_mutant_is(307) ? INT64_C(0) : INT64_C(1)));
-#line 233 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t13, byn_file_0, 233);
+#line 248 "<std>/json/reader.byn"
+                if (byn_mutant_is(307)) {
+#line 248 "<std>/json/reader.byn"
+                    t13 = (byn_mutant_is(308) ? INT64_C(2) : (byn_mutant_is(309) ? INT64_C(0) : INT64_C(1)));
+#line 248 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t13, byn_file_0, 248);
                 } else {
                     {
-#line 233 "<std>/json/reader.byn"
-                        t12 = (byn_mutant_is(306) ? INT64_C(2) : (byn_mutant_is(307) ? INT64_C(0) : INT64_C(1)));
-#line 233 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t12, byn_file_0, 233);
+#line 248 "<std>/json/reader.byn"
+                        t12 = (byn_mutant_is(308) ? INT64_C(2) : (byn_mutant_is(309) ? INT64_C(0) : INT64_C(1)));
+#line 248 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t12, byn_file_0, 248);
                     }
                 }
             }
@@ -2091,76 +2184,76 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
         }
     break_3:;
     }
-#line 236 "<std>/json/reader.byn"
-    if ((byn_mutant_is(308) ? (!((byn_mutant_is(310) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) || (byn_mutant_is(311) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))))) : (byn_mutant_is(309) ? ((byn_mutant_is(310) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) && (byn_mutant_is(311) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69)))) : ((byn_mutant_is(310) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) || (byn_mutant_is(311) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))))))) {
-#line 237 "<std>/json/reader.byn"
-        if (byn_mutant_is(312)) {
+#line 251 "<std>/json/reader.byn"
+    if ((byn_mutant_is(310) ? (!((byn_mutant_is(312) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) || (byn_mutant_is(313) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))))) : (byn_mutant_is(311) ? ((byn_mutant_is(312) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) && (byn_mutant_is(313) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69)))) : ((byn_mutant_is(312) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)101))) || (byn_mutant_is(313) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)69))))))) {
+#line 252 "<std>/json/reader.byn"
+        if (byn_mutant_is(314)) {
         } else {
-#line 237 "<std>/json/reader.byn"
-            if (byn_mutant_is(313)) {
-#line 237 "<std>/json/reader.byn"
-                t15 = (byn_mutant_is(314) ? INT64_C(2) : (byn_mutant_is(315) ? INT64_C(0) : INT64_C(1)));
-#line 237 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t15, byn_file_0, 237);
+#line 252 "<std>/json/reader.byn"
+            if (byn_mutant_is(315)) {
+#line 252 "<std>/json/reader.byn"
+                t15 = (byn_mutant_is(316) ? INT64_C(2) : (byn_mutant_is(317) ? INT64_C(0) : INT64_C(1)));
+#line 252 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t15, byn_file_0, 252);
             } else {
                 {
-#line 237 "<std>/json/reader.byn"
-                    t14 = (byn_mutant_is(314) ? INT64_C(2) : (byn_mutant_is(315) ? INT64_C(0) : INT64_C(1)));
-#line 237 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t14, byn_file_0, 237);
+#line 252 "<std>/json/reader.byn"
+                    t14 = (byn_mutant_is(316) ? INT64_C(2) : (byn_mutant_is(317) ? INT64_C(0) : INT64_C(1)));
+#line 252 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t14, byn_file_0, 252);
                 }
             }
         }
-#line 238 "<std>/json/reader.byn"
-        if ((byn_mutant_is(316) ? (!((byn_mutant_is(318) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) || (byn_mutant_is(319) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))) : (byn_mutant_is(317) ? ((byn_mutant_is(318) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) && (byn_mutant_is(319) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45)))) : ((byn_mutant_is(318) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) || (byn_mutant_is(319) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))))) {
-#line 239 "<std>/json/reader.byn"
-            if (byn_mutant_is(320)) {
+#line 253 "<std>/json/reader.byn"
+        if ((byn_mutant_is(318) ? (!((byn_mutant_is(320) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) || (byn_mutant_is(321) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))) : (byn_mutant_is(319) ? ((byn_mutant_is(320) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) && (byn_mutant_is(321) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45)))) : ((byn_mutant_is(320) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)43))) || (byn_mutant_is(321) ? (!(byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))) : (byn_std_json__JsonReader__peek(&(*self)) == ((uint8_t)45))))))) {
+#line 254 "<std>/json/reader.byn"
+            if (byn_mutant_is(322)) {
             } else {
-#line 239 "<std>/json/reader.byn"
-                if (byn_mutant_is(321)) {
-#line 239 "<std>/json/reader.byn"
-                    t17 = (byn_mutant_is(322) ? INT64_C(2) : (byn_mutant_is(323) ? INT64_C(0) : INT64_C(1)));
-#line 239 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t17, byn_file_0, 239);
+#line 254 "<std>/json/reader.byn"
+                if (byn_mutant_is(323)) {
+#line 254 "<std>/json/reader.byn"
+                    t17 = (byn_mutant_is(324) ? INT64_C(2) : (byn_mutant_is(325) ? INT64_C(0) : INT64_C(1)));
+#line 254 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t17, byn_file_0, 254);
                 } else {
                     {
-#line 239 "<std>/json/reader.byn"
-                        t16 = (byn_mutant_is(322) ? INT64_C(2) : (byn_mutant_is(323) ? INT64_C(0) : INT64_C(1)));
-#line 239 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t16, byn_file_0, 239);
+#line 254 "<std>/json/reader.byn"
+                        t16 = (byn_mutant_is(324) ? INT64_C(2) : (byn_mutant_is(325) ? INT64_C(0) : INT64_C(1)));
+#line 254 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t16, byn_file_0, 254);
                     }
                 }
             }
         }
-#line 241 "<std>/json/reader.byn"
-        if ((byn_mutant_is(324) ? (!(!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) : (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
-#line 241 "<std>/json/reader.byn"
+#line 256 "<std>/json/reader.byn"
+        if ((byn_mutant_is(326) ? (!(!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self))))) : (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
+#line 256 "<std>/json/reader.byn"
             t18 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid number", 14), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 241 "<std>/json/reader.byn"
+#line 256 "<std>/json/reader.byn"
             return t18;
         }
-#line 247 "<std>/json/reader.byn"
+#line 262 "<std>/json/reader.byn"
         for (;;) {
-#line 247 "<std>/json/reader.byn"
-            if ((!(byn_mutant_is(325) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
-#line 247 "<std>/json/reader.byn"
+#line 262 "<std>/json/reader.byn"
+            if ((!(byn_mutant_is(327) ? (!byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))) : byn_std_json__isDigit(byn_std_json__JsonReader__peek(&(*self)))))) {
+#line 262 "<std>/json/reader.byn"
                 goto break_5;
             }
-#line 248 "<std>/json/reader.byn"
-            if (byn_mutant_is(326)) {
+#line 263 "<std>/json/reader.byn"
+            if (byn_mutant_is(328)) {
             } else {
-#line 248 "<std>/json/reader.byn"
-                if (byn_mutant_is(327)) {
-#line 248 "<std>/json/reader.byn"
-                    t20 = (byn_mutant_is(328) ? INT64_C(2) : (byn_mutant_is(329) ? INT64_C(0) : INT64_C(1)));
-#line 248 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t20, byn_file_0, 248);
+#line 263 "<std>/json/reader.byn"
+                if (byn_mutant_is(329)) {
+#line 263 "<std>/json/reader.byn"
+                    t20 = (byn_mutant_is(330) ? INT64_C(2) : (byn_mutant_is(331) ? INT64_C(0) : INT64_C(1)));
+#line 263 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t20, byn_file_0, 263);
                 } else {
                     {
-#line 248 "<std>/json/reader.byn"
-                        t19 = (byn_mutant_is(328) ? INT64_C(2) : (byn_mutant_is(329) ? INT64_C(0) : INT64_C(1)));
-#line 248 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t19, byn_file_0, 248);
+#line 263 "<std>/json/reader.byn"
+                        t19 = (byn_mutant_is(330) ? INT64_C(2) : (byn_mutant_is(331) ? INT64_C(0) : INT64_C(1)));
+#line 263 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t19, byn_file_0, 263);
                     }
                 }
             }
@@ -2168,35 +2261,35 @@ byn_err byn_std_json__JsonReader__readNumber(bynt_std_json__JsonReader* self, by
         }
     break_5:;
     }
-#line 251 "<std>/json/reader.byn"
-    l21_digits = bynh_slice_str((*self).text, (int64_t)l0_start, 0, (int64_t)(*self).pos, 0, false, byn_file_0, 251);
-#line 252 "<std>/json/reader.byn"
+#line 266 "<std>/json/reader.byn"
+    l21_digits = bynh_slice_str((*self).text, (int64_t)l0_start, 0, (int64_t)(*self).pos, 0, false, byn_file_0, 266);
+#line 267 "<std>/json/reader.byn"
     t23 = bynh_try_parse_opt_f64(l21_digits);
-#line 252 "<std>/json/reader.byn"
+#line 267 "<std>/json/reader.byn"
     if (t23.has) {
-#line 252 "<std>/json/reader.byn"
+#line 267 "<std>/json/reader.byn"
         t25 = t23.value;
     } else {
-#line 253 "<std>/json/reader.byn"
+#line 268 "<std>/json/reader.byn"
         t24 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid number", 14), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 253 "<std>/json/reader.byn"
+#line 268 "<std>/json/reader.byn"
         return t24;
     }
-#line 252 "<std>/json/reader.byn"
+#line 267 "<std>/json/reader.byn"
     l22_value = t25;
-#line 254 "<std>/json/reader.byn"
-    if (byn_mutant_is(330)) {
+#line 269 "<std>/json/reader.byn"
+    if (byn_mutant_is(332)) {
     } else {
         {
-#line 254 "<std>/json/reader.byn"
+#line 269 "<std>/json/reader.byn"
             (void)byn_std_json__JsonReader__finishValue(&(*self));
         }
     }
-#line 255 "<std>/json/reader.byn"
+#line 270 "<std>/json/reader.byn"
     *byn_out = ((byn_std_json_JsonToken){.tag = 6, .u.number = {l22_value, l21_digits}});
     return (byn_err){0};
 }
-#line 2200 "main.c"
+#line 2293 "main.c"
 
 byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, byn_str* byn_out) {
     int64_t l0_start = {0};
@@ -2249,483 +2342,483 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
     uint32_t t47 = {0};
     byn_err t48 = {0};
     byn_err t49 = {0};
-#line 260 "<std>/json/reader.byn"
+#line 275 "<std>/json/reader.byn"
     l0_start = (*self).pos;
-#line 261 "<std>/json/reader.byn"
-    if (byn_mutant_is(331)) {
+#line 276 "<std>/json/reader.byn"
+    if (byn_mutant_is(333)) {
     } else {
-#line 261 "<std>/json/reader.byn"
-        if (byn_mutant_is(332)) {
-#line 261 "<std>/json/reader.byn"
-            t2 = (byn_mutant_is(333) ? INT64_C(2) : (byn_mutant_is(334) ? INT64_C(0) : INT64_C(1)));
-#line 261 "<std>/json/reader.byn"
-            (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 261);
+#line 276 "<std>/json/reader.byn"
+        if (byn_mutant_is(334)) {
+#line 276 "<std>/json/reader.byn"
+            t2 = (byn_mutant_is(335) ? INT64_C(2) : (byn_mutant_is(336) ? INT64_C(0) : INT64_C(1)));
+#line 276 "<std>/json/reader.byn"
+            (*self).pos = byn_sub_i64((*self).pos, t2, byn_file_0, 276);
         } else {
             {
-#line 261 "<std>/json/reader.byn"
-                t1 = (byn_mutant_is(333) ? INT64_C(2) : (byn_mutant_is(334) ? INT64_C(0) : INT64_C(1)));
-#line 261 "<std>/json/reader.byn"
-                (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 261);
+#line 276 "<std>/json/reader.byn"
+                t1 = (byn_mutant_is(335) ? INT64_C(2) : (byn_mutant_is(336) ? INT64_C(0) : INT64_C(1)));
+#line 276 "<std>/json/reader.byn"
+                (*self).pos = byn_add_i64((*self).pos, t1, byn_file_0, 276);
             }
         }
     }
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
     l3_sb = byn_strbuf_grow(byn_context);
-#line 263 "<std>/json/reader.byn"
-    l4_escaped = (byn_mutant_is(335) ? true : false);
-#line 264 "<std>/json/reader.byn"
+#line 278 "<std>/json/reader.byn"
+    l4_escaped = (byn_mutant_is(337) ? true : false);
+#line 279 "<std>/json/reader.byn"
     l5_run = (*self).pos;
-#line 265 "<std>/json/reader.byn"
+#line 280 "<std>/json/reader.byn"
     for (;;) {
-#line 265 "<std>/json/reader.byn"
+#line 280 "<std>/json/reader.byn"
         if ((!true)) {
-#line 265 "<std>/json/reader.byn"
+#line 280 "<std>/json/reader.byn"
             goto break_1;
         }
-#line 266 "<std>/json/reader.byn"
-        if ((byn_mutant_is(336) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(337) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(338) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
-#line 266 "<std>/json/reader.byn"
+#line 281 "<std>/json/reader.byn"
+        if ((byn_mutant_is(338) ? (!((*self).pos >= (*self).text.len)) : (byn_mutant_is(339) ? ((*self).pos > (*self).text.len) : (byn_mutant_is(340) ? ((*self).pos < (*self).text.len) : ((*self).pos >= (*self).text.len))))) {
+#line 281 "<std>/json/reader.byn"
             t6 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("unterminated string", 19), l0_start, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l0_start) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
             byn_strbuf_release(&l3_sb);
-#line 266 "<std>/json/reader.byn"
+#line 281 "<std>/json/reader.byn"
             return t6;
         }
-#line 272 "<std>/json/reader.byn"
-        l7_b = (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 272));
-#line 273 "<std>/json/reader.byn"
-        if ((byn_mutant_is(339) ? (!(l7_b == ((uint8_t)34))) : (byn_mutant_is(340) ? (!(l7_b == ((uint8_t)34))) : (l7_b == ((uint8_t)34))))) {
-#line 274 "<std>/json/reader.byn"
-            if (byn_mutant_is(341)) {
+#line 287 "<std>/json/reader.byn"
+        l7_b = (*bynh_at_span_u8(bynh_str_bytes((*self).text), (int64_t)(*self).pos, false, byn_file_0, 287));
+#line 288 "<std>/json/reader.byn"
+        if ((byn_mutant_is(341) ? (!(l7_b == ((uint8_t)34))) : (byn_mutant_is(342) ? (!(l7_b == ((uint8_t)34))) : (l7_b == ((uint8_t)34))))) {
+#line 289 "<std>/json/reader.byn"
+            if (byn_mutant_is(343)) {
             } else {
-#line 274 "<std>/json/reader.byn"
-                if (byn_mutant_is(342)) {
-#line 274 "<std>/json/reader.byn"
-                    t9 = (byn_mutant_is(343) ? INT64_C(2) : (byn_mutant_is(344) ? INT64_C(0) : INT64_C(1)));
-#line 274 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t9, byn_file_0, 274);
+#line 289 "<std>/json/reader.byn"
+                if (byn_mutant_is(344)) {
+#line 289 "<std>/json/reader.byn"
+                    t9 = (byn_mutant_is(345) ? INT64_C(2) : (byn_mutant_is(346) ? INT64_C(0) : INT64_C(1)));
+#line 289 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t9, byn_file_0, 289);
                 } else {
                     {
-#line 274 "<std>/json/reader.byn"
-                        t8 = (byn_mutant_is(343) ? INT64_C(2) : (byn_mutant_is(344) ? INT64_C(0) : INT64_C(1)));
-#line 274 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t8, byn_file_0, 274);
+#line 289 "<std>/json/reader.byn"
+                        t8 = (byn_mutant_is(345) ? INT64_C(2) : (byn_mutant_is(346) ? INT64_C(0) : INT64_C(1)));
+#line 289 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t8, byn_file_0, 289);
                     }
                 }
             }
-#line 275 "<std>/json/reader.byn"
-            if ((byn_mutant_is(345) ? (!(!l4_escaped)) : (!l4_escaped))) {
-#line 275 "<std>/json/reader.byn"
-                t10 = (byn_mutant_is(346) ? ((byn_str){0}) : bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(byn_mutant_is(347) ? byn_add_i64((*self).pos, (byn_mutant_is(348) ? INT64_C(2) : (byn_mutant_is(349) ? INT64_C(0) : INT64_C(1))), byn_file_0, 275) : byn_sub_i64((*self).pos, (byn_mutant_is(348) ? INT64_C(2) : (byn_mutant_is(349) ? INT64_C(0) : INT64_C(1))), byn_file_0, 275)), 0, false, byn_file_0, 275));
-#line 262 "<std>/json/reader.byn"
+#line 290 "<std>/json/reader.byn"
+            if ((byn_mutant_is(347) ? (!(!l4_escaped)) : (!l4_escaped))) {
+#line 290 "<std>/json/reader.byn"
+                t10 = (byn_mutant_is(348) ? ((byn_str){0}) : bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(byn_mutant_is(349) ? byn_add_i64((*self).pos, (byn_mutant_is(350) ? INT64_C(2) : (byn_mutant_is(351) ? INT64_C(0) : INT64_C(1))), byn_file_0, 290) : byn_sub_i64((*self).pos, (byn_mutant_is(350) ? INT64_C(2) : (byn_mutant_is(351) ? INT64_C(0) : INT64_C(1))), byn_file_0, 290)), 0, false, byn_file_0, 290));
+#line 277 "<std>/json/reader.byn"
                 byn_strbuf_release(&l3_sb);
-#line 275 "<std>/json/reader.byn"
+#line 290 "<std>/json/reader.byn"
                 *byn_out = t10;
                 return (byn_err){0};
             }
-#line 276 "<std>/json/reader.byn"
-            if (byn_mutant_is(350)) {
+#line 291 "<std>/json/reader.byn"
+            if (byn_mutant_is(352)) {
             } else {
                 {
-#line 276 "<std>/json/reader.byn"
-                    (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(byn_mutant_is(351) ? byn_add_i64((*self).pos, (byn_mutant_is(352) ? INT64_C(2) : (byn_mutant_is(353) ? INT64_C(0) : INT64_C(1))), byn_file_0, 276) : byn_sub_i64((*self).pos, (byn_mutant_is(352) ? INT64_C(2) : (byn_mutant_is(353) ? INT64_C(0) : INT64_C(1))), byn_file_0, 276)), 0, false, byn_file_0, 276));
+#line 291 "<std>/json/reader.byn"
+                    (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(byn_mutant_is(353) ? byn_add_i64((*self).pos, (byn_mutant_is(354) ? INT64_C(2) : (byn_mutant_is(355) ? INT64_C(0) : INT64_C(1))), byn_file_0, 291) : byn_sub_i64((*self).pos, (byn_mutant_is(354) ? INT64_C(2) : (byn_mutant_is(355) ? INT64_C(0) : INT64_C(1))), byn_file_0, 291)), 0, false, byn_file_0, 291));
                 }
             }
-#line 277 "<std>/json/reader.byn"
-            if (byn_mutant_is(354)) {
-#line 277 "<std>/json/reader.byn"
+#line 292 "<std>/json/reader.byn"
+            if (byn_mutant_is(356)) {
+#line 292 "<std>/json/reader.byn"
                 t12 = ((byn_str){0});
             } else {
                 {
-#line 277 "<std>/json/reader.byn"
+#line 292 "<std>/json/reader.byn"
                     t11 = byn_strbuf_temp(byn_context);
-#line 277 "<std>/json/reader.byn"
+#line 292 "<std>/json/reader.byn"
                     {
                         byn_writer* w = &t11;
                         w->file = byn_file_0;
-                        w->line = 277;
+                        w->line = 292;
                         byn_w_str(w, byn_strbuf_str(l3_sb));
                     }
-#line 277 "<std>/json/reader.byn"
+#line 292 "<std>/json/reader.byn"
                     t12 = byn_strbuf_text(t11);
                 }
             }
-#line 277 "<std>/json/reader.byn"
+#line 292 "<std>/json/reader.byn"
             t13 = t12;
-#line 262 "<std>/json/reader.byn"
-            byn_strbuf_release(&l3_sb);
 #line 277 "<std>/json/reader.byn"
+            byn_strbuf_release(&l3_sb);
+#line 292 "<std>/json/reader.byn"
             *byn_out = t13;
             return (byn_err){0};
         }
-#line 279 "<std>/json/reader.byn"
-        if ((byn_mutant_is(355) ? (!(l7_b < (byn_mutant_is(358) ? ((uint8_t)33) : (byn_mutant_is(359) ? ((uint8_t)31) : ((uint8_t)32))))) : (byn_mutant_is(356) ? (l7_b <= (byn_mutant_is(358) ? ((uint8_t)33) : (byn_mutant_is(359) ? ((uint8_t)31) : ((uint8_t)32)))) : (byn_mutant_is(357) ? (l7_b >= (byn_mutant_is(358) ? ((uint8_t)33) : (byn_mutant_is(359) ? ((uint8_t)31) : ((uint8_t)32)))) : (l7_b < (byn_mutant_is(358) ? ((uint8_t)33) : (byn_mutant_is(359) ? ((uint8_t)31) : ((uint8_t)32)))))))) {
-#line 279 "<std>/json/reader.byn"
+#line 294 "<std>/json/reader.byn"
+        if ((byn_mutant_is(357) ? (!(l7_b < (byn_mutant_is(360) ? ((uint8_t)33) : (byn_mutant_is(361) ? ((uint8_t)31) : ((uint8_t)32))))) : (byn_mutant_is(358) ? (l7_b <= (byn_mutant_is(360) ? ((uint8_t)33) : (byn_mutant_is(361) ? ((uint8_t)31) : ((uint8_t)32)))) : (byn_mutant_is(359) ? (l7_b >= (byn_mutant_is(360) ? ((uint8_t)33) : (byn_mutant_is(361) ? ((uint8_t)31) : ((uint8_t)32)))) : (l7_b < (byn_mutant_is(360) ? ((uint8_t)33) : (byn_mutant_is(361) ? ((uint8_t)31) : ((uint8_t)32)))))))) {
+#line 294 "<std>/json/reader.byn"
             t14 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("control character in a string", 29), (*self).pos, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), (*self).pos) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
             byn_strbuf_release(&l3_sb);
-#line 279 "<std>/json/reader.byn"
+#line 294 "<std>/json/reader.byn"
             return t14;
         }
-#line 285 "<std>/json/reader.byn"
-        if ((byn_mutant_is(360) ? (!(!(l7_b == ((uint8_t)92)))) : (byn_mutant_is(361) ? (l7_b == ((uint8_t)92)) : (!(l7_b == ((uint8_t)92)))))) {
-#line 286 "<std>/json/reader.byn"
-            if (byn_mutant_is(362)) {
+#line 300 "<std>/json/reader.byn"
+        if ((byn_mutant_is(362) ? (!(!(l7_b == ((uint8_t)92)))) : (byn_mutant_is(363) ? (l7_b == ((uint8_t)92)) : (!(l7_b == ((uint8_t)92)))))) {
+#line 301 "<std>/json/reader.byn"
+            if (byn_mutant_is(364)) {
             } else {
-#line 286 "<std>/json/reader.byn"
-                if (byn_mutant_is(363)) {
-#line 286 "<std>/json/reader.byn"
-                    t16 = (byn_mutant_is(364) ? INT64_C(2) : (byn_mutant_is(365) ? INT64_C(0) : INT64_C(1)));
-#line 286 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t16, byn_file_0, 286);
+#line 301 "<std>/json/reader.byn"
+                if (byn_mutant_is(365)) {
+#line 301 "<std>/json/reader.byn"
+                    t16 = (byn_mutant_is(366) ? INT64_C(2) : (byn_mutant_is(367) ? INT64_C(0) : INT64_C(1)));
+#line 301 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t16, byn_file_0, 301);
                 } else {
                     {
-#line 286 "<std>/json/reader.byn"
-                        t15 = (byn_mutant_is(364) ? INT64_C(2) : (byn_mutant_is(365) ? INT64_C(0) : INT64_C(1)));
-#line 286 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t15, byn_file_0, 286);
+#line 301 "<std>/json/reader.byn"
+                        t15 = (byn_mutant_is(366) ? INT64_C(2) : (byn_mutant_is(367) ? INT64_C(0) : INT64_C(1)));
+#line 301 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t15, byn_file_0, 301);
                     }
                 }
             }
-#line 287 "<std>/json/reader.byn"
+#line 302 "<std>/json/reader.byn"
             goto continue_2;
         }
-#line 289 "<std>/json/reader.byn"
-        if (byn_mutant_is(366)) {
-        } else {
-            {
-#line 289 "<std>/json/reader.byn"
-                t17 = (byn_mutant_is(367) ? false : true);
-#line 289 "<std>/json/reader.byn"
-                l4_escaped = t17;
-            }
-        }
-#line 290 "<std>/json/reader.byn"
+#line 304 "<std>/json/reader.byn"
         if (byn_mutant_is(368)) {
         } else {
             {
-#line 290 "<std>/json/reader.byn"
-                (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(*self).pos, 0, false, byn_file_0, 290));
+#line 304 "<std>/json/reader.byn"
+                t17 = (byn_mutant_is(369) ? false : true);
+#line 304 "<std>/json/reader.byn"
+                l4_escaped = t17;
             }
         }
-#line 291 "<std>/json/reader.byn"
-        l18_at = (*self).pos;
-#line 292 "<std>/json/reader.byn"
-        if (byn_mutant_is(369)) {
+#line 305 "<std>/json/reader.byn"
+        if (byn_mutant_is(370)) {
         } else {
-#line 292 "<std>/json/reader.byn"
-            if (byn_mutant_is(370)) {
-#line 292 "<std>/json/reader.byn"
-                t20 = (byn_mutant_is(371) ? INT64_C(2) : (byn_mutant_is(372) ? INT64_C(0) : INT64_C(1)));
-#line 292 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t20, byn_file_0, 292);
+            {
+#line 305 "<std>/json/reader.byn"
+                (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)l5_run, 0, (int64_t)(*self).pos, 0, false, byn_file_0, 305));
+            }
+        }
+#line 306 "<std>/json/reader.byn"
+        l18_at = (*self).pos;
+#line 307 "<std>/json/reader.byn"
+        if (byn_mutant_is(371)) {
+        } else {
+#line 307 "<std>/json/reader.byn"
+            if (byn_mutant_is(372)) {
+#line 307 "<std>/json/reader.byn"
+                t20 = (byn_mutant_is(373) ? INT64_C(2) : (byn_mutant_is(374) ? INT64_C(0) : INT64_C(1)));
+#line 307 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t20, byn_file_0, 307);
             } else {
                 {
-#line 292 "<std>/json/reader.byn"
-                    t19 = (byn_mutant_is(371) ? INT64_C(2) : (byn_mutant_is(372) ? INT64_C(0) : INT64_C(1)));
-#line 292 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t19, byn_file_0, 292);
+#line 307 "<std>/json/reader.byn"
+                    t19 = (byn_mutant_is(373) ? INT64_C(2) : (byn_mutant_is(374) ? INT64_C(0) : INT64_C(1)));
+#line 307 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t19, byn_file_0, 307);
                 }
             }
         }
-#line 293 "<std>/json/reader.byn"
+#line 308 "<std>/json/reader.byn"
         l21_e = byn_std_json__JsonReader__peek(&(*self));
-#line 294 "<std>/json/reader.byn"
-        if ((byn_mutant_is(373) ? (!((byn_mutant_is(375) ? ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) || (byn_mutant_is(378) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47))))) : (byn_mutant_is(374) ? ((byn_mutant_is(375) ? ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) && (byn_mutant_is(378) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47)))) : ((byn_mutant_is(375) ? ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(376) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(377) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) || (byn_mutant_is(378) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47))))))) {
-#line 295 "<std>/json/reader.byn"
-            if (byn_mutant_is(379)) {
+#line 309 "<std>/json/reader.byn"
+        if ((byn_mutant_is(375) ? (!((byn_mutant_is(377) ? ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) || (byn_mutant_is(380) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47))))) : (byn_mutant_is(376) ? ((byn_mutant_is(377) ? ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) && (byn_mutant_is(380) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47)))) : ((byn_mutant_is(377) ? ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) && (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92)))) : ((byn_mutant_is(378) ? (!(l21_e == ((uint8_t)34))) : (l21_e == ((uint8_t)34))) || (byn_mutant_is(379) ? (!(l21_e == ((uint8_t)92))) : (l21_e == ((uint8_t)92))))) || (byn_mutant_is(380) ? (!(l21_e == ((uint8_t)47))) : (l21_e == ((uint8_t)47))))))) {
+#line 310 "<std>/json/reader.byn"
+            if (byn_mutant_is(381)) {
             } else {
                 {
-#line 295 "<std>/json/reader.byn"
-                    (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, (int64_t)(byn_mutant_is(380) ? byn_sub_i64((*self).pos, (byn_mutant_is(381) ? INT64_C(2) : (byn_mutant_is(382) ? INT64_C(0) : INT64_C(1))), byn_file_0, 295) : byn_add_i64((*self).pos, (byn_mutant_is(381) ? INT64_C(2) : (byn_mutant_is(382) ? INT64_C(0) : INT64_C(1))), byn_file_0, 295)), 0, false, byn_file_0, 295));
+#line 310 "<std>/json/reader.byn"
+                    (void)byn_w_str(&l3_sb, bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, (int64_t)(byn_mutant_is(382) ? byn_sub_i64((*self).pos, (byn_mutant_is(383) ? INT64_C(2) : (byn_mutant_is(384) ? INT64_C(0) : INT64_C(1))), byn_file_0, 310) : byn_add_i64((*self).pos, (byn_mutant_is(383) ? INT64_C(2) : (byn_mutant_is(384) ? INT64_C(0) : INT64_C(1))), byn_file_0, 310)), 0, false, byn_file_0, 310));
                 }
             }
-#line 296 "<std>/json/reader.byn"
-            if (byn_mutant_is(383)) {
+#line 311 "<std>/json/reader.byn"
+            if (byn_mutant_is(385)) {
             } else {
-#line 296 "<std>/json/reader.byn"
-                if (byn_mutant_is(384)) {
-#line 296 "<std>/json/reader.byn"
-                    t23 = (byn_mutant_is(385) ? INT64_C(2) : (byn_mutant_is(386) ? INT64_C(0) : INT64_C(1)));
-#line 296 "<std>/json/reader.byn"
-                    (*self).pos = byn_sub_i64((*self).pos, t23, byn_file_0, 296);
+#line 311 "<std>/json/reader.byn"
+                if (byn_mutant_is(386)) {
+#line 311 "<std>/json/reader.byn"
+                    t23 = (byn_mutant_is(387) ? INT64_C(2) : (byn_mutant_is(388) ? INT64_C(0) : INT64_C(1)));
+#line 311 "<std>/json/reader.byn"
+                    (*self).pos = byn_sub_i64((*self).pos, t23, byn_file_0, 311);
                 } else {
                     {
-#line 296 "<std>/json/reader.byn"
-                        t22 = (byn_mutant_is(385) ? INT64_C(2) : (byn_mutant_is(386) ? INT64_C(0) : INT64_C(1)));
-#line 296 "<std>/json/reader.byn"
-                        (*self).pos = byn_add_i64((*self).pos, t22, byn_file_0, 296);
+#line 311 "<std>/json/reader.byn"
+                        t22 = (byn_mutant_is(387) ? INT64_C(2) : (byn_mutant_is(388) ? INT64_C(0) : INT64_C(1)));
+#line 311 "<std>/json/reader.byn"
+                        (*self).pos = byn_add_i64((*self).pos, t22, byn_file_0, 311);
                     }
                 }
             }
         } else {
-#line 297 "<std>/json/reader.byn"
-            if ((byn_mutant_is(387) ? (!(l21_e == ((uint8_t)98))) : (byn_mutant_is(388) ? (!(l21_e == ((uint8_t)98))) : (l21_e == ((uint8_t)98))))) {
-#line 298 "<std>/json/reader.byn"
-                if (byn_mutant_is(389)) {
+#line 312 "<std>/json/reader.byn"
+            if ((byn_mutant_is(389) ? (!(l21_e == ((uint8_t)98))) : (byn_mutant_is(390) ? (!(l21_e == ((uint8_t)98))) : (l21_e == ((uint8_t)98))))) {
+#line 313 "<std>/json/reader.byn"
+                if (byn_mutant_is(391)) {
                 } else {
                     {
-#line 298 "<std>/json/reader.byn"
+#line 313 "<std>/json/reader.byn"
                         (void)byn_w_str(&l3_sb, BYN_STR("\010", 1));
                     }
                 }
-#line 299 "<std>/json/reader.byn"
-                if (byn_mutant_is(390)) {
+#line 314 "<std>/json/reader.byn"
+                if (byn_mutant_is(392)) {
                 } else {
-#line 299 "<std>/json/reader.byn"
-                    if (byn_mutant_is(391)) {
-#line 299 "<std>/json/reader.byn"
-                        t25 = (byn_mutant_is(392) ? INT64_C(2) : (byn_mutant_is(393) ? INT64_C(0) : INT64_C(1)));
-#line 299 "<std>/json/reader.byn"
-                        (*self).pos = byn_sub_i64((*self).pos, t25, byn_file_0, 299);
+#line 314 "<std>/json/reader.byn"
+                    if (byn_mutant_is(393)) {
+#line 314 "<std>/json/reader.byn"
+                        t25 = (byn_mutant_is(394) ? INT64_C(2) : (byn_mutant_is(395) ? INT64_C(0) : INT64_C(1)));
+#line 314 "<std>/json/reader.byn"
+                        (*self).pos = byn_sub_i64((*self).pos, t25, byn_file_0, 314);
                     } else {
                         {
-#line 299 "<std>/json/reader.byn"
-                            t24 = (byn_mutant_is(392) ? INT64_C(2) : (byn_mutant_is(393) ? INT64_C(0) : INT64_C(1)));
-#line 299 "<std>/json/reader.byn"
-                            (*self).pos = byn_add_i64((*self).pos, t24, byn_file_0, 299);
+#line 314 "<std>/json/reader.byn"
+                            t24 = (byn_mutant_is(394) ? INT64_C(2) : (byn_mutant_is(395) ? INT64_C(0) : INT64_C(1)));
+#line 314 "<std>/json/reader.byn"
+                            (*self).pos = byn_add_i64((*self).pos, t24, byn_file_0, 314);
                         }
                     }
                 }
             } else {
-#line 300 "<std>/json/reader.byn"
-                if ((byn_mutant_is(394) ? (!(l21_e == ((uint8_t)102))) : (byn_mutant_is(395) ? (!(l21_e == ((uint8_t)102))) : (l21_e == ((uint8_t)102))))) {
-#line 301 "<std>/json/reader.byn"
-                    if (byn_mutant_is(396)) {
+#line 315 "<std>/json/reader.byn"
+                if ((byn_mutant_is(396) ? (!(l21_e == ((uint8_t)102))) : (byn_mutant_is(397) ? (!(l21_e == ((uint8_t)102))) : (l21_e == ((uint8_t)102))))) {
+#line 316 "<std>/json/reader.byn"
+                    if (byn_mutant_is(398)) {
                     } else {
                         {
-#line 301 "<std>/json/reader.byn"
+#line 316 "<std>/json/reader.byn"
                             (void)byn_w_str(&l3_sb, BYN_STR("\014", 1));
                         }
                     }
-#line 302 "<std>/json/reader.byn"
-                    if (byn_mutant_is(397)) {
+#line 317 "<std>/json/reader.byn"
+                    if (byn_mutant_is(399)) {
                     } else {
-#line 302 "<std>/json/reader.byn"
-                        if (byn_mutant_is(398)) {
-#line 302 "<std>/json/reader.byn"
-                            t27 = (byn_mutant_is(399) ? INT64_C(2) : (byn_mutant_is(400) ? INT64_C(0) : INT64_C(1)));
-#line 302 "<std>/json/reader.byn"
-                            (*self).pos = byn_sub_i64((*self).pos, t27, byn_file_0, 302);
+#line 317 "<std>/json/reader.byn"
+                        if (byn_mutant_is(400)) {
+#line 317 "<std>/json/reader.byn"
+                            t27 = (byn_mutant_is(401) ? INT64_C(2) : (byn_mutant_is(402) ? INT64_C(0) : INT64_C(1)));
+#line 317 "<std>/json/reader.byn"
+                            (*self).pos = byn_sub_i64((*self).pos, t27, byn_file_0, 317);
                         } else {
                             {
-#line 302 "<std>/json/reader.byn"
-                                t26 = (byn_mutant_is(399) ? INT64_C(2) : (byn_mutant_is(400) ? INT64_C(0) : INT64_C(1)));
-#line 302 "<std>/json/reader.byn"
-                                (*self).pos = byn_add_i64((*self).pos, t26, byn_file_0, 302);
+#line 317 "<std>/json/reader.byn"
+                                t26 = (byn_mutant_is(401) ? INT64_C(2) : (byn_mutant_is(402) ? INT64_C(0) : INT64_C(1)));
+#line 317 "<std>/json/reader.byn"
+                                (*self).pos = byn_add_i64((*self).pos, t26, byn_file_0, 317);
                             }
                         }
                     }
                 } else {
-#line 303 "<std>/json/reader.byn"
-                    if ((byn_mutant_is(401) ? (!(l21_e == ((uint8_t)110))) : (byn_mutant_is(402) ? (!(l21_e == ((uint8_t)110))) : (l21_e == ((uint8_t)110))))) {
-#line 304 "<std>/json/reader.byn"
-                        if (byn_mutant_is(403)) {
+#line 318 "<std>/json/reader.byn"
+                    if ((byn_mutant_is(403) ? (!(l21_e == ((uint8_t)110))) : (byn_mutant_is(404) ? (!(l21_e == ((uint8_t)110))) : (l21_e == ((uint8_t)110))))) {
+#line 319 "<std>/json/reader.byn"
+                        if (byn_mutant_is(405)) {
                         } else {
                             {
-#line 304 "<std>/json/reader.byn"
+#line 319 "<std>/json/reader.byn"
                                 (void)byn_w_str(&l3_sb, BYN_STR("\012", 1));
                             }
                         }
-#line 305 "<std>/json/reader.byn"
-                        if (byn_mutant_is(404)) {
+#line 320 "<std>/json/reader.byn"
+                        if (byn_mutant_is(406)) {
                         } else {
-#line 305 "<std>/json/reader.byn"
-                            if (byn_mutant_is(405)) {
-#line 305 "<std>/json/reader.byn"
-                                t29 = (byn_mutant_is(406) ? INT64_C(2) : (byn_mutant_is(407) ? INT64_C(0) : INT64_C(1)));
-#line 305 "<std>/json/reader.byn"
-                                (*self).pos = byn_sub_i64((*self).pos, t29, byn_file_0, 305);
+#line 320 "<std>/json/reader.byn"
+                            if (byn_mutant_is(407)) {
+#line 320 "<std>/json/reader.byn"
+                                t29 = (byn_mutant_is(408) ? INT64_C(2) : (byn_mutant_is(409) ? INT64_C(0) : INT64_C(1)));
+#line 320 "<std>/json/reader.byn"
+                                (*self).pos = byn_sub_i64((*self).pos, t29, byn_file_0, 320);
                             } else {
                                 {
-#line 305 "<std>/json/reader.byn"
-                                    t28 = (byn_mutant_is(406) ? INT64_C(2) : (byn_mutant_is(407) ? INT64_C(0) : INT64_C(1)));
-#line 305 "<std>/json/reader.byn"
-                                    (*self).pos = byn_add_i64((*self).pos, t28, byn_file_0, 305);
+#line 320 "<std>/json/reader.byn"
+                                    t28 = (byn_mutant_is(408) ? INT64_C(2) : (byn_mutant_is(409) ? INT64_C(0) : INT64_C(1)));
+#line 320 "<std>/json/reader.byn"
+                                    (*self).pos = byn_add_i64((*self).pos, t28, byn_file_0, 320);
                                 }
                             }
                         }
                     } else {
-#line 306 "<std>/json/reader.byn"
-                        if ((byn_mutant_is(408) ? (!(l21_e == ((uint8_t)114))) : (byn_mutant_is(409) ? (!(l21_e == ((uint8_t)114))) : (l21_e == ((uint8_t)114))))) {
-#line 307 "<std>/json/reader.byn"
-                            if (byn_mutant_is(410)) {
+#line 321 "<std>/json/reader.byn"
+                        if ((byn_mutant_is(410) ? (!(l21_e == ((uint8_t)114))) : (byn_mutant_is(411) ? (!(l21_e == ((uint8_t)114))) : (l21_e == ((uint8_t)114))))) {
+#line 322 "<std>/json/reader.byn"
+                            if (byn_mutant_is(412)) {
                             } else {
                                 {
-#line 307 "<std>/json/reader.byn"
+#line 322 "<std>/json/reader.byn"
                                     (void)byn_w_str(&l3_sb, BYN_STR("\015", 1));
                                 }
                             }
-#line 308 "<std>/json/reader.byn"
-                            if (byn_mutant_is(411)) {
+#line 323 "<std>/json/reader.byn"
+                            if (byn_mutant_is(413)) {
                             } else {
-#line 308 "<std>/json/reader.byn"
-                                if (byn_mutant_is(412)) {
-#line 308 "<std>/json/reader.byn"
-                                    t31 = (byn_mutant_is(413) ? INT64_C(2) : (byn_mutant_is(414) ? INT64_C(0) : INT64_C(1)));
-#line 308 "<std>/json/reader.byn"
-                                    (*self).pos = byn_sub_i64((*self).pos, t31, byn_file_0, 308);
+#line 323 "<std>/json/reader.byn"
+                                if (byn_mutant_is(414)) {
+#line 323 "<std>/json/reader.byn"
+                                    t31 = (byn_mutant_is(415) ? INT64_C(2) : (byn_mutant_is(416) ? INT64_C(0) : INT64_C(1)));
+#line 323 "<std>/json/reader.byn"
+                                    (*self).pos = byn_sub_i64((*self).pos, t31, byn_file_0, 323);
                                 } else {
                                     {
-#line 308 "<std>/json/reader.byn"
-                                        t30 = (byn_mutant_is(413) ? INT64_C(2) : (byn_mutant_is(414) ? INT64_C(0) : INT64_C(1)));
-#line 308 "<std>/json/reader.byn"
-                                        (*self).pos = byn_add_i64((*self).pos, t30, byn_file_0, 308);
+#line 323 "<std>/json/reader.byn"
+                                        t30 = (byn_mutant_is(415) ? INT64_C(2) : (byn_mutant_is(416) ? INT64_C(0) : INT64_C(1)));
+#line 323 "<std>/json/reader.byn"
+                                        (*self).pos = byn_add_i64((*self).pos, t30, byn_file_0, 323);
                                     }
                                 }
                             }
                         } else {
-#line 309 "<std>/json/reader.byn"
-                            if ((byn_mutant_is(415) ? (!(l21_e == ((uint8_t)116))) : (byn_mutant_is(416) ? (!(l21_e == ((uint8_t)116))) : (l21_e == ((uint8_t)116))))) {
-#line 310 "<std>/json/reader.byn"
-                                if (byn_mutant_is(417)) {
+#line 324 "<std>/json/reader.byn"
+                            if ((byn_mutant_is(417) ? (!(l21_e == ((uint8_t)116))) : (byn_mutant_is(418) ? (!(l21_e == ((uint8_t)116))) : (l21_e == ((uint8_t)116))))) {
+#line 325 "<std>/json/reader.byn"
+                                if (byn_mutant_is(419)) {
                                 } else {
                                     {
-#line 310 "<std>/json/reader.byn"
+#line 325 "<std>/json/reader.byn"
                                         (void)byn_w_str(&l3_sb, BYN_STR("\011", 1));
                                     }
                                 }
-#line 311 "<std>/json/reader.byn"
-                                if (byn_mutant_is(418)) {
+#line 326 "<std>/json/reader.byn"
+                                if (byn_mutant_is(420)) {
                                 } else {
-#line 311 "<std>/json/reader.byn"
-                                    if (byn_mutant_is(419)) {
-#line 311 "<std>/json/reader.byn"
-                                        t33 = (byn_mutant_is(420) ? INT64_C(2) : (byn_mutant_is(421) ? INT64_C(0) : INT64_C(1)));
-#line 311 "<std>/json/reader.byn"
-                                        (*self).pos = byn_sub_i64((*self).pos, t33, byn_file_0, 311);
+#line 326 "<std>/json/reader.byn"
+                                    if (byn_mutant_is(421)) {
+#line 326 "<std>/json/reader.byn"
+                                        t33 = (byn_mutant_is(422) ? INT64_C(2) : (byn_mutant_is(423) ? INT64_C(0) : INT64_C(1)));
+#line 326 "<std>/json/reader.byn"
+                                        (*self).pos = byn_sub_i64((*self).pos, t33, byn_file_0, 326);
                                     } else {
                                         {
-#line 311 "<std>/json/reader.byn"
-                                            t32 = (byn_mutant_is(420) ? INT64_C(2) : (byn_mutant_is(421) ? INT64_C(0) : INT64_C(1)));
-#line 311 "<std>/json/reader.byn"
-                                            (*self).pos = byn_add_i64((*self).pos, t32, byn_file_0, 311);
+#line 326 "<std>/json/reader.byn"
+                                            t32 = (byn_mutant_is(422) ? INT64_C(2) : (byn_mutant_is(423) ? INT64_C(0) : INT64_C(1)));
+#line 326 "<std>/json/reader.byn"
+                                            (*self).pos = byn_add_i64((*self).pos, t32, byn_file_0, 326);
                                         }
                                     }
                                 }
                             } else {
-#line 312 "<std>/json/reader.byn"
-                                if ((byn_mutant_is(422) ? (!(l21_e == ((uint8_t)117))) : (byn_mutant_is(423) ? (!(l21_e == ((uint8_t)117))) : (l21_e == ((uint8_t)117))))) {
-#line 313 "<std>/json/reader.byn"
-                                    if (byn_mutant_is(424)) {
+#line 327 "<std>/json/reader.byn"
+                                if ((byn_mutant_is(424) ? (!(l21_e == ((uint8_t)117))) : (byn_mutant_is(425) ? (!(l21_e == ((uint8_t)117))) : (l21_e == ((uint8_t)117))))) {
+#line 328 "<std>/json/reader.byn"
+                                    if (byn_mutant_is(426)) {
                                     } else {
-#line 313 "<std>/json/reader.byn"
-                                        if (byn_mutant_is(425)) {
-#line 313 "<std>/json/reader.byn"
-                                            t35 = (byn_mutant_is(426) ? INT64_C(2) : (byn_mutant_is(427) ? INT64_C(0) : INT64_C(1)));
-#line 313 "<std>/json/reader.byn"
-                                            (*self).pos = byn_sub_i64((*self).pos, t35, byn_file_0, 313);
+#line 328 "<std>/json/reader.byn"
+                                        if (byn_mutant_is(427)) {
+#line 328 "<std>/json/reader.byn"
+                                            t35 = (byn_mutant_is(428) ? INT64_C(2) : (byn_mutant_is(429) ? INT64_C(0) : INT64_C(1)));
+#line 328 "<std>/json/reader.byn"
+                                            (*self).pos = byn_sub_i64((*self).pos, t35, byn_file_0, 328);
                                         } else {
                                             {
-#line 313 "<std>/json/reader.byn"
-                                                t34 = (byn_mutant_is(426) ? INT64_C(2) : (byn_mutant_is(427) ? INT64_C(0) : INT64_C(1)));
-#line 313 "<std>/json/reader.byn"
-                                                (*self).pos = byn_add_i64((*self).pos, t34, byn_file_0, 313);
+#line 328 "<std>/json/reader.byn"
+                                                t34 = (byn_mutant_is(428) ? INT64_C(2) : (byn_mutant_is(429) ? INT64_C(0) : INT64_C(1)));
+#line 328 "<std>/json/reader.byn"
+                                                (*self).pos = byn_add_i64((*self).pos, t34, byn_file_0, 328);
                                             }
                                         }
                                     }
-#line 314 "<std>/json/reader.byn"
+#line 329 "<std>/json/reader.byn"
                                     t37 = byn_std_json__JsonReader__hex4(&(*self), l18_at, &t38);
-#line 314 "<std>/json/reader.byn"
+#line 329 "<std>/json/reader.byn"
                                     if ((!(t37.code == ((uint32_t)0)))) {
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                         byn_strbuf_release(&l3_sb);
-#line 314 "<std>/json/reader.byn"
+#line 329 "<std>/json/reader.byn"
                                         return t37;
                                     }
-#line 314 "<std>/json/reader.byn"
+#line 329 "<std>/json/reader.byn"
                                     l36_cp = t38;
-#line 315 "<std>/json/reader.byn"
+#line 330 "<std>/json/reader.byn"
                                     if (((l36_cp >= ((uint32_t)55296)) && (l36_cp <= ((uint32_t)56319)))) {
-#line 316 "<std>/json/reader.byn"
-                                        if ((byn_mutant_is(428) ? (!(!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 321), BYN_STR("\134u", 2)))) : (!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 321), BYN_STR("\134u", 2))))) {
-#line 316 "<std>/json/reader.byn"
+#line 331 "<std>/json/reader.byn"
+                                        if ((byn_mutant_is(430) ? (!(!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 336), BYN_STR("\134u", 2)))) : (!byn_str_starts_with(bynh_slice_str((*self).text, (int64_t)(*self).pos, 0, 0, 2, false, byn_file_0, 336), BYN_STR("\134u", 2))))) {
+#line 331 "<std>/json/reader.byn"
                                             t39 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("lone surrogate", 14), l18_at, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l18_at) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                             byn_strbuf_release(&l3_sb);
-#line 316 "<std>/json/reader.byn"
+#line 331 "<std>/json/reader.byn"
                                             return t39;
                                         }
-#line 322 "<std>/json/reader.byn"
+#line 337 "<std>/json/reader.byn"
                                         l40_second = (*self).pos;
-#line 323 "<std>/json/reader.byn"
-                                        if (byn_mutant_is(429)) {
+#line 338 "<std>/json/reader.byn"
+                                        if (byn_mutant_is(431)) {
                                         } else {
-#line 323 "<std>/json/reader.byn"
-                                            if (byn_mutant_is(430)) {
-#line 323 "<std>/json/reader.byn"
-                                                t42 = (byn_mutant_is(431) ? INT64_C(3) : (byn_mutant_is(432) ? INT64_C(1) : INT64_C(2)));
-#line 323 "<std>/json/reader.byn"
-                                                (*self).pos = byn_sub_i64((*self).pos, t42, byn_file_0, 323);
+#line 338 "<std>/json/reader.byn"
+                                            if (byn_mutant_is(432)) {
+#line 338 "<std>/json/reader.byn"
+                                                t42 = (byn_mutant_is(433) ? INT64_C(3) : (byn_mutant_is(434) ? INT64_C(1) : INT64_C(2)));
+#line 338 "<std>/json/reader.byn"
+                                                (*self).pos = byn_sub_i64((*self).pos, t42, byn_file_0, 338);
                                             } else {
                                                 {
-#line 323 "<std>/json/reader.byn"
-                                                    t41 = (byn_mutant_is(431) ? INT64_C(3) : (byn_mutant_is(432) ? INT64_C(1) : INT64_C(2)));
-#line 323 "<std>/json/reader.byn"
-                                                    (*self).pos = byn_add_i64((*self).pos, t41, byn_file_0, 323);
+#line 338 "<std>/json/reader.byn"
+                                                    t41 = (byn_mutant_is(433) ? INT64_C(3) : (byn_mutant_is(434) ? INT64_C(1) : INT64_C(2)));
+#line 338 "<std>/json/reader.byn"
+                                                    (*self).pos = byn_add_i64((*self).pos, t41, byn_file_0, 338);
                                                 }
                                             }
                                         }
-#line 324 "<std>/json/reader.byn"
+#line 339 "<std>/json/reader.byn"
                                         t44 = byn_std_json__JsonReader__hex4(&(*self), l40_second, &t45);
-#line 324 "<std>/json/reader.byn"
+#line 339 "<std>/json/reader.byn"
                                         if ((!(t44.code == ((uint32_t)0)))) {
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                             byn_strbuf_release(&l3_sb);
-#line 324 "<std>/json/reader.byn"
+#line 339 "<std>/json/reader.byn"
                                             return t44;
                                         }
-#line 324 "<std>/json/reader.byn"
+#line 339 "<std>/json/reader.byn"
                                         l43_low = t45;
-#line 325 "<std>/json/reader.byn"
+#line 340 "<std>/json/reader.byn"
                                         if (((l43_low < ((uint32_t)56320)) || (l43_low > ((uint32_t)57343)))) {
-#line 325 "<std>/json/reader.byn"
+#line 340 "<std>/json/reader.byn"
                                             t46 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("lone surrogate", 14), l18_at, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l18_at) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                             byn_strbuf_release(&l3_sb);
-#line 325 "<std>/json/reader.byn"
+#line 340 "<std>/json/reader.byn"
                                             return t46;
                                         }
-#line 332 "<std>/json/reader.byn"
-                                        if (byn_mutant_is(433)) {
+#line 347 "<std>/json/reader.byn"
+                                        if (byn_mutant_is(435)) {
                                         } else {
                                             {
-#line 332 "<std>/json/reader.byn"
-                                                t47 = (byn_mutant_is(434) ? byn_sub_u32((byn_mutant_is(435) ? byn_sub_u32((byn_mutant_is(436) ? ((uint32_t)65537) : (byn_mutant_is(437) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(438) ? byn_div_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332) : byn_mul_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332)), byn_file_0, 332) : byn_add_u32((byn_mutant_is(436) ? ((uint32_t)65537) : (byn_mutant_is(437) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(438) ? byn_div_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332) : byn_mul_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332)), byn_file_0, 332)), (byn_mutant_is(444) ? byn_add_u32(l43_low, (byn_mutant_is(445) ? ((uint32_t)56321) : (byn_mutant_is(446) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 332) : byn_sub_u32(l43_low, (byn_mutant_is(445) ? ((uint32_t)56321) : (byn_mutant_is(446) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 332)), byn_file_0, 332) : byn_add_u32((byn_mutant_is(435) ? byn_sub_u32((byn_mutant_is(436) ? ((uint32_t)65537) : (byn_mutant_is(437) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(438) ? byn_div_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332) : byn_mul_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332)), byn_file_0, 332) : byn_add_u32((byn_mutant_is(436) ? ((uint32_t)65537) : (byn_mutant_is(437) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(438) ? byn_div_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332) : byn_mul_u32((byn_mutant_is(439) ? byn_add_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332) : byn_sub_u32(l36_cp, (byn_mutant_is(440) ? ((uint32_t)55297) : (byn_mutant_is(441) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 332)), (byn_mutant_is(442) ? ((uint32_t)1025) : (byn_mutant_is(443) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 332)), byn_file_0, 332)), (byn_mutant_is(444) ? byn_add_u32(l43_low, (byn_mutant_is(445) ? ((uint32_t)56321) : (byn_mutant_is(446) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 332) : byn_sub_u32(l43_low, (byn_mutant_is(445) ? ((uint32_t)56321) : (byn_mutant_is(446) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 332)), byn_file_0, 332));
-#line 332 "<std>/json/reader.byn"
+#line 347 "<std>/json/reader.byn"
+                                                t47 = (byn_mutant_is(436) ? byn_sub_u32((byn_mutant_is(437) ? byn_sub_u32((byn_mutant_is(438) ? ((uint32_t)65537) : (byn_mutant_is(439) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(440) ? byn_div_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347) : byn_mul_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347)), byn_file_0, 347) : byn_add_u32((byn_mutant_is(438) ? ((uint32_t)65537) : (byn_mutant_is(439) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(440) ? byn_div_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347) : byn_mul_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347)), byn_file_0, 347)), (byn_mutant_is(446) ? byn_add_u32(l43_low, (byn_mutant_is(447) ? ((uint32_t)56321) : (byn_mutant_is(448) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 347) : byn_sub_u32(l43_low, (byn_mutant_is(447) ? ((uint32_t)56321) : (byn_mutant_is(448) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 347)), byn_file_0, 347) : byn_add_u32((byn_mutant_is(437) ? byn_sub_u32((byn_mutant_is(438) ? ((uint32_t)65537) : (byn_mutant_is(439) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(440) ? byn_div_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347) : byn_mul_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347)), byn_file_0, 347) : byn_add_u32((byn_mutant_is(438) ? ((uint32_t)65537) : (byn_mutant_is(439) ? ((uint32_t)65535) : ((uint32_t)65536))), (byn_mutant_is(440) ? byn_div_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347) : byn_mul_u32((byn_mutant_is(441) ? byn_add_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347) : byn_sub_u32(l36_cp, (byn_mutant_is(442) ? ((uint32_t)55297) : (byn_mutant_is(443) ? ((uint32_t)55295) : ((uint32_t)55296))), byn_file_0, 347)), (byn_mutant_is(444) ? ((uint32_t)1025) : (byn_mutant_is(445) ? ((uint32_t)1023) : ((uint32_t)1024))), byn_file_0, 347)), byn_file_0, 347)), (byn_mutant_is(446) ? byn_add_u32(l43_low, (byn_mutant_is(447) ? ((uint32_t)56321) : (byn_mutant_is(448) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 347) : byn_sub_u32(l43_low, (byn_mutant_is(447) ? ((uint32_t)56321) : (byn_mutant_is(448) ? ((uint32_t)56319) : ((uint32_t)56320))), byn_file_0, 347)), byn_file_0, 347));
+#line 347 "<std>/json/reader.byn"
                                                 l36_cp = t47;
                                             }
                                         }
                                     } else {
-#line 333 "<std>/json/reader.byn"
+#line 348 "<std>/json/reader.byn"
                                         if (((l36_cp >= ((uint32_t)56320)) && (l36_cp <= ((uint32_t)57343)))) {
-#line 334 "<std>/json/reader.byn"
+#line 349 "<std>/json/reader.byn"
                                             t48 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("lone surrogate", 14), l18_at, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l18_at) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                             byn_strbuf_release(&l3_sb);
-#line 334 "<std>/json/reader.byn"
+#line 349 "<std>/json/reader.byn"
                                             return t48;
                                         }
                                     }
-#line 336 "<std>/json/reader.byn"
-                                    if (byn_mutant_is(447)) {
+#line 351 "<std>/json/reader.byn"
+                                    if (byn_mutant_is(449)) {
                                     } else {
                                         {
-#line 336 "<std>/json/reader.byn"
+#line 351 "<std>/json/reader.byn"
                                             {
                                                 byn_writer* w = &l3_sb;
                                                 w->file = byn_file_0;
-                                                w->line = 336;
-                                                byn_w_char(w, byn_to_char_u((uint64_t)l36_cp, byn_file_0, 336));
+                                                w->line = 351;
+                                                byn_w_char(w, byn_to_char_u((uint64_t)l36_cp, byn_file_0, 351));
                                             }
                                         }
                                     }
                                 } else {
-#line 338 "<std>/json/reader.byn"
+#line 353 "<std>/json/reader.byn"
                                     t49 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid escape", 14), l18_at, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), l18_at) } });
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
                                     byn_strbuf_release(&l3_sb);
-#line 338 "<std>/json/reader.byn"
+#line 353 "<std>/json/reader.byn"
                                     return t49;
                                 }
                             }
@@ -2734,21 +2827,21 @@ byn_err byn_std_json__JsonReader__readString(bynt_std_json__JsonReader* self, by
                 }
             }
         }
-#line 340 "<std>/json/reader.byn"
-        if (byn_mutant_is(448)) {
+#line 355 "<std>/json/reader.byn"
+        if (byn_mutant_is(450)) {
         } else {
             {
-#line 340 "<std>/json/reader.byn"
+#line 355 "<std>/json/reader.byn"
                 l5_run = (*self).pos;
             }
         }
     continue_2:;
     }
 break_1:;
-#line 262 "<std>/json/reader.byn"
+#line 277 "<std>/json/reader.byn"
     byn_strbuf_release(&l3_sb);
 }
-#line 2752 "main.c"
+#line 2845 "main.c"
 
 byn_err byn_std_json__JsonReader__hex4(bynt_std_json__JsonReader* self, int64_t p_escapeAt, uint32_t* byn_out) {
     uint32_t l0_value = {0};
@@ -2764,109 +2857,109 @@ byn_err byn_std_json__JsonReader__hex4(bynt_std_json__JsonReader* self, int64_t 
     uint32_t t10 = {0};
     int64_t t11 = {0};
     int64_t t12 = {0};
-#line 346 "<std>/json/reader.byn"
-    l0_value = (byn_mutant_is(449) ? ((uint32_t)1) : ((uint32_t)0));
-#line 347 "<std>/json/reader.byn"
-    t2 = (byn_mutant_is(450) ? ((int32_t)1) : (byn_mutant_is(451) ? ((int32_t)-1) : ((int32_t)0)));
-#line 347 "<std>/json/reader.byn"
-    t3 = (byn_mutant_is(452) ? ((int32_t)5) : (byn_mutant_is(453) ? ((int32_t)3) : ((int32_t)4)));
-#line 347 "<std>/json/reader.byn"
+#line 361 "<std>/json/reader.byn"
+    l0_value = (byn_mutant_is(451) ? ((uint32_t)1) : ((uint32_t)0));
+#line 362 "<std>/json/reader.byn"
+    t2 = (byn_mutant_is(452) ? ((int32_t)1) : (byn_mutant_is(453) ? ((int32_t)-1) : ((int32_t)0)));
+#line 362 "<std>/json/reader.byn"
+    t3 = (byn_mutant_is(454) ? ((int32_t)5) : (byn_mutant_is(455) ? ((int32_t)3) : ((int32_t)4)));
+#line 362 "<std>/json/reader.byn"
     for (;;) {
-#line 347 "<std>/json/reader.byn"
+#line 362 "<std>/json/reader.byn"
         if ((!(t2 < t3))) {
-#line 347 "<std>/json/reader.byn"
+#line 362 "<std>/json/reader.byn"
             goto break_1;
         }
-#line 347 "<std>/json/reader.byn"
+#line 362 "<std>/json/reader.byn"
         l1__ = t2;
-#line 348 "<std>/json/reader.byn"
+#line 363 "<std>/json/reader.byn"
         l4_b = byn_std_json__JsonReader__peek(&(*self));
-#line 349 "<std>/json/reader.byn"
-        l5_d = (byn_mutant_is(454) ? ((uint32_t)1) : ((uint32_t)0));
-#line 350 "<std>/json/reader.byn"
-        if ((byn_mutant_is(455) ? (!((byn_mutant_is(457) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(458) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) && (byn_mutant_is(459) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(460) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57)))))) : (byn_mutant_is(456) ? ((byn_mutant_is(457) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(458) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) || (byn_mutant_is(459) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(460) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57))))) : ((byn_mutant_is(457) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(458) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) && (byn_mutant_is(459) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(460) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57)))))))) {
-#line 351 "<std>/json/reader.byn"
-            if (byn_mutant_is(461)) {
+#line 364 "<std>/json/reader.byn"
+        l5_d = (byn_mutant_is(456) ? ((uint32_t)1) : ((uint32_t)0));
+#line 365 "<std>/json/reader.byn"
+        if ((byn_mutant_is(457) ? (!((byn_mutant_is(459) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(460) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) && (byn_mutant_is(461) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(462) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57)))))) : (byn_mutant_is(458) ? ((byn_mutant_is(459) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(460) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) || (byn_mutant_is(461) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(462) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57))))) : ((byn_mutant_is(459) ? (l4_b > ((uint8_t)48)) : (byn_mutant_is(460) ? (l4_b < ((uint8_t)48)) : (l4_b >= ((uint8_t)48)))) && (byn_mutant_is(461) ? (l4_b < ((uint8_t)57)) : (byn_mutant_is(462) ? (l4_b > ((uint8_t)57)) : (l4_b <= ((uint8_t)57)))))))) {
+#line 366 "<std>/json/reader.byn"
+            if (byn_mutant_is(463)) {
             } else {
                 {
-#line 351 "<std>/json/reader.byn"
-                    t6 = ((uint32_t)(byn_mutant_is(462) ? byn_add_u8(l4_b, ((uint8_t)48), byn_file_0, 351) : byn_sub_u8(l4_b, ((uint8_t)48), byn_file_0, 351)));
-#line 351 "<std>/json/reader.byn"
+#line 366 "<std>/json/reader.byn"
+                    t6 = ((uint32_t)(byn_mutant_is(464) ? byn_add_u8(l4_b, ((uint8_t)48), byn_file_0, 366) : byn_sub_u8(l4_b, ((uint8_t)48), byn_file_0, 366)));
+#line 366 "<std>/json/reader.byn"
                     l5_d = t6;
                 }
             }
         } else {
-#line 352 "<std>/json/reader.byn"
-            if ((byn_mutant_is(463) ? (!((byn_mutant_is(465) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(466) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) && (byn_mutant_is(467) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(468) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102)))))) : (byn_mutant_is(464) ? ((byn_mutant_is(465) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(466) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) || (byn_mutant_is(467) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(468) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102))))) : ((byn_mutant_is(465) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(466) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) && (byn_mutant_is(467) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(468) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102)))))))) {
-#line 353 "<std>/json/reader.byn"
-                if (byn_mutant_is(469)) {
+#line 367 "<std>/json/reader.byn"
+            if ((byn_mutant_is(465) ? (!((byn_mutant_is(467) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(468) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) && (byn_mutant_is(469) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(470) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102)))))) : (byn_mutant_is(466) ? ((byn_mutant_is(467) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(468) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) || (byn_mutant_is(469) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(470) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102))))) : ((byn_mutant_is(467) ? (l4_b > ((uint8_t)97)) : (byn_mutant_is(468) ? (l4_b < ((uint8_t)97)) : (l4_b >= ((uint8_t)97)))) && (byn_mutant_is(469) ? (l4_b < ((uint8_t)102)) : (byn_mutant_is(470) ? (l4_b > ((uint8_t)102)) : (l4_b <= ((uint8_t)102)))))))) {
+#line 368 "<std>/json/reader.byn"
+                if (byn_mutant_is(471)) {
                 } else {
                     {
-#line 353 "<std>/json/reader.byn"
-                        t7 = (byn_mutant_is(470) ? byn_sub_u32(((uint32_t)(byn_mutant_is(471) ? byn_add_u8(l4_b, ((uint8_t)97), byn_file_0, 353) : byn_sub_u8(l4_b, ((uint8_t)97), byn_file_0, 353))), (byn_mutant_is(472) ? ((uint32_t)11) : (byn_mutant_is(473) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 353) : byn_add_u32(((uint32_t)(byn_mutant_is(471) ? byn_add_u8(l4_b, ((uint8_t)97), byn_file_0, 353) : byn_sub_u8(l4_b, ((uint8_t)97), byn_file_0, 353))), (byn_mutant_is(472) ? ((uint32_t)11) : (byn_mutant_is(473) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 353));
-#line 353 "<std>/json/reader.byn"
+#line 368 "<std>/json/reader.byn"
+                        t7 = (byn_mutant_is(472) ? byn_sub_u32(((uint32_t)(byn_mutant_is(473) ? byn_add_u8(l4_b, ((uint8_t)97), byn_file_0, 368) : byn_sub_u8(l4_b, ((uint8_t)97), byn_file_0, 368))), (byn_mutant_is(474) ? ((uint32_t)11) : (byn_mutant_is(475) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 368) : byn_add_u32(((uint32_t)(byn_mutant_is(473) ? byn_add_u8(l4_b, ((uint8_t)97), byn_file_0, 368) : byn_sub_u8(l4_b, ((uint8_t)97), byn_file_0, 368))), (byn_mutant_is(474) ? ((uint32_t)11) : (byn_mutant_is(475) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 368));
+#line 368 "<std>/json/reader.byn"
                         l5_d = t7;
                     }
                 }
             } else {
-#line 354 "<std>/json/reader.byn"
-                if ((byn_mutant_is(474) ? (!((byn_mutant_is(476) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(477) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) && (byn_mutant_is(478) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(479) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70)))))) : (byn_mutant_is(475) ? ((byn_mutant_is(476) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(477) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) || (byn_mutant_is(478) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(479) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70))))) : ((byn_mutant_is(476) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(477) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) && (byn_mutant_is(478) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(479) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70)))))))) {
-#line 355 "<std>/json/reader.byn"
-                    if (byn_mutant_is(480)) {
+#line 369 "<std>/json/reader.byn"
+                if ((byn_mutant_is(476) ? (!((byn_mutant_is(478) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(479) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) && (byn_mutant_is(480) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(481) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70)))))) : (byn_mutant_is(477) ? ((byn_mutant_is(478) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(479) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) || (byn_mutant_is(480) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(481) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70))))) : ((byn_mutant_is(478) ? (l4_b > ((uint8_t)65)) : (byn_mutant_is(479) ? (l4_b < ((uint8_t)65)) : (l4_b >= ((uint8_t)65)))) && (byn_mutant_is(480) ? (l4_b < ((uint8_t)70)) : (byn_mutant_is(481) ? (l4_b > ((uint8_t)70)) : (l4_b <= ((uint8_t)70)))))))) {
+#line 370 "<std>/json/reader.byn"
+                    if (byn_mutant_is(482)) {
                     } else {
                         {
-#line 355 "<std>/json/reader.byn"
-                            t8 = (byn_mutant_is(481) ? byn_sub_u32(((uint32_t)(byn_mutant_is(482) ? byn_add_u8(l4_b, ((uint8_t)65), byn_file_0, 355) : byn_sub_u8(l4_b, ((uint8_t)65), byn_file_0, 355))), (byn_mutant_is(483) ? ((uint32_t)11) : (byn_mutant_is(484) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 355) : byn_add_u32(((uint32_t)(byn_mutant_is(482) ? byn_add_u8(l4_b, ((uint8_t)65), byn_file_0, 355) : byn_sub_u8(l4_b, ((uint8_t)65), byn_file_0, 355))), (byn_mutant_is(483) ? ((uint32_t)11) : (byn_mutant_is(484) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 355));
-#line 355 "<std>/json/reader.byn"
+#line 370 "<std>/json/reader.byn"
+                            t8 = (byn_mutant_is(483) ? byn_sub_u32(((uint32_t)(byn_mutant_is(484) ? byn_add_u8(l4_b, ((uint8_t)65), byn_file_0, 370) : byn_sub_u8(l4_b, ((uint8_t)65), byn_file_0, 370))), (byn_mutant_is(485) ? ((uint32_t)11) : (byn_mutant_is(486) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 370) : byn_add_u32(((uint32_t)(byn_mutant_is(484) ? byn_add_u8(l4_b, ((uint8_t)65), byn_file_0, 370) : byn_sub_u8(l4_b, ((uint8_t)65), byn_file_0, 370))), (byn_mutant_is(485) ? ((uint32_t)11) : (byn_mutant_is(486) ? ((uint32_t)9) : ((uint32_t)10))), byn_file_0, 370));
+#line 370 "<std>/json/reader.byn"
                             l5_d = t8;
                         }
                     }
                 } else {
-#line 357 "<std>/json/reader.byn"
+#line 372 "<std>/json/reader.byn"
                     t9 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { BYN_STR("invalid \134u escape", 17), p_escapeAt, (*self).line, byn_std_json__JsonReader__columnAt(&(*self), p_escapeAt) } });
-#line 357 "<std>/json/reader.byn"
+#line 372 "<std>/json/reader.byn"
                     return t9;
                 }
             }
         }
-#line 359 "<std>/json/reader.byn"
-        if (byn_mutant_is(485)) {
+#line 374 "<std>/json/reader.byn"
+        if (byn_mutant_is(487)) {
         } else {
             {
-#line 359 "<std>/json/reader.byn"
-                t10 = (byn_mutant_is(486) ? byn_sub_u32((byn_mutant_is(487) ? byn_div_u32(l0_value, (byn_mutant_is(488) ? ((uint32_t)17) : (byn_mutant_is(489) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 359) : byn_mul_u32(l0_value, (byn_mutant_is(488) ? ((uint32_t)17) : (byn_mutant_is(489) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 359)), l5_d, byn_file_0, 359) : byn_add_u32((byn_mutant_is(487) ? byn_div_u32(l0_value, (byn_mutant_is(488) ? ((uint32_t)17) : (byn_mutant_is(489) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 359) : byn_mul_u32(l0_value, (byn_mutant_is(488) ? ((uint32_t)17) : (byn_mutant_is(489) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 359)), l5_d, byn_file_0, 359));
-#line 359 "<std>/json/reader.byn"
+#line 374 "<std>/json/reader.byn"
+                t10 = (byn_mutant_is(488) ? byn_sub_u32((byn_mutant_is(489) ? byn_div_u32(l0_value, (byn_mutant_is(490) ? ((uint32_t)17) : (byn_mutant_is(491) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 374) : byn_mul_u32(l0_value, (byn_mutant_is(490) ? ((uint32_t)17) : (byn_mutant_is(491) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 374)), l5_d, byn_file_0, 374) : byn_add_u32((byn_mutant_is(489) ? byn_div_u32(l0_value, (byn_mutant_is(490) ? ((uint32_t)17) : (byn_mutant_is(491) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 374) : byn_mul_u32(l0_value, (byn_mutant_is(490) ? ((uint32_t)17) : (byn_mutant_is(491) ? ((uint32_t)15) : ((uint32_t)16))), byn_file_0, 374)), l5_d, byn_file_0, 374));
+#line 374 "<std>/json/reader.byn"
                 l0_value = t10;
             }
         }
-#line 360 "<std>/json/reader.byn"
-        if (byn_mutant_is(490)) {
+#line 375 "<std>/json/reader.byn"
+        if (byn_mutant_is(492)) {
         } else {
-#line 360 "<std>/json/reader.byn"
-            if (byn_mutant_is(491)) {
-#line 360 "<std>/json/reader.byn"
-                t12 = (byn_mutant_is(492) ? INT64_C(2) : (byn_mutant_is(493) ? INT64_C(0) : INT64_C(1)));
-#line 360 "<std>/json/reader.byn"
-                (*self).pos = byn_sub_i64((*self).pos, t12, byn_file_0, 360);
+#line 375 "<std>/json/reader.byn"
+            if (byn_mutant_is(493)) {
+#line 375 "<std>/json/reader.byn"
+                t12 = (byn_mutant_is(494) ? INT64_C(2) : (byn_mutant_is(495) ? INT64_C(0) : INT64_C(1)));
+#line 375 "<std>/json/reader.byn"
+                (*self).pos = byn_sub_i64((*self).pos, t12, byn_file_0, 375);
             } else {
                 {
-#line 360 "<std>/json/reader.byn"
-                    t11 = (byn_mutant_is(492) ? INT64_C(2) : (byn_mutant_is(493) ? INT64_C(0) : INT64_C(1)));
-#line 360 "<std>/json/reader.byn"
-                    (*self).pos = byn_add_i64((*self).pos, t11, byn_file_0, 360);
+#line 375 "<std>/json/reader.byn"
+                    t11 = (byn_mutant_is(494) ? INT64_C(2) : (byn_mutant_is(495) ? INT64_C(0) : INT64_C(1)));
+#line 375 "<std>/json/reader.byn"
+                    (*self).pos = byn_add_i64((*self).pos, t11, byn_file_0, 375);
                 }
             }
         }
     continue_2:;
-#line 347 "<std>/json/reader.byn"
+#line 362 "<std>/json/reader.byn"
         t2 = byn_addw_i32(t2, ((int32_t)1));
     }
 break_1:;
-#line 362 "<std>/json/reader.byn"
-    *byn_out = (byn_mutant_is(494) ? ((uint32_t){0}) : l0_value);
+#line 377 "<std>/json/reader.byn"
+    *byn_out = (byn_mutant_is(496) ? ((uint32_t){0}) : l0_value);
     return (byn_err){0};
 }
-#line 2870 "main.c"
+#line 2963 "main.c"
 
 byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_out) {
     bynt_std_json__JsonReader l0_reader = {0};
@@ -2945,7 +3038,7 @@ byn_err byn_std_json__Json__parse(byn_str p_text, byn_std_json_JsonValue* byn_ou
 #line 24 "<std>/json/value.byn"
     bynh_rel_std_json__JsonReader(&l0_reader);
 }
-#line 2949 "main.c"
+#line 3042 "main.c"
 
 byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent, byn_str* byn_out) {
     byn_writer l0_sb = {0};
@@ -2956,7 +3049,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
 #line 37 "<std>/json/value.byn"
     l0_sb = byn_strbuf_grow(byn_context);
 #line 38 "<std>/json/value.byn"
-    t1 = byn_std_json__encodeInto(&l0_sb, p_v, ((int64_t)p_indent), (byn_mutant_is(495) ? INT64_C(1) : (byn_mutant_is(496) ? INT64_C(-1) : INT64_C(0))));
+    t1 = byn_std_json__encodeInto(&l0_sb, p_v, ((int64_t)p_indent), (byn_mutant_is(497) ? INT64_C(1) : (byn_mutant_is(498) ? INT64_C(-1) : INT64_C(0))));
 #line 38 "<std>/json/value.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 37 "<std>/json/value.byn"
@@ -2965,7 +3058,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
         return t1;
     }
 #line 39 "<std>/json/value.byn"
-    if (byn_mutant_is(497)) {
+    if (byn_mutant_is(499)) {
 #line 39 "<std>/json/value.byn"
         t3 = ((byn_str){0});
     } else {
@@ -2993,7 +3086,7 @@ byn_err byn_std_json__Json__encode(byn_std_json_JsonValue p_v, int32_t p_indent,
 #line 37 "<std>/json/value.byn"
     byn_strbuf_release(&l0_sb);
 }
-#line 2997 "main.c"
+#line 3090 "main.c"
 
 void byn_main__show(byn_str p_text) {
     byn_std_json_JsonValue l0_parsed = {0};
@@ -3022,7 +3115,7 @@ void byn_main__show(byn_str p_text) {
 #line 6 "std-json.byn"
         if (((t3.code == ((uint32_t)20)) && ((l5_e = t3), true))) {
 #line 7 "std-json.byn"
-            if (byn_mutant_is(498)) {
+            if (byn_mutant_is(500)) {
             } else {
                 {
 #line 7 "std-json.byn"
@@ -3048,7 +3141,7 @@ void byn_main__show(byn_str p_text) {
 #line 10 "std-json.byn"
         if (((t3.code == ((uint32_t)21)) && ((l6_e = t3), true))) {
 #line 11 "std-json.byn"
-            if (byn_mutant_is(499)) {
+            if (byn_mutant_is(501)) {
             } else {
                 {
 #line 11 "std-json.byn"
@@ -3100,9 +3193,9 @@ void byn_main__show(byn_str p_text) {
 #line 18 "std-json.byn"
             l9_m = t10.ptr[t11];
 #line 19 "std-json.byn"
-            if ((byn_mutant_is(500) ? ((byn_mutant_is(501) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) || ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))) : ((byn_mutant_is(501) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) && ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))))) {
+            if ((byn_mutant_is(502) ? ((byn_mutant_is(503) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) || ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))) : ((byn_mutant_is(503) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) && ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))))) {
 #line 19 "std-json.byn"
-                if (byn_mutant_is(502)) {
+                if (byn_mutant_is(504)) {
                 } else {
                     {
 #line 19 "std-json.byn"
@@ -3124,7 +3217,7 @@ void byn_main__show(byn_str p_text) {
     break_2:;
     }
 #line 22 "std-json.byn"
-    if (byn_mutant_is(503)) {
+    if (byn_mutant_is(505)) {
     } else {
         {
 #line 22 "std-json.byn"
@@ -3139,11 +3232,11 @@ void byn_main__show(byn_str p_text) {
         }
     }
 #line 23 "std-json.byn"
-    if (byn_mutant_is(504)) {
+    if (byn_mutant_is(506)) {
     } else {
         {
 #line 23 "std-json.byn"
-            t15 = byn_std_json__Json__encode(l7_v, (byn_mutant_is(505) ? ((int32_t)3) : (byn_mutant_is(506) ? ((int32_t)1) : ((int32_t)2))), &t16);
+            t15 = byn_std_json__Json__encode(l7_v, (byn_mutant_is(507) ? ((int32_t)3) : (byn_mutant_is(508) ? ((int32_t)1) : ((int32_t)2))), &t16);
 #line 23 "std-json.byn"
             if ((!(t15.code == ((uint32_t)0)))) {
 #line 23 "std-json.byn"
@@ -3156,11 +3249,11 @@ void byn_main__show(byn_str p_text) {
 #line 16 "std-json.byn"
     bynh_rel_std_json__JsonValue(&l7_v);
 }
-#line 3160 "main.c"
+#line 3253 "main.c"
 
 void byn_main__main(void) {
 #line 27 "std-json.byn"
-    if (byn_mutant_is(507)) {
+    if (byn_mutant_is(509)) {
     } else {
         {
 #line 27 "std-json.byn"
@@ -3168,7 +3261,7 @@ void byn_main__main(void) {
         }
     }
 #line 28 "std-json.byn"
-    if (byn_mutant_is(508)) {
+    if (byn_mutant_is(510)) {
     } else {
         {
 #line 28 "std-json.byn"
@@ -3176,15 +3269,15 @@ void byn_main__main(void) {
         }
     }
 #line 29 "std-json.byn"
-    if (byn_mutant_is(509)) {
+    if (byn_mutant_is(511)) {
     } else {
         {
 #line 29 "std-json.byn"
-            (void)byn_main__show(byn_str_repeated(BYN_STR("[", 1), (byn_mutant_is(510) ? INT64_C(201) : (byn_mutant_is(511) ? INT64_C(199) : INT64_C(200))), byn_context, byn_file_2, 29));
+            (void)byn_main__show(byn_str_repeated(BYN_STR("[", 1), (byn_mutant_is(512) ? INT64_C(201) : (byn_mutant_is(513) ? INT64_C(199) : INT64_C(200))), byn_context, byn_file_2, 29));
         }
     }
 }
-#line 3188 "main.c"
+#line 3281 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

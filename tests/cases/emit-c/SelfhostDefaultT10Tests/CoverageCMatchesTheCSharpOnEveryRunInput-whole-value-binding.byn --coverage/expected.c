@@ -73,7 +73,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -136,6 +136,8 @@ int64_t byn_main__price(byn_main_Discount p_d, int64_t p_base) {
     byn_main_Discount l2_f = {0};
     byn_main_Discount l3_f = {0};
     byn_main_Discount l4_n = {0};
+#line 8 "whole-value-binding.byn"
+    (void)byn_cov[8]++;
 #line 9 "whole-value-binding.byn"
     if (((p_d.tag == ((int32_t)0)) && ((l1_p = p_d), true))) {
 #line 9 "whole-value-binding.byn"
@@ -170,10 +172,12 @@ switch_end_1:;
 #line 8 "whole-value-binding.byn"
     return t0;
 }
-#line 174 "main.c"
+#line 176 "main.c"
 
 void byn_main__show(bynt_opt_main__Discount p_d) {
     byn_main_Discount l0_f = {0};
+#line 15 "whole-value-binding.byn"
+    (void)byn_cov[9]++;
 #line 16 "whole-value-binding.byn"
     (void)byn_cov[2]++;
 #line 17 "whole-value-binding.byn"
@@ -207,7 +211,7 @@ void byn_main__show(bynt_opt_main__Discount p_d) {
     }
 switch_end_1:;
 }
-#line 211 "main.c"
+#line 215 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -244,7 +248,7 @@ void byn_main__main(void) {
 #line 26 "whole-value-binding.byn"
     (void)byn_main__show(((bynt_opt_main__Discount){0}));
 }
-#line 248 "main.c"
+#line 252 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

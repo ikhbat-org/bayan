@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -138,6 +138,8 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 }
 
 bynt_span_i64 byn_main__pick(bynt_main__C* p_c, bynt_span_i64 p_xs) {
+#line 8 "call-result-ref-plain-struct.byn"
+    (void)byn_cov[9]++;
 #line 9 "call-result-ref-plain-struct.byn"
     (void)byn_cov[0]++;
 #line 9 "call-result-ref-plain-struct.byn"
@@ -147,12 +149,14 @@ bynt_span_i64 byn_main__pick(bynt_main__C* p_c, bynt_span_i64 p_xs) {
 #line 10 "call-result-ref-plain-struct.byn"
     return p_xs;
 }
-#line 151 "main.c"
+#line 153 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_main__C l1_c = {0};
     bynt_span_i64 l2_s = {0};
+#line 13 "call-result-ref-plain-struct.byn"
+    (void)byn_cov[10]++;
 #line 14 "call-result-ref-plain-struct.byn"
     (void)byn_cov[2]++;
 #line 14 "call-result-ref-plain-struct.byn"
@@ -188,15 +192,17 @@ void byn_main__main(void) {
 #line 14 "call-result-ref-plain-struct.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 192 "main.c"
+#line 196 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
+#line 5 "call-result-ref-plain-struct.byn"
+    (void)byn_cov[11]++;
 #line 5 "call-result-ref-plain-struct.byn"
     (void)byn_cov[8]++;
 #line 5 "call-result-ref-plain-struct.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 5);
 }
-#line 200 "main.c"
+#line 206 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

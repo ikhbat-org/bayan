@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[31];
+static uint64_t byn_cov[39];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -108,6 +108,8 @@ int64_t byn_main__folds(int64_t p_x) {
     int64_t l7_o = {0};
     int64_t l8_u = {0};
     int64_t l9_n = {0};
+#line 1 "w.byn"
+    (void)byn_cov[31]++;
 #line 2 "w.byn"
     (void)byn_cov[0]++;
 #line 2 "w.byn"
@@ -171,36 +173,46 @@ break_1:;
 #line 16 "w.byn"
     return byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(((int64_t)byn_add_i32(byn_add_i32(l0_a, l1_b, byn_file_0, 16), l2_r, byn_file_0, 16)), l8_u, byn_file_0, 16), l9_n, byn_file_0, 16), byn_neg_i64(p_x, byn_file_0, 16), byn_file_0, 16), ((int64_t)l4_d), byn_file_0, 16), ((int64_t)l5_e), byn_file_0, 16), ((int64_t)l6_z), byn_file_0, 16), byn_div_i64(l3_k, INT64_C(3037000499), byn_file_0, 16), byn_file_0, 16), INT64_C(-5), byn_file_0, 16), byn_div_i64(l7_o, INT64_C(2305843009213693952), byn_file_0, 16), byn_file_0, 16);
 }
-#line 175 "main.c"
+#line 177 "main.c"
 
 double byn_main__half(double p_v) {
 #line 19 "w.byn"
+    (void)byn_cov[32]++;
+#line 19 "w.byn"
     return ((p_v / (2.0)) + (1.5));
 }
-#line 181 "main.c"
+#line 185 "main.c"
 
 double byn_main__twice(double p_v) {
+#line 21 "w.byn"
+    (void)byn_cov[33]++;
 #line 22 "w.byn"
     (void)byn_cov[16]++;
 #line 22 "w.byn"
     return ((p_v * (2.0)) + (-5.0));
 }
-#line 189 "main.c"
+#line 195 "main.c"
 
 byn_str byn_main__quoted(void) {
 #line 25 "w.byn"
+    (void)byn_cov[34]++;
+#line 25 "w.byn"
     return BYN_STR("tab\011here \042q\042 back\134slash", 23);
 }
-#line 195 "main.c"
+#line 203 "main.c"
 
 int64_t byn_main__plusNever(int64_t p_x) {
 #line 27 "w.byn"
+    (void)byn_cov[35]++;
+#line 27 "w.byn"
     (void)byn_panic_str(BYN_STR("no", 2), byn_file_0, 27);
 }
-#line 201 "main.c"
+#line 211 "main.c"
 
 bool byn_main__andNever(bool p_a) {
     bool t0 = {0};
+#line 29 "w.byn"
+    (void)byn_cov[36]++;
 #line 29 "w.byn"
     t0 = (p_a ? (byn_cov[17]++, true) : (byn_cov[18]++, false));
 #line 29 "w.byn"
@@ -211,21 +223,25 @@ bool byn_main__andNever(bool p_a) {
 #line 29 "w.byn"
     return t0;
 }
-#line 215 "main.c"
+#line 227 "main.c"
 
 void byn_main__ifNever(int64_t p_x) {
+#line 31 "w.byn"
+    (void)byn_cov[37]++;
 #line 32 "w.byn"
     (void)byn_cov[21]++;
 #line 32 "w.byn"
     (void)byn_panic_str(BYN_STR("no", 2), byn_file_0, 32);
 }
-#line 223 "main.c"
+#line 237 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
     double t1 = {0};
     double t2 = {0};
     int64_t t3 = {0};
+#line 35 "w.byn"
+    (void)byn_cov[38]++;
 #line 36 "w.byn"
     (void)byn_cov[25]++;
 #line 36 "w.byn"
@@ -272,7 +288,7 @@ void byn_main__main(void) {
         (void)byn_main__ifNever(INT64_C(1));
     }
 }
-#line 276 "main.c"
+#line 292 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[13];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -154,18 +154,22 @@ static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d)
 }
 
 void byn_main__pass(byn_str p_s, byn_str* p_g) {
+#line 10 "region-combo-store-ref-this-map-in-time.byn"
+    (void)byn_cov[10]++;
 #line 11 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_cov[0]++;
 #line 11 "region-combo-store-ref-this-map-in-time.byn"
     (*p_g) = p_s;
 }
-#line 163 "main.c"
+#line 165 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     bynt_main__Bag l1_b = {0};
     byn_str l2_kept = {0};
     byn_str l3_name = {0};
+#line 14 "region-combo-store-ref-this-map-in-time.byn"
+    (void)byn_cov[11]++;
 #line 16 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_cov[1]++;
 #line 16 "region-combo-store-ref-this-map-in-time.byn"
@@ -204,15 +208,17 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 208 "main.c"
+#line 212 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
+#line 5 "region-combo-store-ref-this-map-in-time.byn"
+    (void)byn_cov[12]++;
 #line 6 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_cov[9]++;
 #line 6 "region-combo-store-ref-this-map-in-time.byn"
     (*bynh_slot_map_i64_str(&(*self).m, INT64_C(1), ((byn_str){0}))) = p_v;
 }
-#line 216 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[17];
+static uint64_t byn_cov[19];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -192,6 +192,8 @@ static void bynh_rel_main__Slot(byn_main_Slot* p) {
 
 void byn_main__consume(bynt_list_i64 p_xs) {
     byn_own_slot own_p_xs = {0};
+#line 8 "switch-move-loop.byn"
+    (void)byn_cov[17]++;
 #line 9 "switch-move-loop.byn"
     (void)byn_cov[0]++;
 #line 9 "switch-move-loop.byn"
@@ -205,7 +207,7 @@ void byn_main__consume(bynt_list_i64 p_xs) {
 #line 8 "switch-move-loop.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 209 "main.c"
+#line 211 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_i = {0};
@@ -231,6 +233,8 @@ void byn_main__main(void) {
     byn_own_slot own_l10_items = {0};
     byn_own_slot own_l13_s = {0};
     byn_own_slot own_l17_items = {0};
+#line 12 "switch-move-loop.byn"
+    (void)byn_cov[18]++;
 #line 13 "switch-move-loop.byn"
     (void)byn_cov[1]++;
 #line 13 "switch-move-loop.byn"
@@ -389,7 +393,7 @@ break_1:;
     }
 break_6:;
 }
-#line 393 "main.c"
+#line 397 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

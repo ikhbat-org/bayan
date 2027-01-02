@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -133,11 +133,13 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 void byn_main__bump(int64_t* p_x) {
 #line 2 "ref-list-element-in-loop.byn"
+    (void)byn_cov[10]++;
+#line 2 "ref-list-element-in-loop.byn"
     (void)byn_cov[0]++;
 #line 2 "ref-list-element-in-loop.byn"
     (*p_x) = byn_add_i64((*p_x), INT64_C(1), byn_file_0, 2);
 }
-#line 141 "main.c"
+#line 143 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -147,6 +149,8 @@ void byn_main__main(void) {
     bynt_arr2_i64 l4_ys = {0};
     int64_t l5_y = {0};
     int64_t t6 = {0};
+#line 4 "ref-list-element-in-loop.byn"
+    (void)byn_cov[11]++;
 #line 5 "ref-list-element-in-loop.byn"
     (void)byn_cov[1]++;
 #line 5 "ref-list-element-in-loop.byn"
@@ -224,7 +228,7 @@ break_3:;
 #line 5 "ref-list-element-in-loop.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 228 "main.c"
+#line 232 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -89,7 +89,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[9];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -182,6 +182,8 @@ void byn_main__main(void) {
     byn_dyn_main__IReset l1_x = {0};
     bynt_list_main__B t2 = {0};
     int64_t t3 = {0};
+#line 10 "for-dyn-ref-reset-element.byn"
+    (void)byn_cov[7]++;
 #line 11 "for-dyn-ref-reset-element.byn"
     (void)byn_cov[0]++;
 #line 11 "for-dyn-ref-reset-element.byn"
@@ -227,9 +229,11 @@ break_1:;
 #line 11 "for-dyn-ref-reset-element.byn"
     bynh_rel_list_main__B(&l0_bs);
 }
-#line 231 "main.c"
+#line 233 "main.c"
 
 void byn_main__B__reset(bynt_main__B* self) {
+#line 5 "for-dyn-ref-reset-element.byn"
+    (void)byn_cov[8]++;
 #line 6 "for-dyn-ref-reset-element.byn"
     (void)byn_cov[5]++;
 #line 6 "for-dyn-ref-reset-element.byn"
@@ -239,7 +243,7 @@ void byn_main__B__reset(bynt_main__B* self) {
 #line 7 "for-dyn-ref-reset-element.byn"
     (void)bynh_add_list_i64(&(*self).items, INT64_C(7));
 }
-#line 243 "main.c"
+#line 247 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

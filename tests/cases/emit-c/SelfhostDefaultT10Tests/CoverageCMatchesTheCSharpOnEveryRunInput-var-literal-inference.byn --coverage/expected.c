@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[24];
+static uint64_t byn_cov[28];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -135,6 +135,8 @@ int64_t byn_main__sum(bynt_span_i64 p_xs) {
     int64_t t2 = {0};
     int64_t t3 = {0};
     int64_t t4 = {0};
+#line 5 "var-literal-inference.byn"
+    (void)byn_cov[24]++;
 #line 6 "var-literal-inference.byn"
     (void)byn_cov[0]++;
 #line 6 "var-literal-inference.byn"
@@ -174,13 +176,15 @@ break_1:;
 #line 12 "var-literal-inference.byn"
     return byn_main__echo__i64(l0_total);
 }
-#line 178 "main.c"
+#line 180 "main.c"
 
 uint8_t byn_main__low(uint8_t p_b) {
 #line 15 "var-literal-inference.byn"
+    (void)byn_cov[25]++;
+#line 15 "var-literal-inference.byn"
     return p_b;
 }
-#line 184 "main.c"
+#line 188 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -282,19 +286,23 @@ void byn_main__main(void) {
 #line 17 "var-literal-inference.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 286 "main.c"
+#line 290 "main.c"
 
 int64_t byn_main__echo__i64(int64_t p_x) {
 #line 1 "var-literal-inference.byn"
+    (void)byn_cov[26]++;
+#line 1 "var-literal-inference.byn"
     return p_x;
 }
-#line 292 "main.c"
+#line 298 "main.c"
 
 int64_t byn_main__pick__i64(int64_t p_a, int64_t p_b, bool p_first) {
 #line 3 "var-literal-inference.byn"
+    (void)byn_cov[27]++;
+#line 3 "var-literal-inference.byn"
     return ((p_first ? (byn_cov[22]++, true) : (byn_cov[23]++, false)) ? p_a : p_b);
 }
-#line 298 "main.c"
+#line 306 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

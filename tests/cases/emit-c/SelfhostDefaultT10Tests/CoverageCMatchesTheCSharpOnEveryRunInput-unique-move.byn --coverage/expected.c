@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[27];
+static uint64_t byn_cov[29];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -167,6 +167,8 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
     int64_t t4 = {0};
+#line 7 "unique-move.byn"
+    (void)byn_cov[27]++;
 #line 8 "unique-move.byn"
     (void)byn_cov[0]++;
 #line 8 "unique-move.byn"
@@ -206,7 +208,7 @@ break_1:;
 #line 7 "unique-move.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 210 "main.c"
+#line 212 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
@@ -223,6 +225,8 @@ void byn_main__main(void) {
     bynt_list_i64 t11 = {0};
     int64_t l12_n = {0};
     int64_t l13_m = {0};
+#line 13 "unique-move.byn"
+    (void)byn_cov[28]++;
 #line 14 "unique-move.byn"
     (void)byn_cov[4]++;
 #line 14 "unique-move.byn"
@@ -398,7 +402,7 @@ void byn_main__main(void) {
 #line 14 "unique-move.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 402 "main.c"
+#line 406 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

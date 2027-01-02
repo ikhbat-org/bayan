@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -93,6 +93,8 @@ void byn_main__main(void);
 void byn_main__main(void) {
     uint64_t l0_a = {0};
     uint64_t l1_b = {0};
+#line 2 "io-random-u64.byn"
+    (void)byn_cov[5]++;
 #line 3 "io-random-u64.byn"
     (void)byn_cov[0]++;
 #line 3 "io-random-u64.byn"
@@ -106,7 +108,7 @@ void byn_main__main(void) {
 #line 5 "io-random-u64.byn"
     (void)byn_print(((byn_builtin_Stream)0), (((!(l0_a == l1_b)) ? (byn_cov[3]++, true) : (byn_cov[4]++, false)) ? BYN_STR("two calls differ", 16) : BYN_STR("two calls are equal", 19)));
 }
-#line 110 "main.c"
+#line 112 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

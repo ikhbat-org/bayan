@@ -74,7 +74,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[28];
+static uint64_t byn_cov[35];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -120,6 +120,8 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
     int64_t l3_payment = {0};
     int64_t l4_tracking = {0};
     byn_writer t5 = {0};
+#line 31 "typestate-order.byn"
+    (void)byn_cov[28]++;
 #line 32 "typestate-order.byn"
     if ((p_o.tag == ((int32_t)0))) {
 #line 32 "typestate-order.byn"
@@ -169,13 +171,15 @@ switch_end_1:;
 #line 31 "typestate-order.byn"
     return t0;
 }
-#line 173 "main.c"
+#line 175 "main.c"
 
 int64_t byn_main__plainId(bynt_main__Order p_o) {
 #line 37 "typestate-order.byn"
+    (void)byn_cov[29]++;
+#line 37 "typestate-order.byn"
     return p_o.id;
 }
-#line 179 "main.c"
+#line 183 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Order l0_o = {0};
@@ -303,10 +307,12 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 307 "main.c"
+#line 311 "main.c"
 
 void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
     int64_t t0 = {0};
+#line 8 "typestate-order.byn"
+    (void)byn_cov[30]++;
 #line 9 "typestate-order.byn"
     (void)byn_cov[18]++;
 #line 9 "typestate-order.byn"
@@ -316,11 +322,13 @@ void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
 #line 9 "typestate-order.byn"
     (*self).tag = ((int32_t)1);
 }
-#line 320 "main.c"
+#line 326 "main.c"
 
 void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
     int64_t t0 = {0};
     int64_t t1 = {0};
+#line 11 "typestate-order.byn"
+    (void)byn_cov[31]++;
 #line 12 "typestate-order.byn"
     (void)byn_cov[19]++;
 #line 12 "typestate-order.byn"
@@ -334,15 +342,19 @@ void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
 #line 12 "typestate-order.byn"
     (*self).tag = ((int32_t)2);
 }
-#line 338 "main.c"
+#line 346 "main.c"
 
 int64_t byn_main__Order__amount(bynt_main__Order* self) {
 #line 14 "typestate-order.byn"
+    (void)byn_cov[32]++;
+#line 14 "typestate-order.byn"
     return (*self).u.paid.payment;
 }
-#line 344 "main.c"
+#line 354 "main.c"
 
 int64_t byn_main__Order__paidOnly(bynt_main__Order* self) {
+#line 15 "typestate-order.byn"
+    (void)byn_cov[33]++;
 #line 16 "typestate-order.byn"
     (void)byn_cov[20]++;
 #line 16 "typestate-order.byn"
@@ -357,9 +369,11 @@ int64_t byn_main__Order__paidOnly(bynt_main__Order* self) {
 #line 19 "typestate-order.byn"
     return INT64_C(0);
 }
-#line 361 "main.c"
+#line 373 "main.c"
 
 int64_t byn_main__Order__trackingNumber(bynt_main__Order* self) {
+#line 21 "typestate-order.byn"
+    (void)byn_cov[34]++;
 #line 22 "typestate-order.byn"
     (void)byn_cov[25]++;
 #line 23 "typestate-order.byn"
@@ -377,7 +391,7 @@ int64_t byn_main__Order__trackingNumber(bynt_main__Order* self) {
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 381 "main.c"
+#line 395 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

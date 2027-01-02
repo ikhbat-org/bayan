@@ -61,7 +61,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[30];
+static uint64_t byn_cov[34];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -116,6 +116,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
 byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 9 "errors-except-narrowing.byn"
+    (void)byn_cov[30]++;
 #line 10 "errors-except-narrowing.byn"
     (void)byn_cov[0]++;
 #line 10 "errors-except-narrowing.byn"
@@ -154,13 +156,15 @@ byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     *byn_out = byn_mul_i64(p_n, INT64_C(2), byn_file_0, 12);
     return (byn_err){0};
 }
-#line 158 "main.c"
+#line 160 "main.c"
 
 byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     int64_t l0_q = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
     byn_err t3 = {0};
+#line 15 "errors-except-narrowing.byn"
+    (void)byn_cov[31]++;
 #line 16 "errors-except-narrowing.byn"
     (void)byn_cov[11]++;
 #line 16 "errors-except-narrowing.byn"
@@ -209,7 +213,7 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     *byn_out = l0_q;
     return (byn_err){0};
 }
-#line 213 "main.c"
+#line 217 "main.c"
 
 byn_str byn_main__describe(int64_t p_n) {
     int64_t l0_q = {0};
@@ -220,6 +224,8 @@ byn_str byn_main__describe(int64_t p_n) {
     byn_writer t5 = {0};
     byn_str t6 = {0};
     byn_str t7 = {0};
+#line 21 "errors-except-narrowing.byn"
+    (void)byn_cov[32]++;
 #line 22 "errors-except-narrowing.byn"
     (void)byn_cov[20]++;
 #line 22 "errors-except-narrowing.byn"
@@ -280,9 +286,11 @@ byn_str byn_main__describe(int64_t p_n) {
 #line 26 "errors-except-narrowing.byn"
     return t7;
 }
-#line 284 "main.c"
+#line 290 "main.c"
 
 void byn_main__main(void) {
+#line 29 "errors-except-narrowing.byn"
+    (void)byn_cov[33]++;
 #line 30 "errors-except-narrowing.byn"
     (void)byn_cov[26]++;
 #line 30 "errors-except-narrowing.byn"
@@ -300,7 +308,7 @@ void byn_main__main(void) {
 #line 33 "errors-except-narrowing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(INT64_C(60)));
 }
-#line 304 "main.c"
+#line 312 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

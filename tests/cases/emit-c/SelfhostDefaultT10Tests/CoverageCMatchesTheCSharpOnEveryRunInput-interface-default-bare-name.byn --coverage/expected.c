@@ -68,7 +68,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -108,9 +108,11 @@ int64_t byn_main__Label__twice(bynt_main__Label* self);
 
 int64_t byn_main__size(void) {
 #line 3 "interface-default-bare-name.byn"
+    (void)byn_cov[2]++;
+#line 3 "interface-default-bare-name.byn"
     return INT64_C(7);
 }
-#line 114 "main.c"
+#line 116 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Sq t0 = {0};
@@ -140,37 +142,47 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 144 "main.c"
+#line 146 "main.c"
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 13 "interface-default-bare-name.byn"
+    (void)byn_cov[3]++;
+#line 13 "interface-default-bare-name.byn"
     return INT64_C(1);
 }
-#line 150 "main.c"
+#line 154 "main.c"
 
 int64_t byn_main__Sq__size(bynt_main__Sq* self) {
 #line 14 "interface-default-bare-name.byn"
+    (void)byn_cov[4]++;
+#line 14 "interface-default-bare-name.byn"
     return INT64_C(100);
-}
-#line 156 "main.c"
-
-int64_t byn_main__Label__area(bynt_main__Label* self) {
-#line 20 "interface-default-bare-name.byn"
-    return INT64_C(1);
 }
 #line 162 "main.c"
 
+int64_t byn_main__Label__area(bynt_main__Label* self) {
+#line 20 "interface-default-bare-name.byn"
+    (void)byn_cov[5]++;
+#line 20 "interface-default-bare-name.byn"
+    return INT64_C(1);
+}
+#line 170 "main.c"
+
 int64_t byn_main__Sq__twice(bynt_main__Sq* self) {
+#line 7 "interface-default-bare-name.byn"
+    (void)byn_cov[6]++;
 #line 7 "interface-default-bare-name.byn"
     return byn_mul_i64(byn_main__size(), INT64_C(2), byn_file_0, 7);
 }
-#line 168 "main.c"
+#line 178 "main.c"
 
 int64_t byn_main__Label__twice(bynt_main__Label* self) {
 #line 7 "interface-default-bare-name.byn"
+    (void)byn_cov[6]++;
+#line 7 "interface-default-bare-name.byn"
     return byn_mul_i64(byn_main__size(), INT64_C(2), byn_file_0, 7);
 }
-#line 174 "main.c"
+#line 186 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

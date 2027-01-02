@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[17];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -156,34 +156,42 @@ static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d)
 }
 
 byn_str byn_main__mk(byn_str p_s, byn_arena* p_a) {
+#line 2 "region-combo-all-three-in-time.byn"
+    (void)byn_cov[12]++;
 #line 3 "region-combo-all-three-in-time.byn"
     (void)byn_cov[0]++;
 #line 3 "region-combo-all-three-in-time.byn"
     return byn_str_copy(p_s, byn_arena_alloc(p_a));
 }
-#line 165 "main.c"
+#line 167 "main.c"
 
 byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
+#line 6 "region-combo-all-three-in-time.byn"
+    (void)byn_cov[13]++;
 #line 7 "region-combo-all-three-in-time.byn"
     (void)byn_cov[1]++;
 #line 7 "region-combo-all-three-in-time.byn"
     return byn_main__mk(p_s, p_a);
 }
-#line 173 "main.c"
+#line 177 "main.c"
 
 void byn_main__pass(byn_str p_s, byn_str* p_g) {
+#line 18 "region-combo-all-three-in-time.byn"
+    (void)byn_cov[14]++;
 #line 19 "region-combo-all-three-in-time.byn"
     (void)byn_cov[2]++;
 #line 19 "region-combo-all-three-in-time.byn"
     (*p_g) = p_s;
 }
-#line 181 "main.c"
+#line 187 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     bynt_main__Bag l1_b = {0};
     byn_str l2_kept = {0};
     byn_str l3_name = {0};
+#line 22 "region-combo-all-three-in-time.byn"
+    (void)byn_cov[15]++;
 #line 24 "region-combo-all-three-in-time.byn"
     (void)byn_cov[3]++;
 #line 24 "region-combo-all-three-in-time.byn"
@@ -222,15 +230,17 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 226 "main.c"
+#line 234 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
+#line 13 "region-combo-all-three-in-time.byn"
+    (void)byn_cov[16]++;
 #line 14 "region-combo-all-three-in-time.byn"
     (void)byn_cov[11]++;
 #line 14 "region-combo-all-three-in-time.byn"
     (*bynh_slot_map_i64_str(&(*self).m, INT64_C(1), ((byn_str){0}))) = p_v;
 }
-#line 234 "main.c"
+#line 244 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,7 +1,7 @@
 == a.byn
 errors
 == b.byn
-count 43 statements 19 branches 8 errors 5
+count 49 statements 19 branches 8 errors 5
 0 line b.byn 16:5 - - - -
 1 branch b.byn 16:8 - - - true
 2 branch b.byn 16:8 - - - false
@@ -45,3 +45,9 @@ count 43 statements 19 branches 8 errors 5
 40 line b.byn 48:5 - - - -
 41 line b.byn 49:5 - - - -
 42 line b.byn 50:5 - - - -
+43 function b.byn 15:5 f - - -
+44 function b.byn 22:5 g - - -
+45 function b.byn 37:5 consume - - -
+46 function b.byn 39:5 again - - -
+47 function b.byn 46:6 main - - -
+48 function b.byn 12:9 Box.get - - -

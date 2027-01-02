@@ -68,7 +68,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[13];
+static uint64_t byn_cov[19];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -142,23 +142,31 @@ void byn_main__main(void) {
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 4 "for-constraint.byn"
+    (void)byn_cov[13]++;
+#line 4 "for-constraint.byn"
     return INT64_C(3);
 }
-#line 148 "main.c"
+#line 150 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 5 "for-constraint.byn"
+    (void)byn_cov[14]++;
+#line 5 "for-constraint.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 5);
 }
-#line 154 "main.c"
+#line 158 "main.c"
 
 int64_t byn_main__Ints__get_current(bynt_main__Ints* self) {
 #line 11 "for-constraint.byn"
+    (void)byn_cov[15]++;
+#line 11 "for-constraint.byn"
     return (*self).at;
 }
-#line 160 "main.c"
+#line 166 "main.c"
 
 bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
+#line 12 "for-constraint.byn"
+    (void)byn_cov[16]++;
 #line 13 "for-constraint.byn"
     (void)byn_cov[3]++;
 #line 13 "for-constraint.byn"
@@ -168,13 +176,15 @@ bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 14 "for-constraint.byn"
     return ((*self).at < INT64_C(2));
 }
-#line 172 "main.c"
+#line 180 "main.c"
 
 int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
     int64_t l0_s = {0};
     int64_t l1_x = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+#line 18 "for-constraint.byn"
+    (void)byn_cov[17]++;
 #line 19 "for-constraint.byn"
     (void)byn_cov[5]++;
 #line 19 "for-constraint.byn"
@@ -208,11 +218,13 @@ break_1:;
 #line 23 "for-constraint.byn"
     return l0_s;
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 int64_t byn_main__moves__main__Ints(bynt_main__Ints* p_items) {
     int64_t l0_s = {0};
     int64_t l1_x = {0};
+#line 26 "for-constraint.byn"
+    (void)byn_cov[18]++;
 #line 27 "for-constraint.byn"
     (void)byn_cov[9]++;
 #line 27 "for-constraint.byn"
@@ -240,7 +252,7 @@ break_1:;
 #line 31 "for-constraint.byn"
     return l0_s;
 }
-#line 244 "main.c"
+#line 256 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

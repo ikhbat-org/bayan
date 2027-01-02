@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[13];
+static uint64_t byn_cov[17];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -140,6 +140,8 @@ bynt_list_i64 byn_main__numbers(int64_t p_count) {
     int64_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
+#line 7 "unique-return.byn"
+    (void)byn_cov[13]++;
 #line 8 "unique-return.byn"
     (void)byn_cov[0]++;
 #line 8 "unique-return.byn"
@@ -183,12 +185,14 @@ break_1:;
 #line 8 "unique-return.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 187 "main.c"
+#line 189 "main.c"
 
 bynt_main__Ledger byn_main__ledger(byn_str p_name) {
     bynt_main__Ledger l0_l = {0};
     bynt_main__Ledger t1 = {0};
     bynt_main__Ledger t2 = {0};
+#line 13 "unique-return.byn"
+    (void)byn_cov[14]++;
 #line 14 "unique-return.byn"
     (void)byn_cov[4]++;
 #line 14 "unique-return.byn"
@@ -212,11 +216,13 @@ bynt_main__Ledger byn_main__ledger(byn_str p_name) {
 #line 14 "unique-return.byn"
     bynh_rel_main__Ledger(&l0_l);
 }
-#line 216 "main.c"
+#line 220 "main.c"
 
 bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs) {
     bynt_list_i64 t0 = {0};
     bynt_list_i64 t1 = {0};
+#line 19 "unique-return.byn"
+    (void)byn_cov[15]++;
 #line 19 "unique-return.byn"
     t0 = p_xs;
 #line 19 "unique-return.byn"
@@ -230,12 +236,14 @@ bynt_list_i64 byn_main__handOver(bynt_list_i64 p_xs) {
 #line 19 "unique-return.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 234 "main.c"
+#line 240 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_main__Ledger l1_l = {0};
     bynt_list_i64 l2_ys = {0};
+#line 21 "unique-return.byn"
+    (void)byn_cov[16]++;
 #line 22 "unique-return.byn"
     (void)byn_cov[7]++;
 #line 22 "unique-return.byn"
@@ -291,7 +299,7 @@ void byn_main__main(void) {
 #line 22 "unique-return.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 295 "main.c"
+#line 303 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

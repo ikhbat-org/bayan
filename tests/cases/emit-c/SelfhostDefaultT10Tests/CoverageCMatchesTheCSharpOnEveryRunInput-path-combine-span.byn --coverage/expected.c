@@ -87,7 +87,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -140,9 +140,11 @@ static void bynh_rel_list_str(bynt_list_str* p) {
 
 byn_str byn_main__join(bynt_span_str p_parts) {
 #line 3 "path-combine-span.byn"
+    (void)byn_cov[10]++;
+#line 3 "path-combine-span.byn"
     return bynh_path_combine_span(p_parts);
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 void byn_main__main(void) {
     bynt_arr1_str l0_one = {0};
@@ -201,7 +203,7 @@ void byn_main__main(void) {
 #line 9 "path-combine-span.byn"
     bynh_rel_list_str(&l4_none);
 }
-#line 205 "main.c"
+#line 207 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

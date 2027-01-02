@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[21];
+static uint64_t byn_cov[23];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -170,6 +170,8 @@ byn_str byn_main__read(byn_str p_text) {
     byn_writer t6 = {0};
     byn_writer t7 = {0};
     byn_writer t8 = {0};
+#line 3 "int-parse.byn"
+    (void)byn_cov[21]++;
 #line 4 "int-parse.byn"
     (void)byn_cov[0]++;
 #line 4 "int-parse.byn"
@@ -248,7 +250,7 @@ byn_str byn_main__read(byn_str p_text) {
 #line 8 "int-parse.byn"
     return byn_strbuf_text(t8);
 }
-#line 252 "main.c"
+#line 254 "main.c"
 
 byn_err byn_main__main(void) {
     byn_str t0 = {0};
@@ -267,6 +269,8 @@ byn_err byn_main__main(void) {
     uint8_t l13__ = {0};
     byn_err t14 = {0};
     uint8_t t15 = {0};
+#line 11 "int-parse.byn"
+    (void)byn_cov[22]++;
 #line 12 "int-parse.byn"
     (void)byn_cov[4]++;
 #line 12 "int-parse.byn"
@@ -427,7 +431,7 @@ byn_err byn_main__main(void) {
     l13__ = t15;
     return (byn_err){0};
 }
-#line 431 "main.c"
+#line 435 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

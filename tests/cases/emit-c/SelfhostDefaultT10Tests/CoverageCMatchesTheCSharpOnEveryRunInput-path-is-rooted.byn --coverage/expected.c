@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[3];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -98,9 +98,11 @@ void byn_main__main(void);
 
 bool byn_main__rooted(byn_str p_p) {
 #line 2 "path-is-rooted.byn"
+    (void)byn_cov[2]++;
+#line 2 "path-is-rooted.byn"
     return byn_path_is_rooted(p_p);
 }
-#line 104 "main.c"
+#line 106 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_p = {0};
@@ -140,7 +142,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 144 "main.c"
+#line 146 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

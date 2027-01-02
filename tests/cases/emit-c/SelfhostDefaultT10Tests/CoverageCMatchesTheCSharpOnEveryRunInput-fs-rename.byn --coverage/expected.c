@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[80];
+static uint64_t byn_cov[81];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -136,6 +136,8 @@ byn_err byn_main__main(void) {
     byn_err t9 = {0};
     byn_err t10 = {0};
     byn_err t11 = {0};
+#line 2 "fs-rename.byn"
+    (void)byn_cov[80]++;
 #line 3 "fs-rename.byn"
     (void)byn_cov[0]++;
 #line 3 "fs-rename.byn"
@@ -608,7 +610,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 612 "main.c"
+#line 614 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

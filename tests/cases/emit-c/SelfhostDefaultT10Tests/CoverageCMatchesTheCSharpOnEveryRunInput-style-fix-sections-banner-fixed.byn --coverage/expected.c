@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[1];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -94,18 +94,24 @@ void byn_main__main(void);
 
 int32_t byn_main__one(void) {
 #line 4 "style-fix-sections-banner-fixed.byn"
+    (void)byn_cov[1]++;
+#line 4 "style-fix-sections-banner-fixed.byn"
     return ((int32_t)1);
 }
-#line 100 "main.c"
+#line 102 "main.c"
 
 int32_t byn_main__two(void) {
 #line 7 "style-fix-sections-banner-fixed.byn"
+    (void)byn_cov[2]++;
+#line 7 "style-fix-sections-banner-fixed.byn"
     return ((int32_t)2);
 }
-#line 106 "main.c"
+#line 110 "main.c"
 
 void byn_main__main(void) {
     int32_t t0 = {0};
+#line 9 "style-fix-sections-banner-fixed.byn"
+    (void)byn_cov[3]++;
 #line 11 "style-fix-sections-banner-fixed.byn"
     (void)byn_cov[0]++;
 #line 11 "style-fix-sections-banner-fixed.byn"
@@ -120,7 +126,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 124 "main.c"
+#line 130 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

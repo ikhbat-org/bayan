@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -92,6 +92,8 @@ void byn_main__main(void);
 
 void byn_main__main(void) {
     int32_t l0_n = {0};
+#line 1 "log-builtin.byn"
+    (void)byn_cov[7]++;
 #line 2 "log-builtin.byn"
     (void)byn_cov[0]++;
 #line 2 "log-builtin.byn"
@@ -136,7 +138,7 @@ void byn_main__main(void) {
 #line 8 "log-builtin.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("after", 5));
 }
-#line 140 "main.c"
+#line 142 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

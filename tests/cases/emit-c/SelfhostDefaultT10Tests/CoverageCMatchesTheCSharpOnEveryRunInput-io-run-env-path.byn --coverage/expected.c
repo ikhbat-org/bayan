@@ -106,7 +106,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[64];
+static uint64_t byn_cov[65];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -218,6 +218,8 @@ byn_err byn_main__main(void) {
     byn_process t9 = {0};
     byn_err t10 = {0};
     byn_process t11 = {0};
+#line 4 "io-run-env-path.byn"
+    (void)byn_cov[64]++;
 #line 5 "io-run-env-path.byn"
     (void)byn_cov[0]++;
 #line 5 "io-run-env-path.byn"
@@ -593,7 +595,7 @@ byn_err byn_main__main(void) {
     bynh_rel_map_str_opt_str(&l5_env);
     return (byn_err){0};
 }
-#line 597 "main.c"
+#line 599 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

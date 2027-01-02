@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[102];
+static uint64_t byn_cov[104];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -155,6 +155,8 @@ bool byn_main__same(bynt_span_u8 p_a, bynt_span_u8 p_b) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+#line 2 "io-copy-file.byn"
+    (void)byn_cov[102]++;
 #line 3 "io-copy-file.byn"
     (void)byn_cov[0]++;
 #line 3 "io-copy-file.byn"
@@ -196,7 +198,7 @@ break_1:;
 #line 7 "io-copy-file.byn"
     return true;
 }
-#line 200 "main.c"
+#line 202 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr6_u8 l0_original = {0};
@@ -215,6 +217,8 @@ byn_err byn_main__main(void) {
     bynt_list_u8 l13_empty = {0};
     byn_err t14 = {0};
     bynt_list_u8 t15 = {0};
+#line 10 "io-copy-file.byn"
+    (void)byn_cov[103]++;
 #line 11 "io-copy-file.byn"
     (void)byn_cov[8]++;
 #line 11 "io-copy-file.byn"
@@ -761,7 +765,7 @@ byn_err byn_main__main(void) {
     bynh_rel_list_u8(&l2_read);
     return (byn_err){0};
 }
-#line 765 "main.c"
+#line 769 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

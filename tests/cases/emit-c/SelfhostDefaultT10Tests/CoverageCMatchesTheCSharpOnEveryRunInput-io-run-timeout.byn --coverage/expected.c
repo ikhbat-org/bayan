@@ -111,7 +111,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[24];
+static uint64_t byn_cov[25];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -208,6 +208,8 @@ byn_err byn_main__main(void) {
     byn_err t9 = {0};
     byn_process t10 = {0};
     byn_err l11_e = {0};
+#line 4 "io-run-timeout.byn"
+    (void)byn_cov[24]++;
 #line 5 "io-run-timeout.byn"
     (void)byn_cov[0]++;
 #line 5 "io-run-timeout.byn"
@@ -395,7 +397,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 399 "main.c"
+#line 401 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

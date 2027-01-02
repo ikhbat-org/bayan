@@ -183,7 +183,7 @@ test "lowerstmt t29: statements under coverage and mutation" {
         """,
     )
     let text = lsEmit(sources[0], by: true, as: true)
-    assert text.contains("static uint64_t byn_cov[46];")
+    assert text.contains("static uint64_t byn_cov[80];")
     assert text.contains("byn_mutant_is(9)")
     assert text.contains(
         "(*bynh_at_list_i64(l0_xs, (int64_t)t1, false, byn_file_0, 55)) = byn_add_i64((*bynh_at_list_i64(l0_xs, (int64_t)t1, false, byn_file_0, 55)), t2, byn_file_0, 55);",
@@ -195,7 +195,7 @@ test "lowerstmt t29: statements under coverage and mutation" {
     assert text.contains("t3 = byn_main__opt(l0_x);")
     assert text.contains("bynt_main__Countdown l1_enumerator_0 = {0};")
     assert text.contains(
-        "void byn_main__f18(void) {\n#line 136 \"ls.byn\"\n    (void)byn_cov[35]++;\n#line 136 \"ls.byn\"\n    (void)byn_panic_str(BYN_STR(\"a\", 1), byn_file_0, 136);\n}\n",
+        "void byn_main__f18(void) {\n#line 135 \"ls.byn\"\n    (void)byn_cov[72]++;\n#line 136 \"ls.byn\"\n    (void)byn_cov[35]++;\n#line 136 \"ls.byn\"\n    (void)byn_panic_str(BYN_STR(\"a\", 1), byn_file_0, 136);\n}\n",
     )
     assert text.contains(
         "#line 148 \"ls.byn\"\n    for (;;) {\n#line 148 \"ls.byn\"\n        (void)byn_panic_str(BYN_STR(\"b\", 1), byn_file_0, 148);\n    continue_2:;\n    }\n",

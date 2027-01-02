@@ -79,7 +79,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[35];
+static uint64_t byn_cov[37];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -165,6 +165,8 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     byn_writer t4 = {0};
     int64_t t5 = {0};
     byn_str t6 = {0};
+#line 1 "list-remove-range.byn"
+    (void)byn_cov[35]++;
 #line 2 "list-remove-range.byn"
     (void)byn_cov[0]++;
 #line 2 "list-remove-range.byn"
@@ -223,7 +225,7 @@ break_1:;
 #line 2 "list-remove-range.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 227 "main.c"
+#line 229 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -232,6 +234,8 @@ bynt_list_i64 byn_main__make(void) {
     int32_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
+#line 7 "list-remove-range.byn"
+    (void)byn_cov[36]++;
 #line 8 "list-remove-range.byn"
     (void)byn_cov[4]++;
 #line 8 "list-remove-range.byn"
@@ -275,7 +279,7 @@ break_1:;
 #line 8 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 279 "main.c"
+#line 283 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_middle = {0};
@@ -525,7 +529,7 @@ break_3:;
 #line 13 "list-remove-range.byn"
     bynh_rel_list_i64(&l0_middle);
 }
-#line 529 "main.c"
+#line 533 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

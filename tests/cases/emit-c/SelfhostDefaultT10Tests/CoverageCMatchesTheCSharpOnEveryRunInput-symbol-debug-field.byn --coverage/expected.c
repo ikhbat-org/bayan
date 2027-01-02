@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -126,6 +126,8 @@ static void bynh_w_quoted(byn_writer* w, byn_str s, uint32_t quote) {
 void byn_main__main(void) {
     byn_sym l0_q = {0};
     bynt_main__P l1_p = {0};
+#line 7 "symbol-debug-field.byn"
+    (void)byn_cov[3]++;
 #line 8 "symbol-debug-field.byn"
     (void)byn_cov[0]++;
 #line 8 "symbol-debug-field.byn"
@@ -145,7 +147,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 149 "main.c"
+#line 151 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

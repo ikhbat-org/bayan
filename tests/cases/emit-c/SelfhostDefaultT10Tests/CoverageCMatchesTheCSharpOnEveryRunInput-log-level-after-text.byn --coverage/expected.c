@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -93,6 +93,8 @@ void byn_main__main(void);
 
 
 int64_t byn_main__val(void) {
+#line 2 "log-level-after-text.byn"
+    (void)byn_cov[7]++;
 #line 3 "log-level-after-text.byn"
     (void)byn_cov[0]++;
 #line 3 "log-level-after-text.byn"
@@ -102,9 +104,11 @@ int64_t byn_main__val(void) {
 #line 4 "log-level-after-text.byn"
     return INT64_C(1);
 }
-#line 106 "main.c"
+#line 108 "main.c"
 
 bool byn_main__pick(void) {
+#line 7 "log-level-after-text.byn"
+    (void)byn_cov[8]++;
 #line 8 "log-level-after-text.byn"
     (void)byn_cov[2]++;
 #line 8 "log-level-after-text.byn"
@@ -114,11 +118,13 @@ bool byn_main__pick(void) {
 #line 9 "log-level-after-text.byn"
     return true;
 }
-#line 118 "main.c"
+#line 122 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
     byn_builtin_LogLevel t1 = {0};
+#line 12 "log-level-after-text.byn"
+    (void)byn_cov[9]++;
 #line 13 "log-level-after-text.byn"
     (void)byn_cov[4]++;
 #line 13 "log-level-after-text.byn"
@@ -135,7 +141,7 @@ void byn_main__main(void) {
         byn_log(t1, (byn_str){wb, wv.len});
     }
 }
-#line 139 "main.c"
+#line 145 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

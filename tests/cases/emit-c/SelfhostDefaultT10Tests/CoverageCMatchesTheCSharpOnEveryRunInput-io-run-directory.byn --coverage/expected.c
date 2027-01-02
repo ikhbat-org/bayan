@@ -119,7 +119,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[97];
+static uint64_t byn_cov[100];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -239,6 +239,8 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
     byn_process t3 = {0};
     byn_writer t4 = {0};
     int32_t t5 = {0};
+#line 3 "io-run-directory.byn"
+    (void)byn_cov[97]++;
 #line 4 "io-run-directory.byn"
     (void)byn_cov[0]++;
 #line 4 "io-run-directory.byn"
@@ -354,13 +356,15 @@ byn_err byn_main__listIn(byn_str p_dir, byn_str* byn_out) {
     *byn_out = byn_strbuf_text(t4);
     return (byn_err){0};
 }
-#line 358 "main.c"
+#line 360 "main.c"
 
 byn_str byn_main__describe(byn_str p_dir) {
     byn_err t0 = {0};
     byn_str t1 = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
+#line 9 "io-run-directory.byn"
+    (void)byn_cov[98]++;
 #line 9 "io-run-directory.byn"
     t0 = byn_main__listIn(p_dir, &t1);
 #line 9 "io-run-directory.byn"
@@ -397,7 +401,7 @@ byn_str byn_main__describe(byn_str p_dir) {
 #line 9 "io-run-directory.byn"
     return t1;
 }
-#line 401 "main.c"
+#line 405 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
@@ -410,6 +414,8 @@ byn_err byn_main__main(void) {
     bynt_arr2_str l7_here = {0};
     byn_err t8 = {0};
     byn_process t9 = {0};
+#line 15 "io-run-directory.byn"
+    (void)byn_cov[99]++;
 #line 16 "io-run-directory.byn"
     (void)byn_cov[17]++;
 #line 16 "io-run-directory.byn"
@@ -846,7 +852,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), t9.out);
     return (byn_err){0};
 }
-#line 850 "main.c"
+#line 856 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

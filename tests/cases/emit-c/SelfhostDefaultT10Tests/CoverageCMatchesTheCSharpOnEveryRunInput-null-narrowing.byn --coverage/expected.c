@@ -76,7 +76,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[63];
+static uint64_t byn_cov[73];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -120,17 +120,23 @@ void byn_main__main(void);
 
 bynt_opt_i64 byn_main__find(int64_t p_n) {
 #line 9 "null-narrowing.byn"
+    (void)byn_cov[63]++;
+#line 9 "null-narrowing.byn"
     return (((p_n > INT64_C(0)) ? (byn_cov[0]++, true) : (byn_cov[1]++, false)) ? ((bynt_opt_i64){true, p_n}) : ((bynt_opt_i64){0}));
 }
-#line 126 "main.c"
+#line 128 "main.c"
 
 bynt_opt_main__Box byn_main__box(int64_t p_n) {
 #line 11 "null-narrowing.byn"
+    (void)byn_cov[64]++;
+#line 11 "null-narrowing.byn"
     return (((p_n > INT64_C(0)) ? (byn_cov[2]++, true) : (byn_cov[3]++, false)) ? ((bynt_opt_main__Box){true, ((bynt_main__Box){p_n})}) : ((bynt_opt_main__Box){0}));
 }
-#line 132 "main.c"
+#line 136 "main.c"
 
 int64_t byn_main__inc(bynt_opt_i64 p_p) {
+#line 14 "null-narrowing.byn"
+    (void)byn_cov[65]++;
 #line 15 "null-narrowing.byn"
     (void)byn_cov[4]++;
 #line 15 "null-narrowing.byn"
@@ -145,9 +151,11 @@ int64_t byn_main__inc(bynt_opt_i64 p_p) {
 #line 18 "null-narrowing.byn"
     return INT64_C(0);
 }
-#line 149 "main.c"
+#line 155 "main.c"
 
 int64_t byn_main__tenfold(bynt_opt_i64 p_p) {
+#line 22 "null-narrowing.byn"
+    (void)byn_cov[66]++;
 #line 23 "null-narrowing.byn"
     (void)byn_cov[9]++;
 #line 23 "null-narrowing.byn"
@@ -162,9 +170,11 @@ int64_t byn_main__tenfold(bynt_opt_i64 p_p) {
 #line 24 "null-narrowing.byn"
     return byn_mul_i64(p_p.value, INT64_C(10), byn_file_0, 24);
 }
-#line 166 "main.c"
+#line 174 "main.c"
 
 int64_t byn_main__add(bynt_opt_i64 p_a, bynt_opt_i64 p_b) {
+#line 28 "null-narrowing.byn"
+    (void)byn_cov[67]++;
 #line 29 "null-narrowing.byn"
     (void)byn_cov[14]++;
 #line 29 "null-narrowing.byn"
@@ -180,13 +190,15 @@ int64_t byn_main__add(bynt_opt_i64 p_a, bynt_opt_i64 p_b) {
         return byn_add_i64(p_a.value, p_b.value, byn_file_0, 32);
     }
 }
-#line 184 "main.c"
+#line 194 "main.c"
 
 byn_err byn_main__lookup(int64_t p_n, int64_t* byn_out) {
     int64_t l0_v = {0};
     bynt_opt_i64 t1 = {0};
     byn_err t2 = {0};
     int64_t t3 = {0};
+#line 36 "null-narrowing.byn"
+    (void)byn_cov[68]++;
 #line 37 "null-narrowing.byn"
     (void)byn_cov[29]++;
 #line 37 "null-narrowing.byn"
@@ -216,12 +228,14 @@ byn_err byn_main__lookup(int64_t p_n, int64_t* byn_out) {
     *byn_out = l0_v;
     return (byn_err){0};
 }
-#line 220 "main.c"
+#line 232 "main.c"
 
 int64_t byn_main__quiet(int64_t p_n) {
     int64_t l0_v = {0};
     bynt_opt_i64 t1 = {0};
     int64_t t2 = {0};
+#line 41 "null-narrowing.byn"
+    (void)byn_cov[69]++;
 #line 42 "null-narrowing.byn"
     (void)byn_cov[33]++;
 #line 42 "null-narrowing.byn"
@@ -243,7 +257,7 @@ int64_t byn_main__quiet(int64_t p_n) {
 #line 43 "null-narrowing.byn"
     return byn_mul_i64(l0_v, INT64_C(2), byn_file_0, 43);
 }
-#line 247 "main.c"
+#line 261 "main.c"
 
 int64_t byn_main__untilMissing(void) {
     int64_t l0_total = {0};
@@ -253,6 +267,8 @@ int64_t byn_main__untilMissing(void) {
     int64_t l4_v = {0};
     bynt_opt_i64 t5 = {0};
     int64_t t6 = {0};
+#line 46 "null-narrowing.byn"
+    (void)byn_cov[70]++;
 #line 47 "null-narrowing.byn"
     (void)byn_cov[36]++;
 #line 47 "null-narrowing.byn"
@@ -302,7 +318,7 @@ break_1:;
 #line 52 "null-narrowing.byn"
     return l0_total;
 }
-#line 306 "main.c"
+#line 322 "main.c"
 
 int64_t byn_main__skipMissing(void) {
     int64_t l0_total = {0};
@@ -312,6 +328,8 @@ int64_t byn_main__skipMissing(void) {
     int64_t l4_v = {0};
     bynt_opt_i64 t5 = {0};
     int64_t t6 = {0};
+#line 55 "null-narrowing.byn"
+    (void)byn_cov[71]++;
 #line 56 "null-narrowing.byn"
     (void)byn_cov[42]++;
 #line 56 "null-narrowing.byn"
@@ -361,12 +379,14 @@ break_1:;
 #line 61 "null-narrowing.byn"
     return l0_total;
 }
-#line 365 "main.c"
+#line 383 "main.c"
 
 void byn_main__show(int64_t p_n) {
     int64_t l0_v = {0};
     bynt_opt_i64 t1 = {0};
     int64_t t2 = {0};
+#line 64 "null-narrowing.byn"
+    (void)byn_cov[72]++;
 #line 65 "null-narrowing.byn"
     (void)byn_cov[48]++;
 #line 65 "null-narrowing.byn"
@@ -395,7 +415,7 @@ void byn_main__show(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 399 "main.c"
+#line 419 "main.c"
 
 void byn_main__main(void) {
     bynt_opt_main__Box l0_b = {0};
@@ -530,7 +550,7 @@ void byn_main__main(void) {
 #line 81 "null-narrowing.byn"
     (void)byn_main__show(INT64_C(0));
 }
-#line 534 "main.c"
+#line 554 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

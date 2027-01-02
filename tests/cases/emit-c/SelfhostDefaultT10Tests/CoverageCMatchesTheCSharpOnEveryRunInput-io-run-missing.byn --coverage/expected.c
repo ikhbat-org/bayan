@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[19];
+static uint64_t byn_cov[22];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -148,6 +148,8 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     byn_process t3 = {0};
     byn_writer t4 = {0};
     byn_str t5 = {0};
+#line 2 "io-run-missing.byn"
+    (void)byn_cov[19]++;
 #line 3 "io-run-missing.byn"
     (void)byn_cov[0]++;
 #line 3 "io-run-missing.byn"
@@ -266,13 +268,15 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
 #line 3 "io-run-missing.byn"
     bynh_rel_list_str(&l0_none);
 }
-#line 270 "main.c"
+#line 272 "main.c"
 
 byn_str byn_main__describe(byn_str p_program) {
     byn_err t0 = {0};
     byn_str t1 = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
+#line 8 "io-run-missing.byn"
+    (void)byn_cov[20]++;
 #line 8 "io-run-missing.byn"
     t0 = byn_main__exitOf(p_program, &t1);
 #line 8 "io-run-missing.byn"
@@ -302,9 +306,11 @@ byn_str byn_main__describe(byn_str p_program) {
 #line 8 "io-run-missing.byn"
     return t1;
 }
-#line 306 "main.c"
+#line 310 "main.c"
 
 void byn_main__main(void) {
+#line 13 "io-run-missing.byn"
+    (void)byn_cov[21]++;
 #line 14 "io-run-missing.byn"
     (void)byn_cov[17]++;
 #line 14 "io-run-missing.byn"
@@ -314,7 +320,7 @@ void byn_main__main(void) {
 #line 15 "io-run-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("./no-such-dir/program", 21)));
 }
-#line 318 "main.c"
+#line 324 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

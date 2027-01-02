@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[19];
+static uint64_t byn_cov[20];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -146,6 +146,8 @@ uint64_t byn_main__next(uint64_t* p_state) {
     uint64_t t1 = {0};
     uint64_t t2 = {0};
     uint64_t t3 = {0};
+#line 3 "map-model.byn"
+    (void)byn_cov[19]++;
 #line 4 "map-model.byn"
     (void)byn_cov[0]++;
 #line 4 "map-model.byn"
@@ -177,7 +179,7 @@ uint64_t byn_main__next(uint64_t* p_state) {
 #line 9 "map-model.byn"
     return l0_x;
 }
-#line 181 "main.c"
+#line 183 "main.c"
 
 void byn_main__main(void) {
     uint64_t l0_state = {0};
@@ -295,7 +297,7 @@ break_3:;
 #line 13 "map-model.byn"
     bynh_rel_map_i64_i64(&l1_m);
 }
-#line 299 "main.c"
+#line 301 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

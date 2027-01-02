@@ -13,6 +13,7 @@ type FileId = semantics.FileId
 const string coverageLine      = "line"
 const string coverageBranch    = "branch"
 const string coverageErrorPath = "error"
+const string coverageFunc      = "function"
 
 /// C# `CoverageCounter`: `kind` `line` (a statement started), `branch` (a condition had `outcome`) or `error`
 /// (`function` returned `variant` from the `origin` at the location).
@@ -44,6 +45,7 @@ public struct CoverageMap {
 /// CoverageInstrumenter.cs:33 `Instrument`; an empty `skipFiles` is C#'s null.
 public CoverageMap instrument(ref Ctx c, for in List<string> skipFiles) uses alloc {
     var w = CoverageWalker { source: lexer.SourceText.create("", from: List<u8>()) }
+    var fnTargets = List<FuncId>()
     for k in 0..c.moduleOrder.length {
         let m = c.moduleOrder[k]
         for i in 0..c.modules[m].allFunctions.length {
@@ -57,7 +59,14 @@ public CoverageMap instrument(ref Ctx c, for in List<string> skipFiles) uses all
             let file = c.functions[fn].file
             continue if file == -1 || t10Contains(in skipFiles, for: c.files[file].path)
             coverageFunction(in c, through: ref w, for: fn, at: file)
+            if kind is .function or .method or .constructor or .getter {
+                fnTargets.append(fn)
+            }
         }
+    }
+    // Function entry counters are appended after line/branch/error counters so existing counter indices are unchanged.
+    for fn in fnTargets {
+        coverageFunctionEntry(in c, through: ref w, for: fn, at: c.functions[fn].file)
     }
     let count = w.counters.length
     return CoverageMap {
@@ -67,6 +76,7 @@ public CoverageMap instrument(ref Ctx c, for in List<string> skipFiles) uses all
             statements: w.statements.take(),
             branches: w.branches.take(),
             errors: w.errors.take(),
+            functions: w.functions.take(),
         },
     }
 }
@@ -139,10 +149,12 @@ struct CoverageWalker {
     Map<BNode, BoundProbe>        statements       = []
     Map<BNode, BoundBranchProbe>  branches         = []
     Map<BNode, BoundErrorProbe>   errors           = []
+    Map<FuncId, BoundProbe>       functions        = []
     Map<string, BoundProbe>       syntaxStatements = []
     Map<string, BoundBranchProbe> syntaxBranches   = []
     /// `_errors`, keyed by the syntax and the variant's `Code`.
     Map<string, i64>              syntaxErrors     = []
+    Map<string, BoundProbe>       syntaxFunctions  = []
     FuncId                        fn               = -1
     FileId                        file             = -1
     lexer.SourceText              source
@@ -151,9 +163,8 @@ struct CoverageWalker {
     string?                       guarded          = null
 }
 
-/// CoverageInstrumenter.cs:105 `Function`.
-void coverageFunction(in Ctx c, through ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
-    w.fn = fn
+/// Ensures `w.source` is loaded for `file`.
+void coverageLoadSource(in Ctx c, through ref CoverageWalker w, at FileId file) uses alloc {
     if w.file != file {
         var bytes = List<u8>()
         for b in c.files[file].text {
@@ -162,8 +173,44 @@ void coverageFunction(in Ctx c, through ref CoverageWalker w, for FuncId fn, at 
         w.source = lexer.SourceText.create(c.files[file].path, from: move bytes)
         w.file = file
     }
+}
+
+/// CoverageInstrumenter.cs:105 `Function`.
+void coverageFunction(in Ctx c, through ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
+    w.fn = fn
+    coverageLoadSource(in c, through: ref w, at: file)
     w.root = c.functions[fn].body
     coverageVisit(in c, through: ref w, for: c.functions[fn].body)
+}
+
+/// Qualified user-facing name for a function or method (generic instantiations use their template's name).
+string coverageFunctionName(in Ctx c, for FuncId fn) uses alloc {
+    let template = c.functions[fn].template
+    let orig = template != -1 ? template : fn
+    var name = c.functions[orig].name
+    let owner = c.functions[fn].owner
+    if owner != -1 {
+        let ownerTemplate = c.structs[owner].template
+        name = $"{c.structs[ownerTemplate != -1 ? ownerTemplate : owner].name}.{name}"
+    } else if c.functions[fn].enumOwner != -1 {
+        name = $"{c.enums[c.functions[fn].enumOwner].name}.{name}"
+    }
+    return name
+}
+
+/// Records one entry counter per user function/method (generic instantiations share their template's counter).
+void coverageFunctionEntry(in Ctx c, through ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
+    coverageLoadSource(in c, through: ref w, at: file)
+    let template = c.functions[fn].template
+    let orig = template != -1 ? template : fn
+    let span = c.functions[orig].span.length > 0 ? c.functions[orig].span : c.functions[orig].nameSpan
+    let key = $"{file} {orig}"
+    unless w.syntaxFunctions.contains(key) {
+        let name = coverageFunctionName(in c, for: fn)
+        let id = coverageAdd(ref w, as: coverageFunc, at: span, function: name)
+        w.syntaxFunctions[key] = BoundProbe { span: span, id: id }
+    }
+    w.functions[fn] = w.syntaxFunctions[key]
 }
 
 /// CoverageInstrumenter.cs:111 `Visit`.
@@ -343,13 +390,7 @@ void coverageErrorOrigin(
     as string kind,
     from in List<VariantId> variants
 ) uses alloc {
-    let template = c.functions[w.fn].template
-    var name = c.functions[template != -1 ? template : w.fn].name
-    let owner = c.functions[w.fn].owner
-    if owner != -1 {
-        let ownerTemplate = c.structs[owner].template
-        name = $"{c.structs[ownerTemplate != -1 ? ownerTemplate : owner].name}.{name}"
-    }
+    let name = coverageFunctionName(in c, for: w.fn)
     let key = t10SyntaxKey(in c, for: origin, at: w.file)
     let span = t10SyntaxSpan(in c, for: origin)
     var ids = List<ErrorProbeVariant>()

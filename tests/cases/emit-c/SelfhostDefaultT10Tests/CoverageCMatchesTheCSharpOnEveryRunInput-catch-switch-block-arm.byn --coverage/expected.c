@@ -60,7 +60,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[15];
+static uint64_t byn_cov[18];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -114,6 +114,8 @@ static bool bynh_eq_err(byn_err a, byn_err b) {
 byn_err byn_main__parse(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 7 "catch-switch-block-arm.byn"
+    (void)byn_cov[15]++;
 #line 8 "catch-switch-block-arm.byn"
     (void)byn_cov[0]++;
 #line 8 "catch-switch-block-arm.byn"
@@ -148,13 +150,15 @@ byn_err byn_main__parse(int64_t p_n, int64_t* byn_out) {
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 152 "main.c"
+#line 154 "main.c"
 
 int64_t byn_main__handle(int64_t p_n) {
     byn_err t0 = {0};
     int64_t t1 = {0};
     byn_err t2 = {0};
     int64_t t3 = {0};
+#line 13 "catch-switch-block-arm.byn"
+    (void)byn_cov[16]++;
 #line 13 "catch-switch-block-arm.byn"
     t0 = byn_main__parse(p_n, &t1);
 #line 13 "catch-switch-block-arm.byn"
@@ -192,9 +196,11 @@ int64_t byn_main__handle(int64_t p_n) {
 #line 13 "catch-switch-block-arm.byn"
     return t1;
 }
-#line 196 "main.c"
+#line 200 "main.c"
 
 void byn_main__main(void) {
+#line 21 "catch-switch-block-arm.byn"
+    (void)byn_cov[17]++;
 #line 22 "catch-switch-block-arm.byn"
     (void)byn_cov[12]++;
 #line 22 "catch-switch-block-arm.byn"
@@ -226,7 +232,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 230 "main.c"
+#line 236 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

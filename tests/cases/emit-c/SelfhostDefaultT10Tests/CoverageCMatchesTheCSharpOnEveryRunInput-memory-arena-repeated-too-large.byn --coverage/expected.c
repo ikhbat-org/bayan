@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -99,6 +99,8 @@ void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     byn_str l1_s = {0};
     byn_alloc* ctx0 = byn_context;
+#line 2 "memory-arena-repeated-too-large.byn"
+    (void)byn_cov[4]++;
 #line 3 "memory-arena-repeated-too-large.byn"
     (void)byn_cov[0]++;
 #line 3 "memory-arena-repeated-too-large.byn"
@@ -128,7 +130,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 132 "main.c"
+#line 134 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

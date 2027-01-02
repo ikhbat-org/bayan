@@ -108,7 +108,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[9];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -159,6 +159,8 @@ static void bynh_rel_list_builtin__Violation__main__Booking(bynt_list_builtin__V
 
 byn_str byn_main__describe(byn_main_Booking_Field p_f) {
     byn_str t0 = {0};
+#line 7 "struct-field-enum.byn"
+    (void)byn_cov[6]++;
 #line 8 "struct-field-enum.byn"
     if ((p_f == ((byn_main_Booking_Field)0))) {
 #line 8 "struct-field-enum.byn"
@@ -179,7 +181,7 @@ switch_end_1:;
 #line 7 "struct-field-enum.byn"
     return t0;
 }
-#line 183 "main.c"
+#line 185 "main.c"
 
 void byn_main__main(void) {
     byn_main_Booking_Field l0_first = {0};
@@ -190,6 +192,8 @@ void byn_main__main(void) {
     byn_main_Booking_Field t5 = {0};
     byn_main_Booking_Field t6 = {0};
     bool t7 = {0};
+#line 12 "struct-field-enum.byn"
+    (void)byn_cov[7]++;
 #line 13 "struct-field-enum.byn"
     (void)byn_cov[0]++;
 #line 13 "struct-field-enum.byn"
@@ -255,13 +259,15 @@ break_1:;
         }
     }
 }
-#line 259 "main.c"
+#line 263 "main.c"
 
 byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
     bool l0_broken_nights = {0};
     bynt_list_builtin__Violation__main__Booking l1_violations = {0};
     bynt_list_builtin__Violation__main__Booking t2 = {0};
     byn_err t3 = {0};
+#line 1 "struct-field-enum.byn"
+    (void)byn_cov[8]++;
 #line 1 "struct-field-enum.byn"
     l0_broken_nights = false;
 #line 1 "struct-field-enum.byn"
@@ -300,7 +306,7 @@ byn_err byn_main__Booking__requires(bynt_main__Booking* self) {
     bynh_rel_list_builtin__Violation__main__Booking(&l1_violations);
     return (byn_err){0};
 }
-#line 304 "main.c"
+#line 310 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

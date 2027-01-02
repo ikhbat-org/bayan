@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -128,6 +128,8 @@ void byn_main__main(void) {
 
 int64_t byn_main__Cart__get_total(bynt_main__Cart* self) {
     int64_t l0_t = {0};
+#line 5 "property-block.byn"
+    (void)byn_cov[9]++;
 #line 6 "property-block.byn"
     (void)byn_cov[3]++;
 #line 6 "property-block.byn"
@@ -146,7 +148,7 @@ int64_t byn_main__Cart__get_total(bynt_main__Cart* self) {
 #line 10 "property-block.byn"
     return l0_t;
 }
-#line 150 "main.c"
+#line 152 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

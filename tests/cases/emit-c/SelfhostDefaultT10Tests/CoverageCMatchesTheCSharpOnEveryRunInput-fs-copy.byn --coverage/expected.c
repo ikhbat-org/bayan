@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[79];
+static uint64_t byn_cov[80];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -115,6 +115,8 @@ byn_err byn_main__main(void) {
     byn_err t5 = {0};
     byn_err t6 = {0};
     byn_err t7 = {0};
+#line 2 "fs-copy.byn"
+    (void)byn_cov[79]++;
 #line 3 "fs-copy.byn"
     (void)byn_cov[0]++;
 #line 3 "fs-copy.byn"
@@ -542,7 +544,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 546 "main.c"
+#line 548 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -95,7 +95,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[27];
+static uint64_t byn_cov[29];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -252,12 +252,14 @@ static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
 }
 
 void byn_main__bump(int64_t* p_n) {
+#line 32 "map-slot.byn"
+    (void)byn_cov[27]++;
 #line 33 "map-slot.byn"
     (void)byn_cov[0]++;
 #line 33 "map-slot.byn"
     (*p_n) = byn_add_i64((*p_n), INT64_C(100), byn_file_0, 33);
 }
-#line 261 "main.c"
+#line 263 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_words = {0};
@@ -530,9 +532,11 @@ break_5:;
 #line 11 "map-slot.byn"
     bynh_rel_map_str_i64(&l0_words);
 }
-#line 534 "main.c"
+#line 536 "main.c"
 
 void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
+#line 5 "map-slot.byn"
+    (void)byn_cov[28]++;
 #line 6 "map-slot.byn"
     (void)byn_cov[26]++;
 #line 6 "map-slot.byn"
@@ -547,7 +551,7 @@ void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 551 "main.c"
+#line 555 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

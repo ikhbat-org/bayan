@@ -90,7 +90,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -172,9 +172,11 @@ static void bynh_rel_main__Inner(bynt_main__Inner* p) {
 
 bynt_span_str byn_main__pass(bynt_span_str p_s) {
 #line 10 "loop-item-nested-field.byn"
+    (void)byn_cov[9]++;
+#line 10 "loop-item-nested-field.byn"
     return p_s;
 }
-#line 178 "main.c"
+#line 180 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
@@ -266,7 +268,7 @@ break_1:;
 #line 12 "loop-item-nested-field.byn"
     bynh_rel_list_str(&l0_ps);
 }
-#line 270 "main.c"
+#line 272 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

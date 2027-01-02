@@ -60,7 +60,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[14];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -95,6 +95,8 @@ byn_err byn_main__main(void);
 
 byn_err byn_main__load(bool p_broken) {
     byn_err t0 = {0};
+#line 10 "main-fails-exit-code.byn"
+    (void)byn_cov[12]++;
 #line 11 "main-fails-exit-code.byn"
     (void)byn_cov[0]++;
 #line 11 "main-fails-exit-code.byn"
@@ -111,11 +113,13 @@ byn_err byn_main__load(bool p_broken) {
     }
     return (byn_err){0};
 }
-#line 115 "main.c"
+#line 117 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 14 "main-fails-exit-code.byn"
+    (void)byn_cov[13]++;
 #line 15 "main-fails-exit-code.byn"
     (void)byn_cov[4]++;
 #line 15 "main-fails-exit-code.byn"
@@ -164,7 +168,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("not reached", 11));
     return (byn_err){0};
 }
-#line 168 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

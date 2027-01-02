@@ -137,7 +137,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[54];
+static uint64_t byn_cov[56];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -446,6 +446,8 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
     int64_t l0_have = {0};
     bynt_opt_i64 t1 = {0};
     int64_t t2 = {0};
+#line 17 "map-basics.byn"
+    (void)byn_cov[54]++;
 #line 18 "map-basics.byn"
     (void)byn_cov[0]++;
 #line 18 "map-basics.byn"
@@ -459,7 +461,7 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
 #line 19 "map-basics.byn"
     (*bynh_slot_map_str_i64(&(*p_inv).stock, p_item, ((int64_t){0}))) = t2;
 }
-#line 463 "main.c"
+#line 465 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -939,9 +941,11 @@ break_11:;
 #line 23 "map-basics.byn"
     bynh_rel_map_str_i64(&l0_prices);
 }
-#line 943 "main.c"
+#line 945 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
+#line 12 "map-basics.byn"
+    (void)byn_cov[55]++;
 #line 13 "map-basics.byn"
     (void)byn_cov[53]++;
 #line 13 "map-basics.byn"
@@ -956,7 +960,7 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 960 "main.c"
+#line 964 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

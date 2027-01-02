@@ -87,7 +87,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -167,6 +167,8 @@ void byn_main__main(void) {
     byn_dyn_main__IC l4_x = {0};
     bynt_list_main__C t5 = {0};
     int64_t t6 = {0};
+#line 14 "for-dyn-ref-mutate.byn"
+    (void)byn_cov[9]++;
 #line 15 "for-dyn-ref-mutate.byn"
     (void)byn_cov[0]++;
 #line 15 "for-dyn-ref-mutate.byn"
@@ -242,15 +244,17 @@ break_3:;
 #line 19 "for-dyn-ref-mutate.byn"
     bynh_rel_list_main__C(&l3_l);
 }
-#line 246 "main.c"
+#line 248 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
+#line 9 "for-dyn-ref-mutate.byn"
+    (void)byn_cov[10]++;
 #line 10 "for-dyn-ref-mutate.byn"
     (void)byn_cov[8]++;
 #line 10 "for-dyn-ref-mutate.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 10);
 }
-#line 254 "main.c"
+#line 258 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -88,7 +88,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -169,6 +169,8 @@ void byn_main__main(void) {
     bynt_span_main__C t7 = {0};
     int64_t t8 = {0};
     bynt_main__C t9 = {0};
+#line 14 "for-dyn-ref-spans.byn"
+    (void)byn_cov[10]++;
 #line 15 "for-dyn-ref-spans.byn"
     (void)byn_cov[0]++;
 #line 15 "for-dyn-ref-spans.byn"
@@ -248,15 +250,17 @@ break_3:;
 #line 15 "for-dyn-ref-spans.byn"
     bynh_rel_list_main__C(&l0_l);
 }
-#line 252 "main.c"
+#line 254 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
+#line 9 "for-dyn-ref-spans.byn"
+    (void)byn_cov[11]++;
 #line 10 "for-dyn-ref-spans.byn"
     (void)byn_cov[9]++;
 #line 10 "for-dyn-ref-spans.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 10);
 }
-#line 260 "main.c"
+#line 264 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

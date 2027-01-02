@@ -119,7 +119,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[17];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -215,6 +215,8 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     bynt_main__Address l3_a = {0};
     bynt_main__Address t4 = {0};
     byn_err t5 = {0};
+#line 11 "validation-error-partial.byn"
+    (void)byn_cov[12]++;
 #line 12 "validation-error-partial.byn"
     (void)byn_cov[0]++;
 #line 12 "validation-error-partial.byn"
@@ -266,7 +268,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 270 "main.c"
+#line 272 "main.c"
 
 byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
@@ -274,6 +276,8 @@ byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err l2_e = {0};
     byn_err l3_e = {0};
     byn_err t4 = {0};
+#line 17 "validation-error-partial.byn"
+    (void)byn_cov[13]++;
 #line 18 "validation-error-partial.byn"
     (void)byn_cov[5]++;
 #line 18 "validation-error-partial.byn"
@@ -313,11 +317,13 @@ byn_err byn_main__attempt(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 317 "main.c"
+#line 321 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 24 "validation-error-partial.byn"
+    (void)byn_cov[14]++;
 #line 25 "validation-error-partial.byn"
     (void)byn_cov[8]++;
 #line 25 "validation-error-partial.byn"
@@ -341,13 +347,15 @@ void byn_main__main(void) {
         bynh_rel_err_21(&t1);
     }
 }
-#line 345 "main.c"
+#line 351 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_name = {0};
     bynt_list_builtin__Violation__main__Signup l1_violations = {0};
     bynt_list_builtin__Violation__main__Signup t2 = {0};
     byn_err t3 = {0};
+#line 1 "validation-error-partial.byn"
+    (void)byn_cov[15]++;
 #line 1 "validation-error-partial.byn"
     l0_broken_name = false;
 #line 1 "validation-error-partial.byn"
@@ -381,13 +389,15 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
     return (byn_err){0};
 }
-#line 385 "main.c"
+#line 393 "main.c"
 
 byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bool l0_broken_city = {0};
     bynt_list_builtin__Violation__main__Address l1_violations = {0};
     bynt_list_builtin__Violation__main__Address t2 = {0};
     byn_err t3 = {0};
+#line 6 "validation-error-partial.byn"
+    (void)byn_cov[16]++;
 #line 6 "validation-error-partial.byn"
     l0_broken_city = false;
 #line 6 "validation-error-partial.byn"
@@ -421,7 +431,7 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
     return (byn_err){0};
 }
-#line 425 "main.c"
+#line 435 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -82,7 +82,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[1];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -146,42 +146,56 @@ static int64_t bynh_fnthunk_byn_main__useB(void* env, bynt_fn2_i64_i64_i64 a0) {
 
 int64_t byn_main__add(int64_t p_a, int64_t p_b) {
 #line 1 "lambda-nested-function-types.byn"
+    (void)byn_cov[1]++;
+#line 1 "lambda-nested-function-types.byn"
     return byn_add_i64(p_a, p_b, byn_file_0, 1);
 }
-#line 152 "main.c"
+#line 154 "main.c"
 
 int64_t byn_main__inc(int64_t p_a) {
 #line 2 "lambda-nested-function-types.byn"
+    (void)byn_cov[2]++;
+#line 2 "lambda-nested-function-types.byn"
     return byn_add_i64(p_a, INT64_C(1), byn_file_0, 2);
 }
-#line 158 "main.c"
+#line 162 "main.c"
 
 int64_t byn_main__useA(bynt_fn1_i64_i64 p_f, int64_t p_x) {
 #line 3 "lambda-nested-function-types.byn"
+    (void)byn_cov[3]++;
+#line 3 "lambda-nested-function-types.byn"
     return p_f.fn(p_f.env, p_x);
-}
-#line 164 "main.c"
-
-int64_t byn_main__useB(bynt_fn2_i64_i64_i64 p_f) {
-#line 4 "lambda-nested-function-types.byn"
-    return p_f.fn(p_f.env, INT64_C(2), INT64_C(3));
 }
 #line 170 "main.c"
 
+int64_t byn_main__useB(bynt_fn2_i64_i64_i64 p_f) {
+#line 4 "lambda-nested-function-types.byn"
+    (void)byn_cov[4]++;
+#line 4 "lambda-nested-function-types.byn"
+    return p_f.fn(p_f.env, INT64_C(2), INT64_C(3));
+}
+#line 178 "main.c"
+
 int64_t byn_main__callA(bynt_fn2_fn1_i64_i64_i64_i64 p_g) {
+#line 5 "lambda-nested-function-types.byn"
+    (void)byn_cov[5]++;
 #line 5 "lambda-nested-function-types.byn"
     return p_g.fn(p_g.env, ((bynt_fn1_i64_i64){bynh_fnthunk_byn_main__inc, NULL}), INT64_C(1));
 }
-#line 176 "main.c"
+#line 186 "main.c"
 
 int64_t byn_main__callB(bynt_fn1_fn2_i64_i64_i64_i64 p_g) {
 #line 6 "lambda-nested-function-types.byn"
+    (void)byn_cov[6]++;
+#line 6 "lambda-nested-function-types.byn"
     return p_g.fn(p_g.env, ((bynt_fn2_i64_i64_i64){bynh_fnthunk_byn_main__add, NULL}));
 }
-#line 182 "main.c"
+#line 194 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
+#line 7 "lambda-nested-function-types.byn"
+    (void)byn_cov[7]++;
 #line 8 "lambda-nested-function-types.byn"
     (void)byn_cov[0]++;
 #line 8 "lambda-nested-function-types.byn"
@@ -197,7 +211,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 201 "main.c"
+#line 215 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

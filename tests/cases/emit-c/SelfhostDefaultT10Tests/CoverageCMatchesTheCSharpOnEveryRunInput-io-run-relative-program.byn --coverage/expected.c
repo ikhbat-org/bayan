@@ -111,7 +111,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[47];
+static uint64_t byn_cov[48];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -188,6 +188,8 @@ byn_err byn_main__main(void) {
     byn_process t6 = {0};
     byn_err t7 = {0};
     byn_process t8 = {0};
+#line 4 "io-run-relative-program.byn"
+    (void)byn_cov[47]++;
 #line 5 "io-run-relative-program.byn"
     (void)byn_cov[0]++;
 #line 5 "io-run-relative-program.byn"
@@ -468,7 +470,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), t8.out);
     return (byn_err){0};
 }
-#line 472 "main.c"
+#line 474 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

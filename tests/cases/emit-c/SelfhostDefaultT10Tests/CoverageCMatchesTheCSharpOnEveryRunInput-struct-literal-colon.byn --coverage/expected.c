@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -196,6 +196,8 @@ void byn_main__main(void) {
 #line 197 "main.c"
 
 void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
+#line 4 "struct-literal-colon.byn"
+    (void)byn_cov[9]++;
 #line 5 "struct-literal-colon.byn"
     (void)byn_cov[7]++;
 #line 5 "struct-literal-colon.byn"
@@ -208,9 +210,11 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 212 "main.c"
+#line 214 "main.c"
 
 void byn_main__LineItem__formatInto(bynt_main__LineItem* self, byn_writer* p_sb) {
+#line 14 "struct-literal-colon.byn"
+    (void)byn_cov[10]++;
 #line 15 "struct-literal-colon.byn"
     (void)byn_cov[8]++;
 #line 15 "struct-literal-colon.byn"
@@ -227,7 +231,7 @@ void byn_main__LineItem__formatInto(bynt_main__LineItem* self, byn_writer* p_sb)
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 231 "main.c"
+#line 235 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

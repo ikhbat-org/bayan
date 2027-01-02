@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[14];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -93,6 +93,8 @@ void byn_main__main(void);
 
 
 int32_t byn_main__discount(int32_t p_total, int32_t p_percent) {
+#line 1 "requires.byn"
+    (void)byn_cov[12]++;
 #line 2 "requires.byn"
     if (((!((p_percent >= ((int32_t)0)) && (p_percent <= ((int32_t)100)))) ? (byn_cov[0]++, true) : (byn_cov[1]++, false))) {
 #line 2 "requires.byn"
@@ -106,9 +108,11 @@ int32_t byn_main__discount(int32_t p_total, int32_t p_percent) {
 #line 4 "requires.byn"
     return byn_sub_i32(p_total, byn_div_i32(byn_mul_i32(p_total, p_percent, byn_file_0, 4), ((int32_t)100), byn_file_0, 4), byn_file_0, 4);
 }
-#line 110 "main.c"
+#line 112 "main.c"
 
 int32_t byn_main__firstDigit(int32_t p_value) {
+#line 6 "requires.byn"
+    (void)byn_cov[13]++;
 #line 6 "requires.byn"
     if (((!((p_value >= ((int32_t)0)) && (p_value < ((int32_t)10)))) ? (byn_cov[4]++, true) : (byn_cov[5]++, false))) {
 #line 6 "requires.byn"
@@ -119,7 +123,7 @@ int32_t byn_main__firstDigit(int32_t p_value) {
 #line 7 "requires.byn"
     return p_value;
 }
-#line 123 "main.c"
+#line 127 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_quarter = {0};
@@ -163,7 +167,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 167 "main.c"
+#line 171 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -74,7 +74,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[50];
+static uint64_t byn_cov[52];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -115,6 +115,8 @@ static uint32_t bynh_io_run(byn_str program, bynt_span_str args, byn_process* ou
 void byn_main__show(byn_process p_r, byn_str p_label) {
     int32_t t0 = {0};
     byn_str t1 = {0};
+#line 3 "io-run.byn"
+    (void)byn_cov[50]++;
 #line 4 "io-run.byn"
     (void)byn_cov[0]++;
 #line 4 "io-run.byn"
@@ -137,7 +139,7 @@ void byn_main__show(byn_process p_r, byn_str p_label) {
         byn_w_println(w);
     }
 }
-#line 141 "main.c"
+#line 143 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_str l0_script = {0};
@@ -152,6 +154,8 @@ byn_err byn_main__main(void) {
     byn_process t9 = {0};
     int32_t t10 = {0};
     int64_t t11 = {0};
+#line 7 "io-run.byn"
+    (void)byn_cov[51]++;
 #line 8 "io-run.byn"
     (void)byn_cov[1]++;
 #line 8 "io-run.byn"
@@ -456,7 +460,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 460 "main.c"
+#line 464 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

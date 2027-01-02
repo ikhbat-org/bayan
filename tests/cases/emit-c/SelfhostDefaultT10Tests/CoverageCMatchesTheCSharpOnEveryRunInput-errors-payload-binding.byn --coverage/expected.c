@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[51];
+static uint64_t byn_cov[59];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -141,6 +141,8 @@ byn_err byn_main__send(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
+#line 15 "errors-payload-binding.byn"
+    (void)byn_cov[51]++;
 #line 16 "errors-payload-binding.byn"
     (void)byn_cov[0]++;
 #line 16 "errors-payload-binding.byn"
@@ -189,12 +191,14 @@ byn_err byn_main__send(int64_t p_n, int64_t* byn_out) {
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 193 "main.c"
+#line 195 "main.c"
 
 byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
+#line 22 "errors-payload-binding.byn"
+    (void)byn_cov[52]++;
 #line 23 "errors-payload-binding.byn"
     (void)byn_cov[13]++;
 #line 23 "errors-payload-binding.byn"
@@ -237,12 +241,14 @@ byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     *byn_out = t2;
     return (byn_err){0};
 }
-#line 241 "main.c"
+#line 245 "main.c"
 
 byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     int64_t t1 = {0};
     int64_t t2 = {0};
+#line 27 "errors-payload-binding.byn"
+    (void)byn_cov[53]++;
 #line 28 "errors-payload-binding.byn"
     (void)byn_cov[21]++;
 #line 29 "errors-payload-binding.byn"
@@ -282,7 +288,7 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     *byn_out = t2;
     return (byn_err){0};
 }
-#line 286 "main.c"
+#line 292 "main.c"
 
 void byn_main__positional(int64_t p_n) {
     int64_t l0_r = {0};
@@ -293,6 +299,8 @@ void byn_main__positional(int64_t p_n) {
     int64_t l5_after = {0};
     byn_str l6_reason = {0};
     int64_t l7_age = {0};
+#line 32 "errors-payload-binding.byn"
+    (void)byn_cov[54]++;
 #line 33 "errors-payload-binding.byn"
     (void)byn_cov[26]++;
 #line 33 "errors-payload-binding.byn"
@@ -349,7 +357,7 @@ void byn_main__positional(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 353 "main.c"
+#line 361 "main.c"
 
 void byn_main__whole(int64_t p_n) {
     int64_t l0_r = {0};
@@ -359,6 +367,8 @@ void byn_main__whole(int64_t p_n) {
     int64_t t4 = {0};
     byn_err l5_e = {0};
     byn_err l6_s = {0};
+#line 42 "errors-payload-binding.byn"
+    (void)byn_cov[55]++;
 #line 43 "errors-payload-binding.byn"
     (void)byn_cov[28]++;
 #line 43 "errors-payload-binding.byn"
@@ -440,9 +450,11 @@ void byn_main__whole(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 444 "main.c"
+#line 454 "main.c"
 
 bynt_res_i64 byn_main__held(int64_t p_n) {
+#line 60 "errors-payload-binding.byn"
+    (void)byn_cov[56]++;
 #line 61 "errors-payload-binding.byn"
     (void)byn_cov[36]++;
 #line 61 "errors-payload-binding.byn"
@@ -455,13 +467,15 @@ bynt_res_i64 byn_main__held(int64_t p_n) {
 #line 62 "errors-payload-binding.byn"
     return ((bynt_res_i64){{0}, ((int32_t)0)});
 }
-#line 459 "main.c"
+#line 471 "main.c"
 
 int64_t byn_main__waited(bynt_res_i64 p_r) {
     byn_err t0 = {0};
     int64_t t1 = {0};
     int64_t l2_after = {0};
     int64_t t3 = {0};
+#line 65 "errors-payload-binding.byn"
+    (void)byn_cov[57]++;
 #line 65 "errors-payload-binding.byn"
     if (((p_r.err.code == 0) ? (byn_cov[40]++, true) : (byn_cov[41]++, false))) {
 #line 65 "errors-payload-binding.byn"
@@ -492,10 +506,12 @@ int64_t byn_main__waited(bynt_res_i64 p_r) {
 #line 65 "errors-payload-binding.byn"
     return t3;
 }
-#line 496 "main.c"
+#line 510 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
+#line 70 "errors-payload-binding.byn"
+    (void)byn_cov[58]++;
 #line 71 "errors-payload-binding.byn"
     (void)byn_cov[42]++;
 #line 71 "errors-payload-binding.byn"
@@ -544,7 +560,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 548 "main.c"
+#line 564 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

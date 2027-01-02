@@ -86,7 +86,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -156,6 +156,8 @@ void byn_main__main(void) {
     bynt_main__Point l3_p = {0};
     int64_t t4 = {0};
     int64_t t5 = {0};
+#line 13 "style-fix-literals-empty.byn"
+    (void)byn_cov[7]++;
 #line 14 "style-fix-literals-empty.byn"
     (void)byn_cov[0]++;
 #line 14 "style-fix-literals-empty.byn"
@@ -212,7 +214,7 @@ void byn_main__main(void) {
 #line 14 "style-fix-literals-empty.byn"
     bynh_rel_main__Bag(&l0_b);
 }
-#line 216 "main.c"
+#line 218 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
