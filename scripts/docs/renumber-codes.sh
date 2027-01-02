@@ -16,10 +16,11 @@ export LC_ALL=C
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 usage() { echo "usage: scripts/docs/renumber-codes.sh [--root DIR] [--write | --undo | --prove REF | --map-text]" >&2; exit 2; }
 die() { echo "renumber-codes: $*" >&2; exit 1; }
-root="$repo"; mode=dry; ref=""; undo=""
+root="$repo"; mode=dry; ref=""; undo=""; extra_skips=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root) [ $# -ge 2 ] || usage; root="$(cd "$2" && pwd)"; shift 2 ;;
+    --skip) [ $# -ge 2 ] || usage; extra_skips="${extra_skips}${2}"$'\n'; shift 2 ;;
     --write) mode=write; shift ;;
     --undo) mode=write; undo=1; shift ;;
     --prove) [ $# -ge 2 ] || usage; mode=prove; ref="$2"; shift 2 ;;
@@ -32,7 +33,7 @@ spec=docs/specs/038-diagnostic-codes
 work="$root/tmp/renumber"; rm -rf "$work"; mkdir -p "$work"
 tool() { bash "$repo/scripts/bayan-tool.sh" renumber-codes "$@"; }
 grep -vE '^(#|$)' "$spec/038-skip.txt" > "$work/skip"
-if [ -n "$undo" ]; then echo "docs/diagnostics/" >> "$work/skip"; fi
+if [ -n "$extra_skips" ]; then printf '%s' "$extra_skips" >> "$work/skip"; fi
 unskipped() { awk 'FILENAME == s { skip[++n] = $0; next } { for (i = 1; i <= n; i++) if (index($0, skip[i]) == 1) next; print }' s="$work/skip" "$work/skip" -; }
 # A retired number stays: its row maps it to itself.
 awk -F'\t' 'NR > 1 { print "BYN" $1 "\tBYN" ($2 == "retired" ? $1 : $2) }' "$spec/038-map.tsv" > "$work/codes.tsv"
