@@ -1,0 +1,8 @@
+unviewed [hello] len=0
+reused [world] len=0
+sized [sized] len=0
+empty [] len=0
+viewed vLen=4 t=[keep] sb=[keep-more]
+fixed [stack]
+over [over]
+built [pre:xyxyxy]

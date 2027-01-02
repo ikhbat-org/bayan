@@ -1688,6 +1688,7 @@ bool t24AllocatingMember(BuiltinMember m) {
             or .stringCopy
             or .stringCopyText
             or .textCopy
+            or .strBufToText
             or .listCopy
             or .mapCopy
             or .strBufCopy

@@ -1,0 +1,60 @@
+// mode: debug
+// Q1380: `StrBuf.toText()` transfers an unviewed owned block to `Text` with zero copy and resets the buffer,
+// or copies into an owned `Text` when viewed or borrowed.
+Text build(string prefix, i64 n) {
+    var sb = StrBuf()
+    sb.append(prefix)
+    for _ in 0..n {
+        sb.append("xy")
+    }
+    return sb.toText()
+}
+
+void main() {
+    // Unviewed transfer resets buffer and allows reuse.
+    var sb = StrBuf()
+    sb.append("hello")
+    let t1 = sb.toText()
+    print($"unviewed [{t1}] len={sb.length}")
+    sb.append("world")
+    let t2 = sb.toText()
+    print($"reused [{t2}] len={sb.length}")
+
+    // Pre-sized unviewed transfer (exercises BYN_DEBUG ownership handoff).
+    var sized = StrBuf(capacity: 32)
+    sized.append("sized")
+    let ts = sized.toText()
+    print($"sized [{ts}] len={sized.length}")
+
+    // Empty StrBuf produces empty Text.
+    var empty = StrBuf()
+    let te = empty.toText()
+    print($"empty [{te}] len={te.length}")
+
+    // Viewed StrBuf copies into a fresh Text after the view's last use.
+    using let arena = Arena()
+    provide alloc: arena {
+        var viewed = StrBuf()
+        viewed.append("keep")
+        let v = viewed.view
+        let vLen = v.length
+        let tv = viewed.toText()
+        viewed.append("-more")
+        print($"viewed vLen={vLen} t=[{tv}] sb=[{viewed.view}]")
+    }
+
+    // Borrowed stack buffer copies into an owned Text.
+    var fixed = StrBuf(stackalloc u8[16])
+    fixed.append("stack")
+    let tf = fixed.toText()
+    print($"fixed [{tf}]")
+
+    var over = StrBuf.over(stackalloc u8[16])
+    over.append("over")
+    let to = over.toText()
+    print($"over [{to}]")
+
+    // Returned Text frees cleanly when dropped.
+    let built = build("pre:", n: 3)
+    print($"built [{built}]")
+}

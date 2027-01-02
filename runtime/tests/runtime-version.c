@@ -35,6 +35,7 @@ static const struct {
     {41, 15u}, /* thread-per-fiber backend under BYN_FIBER_THREAD (Plan 030); error codes unchanged */
     {42, 15u}, /* `byn_panic_catch` (`Test.assertPanics`), `byn_file_append` (Q1390), same-file `Fs.rename` (Q1423); error codes unchanged */
     {43, 15u}, /* spec 033 `Text`: `byn_text`, `byn_text_copy`, `byn_text_str`, `byn_text_release`; error codes unchanged */
+    {44, 15u}, /* Q1380: `StrBuf.toText` (`byn_strbuf_to_text`); error codes unchanged */
 };
 
 int main(void) {

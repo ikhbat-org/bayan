@@ -5177,6 +5177,30 @@ byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to) {
     return r;
 }
 
+byn_text byn_strbuf_to_text(byn_writer* w, byn_alloc* to) {
+    if (w->mode == BYN_WRITE_OWN && w->buf && !byn_strbuf_viewed(w)
+        && (w->alloc == to || w->alloc == &byn_general)) {
+        if (w->len == 0) {
+            byn_strbuf_release(w);
+            w->buf = NULL;
+            w->cap = 0;
+            w->len = 0;
+            w->mode = BYN_WRITE_GROW;
+            return (byn_text){NULL, 0, to};
+        }
+#ifdef BYN_DEBUG
+        byn_own_release(w->buf);
+#endif
+        byn_text t = {w->buf, w->len, w->alloc};
+        w->buf = NULL;
+        w->cap = 0;
+        w->len = 0;
+        w->mode = BYN_WRITE_GROW;
+        return t;
+    }
+    return byn_text_copy((byn_str){w->buf, w->len}, to);
+}
+
 /* ── Symbols ─────────────────────────────────────────────────────────────── */
 
 /* Texts and their hashes by ID, an open-addressed index of IDs (UINT32_MAX empty, twice the capacity), and the chunk new

@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	951
-cases	run	1056
+cases	run	1058
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -50408,6 +50408,7 @@ file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-ar
 file	5e806c15eaec91d09b0d9b5ffada34669e8983d0	tests/cases/run/leak-shape-list-control.stdout
 file	0457b1926f185be96ee639b999ac4488b286fd75	tests/cases/run/leak-shape-list-receiver.stdout
 file	9b42cd41c50d82c3089a7e16f82032ecb315c9c1	tests/cases/run/leak-shape-lock-map-assign.stdout
+file	5433928cea1fd3ea7d68a89f266a380ecacfd8db	tests/cases/run/leak-shape-map-string-keys.stdout
 file	ee87183a7837a4d357a73c612e79176d0becbf62	tests/cases/run/leak-shape-map.stdout
 file	a44f2a5af5635ba76278e7323c1f9d3cecc614fb	tests/cases/run/leak-shape-moved-argument.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-receiver.stdout
@@ -50888,6 +50889,7 @@ file	4586e4ab9b222037e18e3405f6ee7674f0ed3dda	tests/cases/run/strbuf-over-debug.
 file	dfe304b90f71abce772649d36c8f5f0006f964fb	tests/cases/run/strbuf-over.stdout
 file	52e199f14c5428437870366be468b8689f2bafa1	tests/cases/run/strbuf-own-views.stdout
 file	604fbb05b2ea80339cc49639312a0c9653687ec6	tests/cases/run/strbuf-temp-grow.stdout
+file	e6eb457d6cae5f8f6626f8833bc8c7a69aa5ccc5	tests/cases/run/strbuf-to-text.stdout
 file	2b79a1be5ca5289b7367780ce909c71478dd096d	tests/cases/run/strbuf-view-aliases.stdout
 file	5ca8a9769134d51c597a31f7476eed34e1ec989a	tests/cases/run/string-case.stdout
 file	ff3f24ecfcd968c13c65b74b8cee188c215caabd	tests/cases/run/string-copies.stdout

@@ -49,7 +49,7 @@ bool t246IsOwned(in Ctx c, for BExpr e) {
         case .conversion:
             return t246IsOwned(in c, for: c.bConversions[i].operand)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .listRemoveFirst or .listRemoveLast
+            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .strBufToText or .listRemoveFirst or .listRemoveLast
         default:
             return false
     }
@@ -185,11 +185,14 @@ string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc 
             body.append($"    *p = ({ct}){{0}};\n")
         case .map:
             let entry = c.mapTypes[i]
+            let strKey = semantics.isString(entry.key)
             let keys = t291PayloadDrops(ref c, for: entry.key)
             let values = t291PayloadDrops(ref c, for: entry.value)
             if keys || values {
                 body.append("    for (int64_t k = 0; k < p->h.len; k++) {\n        if (p->h.dead[k]) continue;\n")
-                if keys {
+                if strKey {
+                    body.append("        byn_release(p->h.alloc, (void*)p->keys[k].ptr);\n")
+                } else if keys {
                     body.append($"        {t291ReleaseHelper(ref cc, from: ref c, for: entry.key)}(&p->keys[k]);\n")
                 }
                 if values {
@@ -396,7 +399,8 @@ string t68Move(ref CCtx cc, from ref Ctx c, for Type type, as string v, to strin
             let vt = c.mapTypes[i].value
             let kct = cType(ref cc, from: ref c, for: kt)
             let vct = cType(ref cc, from: ref c, for: vt)
-            let relocK = t68Moves(ref c, for: kt, by: to)
+            let strKey = semantics.isString(kt)
+            let relocK = !strKey && t68Moves(ref c, for: kt, by: to)
             let relocV = t68Moves(ref c, for: vt, by: to)
             if to != .arrival {
                 body.append(
@@ -407,6 +411,9 @@ string t68Move(ref CCtx cc, from ref Ctx c, for Type type, as string v, to strin
                 body.append(
                     $"        byn_map_copy(&v.h, v.keys, (int64_t)sizeof({kct}), (void**)&r.keys, v.vals, (int64_t)sizeof({vct}), (void**)&r.vals, &r.h, {into});\n",
                 )
+                if strKey {
+                    body.append($"        for (int64_t k = 0; k < r.h.len; k++) r.keys[k] = byn_str_copy(r.keys[k], {into});\n")
+                }
                 body.append("    }\n")
             }
             if relocK || relocV {

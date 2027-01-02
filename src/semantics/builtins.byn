@@ -2819,6 +2819,13 @@ BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
                             parameters: List<BuiltinParameter>(),
                             returns: prim(.string),
                         }
+                        // Q1380: transfers an unviewed owned buffer to `Text` and empties `this`, or copies if viewed/borrowed.
+                        case "toText": return BuiltinMethod {
+                            member: .strBufToText,
+                            parameters: List<BuiltinParameter>(),
+                            returns: builtinType(.text),
+                            mutating: true,
+                        }
                         case "clear": return BuiltinMethod {
                             member: .strBufClear,
                             parameters: List<BuiltinParameter>(),
@@ -2892,7 +2899,7 @@ List<string> t9Candidates() => [
     "copy", "startsWith", "endsWith", "contains", "position", "lastPosition", "count", "trimmed", "equals",
     "lowercased", "uppercased", "replaced", "repeated", "padded", "parts", "skip", "takeLast", "joined",
     "span", "mutableSpan", "clear", "removeFirst", "removeLast", "replace", "sort", "tryGet", "slot", "remove",
-    "reset", "append", "appendRepeated", "insert", "finish", "view", "take", "write", "flush", "readAll",
+    "reset", "append", "appendRepeated", "insert", "finish", "toText", "view", "take", "write", "flush", "readAll",
     "readAllBytes", "name", "ordinal", "exitCode", "stdout", "stderr", "message", "radix", "debug",
     "width", "fill", "align", "digits",
 ]

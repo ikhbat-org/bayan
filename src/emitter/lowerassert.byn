@@ -85,6 +85,7 @@ bool t5Mutating(semantics.BuiltinMember m) {
             or .strBufAppendRepeated
             or .strBufInsert
             or .strBufClear
+            or .strBufToText
             or .arrayAsSpan
             or .listMutableSpan
             or .arrayMutableSpan: return true
@@ -660,7 +661,7 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     // nothing of its receiver either (plan 058 task 4).
     if ldDetached(ref c, for: type)
             || member == .stringJoined
-            || member is .listCopy or .mapCopy or .stringCopyText or .textCopy {
+            || member is .listCopy or .mapCopy or .stringCopyText or .textCopy or .strBufToText {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
     ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)

@@ -245,6 +245,8 @@ public enum BuiltinMember {
     stringCopyText
     /// Spec 033: `t.copy()` on a `Text`.
     textCopy
+    /// Q1380: `sb.toText()`, transferring an unviewed owned `StrBuf` block to `Text` or copying if viewed/borrowed.
+    strBufToText
 }
 
 /// C# `ConversionKind`, in C# order.

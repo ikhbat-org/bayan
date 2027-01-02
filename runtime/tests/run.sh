@@ -910,6 +910,17 @@ own record gone ok
 ok
 "
 
+# strbuf-to-text.c (Q1380): StrBuf.toText zero-copy transfer, reuse, viewed/borrowed/cross-arena copy, and debug handoff.
+check strbuf-to-text "unviewed transfer ok
+reuse ok
+empty sized ok
+viewed copy ok
+cross arena copy ok
+borrowed copy ok
+debug handoff ok
+ok
+"
+
 # callbacks-registry.c (callbacks task 6, §18.1 rules 6, 9, 10, 13, 14): every state transition, generation advance, stale
 # release a no-op, draining and tombstone; then the three panics of rule 13, each on stderr with nothing on stdout.
 # callbacks-key-32.c is built with BYN_CB_NARROW_KEYS (the 16 + 16 layout, §18.1 rule 12): retirement at the maximum
