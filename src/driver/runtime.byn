@@ -9,7 +9,7 @@ const string runtimeHeader = """/* Bayan runtime: the C support every compiled p
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 43
+#define BYN_RUNTIME_VERSION 44
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -723,6 +723,9 @@ static inline byn_str byn_strbuf_str(byn_writer w) {
 byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc);
 /* A growable StrBuf holding the same text in fresh storage from `to`. */
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to);
+/* Q1380: transfers an unviewed BYN_WRITE_OWN block to an owned `Text` with zero copy and resets `w`; if viewed,
+ * borrowed, or on a different arena, copies into a fresh `Text` from `to`. */
+byn_text byn_strbuf_to_text(byn_writer* w, byn_alloc* to);
 static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_GROW, NULL, 0, alloc};
 }
@@ -7035,6 +7038,30 @@ byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to) {
     if (w.len > 0) memcpy(r.buf, w.buf, (size_t)w.len);
     r.len = w.len;
     return r;
+}
+
+byn_text byn_strbuf_to_text(byn_writer* w, byn_alloc* to) {
+    if (w->mode == BYN_WRITE_OWN && w->buf && !byn_strbuf_viewed(w)
+        && (w->alloc == to || w->alloc == &byn_general)) {
+        if (w->len == 0) {
+            byn_strbuf_release(w);
+            w->buf = NULL;
+            w->cap = 0;
+            w->len = 0;
+            w->mode = BYN_WRITE_GROW;
+            return (byn_text){NULL, 0, to};
+        }
+#ifdef BYN_DEBUG
+        byn_own_release(w->buf);
+#endif
+        byn_text t = {w->buf, w->len, w->alloc};
+        w->buf = NULL;
+        w->cap = 0;
+        w->len = 0;
+        w->mode = BYN_WRITE_GROW;
+        return t;
+    }
+    return byn_text_copy((byn_str){w->buf, w->len}, to);
 }
 
 /* ── Symbols ─────────────────────────────────────────────────────────────── */

@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 43
+#define BYN_RUNTIME_VERSION 44
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -721,6 +721,9 @@ static inline byn_str byn_strbuf_str(byn_writer w) {
 byn_writer byn_strbuf_sized(int64_t n, byn_alloc* alloc);
 /* A growable StrBuf holding the same text in fresh storage from `to`. */
 byn_writer byn_strbuf_copy(byn_writer w, byn_alloc* to);
+/* Q1380: transfers an unviewed BYN_WRITE_OWN block to an owned `Text` with zero copy and resets `w`; if viewed,
+ * borrowed, or on a different arena, copies into a fresh `Text` from `to`. */
+byn_text byn_strbuf_to_text(byn_writer* w, byn_alloc* to);
 static inline byn_writer byn_strbuf_grow(byn_alloc* alloc) {
     return (byn_writer){NULL, 0, 0, BYN_WRITE_GROW, NULL, 0, alloc};
 }

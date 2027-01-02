@@ -49,7 +49,7 @@ bool t246IsOwned(in Ctx c, for BExpr e) {
         case .conversion:
             return t246IsOwned(in c, for: c.bConversions[i].operand)
         case .builtinCall:
-            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .listRemoveFirst or .listRemoveLast
+            return c.bBuiltinCalls[i].member is .listCopy or .mapCopy or .spanCopy or .strBufCopy or .strBufToText or .listRemoveFirst or .listRemoveLast
         default:
             return false
     }

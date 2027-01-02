@@ -1893,7 +1893,7 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             or .strBufTake or .optionalTake or .listRemoveFirst or .listRemoveLast or .mapRemove or .mapClear or .listRemoveRange
             or .listAppendAll or .listReserve
             or .listRemoveThrough or .listRemoveAt or .listRemoveAtRange or .listSort or .listClear or .strBufClear
-            or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .arenaReset
+            or .strBufInsert or .strBufAppend or .strBufAppendRepeated or .strBufToText or .arenaReset
         // The storage a pattern binding shares with the receiver's place may go or move (Q1436).
         if writes {
             t25ShareChanges(
@@ -2030,6 +2030,10 @@ Borrow builtinBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
             or .stringReplaced or .stringRepeated or .stringJoined or .utf16Copy
             or .stringPadded or .bytesToString or .spanCopy or .listCopy or .mapCopy or .strBufCopy:
             // Fresh text from `context.allocator`, like `Io.readText`; `elements` is empty but for a collection copy.
+            return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
+            return move elements
+        case .strBufToText:
+            mutateBorrow(ref r, through: ref c, for: receiverExpr, at: span)
             return unionBorrow(in r.contexts[r.contexts.length - 1], by: in elements) if r.contexts.length > 0
             return move elements
         case .listReplace or .listAdd or .listAppendAll or .listReserve:

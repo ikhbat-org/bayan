@@ -2581,6 +2581,7 @@ bool isFreshValue(in Ctx c, for BExpr e) {
         .builtinCall                   => c.bBuiltinCalls[i].member is .listTake
             or .mapTake
             or .strBufTake
+            or .strBufToText
             or .optionalTake
             or .listCopy
             or .mapCopy

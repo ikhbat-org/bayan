@@ -5663,6 +5663,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
                     or .listClear
                     or .strBufClear
                     or .strBufInsert
+                    or .strBufToText
                     or .arenaReset
                     or .listTake
                     or .mapTake

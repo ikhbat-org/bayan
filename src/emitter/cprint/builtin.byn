@@ -72,6 +72,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return $"byn_text_copy({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, byn_context)"
         case .textCopy:
             return $"byn_text_copy(byn_text_str({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}), byn_context)"
+        case .strBufToText:
+            return $"byn_strbuf_to_text(&{t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, byn_context)"
         case .stringStartsWith:
             return $"byn_str_starts_with({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, {arg})"
         case .stringEndsWith:
