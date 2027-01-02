@@ -286,7 +286,9 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     var BExpr left = -1
     var BExpr right = -1
     // A string literal facing a `Symbol` binds as one (spec 008 R2), so the other operand goes first.
-    if isUntypedLiteral(in e.left) && !isUntypedLiteral(in e.right)
+    // A shift count never types the left operand (ST-2): `1 << u8` keeps the expected or default type of `1`.
+    if !(e.op is .shl or .shr)
+            && isUntypedLiteral(in e.left) && !isUntypedLiteral(in e.right)
             || !arithmetic && t19IsStringLiteral(in e.left) && !t19IsStringLiteral(in e.right) {
         right = t19Operand(
             ref b,

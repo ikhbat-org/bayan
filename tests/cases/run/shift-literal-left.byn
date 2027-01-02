@@ -1,0 +1,16 @@
+// Untyped literal on the left of `<<` or `>>` uses its expected or default type, never the shift count's type.
+
+void main() {
+    let u8 m = 9
+    let i64 a = 1 << m
+    let b = 1 << m
+    let u8 n = 3
+    let i64 c = 200 << n
+    let d = 200 << n
+    let i64 e = 300 << u8(1)
+    let f = 300 << u8(1)
+    let i64 g = 200 >> n
+    let h = 200 >> n
+    let u8 small = 1 << u8(2)
+    print($"{a} {b} {c} {d} {e} {f} {g} {h} {small}")
+}
