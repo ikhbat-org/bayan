@@ -541,10 +541,11 @@ List<u8>? formatFile(
         }
         current = move nextOut
     }
-    // coverage-exempt: Q1122 through `unfixable = true`
+    // coverage-exempt: Q1122 through `return null`
     if !converged {
         Io.stderr.write($"bayan: {file}: still changing after {maxPasses} passes; left unfixed\n")
         unfixable = true
+        return null
     }
     return current
 }

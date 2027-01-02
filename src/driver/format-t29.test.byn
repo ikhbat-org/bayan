@@ -21,9 +21,37 @@ test "driver t29: formatFile with no pass left reports the file as still changin
         as: LayoutOptions {},
     )
     assert unfixable
-    if got is not null {
-        assert got.length == 10
-    } else {
-        assert false
+    assert got is null
+}
+
+test "format dt-2: non-converged file returns null and leaves bytes on disk unchanged" {
+    let src = "let x = (u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)1\n"
+    var bytes = List<u8>()
+    for b in src.bytes {
+        bytes.append(b)
     }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "deep.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 10,
+        to: ref unfixable,
+        as: LayoutOptions {},
+    )
+    assert unfixable
+    assert got is null
+
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt2-nonconverged")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let file = Path.combine(dir, "deep.byn")
+    goldenWrite(dir, for: "deep.byn", as: src)
+    let d = newDCtx()
+    assert formatCommand(["format", file], by: in d) == exitFailure
+    assert (Io.readText(file) catch "") == src
+    deleteWorkDir(dir)
 }
