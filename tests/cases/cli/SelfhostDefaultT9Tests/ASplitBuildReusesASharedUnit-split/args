@@ -1,0 +1,6 @@
+build
+--split-c
+-v
+-o
+app
+prog

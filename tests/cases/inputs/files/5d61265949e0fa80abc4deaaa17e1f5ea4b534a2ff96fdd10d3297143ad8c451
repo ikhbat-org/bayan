@@ -1,0 +1,19 @@
+public struct Point {
+    public i64 x
+    public i64 y
+}
+
+public union error ParseFailure {
+    empty
+    negative
+}
+
+public i64 norm(Point p) => p.x * p.x + p.y * p.y
+
+public i64 doubled(i64 n) fails ParseFailure {
+    fail .empty if n == 0
+    fail .negative if n < 0
+    return n * 2
+}
+
+public string label(i64 n) uses alloc => $"shared {n}"
