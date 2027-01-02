@@ -8,6 +8,7 @@ Search large docs (`docs/bayan-spec.md` ~360 KB, `work/todo.md`) with `semble` (
 
 - Source of truth: `docs/bayan-spec.md` (Appendix A lists settled decisions; do not re-propose them). Spec gaps go to `docs/bayan-questions.md` with the most conservative option implemented meanwhile (answered: `docs/decisions/2026-11-14-004-answered-questions.md`). Items tagged `(not in 0.x)` or spec-only in docs are not implemented; do not use them.
 - Plans & layout: `docs/bayan-milestones.md`, `docs/bayan-roadmap.md`, `docs/decisions/`, `docs/bayan-library-tiers.md`, `docs/bayan-contributing.md`, `docs/bayan-dev-process.md`. `docs/export/` is generated—never hand-edit it; regenerate instead.
+- Protected docs: `docs/bayan-grammar.md` and `docs/manifesto/bayan-manifesto.md` require explicit owner approval before editing and must be verified against the language at each release (`cut.sh` enforces this).
 - Traps to know first: `docs/lessons/for-ai.md` (short, read whole; additions follow its capped rules).
 
 ## Code
