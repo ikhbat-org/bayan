@@ -23,15 +23,15 @@ not necessarily all of it; the manifesto's status lines say what is `partial` or
 
 | Principle | Tests |
 |---|---|
-| 1. Performance is a feature | none |
+| 1. Performance is a feature | `tests/cases/diag/path-needs-alloc.diag`, `tests/cases/diag/text-needs-copy.diag`, `tests/cases/run/provide-alloc.byn` (explicit allocation/copy costs; throughput tracked by `bench/baseline.sh`) |
 | 2. Every keystroke carries meaning | `tests/cases/typed/constrained-by-argument.byn` |
 | 3. Brief but complete | `tests/cases/parse/input-forms-one-line.byn` |
 | 4. Predictable | `tests/cases/diag/naming-grammar-participles.diag` |
 | 5. Elegant by default | `tests/cases/diag/input-parenthesized-condition.diag` |
 | 6. Kind to the programmer | `tests/cases/diag-json/fix-and-help.jsonl` |
-| 7. Instant feedback | none |
-| 8. Joy is a requirement | none |
+| 7. Instant feedback | `tests/cases/cli/SelfhostDriverT1Tests/AScriptRunsAndAGlobalOptionBeforeItIsTaken` (single-file script run; REPL is planned and incremental cache is checked by driver cache tests) |
+| 8. Joy is a requirement | N/A — qualitative design north star realized through Axioms I–X rather than a single golden case |
 | 9. Memory safety is never a build-mode option | `tests/cases/run/memory-index-out-of-range.byn`, `tests/cases/run/overflow-add.byn` |
-| 10. Promise as little as possible | none |
-| 11. Bayān follows its own principles | none |
+| 10. Promise as little as possible | N/A — specification governance principle (minimal public contracts and conservative defaults; enforced by spec review and `scripts/ci/contract-diff-check.sh`) |
+| 11. Bayān follows its own principles | `tests/cases/diag/input-for.diag`, `tests/cases/diag/input-csharp-type-name.diag`, `tests/cases/diag/semicolon-input.diag` (foreign habits rejected with fix-its; stdlib self-conformance checked by `scripts/ci/std-naming-lints.test.sh`) |
 | 12. Head-first word order | `tests/cases/diag/input-keyword-order.diag` |

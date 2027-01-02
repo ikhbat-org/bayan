@@ -175,6 +175,24 @@ cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a grammar/manifesto refusal cha
 out="$(bash "$cut" --check --grammar-manifesto-approved 1.2.3 2>&1)" || fail "--check --grammar-manifesto-approved failed: $out"
 out="$(BAYAN_GRAMMAR_MANIFESTO_APPROVED=1 bash "$cut" --check 1.2.3 2>&1)" || fail "BAYAN_GRAMMAR_MANIFESTO_APPROVED=1 --check failed: $out"
 g checkout -q HEAD -- docs/bayan-grammar.md
+
+# Audit gate refusal: when docs/audits and scripts/release/audit-gate.sh are present, cut.sh refuses both a missing
+# minor audit report and an open HIGH finding without modifying VERSION or CHANGELOG.md, and passes once resolved.
+cp "$root/scripts/release/audit-gate.sh" "$r/scripts/release/audit-gate.sh"
+mkdir -p "$r/docs/audits/2027-01-01-1.2-audit"
+out="$(bash "$cut" --check --grammar-manifesto-approved 1.2.3 2>&1)" && fail "--check passed with no audit report for 1.2"
+grep -qF "no audit report found for 1.2" <<<"$out" || fail "no missing-audit-report message: $out"
+printf '# Audit 1.2\n\nStatus: in progress\nRelease: 1.2.3\nSources: none recorded\n\n- [ ] **HIGH:** unfixed bug\n' \
+  > "$r/docs/audits/2027-01-01-1.2-audit/summary.md"
+out="$(bash "$cut" --grammar-manifesto-approved 1.2.3 2>&1)" && fail "cut accepted an open HIGH audit finding"
+grep -qF "open HIGH audit findings block 1.2.3" <<<"$out" || fail "no open-HIGH audit message: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "an audit-gate refusal changed VERSION"
+cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "an audit-gate refusal changed CHANGELOG.md"
+printf '# Audit 1.2\n\nStatus: done\nRelease: 1.2.3\nSources: none recorded\n\n- [x] **HIGH:** fixed bug\n' \
+  > "$r/docs/audits/2027-01-01-1.2-audit/summary.md"
+out="$(bash "$cut" --check --grammar-manifesto-approved 1.2.3 2>&1)" || fail "--check failed with clean 1.2 audit report: $out"
+rm -rf "$r/docs/audits" "$r/scripts/release/audit-gate.sh"
+
 [ -s "$r/changelog.d/summary.md" ] || fail "--check removed the summary"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "--check changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "--check changed CHANGELOG.md"

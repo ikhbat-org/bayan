@@ -4,11 +4,14 @@ Status: active
 Release: unscheduled
 Sources: `scripts/release/audit-gate.sh`, `docs/audits/2027-01-01-full-codebase/summary.md`
 
-Run once per minor (X.Y). Write the results to `docs/audits/YYYY-MM-DD-X.Y-audit.md`, with each finding in the format below.
+Run once per minor (X.Y). Write the results to `docs/audits/<YYYY-MM-DD>-<slug>/summary.md` (preferred, matching `docs/bayan-roadmap.md`, with `Release: X.Y.Z` in the header and fix/guard commits recorded) or to the single-file form `docs/audits/<YYYY-MM-DD>-X.Y-audit.md`, with each finding in the format below.
 
 ## Finding format
 
-`scripts/release/audit-gate.sh <version>` reads every `*.md` under `docs/audits/`, whatever its name or minor, and fails on any open HIGH. A marker counts only at the start of a line (indentation allowed), in one of two forms:
+`scripts/release/audit-gate.sh <version>` checks two things:
+
+1. An audit report exists for the current minor `X.Y`: a non-empty `docs/audits/<YYYY-MM-DD>-<slug>/summary.md` or top-level `docs/audits/<YYYY-MM-DD>-*.md` whose `Release:` header matches `X.Y` (e.g. `Release: 0.6.0` for `0.6.2`), or whose path names `X.Y` when no `Release:` header is present.
+2. Every `*.md` under `docs/audits/`, whatever its name or minor, has no open HIGH finding. A marker counts only at the start of a line (indentation allowed), in one of two forms:
 
 - Checkbox: `- [ ] **HIGH:** <finding>` is open, `- [x] **HIGH:** <finding>` is closed.
 - Table row: a cell that is `HIGH` and a cell that starts with `OPEN`, for example `| ID | HIGH | OPEN |`. Close it by writing `FIXED` in the status cell.
