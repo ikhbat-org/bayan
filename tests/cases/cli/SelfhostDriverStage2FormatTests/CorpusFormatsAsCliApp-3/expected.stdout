@@ -4,6 +4,7 @@ formatted {D}/diag/become-undeclared.byn
 formatted {D}/diag/become-without-ref-this.byn
 formatted {D}/diag/becomes-needs-ref.byn
 formatted {D}/diag/becomes-on-ref-parameter.byn
+formatted {D}/diag/block-comment.byn
 formatted {D}/diag/borrow-own-field.byn
 formatted {D}/diag/borrow-then-mutated-in-initializer.byn
 formatted {D}/diag/bracket-attribute.byn
