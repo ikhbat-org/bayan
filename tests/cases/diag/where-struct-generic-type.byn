@@ -1,0 +1,32 @@
+// `where T : struct` is enforced on generic structs, unions, interfaces and nested generic types.
+
+struct S<T> where T : struct {
+    T item
+
+    T get() => this.item
+}
+
+union Opt<T> where T : struct {
+    none
+    some(T value)
+}
+
+interface IGet<T> where T : struct {
+    T get() uses alloc
+}
+
+struct Box : IGet<List<i64>> {
+    List<i64> get() uses alloc => [1]
+}
+
+struct Outer<T> {
+    S<T> inner
+}
+
+void main() uses alloc {
+    let a = S<List<i64>> { item: [1, 2, 3] }
+    let b = a.get()
+    let Opt<List<i64>> u = .none
+    let _ = move u
+    print($"{b.length}")
+}
