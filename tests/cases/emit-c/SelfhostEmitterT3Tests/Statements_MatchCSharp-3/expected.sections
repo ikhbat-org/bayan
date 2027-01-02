@@ -35,7 +35,7 @@ fn iterables locals=18 ctx=0 panic=0
     assign - t lit:i64 0:0
     loop
       block
-        if un(2 (13 t bc67(a; ):i64):bool)
+        if un(2 (13 t bc68(a; ):i64):bool)
           block
             goto break_3
         assign - x idxu(a, t):i64

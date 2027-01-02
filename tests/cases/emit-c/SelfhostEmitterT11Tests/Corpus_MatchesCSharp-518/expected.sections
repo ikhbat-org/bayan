@@ -10,11 +10,17 @@ bynh_slot_map_str_opt_str static bynt_opt_str* bynh_slot_map_str_opt_str(bynt_ma
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_opt_str), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
 }
 bynh_remove_map_str_opt_str static bool bynh_remove_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k) | static bool bynh_remove_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k) {
-    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    if (i < 0) return false;
+    m->h.dead[i] = true;
+    m->h.live--;
+    byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+    m->keys[i] = (byn_str){NULL, 0};
+    return true;
 }

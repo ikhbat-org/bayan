@@ -74,13 +74,17 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -106,7 +110,7 @@ void byn_main__main(void) {
 #line 2 "input.byn"
     bynh_rel_map_str_i64(&l0_m);
 }
-#line 110 "main.c"
+#line 114 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

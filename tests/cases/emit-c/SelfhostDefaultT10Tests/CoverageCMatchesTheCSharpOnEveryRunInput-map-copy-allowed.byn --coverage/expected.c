@@ -229,13 +229,17 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -433,7 +437,7 @@ bynt_map_str_i64 byn_main__fresh(int64_t p_value, byn_str p_key) {
 #line 17 "map-copy-allowed.byn"
     bynh_rel_map_str_i64(&l0_m);
 }
-#line 437 "main.c"
+#line 441 "main.c"
 
 bynt_map_str_i64 byn_main__passThrough(bynt_map_str_i64 p_m) {
     bynt_map_str_i64 t0 = {0};
@@ -455,7 +459,7 @@ bynt_map_str_i64 byn_main__passThrough(bynt_map_str_i64 p_m) {
 #line 22 "map-copy-allowed.byn"
     bynh_rel_map_str_i64(&p_m);
 }
-#line 459 "main.c"
+#line 463 "main.c"
 
 int64_t byn_main__total(bynt_map_str_i64 p_m) {
     int64_t l0_sum = {0};
@@ -502,7 +506,7 @@ break_1:;
 #line 29 "map-copy-allowed.byn"
     return l0_sum;
 }
-#line 506 "main.c"
+#line 510 "main.c"
 
 void byn_main__bump(bynt_map_str_i64* p_m, byn_str p_key) {
     bynt_opt_i64 t0 = {0};
@@ -518,7 +522,7 @@ void byn_main__bump(bynt_map_str_i64* p_m, byn_str p_key) {
 #line 33 "map-copy-allowed.byn"
     (*bynh_slot_map_str_i64(&(*p_m), p_key, ((int64_t){0}))) = t1;
 }
-#line 522 "main.c"
+#line 526 "main.c"
 
 bynt_res_map_str_i64 byn_main__found(void) {
 #line 45 "map-copy-allowed.byn"
@@ -526,7 +530,7 @@ bynt_res_map_str_i64 byn_main__found(void) {
 #line 45 "map-copy-allowed.byn"
     return ((bynt_res_map_str_i64){{0}, byn_main__fresh(INT64_C(5), BYN_STR("r", 1))});
 }
-#line 530 "main.c"
+#line 534 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_a = {0};
@@ -891,7 +895,7 @@ break_3:;
 #line 49 "map-copy-allowed.byn"
     bynh_rel_map_str_i64(&l0_a);
 }
-#line 895 "main.c"
+#line 899 "main.c"
 
 void byn_main__Store__formatInto(bynt_main__Store* self, byn_writer* p_sb) {
 #line 6 "map-copy-allowed.byn"
@@ -910,7 +914,7 @@ void byn_main__Store__formatInto(bynt_main__Store* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 914 "main.c"
+#line 918 "main.c"
 
 bynt_main__Counted byn_main__Counted__init0(bynt_map_str_i64* p_m) {
     bynt_main__Counted self_v = {0};
@@ -934,7 +938,7 @@ bynt_main__Counted byn_main__Counted__init0(bynt_map_str_i64* p_m) {
     return self_v;
     return self_v;
 }
-#line 938 "main.c"
+#line 942 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

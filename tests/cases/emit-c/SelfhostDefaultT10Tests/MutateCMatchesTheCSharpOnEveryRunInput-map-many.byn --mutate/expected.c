@@ -187,7 +187,7 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -204,6 +204,10 @@ static bool bynh_has_map_str_i64(bynt_map_str_i64 m, byn_str k) {
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -256,11 +260,12 @@ void byn_main__main(void) {
     int32_t t31 = {0};
     byn_str l32_key = {0};
     byn_writer t33 = {0};
-    bynt_opt_i64 t34 = {0};
-    int64_t t35 = {0};
+    byn_writer t34 = {0};
+    bynt_opt_i64 t35 = {0};
     int64_t t36 = {0};
     int64_t t37 = {0};
     int64_t t38 = {0};
+    int64_t t39 = {0};
 #line 2 "map-many.byn"
     l0_m = ((bynt_map_i64_i64){{.alloc = byn_context}, NULL, NULL});
 #line 3 "map-many.byn"
@@ -513,34 +518,40 @@ break_11:;
         }
 #line 39 "map-many.byn"
         l32_key = byn_strbuf_text(t33);
+#line 39 "map-many.byn"
+        t34 = (byn_writer){0};
+#line 39 "map-many.byn"
+        t34 = (t33).alloc == &byn_general ? t33 : (byn_writer){0};
 #line 40 "map-many.byn"
-        t34 = bynh_try_get_map_str_i64(l28_words, l32_key);
+        t35 = bynh_try_get_map_str_i64(l28_words, l32_key);
 #line 40 "map-many.byn"
-        t35 = byn_add_i64((t34.has ? t34.value : INT64_C(0)), INT64_C(1), byn_file_0, 40);
+        t36 = byn_add_i64((t35.has ? t35.value : INT64_C(0)), INT64_C(1), byn_file_0, 40);
 #line 40 "map-many.byn"
-        (*bynh_slot_map_str_i64(&l28_words, l32_key, ((int64_t){0}))) = t35;
+        (*bynh_slot_map_str_i64(&l28_words, l32_key, ((int64_t){0}))) = t36;
+#line 39 "map-many.byn"
+        byn_strbuf_release(&t34);
     continue_14:;
 #line 38 "map-many.byn"
         t30 = byn_addw_i32(t30, ((int32_t)1));
     }
 break_13:;
 #line 42 "map-many.byn"
-    t36 = l28_words.h.live;
+    t37 = l28_words.h.live;
 #line 42 "map-many.byn"
-    t37 = bynh_index_map_str_i64(l28_words, BYN_STR("w0", 2), byn_file_0, 42);
+    t38 = bynh_index_map_str_i64(l28_words, BYN_STR("w0", 2), byn_file_0, 42);
 #line 42 "map-many.byn"
-    t38 = bynh_index_map_str_i64(l28_words, BYN_STR("w499", 4), byn_file_0, 42);
+    t39 = bynh_index_map_str_i64(l28_words, BYN_STR("w499", 4), byn_file_0, 42);
 #line 42 "map-many.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 42};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("words ", 6));
-        byn_w_i64(w, (int64_t)(t36));
-        byn_w_str(w, BYN_STR(", w0 ", 5));
         byn_w_i64(w, (int64_t)(t37));
-        byn_w_str(w, BYN_STR(", w499 ", 7));
+        byn_w_str(w, BYN_STR(", w0 ", 5));
         byn_w_i64(w, (int64_t)(t38));
+        byn_w_str(w, BYN_STR(", w499 ", 7));
+        byn_w_i64(w, (int64_t)(t39));
         byn_w_str(w, BYN_STR(", w500 ", 7));
         byn_w_bool(w, bynh_has_map_str_i64(l28_words, BYN_STR("w500", 4)));
         byn_w_println(w);
@@ -550,7 +561,7 @@ break_13:;
 #line 2 "map-many.byn"
     bynh_rel_map_i64_i64(&l0_m);
 }
-#line 554 "main.c"
+#line 565 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

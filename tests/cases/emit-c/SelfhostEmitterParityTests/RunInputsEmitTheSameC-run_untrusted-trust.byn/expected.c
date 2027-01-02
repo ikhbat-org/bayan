@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 void byn_main__main(void);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v);
-static void bynh_rel_list_str(bynt_list_str* p);
+static void bynh_rel_list_u_str(bynt_list_str* p);
 
 static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     if (!l->alloc) l->alloc = byn_context;
@@ -66,7 +66,7 @@ static void bynh_add_list_str(bynt_list_str* l, byn_str v) {
     l->ptr[l->len++] = v;
 }
 
-static void bynh_rel_list_str(bynt_list_str* p) {
+static void bynh_rel_list_u_str(bynt_list_str* p) {
     if (p->ptr) {
         byn_release(p->alloc, p->ptr);
     }
@@ -119,7 +119,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 1 "untrusted-trust.byn"
-    bynh_rel_list_str(&l0_names);
+    bynh_rel_list_u_str(&l0_names);
 }
 #line 125 "main.c"
 

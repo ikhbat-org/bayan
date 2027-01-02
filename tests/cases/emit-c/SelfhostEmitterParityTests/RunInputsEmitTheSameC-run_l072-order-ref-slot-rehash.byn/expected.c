@@ -82,13 +82,17 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -115,7 +119,7 @@ void byn_main__use(int64_t* p_v, bynt_map_str_i64 p_m) {
         byn_w_println(w);
     }
 }
-#line 119 "main.c"
+#line 123 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_m = {0};
@@ -154,6 +158,8 @@ void byn_main__main(void) {
         t5 = ((int64_t)l1_i);
 #line 9 "l072-order-ref-slot-rehash.byn"
         (*bynh_slot_map_str_i64(&l0_m, byn_strbuf_text(t4), ((int64_t){0}))) = t5;
+#line 9 "l072-order-ref-slot-rehash.byn"
+        byn_strbuf_release(&t4);
     continue_2:;
 #line 8 "l072-order-ref-slot-rehash.byn"
         t2 = byn_addw_i32(t2, ((int32_t)1));
@@ -174,7 +180,7 @@ break_1:;
 #line 7 "l072-order-ref-slot-rehash.byn"
     bynh_rel_map_str_i64(&l0_m);
 }
-#line 178 "main.c"
+#line 184 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

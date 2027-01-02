@@ -204,6 +204,7 @@ static byn_str bynh_index_map_bool_str(bynt_map_bool_str m, bool k, const char* 
 static void bynh_fmt_main__Inventory(byn_writer* w, bynt_main__Inventory v);
 static void bynh_rel_map_i64_i64(bynt_map_i64_i64* p);
 static void bynh_arena_drop(byn_arena* a);
+static void bynh_clear_map_str_i64(bynt_map_str_i64* m);
 static void bynh_rel_main__Inventory(bynt_main__Inventory* p);
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 static void bynh_rel_map_bool_str(bynt_map_bool_str* p);
@@ -228,7 +229,7 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -259,7 +260,13 @@ static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char*
 }
 
 static bool bynh_remove_map_str_i64(bynt_map_str_i64* m, byn_str k) {
-    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    if (i < 0) return false;
+    m->h.dead[i] = true;
+    m->h.live--;
+    byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+    m->keys[i] = (byn_str){NULL, 0};
+    return true;
 }
 
 static uint64_t bynh_hash_main__Suit(byn_main_Suit k) {
@@ -408,11 +415,24 @@ static void bynh_arena_drop(byn_arena* a) {
     if (a) byn_arena_free(a);
 }
 
+static void bynh_clear_map_str_i64(bynt_map_str_i64* m) {
+    for (int64_t i = 0; i < m->h.len; i++) {
+        if (m->h.dead[i]) continue;
+        byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+        m->keys[i] = (byn_str){NULL, 0};
+    }
+    byn_map_clear(&m->h);
+}
+
 static void bynh_rel_main__Inventory(bynt_main__Inventory* p) {
     bynh_rel_map_str_i64(&p->stock);
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -467,7 +487,7 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
         }
     }
 }
-#line 471 "main.c"
+#line 491 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -814,7 +834,7 @@ break_11:;
     bynh_arena_drop(l25_arena);
     l25_arena = NULL;
 #line 73 "map-basics.byn"
-    (void)byn_map_clear(&l0_prices.h);
+    (void)bynh_clear_map_str_i64(&l0_prices);
 #line 74 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -849,7 +869,7 @@ break_11:;
 #line 23 "map-basics.byn"
     bynh_rel_map_str_i64(&l0_prices);
 }
-#line 853 "main.c"
+#line 873 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
 #line 13 "map-basics.byn"
@@ -870,7 +890,7 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         }
     }
 }
-#line 874 "main.c"
+#line 894 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -135,6 +135,10 @@ static void bynh_add_list_i32(bynt_list_i32* l, int32_t v) {
 }
 
 static void bynh_rel_map_str_i32(bynt_map_str_i32* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -222,7 +226,7 @@ void byn_main__main(void) {
 #line 14 "style-fix-literals-empty.byn"
     bynh_rel_main__Bag(&l0_b);
 }
-#line 226 "main.c"
+#line 230 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

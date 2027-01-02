@@ -33,6 +33,7 @@ void
 byn_str
 bynt_std_json__JsonReader
 bynt_opt_std_json__JsonToken
+bynt_opt_std_json__JsonToken
 uint8_t
 void
 int64_t

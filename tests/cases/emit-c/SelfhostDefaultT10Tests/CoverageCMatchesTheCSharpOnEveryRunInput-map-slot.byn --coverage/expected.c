@@ -141,6 +141,7 @@ static bool bynh_keq_rune(const void* a, const void* b);
 static bynt_main__Tally* bynh_slot_map_rune_main__Tally(bynt_map_rune_main__Tally* m, uint32_t k, bynt_main__Tally d);
 static void bynh_fmt_map_rune_main__Tally(byn_writer* w, bynt_map_rune_main__Tally v);
 static void bynh_fmt_main__Tally(byn_writer* w, bynt_main__Tally v);
+static void bynh_clear_map_str_i64(bynt_map_str_i64* m);
 static void bynh_rel_map_rune_main__Tally(bynt_map_rune_main__Tally* p);
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p);
 
@@ -157,7 +158,7 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -193,7 +194,13 @@ static int64_t bynh_index_map_str_i64(bynt_map_str_i64 m, byn_str k, const char*
 }
 
 static bool bynh_remove_map_str_i64(bynt_map_str_i64* m, byn_str k) {
-    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    if (i < 0) return false;
+    m->h.dead[i] = true;
+    m->h.live--;
+    byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+    m->keys[i] = (byn_str){NULL, 0};
+    return true;
 }
 
 static uint64_t bynh_hash_rune(uint32_t k) {
@@ -233,6 +240,15 @@ static void bynh_fmt_main__Tally(byn_writer* w, bynt_main__Tally v) {
     byn_main__Tally__formatInto(&v, w);
 }
 
+static void bynh_clear_map_str_i64(bynt_map_str_i64* m) {
+    for (int64_t i = 0; i < m->h.len; i++) {
+        if (m->h.dead[i]) continue;
+        byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+        m->keys[i] = (byn_str){NULL, 0};
+    }
+    byn_map_clear(&m->h);
+}
+
 static void bynh_rel_map_rune_main__Tally(bynt_map_rune_main__Tally* p) {
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
@@ -243,6 +259,10 @@ static void bynh_rel_map_rune_main__Tally(bynt_map_rune_main__Tally* p) {
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -259,7 +279,7 @@ void byn_main__bump(int64_t* p_n) {
 #line 33 "map-slot.byn"
     (*p_n) = byn_add_i64((*p_n), INT64_C(100), byn_file_0, 33);
 }
-#line 263 "main.c"
+#line 283 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_words = {0};
@@ -513,7 +533,7 @@ break_5:;
 #line 43 "map-slot.byn"
     (void)byn_cov[24]++;
 #line 43 "map-slot.byn"
-    (void)byn_map_clear(&l0_words.h);
+    (void)bynh_clear_map_str_i64(&l0_words);
 #line 44 "map-slot.byn"
     (void)byn_cov[25]++;
 #line 44 "map-slot.byn"
@@ -532,7 +552,7 @@ break_5:;
 #line 11 "map-slot.byn"
     bynh_rel_map_str_i64(&l0_words);
 }
-#line 536 "main.c"
+#line 556 "main.c"
 
 void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
 #line 5 "map-slot.byn"
@@ -551,7 +571,7 @@ void byn_main__Tally__formatInto(bynt_main__Tally* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 555 "main.c"
+#line 575 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
