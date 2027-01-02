@@ -102,6 +102,51 @@ test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert Glob.matches($"{"{a,b}".repeated(4)}*", for: "abababab")
 }
 
+bool matchStarsOnFiber(i64 n, string suffix, string path) uses alloc => Glob.matches($"{"*".repeated(n)}{suffix}", for: path)
+
+bool matchStarPairsOnFiber(i64 n) uses alloc => Glob.matches("*a".repeated(n), for: "a".repeated(n))
+
+bool matchDoubleStarOnFiber(i64 n) uses alloc => Glob.matches($"{"**/".repeated(n)}b", for: $"{"a/".repeated(n)}b")
+
+test "long runs of `*` and `**/` do not overflow a spawn fiber stack (RS-1)" {
+    scope {
+        let t1 = spawn matchStarsOnFiber(20000, suffix: "", path: "a")
+        let t2 = spawn matchStarsOnFiber(20000, suffix: "b", path: "a")
+        let t3 = spawn matchStarsOnFiber(20000, suffix: "a", path: "a")
+        let t4 = spawn matchStarPairsOnFiber(1000)
+        let t5 = spawn matchDoubleStarOnFiber(500)
+        assert t1.join()
+        assert !t2.join()
+        assert t3.join()
+        assert t4.join()
+        assert t5.join()
+    }
+}
+
+test "repeated and single-option `{…}` groups match in polynomial time, not exponential or quadratic (RS-2)" {
+    // 2^30 combinations without memoization.
+    assert !Glob.matches($"{"{a,a}".repeated(30)}x", for: "a".repeated(30))
+    assert Glob.matches("{a,a}".repeated(30), for: "a".repeated(30))
+    // Single-option `{a}` repeated 25,000 times took ~23 s when rebuilt per group.
+    assert Glob.matches("{a}".repeated(25000), for: "a".repeated(25000))
+    assert !Glob.matches($"{"{a}".repeated(25000)}b", for: "a".repeated(25000))
+    // `**` interacting with brace boundaries and unclosed braces.
+    assert Glob.matches("a/{**,b}/c", for: "a/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/x/y/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/b/c")
+    assert Glob.matches("{a/,b}**/c", for: "a/x/y/c")
+    assert !Glob.matches("{a/,b}**/c", for: "b/x/y/c")
+    assert Glob.matches("{a/**,b}", for: "a/x/y")
+    assert Glob.matches("{**,a}/b", for: "b")
+    assert Glob.matches("{**,a}/b", for: "x/y/b")
+    assert !Glob.matches("*{**,a}", for: "x/y")
+    assert Glob.matches("{a,}", for: "")
+    assert Glob.matches("{a,}", for: "a")
+    assert Glob.matches("{,}", for: "")
+    assert Glob.matches("{a,{b,c}", for: "{a,b")
+    assert Glob.matches("{a,[b}c]", for: "{a,b")
+}
+
 /// The live memory of this process in KB (`ps -o rss`; on macOS `vmmap`'s physical footprint, as the LSP bounds test reads it).
 i64 globResidentKb() uses alloc, process {
     var args = List<string>()
