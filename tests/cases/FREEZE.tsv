@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1682
+cases	diag	1683
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -16118,6 +16118,7 @@ file	5856524eacaccd040e03ef9ace4e23c8e4dc09e7	tests/cases/diag/view-copied-out-o
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/view-stored-through-view-control.diag
 file	7e6c558d99348ac7682d6eb9bbf75548409f7d7a	tests/cases/diag/view-stored-through-view.diag
 file	aa2004739e616abda442be296054aabf2ce1f60d	tests/cases/diag/void-value.diag
+file	3380b7e28ed83dd092793296a011d9ad3f18fbb3	tests/cases/diag/where-struct-generic-type.diag
 file	dd0ab8573f96e0df7df0248df84bfe5cb46da930	tests/cases/diag/where-struct-unique.diag
 file	dc0fc5ba74d281f414ead50fb492b55cc2881ca1	tests/cases/diag/where-unknown-parameter.diag
 file	2c9a2c00517ff5473fd3b2afc361d1dd5e3490e8	tests/cases/diag/while-let-borrow-escapes.diag
