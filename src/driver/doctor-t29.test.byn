@@ -41,3 +41,9 @@ test "driver t29: t5CCompilerCheck does not report a relative compiler that did 
     let check = t5CCompilerCheck(boundList(["./cc"]), fromEnv: false)
     assert check.detail != ccRelativeReason(boundList(["./cc"]))
 }
+
+test "doctor dt-5: rejects unexpected arguments with exitUsage" {
+    let d = newDCtx()
+    assert doctorCommand(["doctor", "nonsense"], by: in d) == exitUsage
+    assert doctorCommand(["doctor", "--unknown"], by: in d) == exitUsage
+}

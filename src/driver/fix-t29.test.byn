@@ -5,3 +5,31 @@ test "driver t29: fixCommand refuses an option" {
     let d = newDCtx()
     assert fixCommand(["fix", "--no-such"], by: d) == exitUsage
 }
+
+test "fix dt-5: fixModule reports non-convergence and sets exitFailure when maxPasses is hit" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt5-fix-maxpasses")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let file = Path.combine(dir, "main.byn")
+    let src = "void main() {\n    if true {\n        return\n    }\n}\n"
+    goldenWrite(dir, for: "main.byn", as: src)
+    let List<string> files = [file]
+
+    // With maxPasses = 0, convergence is never confirmed -> exitFailure.
+    var exitZero = exitOk
+    fixModule(dir, for: in files, until: 0, through: ref exitZero) catch { panic("fixModule failed") }
+    assert exitZero == exitFailure
+
+    // With maxPasses = 1, pass 0 applies BYN1911 without a confirming clean pass -> exitFailure.
+    var exitOne = exitOk
+    fixModule(dir, for: in files, until: 1, through: ref exitOne) catch { panic("fixModule failed") }
+    assert exitOne == exitFailure
+
+    // With sufficient passes on a fresh copy, it converges and keeps exitOk.
+    goldenWrite(dir, for: "main.byn", as: src)
+    var exitMany = exitOk
+    fixModule(dir, for: in files, until: 10, through: ref exitMany) catch { panic("fixModule failed") }
+    assert exitMany == exitOk
+
+    deleteWorkDir(dir)
+}

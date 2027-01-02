@@ -12,7 +12,7 @@ import lexer
 import semantics
 import std.json
 
-const i64 lspMaxHeaderBytes = 64 * 1024
+const i64 lspMaxHeaderBytes  = 64 * 1024
 const i64 lspMaxSiblingFiles = 256
 const i64 lspMaxSiblingBytes = 16 * 1024 * 1024
 
@@ -251,7 +251,7 @@ List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc,
                 server.utf8 = lspOffersUtf8(in members)
                 let encoding = server.utf8 ? "\"positionEncoding\":\"utf-8\"," : ""
                 replies.append(
-                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":\"0.5.5\"}}}}}}",
+                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":{t11JsonString(version)}}}}}}}",
                 )
             } else if method == "initialized" {
                 return replies

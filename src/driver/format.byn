@@ -109,6 +109,10 @@ i32 formatCommand(in List<string> kept, by in DCtx d) uses alloc, console, fs, r
         }
         files = bynFiles(path, through: ref exit, by: root)
     } else if Fs.fileExists(path) {
+        if !t6IsByn(path) && !t8IsScriptFile(path) {
+            Io.stderr.write($"bayan: {path}: not a `.byn` file or `#!` script\n")
+            return exitUsage
+        }
         files.append(path)
     } else {
         Io.stderr.write($"bayan: not found: {path}\n")
@@ -238,6 +242,18 @@ bool t8FormatOneFile(
         }
     }
     return failed
+}
+
+/// Whether `path` starts with `#!` (checked inside a scratch arena so the probe read does not leak).
+bool t8IsScriptFile(string path) uses alloc, fs {
+    let size = Fs.fileSize(path) catch 0
+    return false if size < 2
+    using let scratch = Arena()
+    var isScript = false
+    provide allocator: scratch {
+        isScript = t1IsScript(path)
+    }
+    return isScript
 }
 
 /// `formatted.AsSpan().SequenceEqual(original)`: the same bytes in the same order.

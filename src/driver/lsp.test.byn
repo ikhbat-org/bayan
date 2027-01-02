@@ -9,6 +9,8 @@ test "lsp: initialize, didOpen publishDiagnostics on error, didChange clears, sh
     assert(initReplies[0].contains("\"id\":1"))
     assert(initReplies[0].contains("\"textDocumentSync\":1"))
     assert(initReplies[0].contains("\"name\":\"bayan-lsp\""))
+    assert(initReplies[0].contains($"\"version\":{t11JsonString(version)}"))
+    assert(versionLine() == $"bayan {version}")
 
     let smokeDir = Path.combine(Path.fullPath(Test.tempDir()), "lsp-smoke")
     deleteWorkDir(smokeDir)

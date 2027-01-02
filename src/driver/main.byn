@@ -373,7 +373,8 @@ Usage: bayan mcp [--root <dir>] [--allow-write]
 
 Experimental: its tools, arguments and results may change in any release.
 Run the MCP server `bayan-mcp` over stdio (docs/tooling.md): `$BAYAN_MCP`
-when set, else `bayan-mcp` on PATH. Exit code 2 when it is not found.
+when set, else `bayan-mcp` beside `bayan`, else `bayan-mcp` on PATH. Exit
+code 2 when it is not found.
 
 Options:
   --root <dir>         every path argument must lie inside <dir> (default:
@@ -578,7 +579,7 @@ i32 run(ReadOnlySpan<string> args, through ref DCtx d) {
             return ccCommand(in kept, by: ref d)
         case "doctor":
             // coverage-exempt: Q1219 the C# `doctor` prints its own version line (Q1112), so no row compares it
-            return doctorCommand(by: in d)
+            return doctorCommand(kept, by: in d)
         case "--help" or "-h" or "help":
             // `bayan help --help` and `bayan help -h` print the general help, as `bayan help` does.
             if kept.length > 1 && command == "help" && !(kept[1] is "--help" or "-h") {

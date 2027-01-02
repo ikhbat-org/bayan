@@ -96,3 +96,20 @@ test "format dt-3: inline block comments hoist above the line and reparse cleanl
         }
     }
 }
+
+test "format dt-5: rejects non-byn explicit files unchanged and allows shebang scripts" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt5-format-ext")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let txtFile = Path.combine(dir, "n.txt")
+    goldenWrite(dir, for: "n.txt", as: "a   b\n")
+    let d = newDCtx()
+    assert formatCommand(["format", txtFile], by: in d) == exitUsage
+    assert (Io.readText(txtFile) catch "") == "a   b\n"
+
+    let scriptFile = Path.combine(dir, "tool")
+    goldenWrite(dir, for: "tool", as: "#!/usr/bin/env bayan\nlet  x = 1\n")
+    assert formatCommand(["format", scriptFile], by: in d) == exitOk
+    assert (Io.readText(scriptFile) catch "") == "#!/usr/bin/env bayan\nlet x = 1\n"
+    deleteWorkDir(dir)
+}
