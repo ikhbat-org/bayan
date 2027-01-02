@@ -33,6 +33,17 @@ while IFS=$'\t' read -r run_id head_sha conclusion event run_url; do
   fi
   run_tree="$(git rev-parse "$head_sha^{tree}" 2>/dev/null || true)"
   if [ "$run_tree" = "$tree" ]; then
+    jobs_json="$(gh run view "$run_id" --json jobs 2>/dev/null || true)"
+    if [ -z "$jobs_json" ] || ! printf '%s' "$jobs_json" | jq -e '
+      .jobs as $jobs |
+      ["memory-gate", "leak-check", "filc", "editor-gate", "laws", "ddc", "docs"] |
+      all(. as $g |
+        ($jobs | map(select(.name == $g or (.name | startswith($g + " (")) or (.name | startswith($g + " / "))))) as $m |
+        ($m | length > 0) and ($m | all(.conclusion == "success"))
+      )
+    ' >/dev/null 2>&1; then
+      continue
+    fi
     [ "$run_url" != "-" ] || run_url=""
     echo "release-gates: trusted run #$run_id ($event, sha ${head_sha:0:10}${run_url:+, $run_url}) matches tree $tree"
     exit 0

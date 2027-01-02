@@ -1,0 +1,100 @@
+// mode: debug
+// Spec 033 R2, L-a: a `Text` local is freed once on every way out of its block (the end, `return`, `break`,
+// `continue`, a failure the caller catches, with a `defer` that reads it), a returned one by its caller, and one never
+// bound at the end of its statement. 2,000 rounds; `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte
+// LeakSanitizer finds unreachable at exit.
+union error Bad { refused }
+
+i64 size(string s) => s.length
+
+i64 fallThrough() {
+    var n = 0
+    {
+        let t = Text("fall through")
+        n = t.length
+    }
+    return n
+}
+
+i64 early(i64 k) {
+    let t = Text("return")
+    if k % 2 == 0 {
+        let inner = Text("inner")
+        return t.length + inner.length
+    }
+    return t.length
+}
+
+i64 loops() {
+    var n = 0
+    for i in 0..4 {
+        let t = Text("loop")
+        if i == 1 {
+            continue
+        }
+        if i == 3 {
+            break
+        }
+        n += t.length
+    }
+    return n
+}
+
+i64 failing(i64 k) fails Bad {
+    let t = Text("failing")
+    fail .refused if k % 2 == 0
+    return t.length
+}
+
+i64 passedOn(i64 k) fails Bad {
+    let t = Text("passed on")
+    return t.length + try failing(k)
+}
+
+void deferred(ref i64 seen) {
+    let t = Text("deferred")
+    defer seen += t.length
+    seen += 1
+}
+
+Text made(i64 k) {
+    let t = Text("made")
+    return t if k % 2 == 0
+    return "made odd".copy()
+}
+
+i64 taken(move Text t) => t.length
+
+i64 received(i64 k) {
+    let t = made(k)
+    return t.length + taken(made(k)) + taken(move t)
+}
+
+i64 neverBound() {
+    var n = size(Text("argument")) + Text("receiver").length
+    let _ = Text("discarded")
+    n += 1 if Text("left") == Text("right")
+    while n < Text("condition").length {
+        n += 1
+    }
+    switch Text("subject") {
+        case "subject": n += 1
+        default: n += 2
+    }
+    return n + $"{Text("hole")}".length
+}
+
+void main() {
+    var total = 0
+    for k in 0..2000 {
+        total += fallThrough()
+        total += early(k)
+        total += loops()
+        total += failing(k) catch 0
+        total += passedOn(k) catch 0
+        deferred(ref total)
+        total += received(k)
+        total += neverBound()
+    }
+    print($"exits {total}")
+}

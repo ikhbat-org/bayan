@@ -1393,6 +1393,7 @@ List<string> t23Builtin(BuiltinFunction f) {
         or .strBufTemp
         or .strBufOver
         or .arenaNew
+        or .textNew
         or .utf8Decode
         or .utf8TryDecode
         or .utf8DecodeReplace
@@ -1413,6 +1414,8 @@ List<string> t23Member(BuiltinMember m) {
     return ["console", "alloc"] if m == .ioReadAll
     return ["alloc"] if m is .spanCopy
         or .stringCopy
+        or .stringCopyText
+        or .textCopy
         or .listCopy
         or .mapCopy
         or .strBufCopy

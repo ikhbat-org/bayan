@@ -1,0 +1,14 @@
+// Spec 033 / 0.6.0: `std.text` exports `Unicode`, so `Text` always refers to core owned `Text`.
+// Calling the old `Text.<member>` emits BYN2801 with a fix to `Unicode`.
+import std.text
+
+void main() uses alloc, console {
+    for g in Unicode.graphemes("ab") {
+        print(g)
+    }
+    let Text owned = Text("a")
+    print(owned)
+    for g in Text.graphemes("ab") {
+        print(g)
+    }
+}

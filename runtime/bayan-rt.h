@@ -7,7 +7,7 @@
 #define BAYAN_RT_H
 
 /* Bumped on every change to the runtime source. */
-#define BYN_RUNTIME_VERSION 42
+#define BYN_RUNTIME_VERSION 43
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -41,6 +41,13 @@ typedef struct byn_str {
     const uint8_t* ptr;
     int64_t len;
 } byn_str;
+
+/* `Text` (spec 033): text it owns alone, with the allocator that made its block. The zero value is the empty text. */
+typedef struct byn_text {
+    const uint8_t* ptr;
+    int64_t len;
+    struct byn_alloc* alloc;
+} byn_text;
 
 #define BYN_STR(lit, n) ((byn_str){(const uint8_t*)(lit), (n)})
 
@@ -460,6 +467,10 @@ void byn_arena_free(byn_arena* a);
 byn_alloc* byn_arena_alloc(byn_arena* a);
 
 byn_str byn_str_copy(byn_str s, byn_alloc* to);
+/* A `Text` holding a copy of s in a block of `to`; an empty s allocates nothing. */
+byn_text byn_text_copy(byn_str s, byn_alloc* to);
+/* The text borrowed as a `string`. */
+static inline byn_str byn_text_str(byn_text t) { return (byn_str){t.ptr, t.len}; }
 void* byn_copy_bytes(const void* p, int64_t n, byn_alloc* to);
 /* The builtin `enum Radix` of `string(n, as:)`: 0 binary, 1 octal, 2 decimal, 3 hex. */
 typedef int32_t byn_builtin_Radix;
@@ -752,6 +763,15 @@ static inline void byn_str_release(byn_str* s) {
 #endif
     if (s->ptr) byn_release(byn_context, (void*)s->ptr);
     *s = (byn_str){NULL, 0};
+}
+/* Frees a `Text` through the allocator recorded in it, whatever byn_context is then (an arena's block stays until its
+ * reset), and clears it, so a second release does nothing. */
+static inline void byn_text_release(byn_text* t) {
+#ifdef BYN_DEBUG
+    byn_own_release(t->ptr);
+#endif
+    if (t->ptr) byn_release(t->alloc, (void*)t->ptr);
+    *t = (byn_text){0};
 }
 
 /* ── Chars ───────────────────────────────────────────────────────────────── */

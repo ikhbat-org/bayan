@@ -1,0 +1,35 @@
+// Spec 033 R2: a `Text` is unique. A second owner needs `move` or `.copy()` (BYN3223), a read after `move` is BYN3203,
+// and a `List<Text>` cannot be copied whole (BYN3224).
+void second() {
+    let t = Text("a")
+    let u = t
+    print($"{t}{u}")
+}
+
+void after() {
+    let t = Text("a")
+    let u = move t
+    print($"{t}{u}")
+}
+
+void list() {
+    var xs = List<Text>()
+    xs.append(Text("a"))
+    let ys = xs.copy()
+    print($"{ys.length}")
+}
+
+// Accepted: no report.
+void owners() {
+    let t = Text("a")
+    let u = t.copy()
+    let v = move t
+    print($"{u}{v}")
+}
+
+void main() {
+    second()
+    after()
+    list()
+    owners()
+}

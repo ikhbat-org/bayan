@@ -294,7 +294,7 @@ i64? position(string text, i64 from = 0)
 i64? lastPosition(string text)
 i64 count(string text)
 bool equals(string text, Comparison as = .ordinal)</code></pre>
-<p>None allocates. <code>position</code> and <code>lastPosition</code> return a byte offset or <code>null</code>; <code>count</code> counts non-overlapping occurrences; <code>equals(text, as: .caseless)</code> ignores the case of ASCII letters only; <a href="#text"><code>Text.equalsCaseless</code></a> knows all letters. <code>Comparison</code> has <code>.ordinal</code> and <code>.caseless</code>.</p>
+<p>None allocates. <code>position</code> and <code>lastPosition</code> return a byte offset or <code>null</code>; <code>count</code> counts non-overlapping occurrences; <code>equals(text, as: .caseless)</code> ignores the case of ASCII letters only; <a href="#text"><code>Unicode.equalsCaseless</code></a> knows all letters. <code>Comparison</code> has <code>.ordinal</code> and <code>.caseless</code>.</p>
 <example name="std-string-queries"/>
 <p><code>héllo, world</code> is 13 bytes and 12 characters because <code>é</code> takes two bytes; the third line's offsets are bytes too.</p>
 
@@ -327,16 +327,16 @@ string takeLast(i64 count)             // on s.runes</code></pre>
 <p><code>parts</code>, <code>lines</code> and <code>runes</code> are views: loop with <code>for</code>; nothing is copied. A <code>limit</code> of 0 means none; 2 stops after the first separator and leaves the rest in the last part. <code>joined(by:)</code> builds one new string from a span or list of strings.</p>
 <example name="std-string-views"/>
 
-<h3 id="text"><code>Text</code> (<code>import std.text</code>)</h3>
-<pre><code class="byn">string Text.uppercased(string text)
-string Text.lowercased(string text)
-string Text.titlecased(string text)
-string Text.caseFolded(string text)
-bool   Text.equalsCaseless(string text, to string other)
-string Text.normalized(string text, as NormalForm form)     // .nfc, .nfd
-bool   Text.isNormalized(string text, as NormalForm form)
-Graphemes Text.graphemes(string text)
-rune   Text.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase, simpleCaseFold</code></pre>
+<h3 id="text"><code>Unicode</code> (<code>import std.text</code>)</h3>
+<pre><code class="byn">string Unicode.uppercased(string text)
+string Unicode.lowercased(string text)
+string Unicode.titlecased(string text)
+string Unicode.caseFolded(string text)
+bool   Unicode.equalsCaseless(string text, to string other)
+string Unicode.normalized(string text, as NormalForm form)     // .nfc, .nfd
+bool   Unicode.isNormalized(string text, as NormalForm form)
+Graphemes Unicode.graphemes(string text)
+rune   Unicode.simpleUppercase(rune r)     // and simpleLowercase, simpleTitlecase, simpleCaseFold</code></pre>
 <p>Unicode 16.0.0 text operations, the same for every language and machine. All but <code>titlecased</code> return the text itself, without a copy, when nothing changes; call <code>copy()</code> to keep the result longer than the text.</p>
 <ul>
 <li><code>uppercased</code>, <code>lowercased</code> and <code>titlecased</code> may change the number of characters: <code>ß</code> gives <code>SS</code>. The string members <code>uppercased()</code> and <code>lowercased()</code> map one character to one character.</li>

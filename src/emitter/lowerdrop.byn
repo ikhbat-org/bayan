@@ -1238,6 +1238,7 @@ bool ldFreshBuiltin(semantics.BuiltinFunction b) =>
     or .ioStdinReadAllBytes
     or .hexDecode
     or .ownedNew
+    or .textNew
 
 /// Release 0.5.8: whether `m` is a builtin member whose result owns freshly allocated or moved-out storage with no
 /// alias into a live place.
@@ -1250,6 +1251,8 @@ bool ldFreshMember(semantics.BuiltinMember m) =>
     or .spanCopy
     or .listRemoveFirst
     or .listRemoveLast
+    or .stringCopyText
+    or .textCopy
 
 /// Release 0.5.8: whether `e` is a call of a Bayān function (not a function value) or a fresh-allocating builtin,
 /// whose result is new.
@@ -1636,7 +1639,8 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
         return
     }
     // Release 0.5.9: the text these return is new, and no error they give names a path, so the path is only read.
-    if builtin is .ioReadText or .fsReadLink or .fsRealPath {
+    // Spec 033: `Text(s)` copies its text likewise.
+    if builtin is .ioReadText or .fsReadLink or .fsRealPath or .textNew {
         for argument in t4Copy(in c.bCalls[i].arguments) {
             ldMarkTemporary(ref c, through: ref l, for: argument)
         }

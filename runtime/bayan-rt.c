@@ -4149,6 +4149,10 @@ byn_str byn_str_copy(byn_str s, byn_alloc* to) {
     return (byn_str){(const uint8_t*)byn_copy_bytes(s.ptr, s.len, to), s.len};
 }
 
+byn_text byn_text_copy(byn_str s, byn_alloc* to) {
+    return (byn_text){(const uint8_t*)byn_copy_bytes(s.ptr, s.len, to), s.len, to};
+}
+
 byn_str byn_int_string(int64_t v, int32_t bits, bool is_signed, byn_builtin_Radix radix, byn_alloc* to) {
     static const uint8_t bases[] = {2, 8, 10, 16};
     uint64_t base = bases[radix];

@@ -5,7 +5,7 @@
 /// The parts of `text` with `|` between them.
 string clusters(string text) uses alloc {
     var buf = StrBuf()
-    for g in Text.graphemes(text) {
+    for g in Unicode.graphemes(text) {
         buf.append("|") if buf.length > 0
         buf.append(g)
     }
@@ -48,9 +48,9 @@ bool isShared(string text, with string other) {
     ("السلام 你好", "السلام 你好", "السلام 你好", "السلام 你好"),
 )
 test "case mappings" (string text, string upper, string lower, string title) {
-    assert Text.uppercased(text) == upper
-    assert Text.lowercased(text) == lower
-    assert Text.titlecased(text) == title
+    assert Unicode.uppercased(text) == upper
+    assert Unicode.lowercased(text) == lower
+    assert Unicode.titlecased(text) == title
 }
 
 @cases(
@@ -64,7 +64,7 @@ test "case mappings" (string text, string upper, string lower, string title) {
     ("ΑΣ1", "ας1"),
 )
 test "a final sigma is one after a letter and before none" (string text, string lower) {
-    assert Text.lowercased(text) == lower
+    assert Unicode.lowercased(text) == lower
 }
 
 @cases(
@@ -82,21 +82,21 @@ test "a final sigma is one after a letter and before none" (string text, string 
     ("", "a", false),
 )
 test "caseless comparison is equality of the foldings" (string a, string b, bool isEqual) {
-    assert Text.equalsCaseless(a, to: b) == isEqual
-    assert Text.equalsCaseless(b, to: a) == isEqual
-    assert (Text.caseFolded(a) == Text.caseFolded(b)) == isEqual
+    assert Unicode.equalsCaseless(a, to: b) == isEqual
+    assert Unicode.equalsCaseless(b, to: a) == isEqual
+    assert (Unicode.caseFolded(a) == Unicode.caseFolded(b)) == isEqual
 }
 
 test "simple mappings of one character" {
-    assert Text.simpleUppercase('é') == 'É'
-    assert Text.simpleUppercase('ß') == 'ß'
-    assert Text.simpleUppercase('ı') == 'I'
-    assert Text.simpleLowercase('İ') == 'i'
-    assert Text.simpleTitlecase('ǆ') == 'ǅ'
-    assert Text.simpleUppercase('ǆ') == 'Ǆ'
-    assert Text.simpleCaseFold('ς') == 'σ'
-    assert Text.simpleCaseFold('ẞ') == 'ß'
-    assert Text.simpleUppercase('\u{10FFFF}') == '\u{10FFFF}'
+    assert Unicode.simpleUppercase('é') == 'É'
+    assert Unicode.simpleUppercase('ß') == 'ß'
+    assert Unicode.simpleUppercase('ı') == 'I'
+    assert Unicode.simpleLowercase('İ') == 'i'
+    assert Unicode.simpleTitlecase('ǆ') == 'ǅ'
+    assert Unicode.simpleUppercase('ǆ') == 'Ǆ'
+    assert Unicode.simpleCaseFold('ς') == 'σ'
+    assert Unicode.simpleCaseFold('ẞ') == 'ß'
+    assert Unicode.simpleUppercase('\u{10FFFF}') == '\u{10FFFF}'
 }
 
 @cases(
@@ -125,19 +125,19 @@ test "simple mappings of one character" {
 )
 test "normal forms" (string source, string nfc, string nfd) {
     for text in [source, nfc, nfd] {
-        assert Text.normalized(text, as: .nfc) == nfc
-        assert Text.normalized(text, as: .nfd) == nfd
-        assert Text.isNormalized(text, as: .nfc) == (text == nfc)
-        assert Text.isNormalized(text, as: .nfd) == (text == nfd)
+        assert Unicode.normalized(text, as: .nfc) == nfc
+        assert Unicode.normalized(text, as: .nfd) == nfd
+        assert Unicode.isNormalized(text, as: .nfc) == (text == nfc)
+        assert Unicode.isNormalized(text, as: .nfd) == (text == nfd)
     }
 }
 
 test "text with nothing to change is returned without a copy" {
     let ascii = "plain name.txt"
-    assert isShared(Text.normalized(ascii, as: .nfd), with: ascii)
-    assert isShared(Text.lowercased(ascii), with: ascii)
+    assert isShared(Unicode.normalized(ascii, as: .nfd), with: ascii)
+    assert isShared(Unicode.lowercased(ascii), with: ascii)
     let composed = "très long"
-    assert isShared(Text.normalized(composed, as: .nfc), with: composed)
+    assert isShared(Unicode.normalized(composed, as: .nfc), with: composed)
 }
 
 test "a long run of marks out of order is sorted stably" {
@@ -147,7 +147,7 @@ test "a long run of marks out of order is sorted stably" {
         buf.append("\u{302}\u{323}")
     }
     let expected = $"\u{1EC7}{"\u{323}".repeated(499)}{"\u{302}".repeated(499)}"
-    assert Text.normalized(buf.finish(), as: .nfc) == expected
+    assert Unicode.normalized(buf.finish(), as: .nfc) == expected
 }
 
 @cases(

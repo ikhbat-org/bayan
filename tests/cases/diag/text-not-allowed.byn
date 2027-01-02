@@ -1,0 +1,25 @@
+// Spec 033 R9: where a `Text` is refused by the rules that were there before it: as a `Map` key (BYN2433), in an
+// `extern` signature (BYN8404) and as the item of a channel (BYN6403).
+extern c {
+    void take(Text t)
+    Text give()
+}
+
+void keys() {
+    let m = Map<Text, i64>()
+}
+
+void sent() {
+    let ends = Channel<Text>.open(capacity: 1)
+}
+
+// Accepted: no report.
+void values() {
+    let m = Map<i64, Text>()
+}
+
+void main() {
+    keys()
+    sent()
+    values()
+}

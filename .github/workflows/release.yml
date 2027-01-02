@@ -391,7 +391,7 @@ jobs:
   # a margin: 150.
   memory-gate:
     needs: [version-check, stage1-linux-x64, stage1-macos-arm64]
-    if: github.event_name != 'push'
+    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && github.event_name != 'push'
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -442,7 +442,7 @@ jobs:
   # The LeakSanitizer ratchet (plan 035): bytes each run/ case and runtime test leaks, against scripts/hardening/lsan-ratchet.tsv.
   leak-check:
     needs: [version-check, stage1-linux-x64]
-    if: github.event_name != 'push'
+    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'
     # Placeholder until the wp1 measurement; the landing step sets it to measured x 1.5 (law L028).
     timeout-minutes: 90
     runs-on: ubuntu-24.04
@@ -492,7 +492,7 @@ jobs:
   # Fil-C memory-safety gate on every release build (pinned in scripts/hardening/versions.env, cached via actions/cache@v5).
   filc:
     needs: [version-check, stage1-linux-x64]
-    if: github.event_name != 'push'
+    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'
     timeout-minutes: 90
     runs-on: ubuntu-24.04
     steps:
@@ -544,7 +544,7 @@ jobs:
   # The memory gate of the VS Code extension and bayan-lsp (editor-gate.yml, also run on every push to dev).
   editor-gate:
     needs: [version-check, stage1-linux-x64]
-    if: github.event_name != 'push'
+    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'
     uses: ./.github/workflows/editor-gate.yml
     with:
       stage1_artifact: release-stage1-linux-x64
@@ -554,7 +554,7 @@ jobs:
   # reuses the green dry run by tree hash (gates-reuse).
   laws:
     needs: [version-check, stage1-linux-x64]
-    if: github.event_name != 'push'
+    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'
     uses: ./.github/workflows/laws-nightly.yml
     with:
       stage1_artifact: release-stage1-linux-x64
@@ -597,6 +597,7 @@ jobs:
   # building its own; with no zig, `bayan run` in site/build.sh uses the image's cc.
   docs:
     needs: build-linux-x64
+    if: !cancelled() && needs.build-linux-x64.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

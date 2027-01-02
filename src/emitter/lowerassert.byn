@@ -658,7 +658,9 @@ public BExpr lowerBuiltinCall(ref Ctx c, through ref LCtx l, for BExpr e) uses a
     let mutating = t5Mutating(member)
     // Q1380 leftovers: a call result read only by this member is released at the end of the statement; `copy` keeps
     // nothing of its receiver either (plan 058 task 4).
-    if ldDetached(ref c, for: type) || member == .stringJoined || member is .listCopy or .mapCopy {
+    if ldDetached(ref c, for: type)
+            || member == .stringJoined
+            || member is .listCopy or .mapCopy or .stringCopyText or .textCopy {
         ldMarkTemporary(ref c, through: ref l, for: receiver)
     }
     ldMarkMemberArguments(ref c, through: ref l, for: e, as: member)

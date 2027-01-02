@@ -1,0 +1,246 @@
+== 0 bytes
+copy: [] []
+startsWith: [false true] [false true]
+endsWith: [false true] [false true]
+contains: [false false] [false false]
+position: [-1] [-1]
+position from: [-1] [-1]
+lastPosition: [-1] [-1]
+count: [0] [0]
+trimmed: [] []
+trimmed start: [] []
+trimmed end: [] []
+trimmed by: [] []
+equals: [false true] [false true]
+lowercased: [] []
+uppercased: [] []
+replaced: [] []
+repeated: [] []
+padded: [····················] [····················]
+parts: [<>] [<>]
+parts limit: [<>] [<>]
+parts rune: [<>] [<>]
+length: [0] [0]
+isEmpty: [true] [true]
+runeCount: [0] [0]
+isAscii: [true] [true]
+bytes: [] []
+runes: [] []
+utf16: [] []
+lines: [] []
+slice all: [] []
+slice from: [] []
+slice to: [] []
+== 3 bytes
+copy: [a,b] [a,b]
+startsWith: [true true] [true true]
+endsWith: [false true] [false true]
+contains: [true false] [true false]
+position: [2] [2]
+position from: [1] [1]
+lastPosition: [1] [1]
+count: [1] [1]
+trimmed: [a,b] [a,b]
+trimmed start: [a,b] [a,b]
+trimmed end: [a,b] [a,b]
+trimmed by: [,b] [,b]
+equals: [true true] [true true]
+lowercased: [a,b] [a,b]
+uppercased: [A,B] [A,B]
+replaced: [a--b] [a--b]
+repeated: [a,ba,b] [a,ba,b]
+padded: [a,b·················] [a,b·················]
+parts: [<a><b>] [<a><b>]
+parts limit: [<a><b>] [<a><b>]
+parts rune: [<a,b>] [<a,b>]
+length: [3] [3]
+isEmpty: [false] [false]
+runeCount: [3] [3]
+isAscii: [true] [true]
+bytes: [97 44 98 ] [97 44 98 ]
+runes: [a|,|b|] [a|,|b|]
+utf16: [97 44 98 ] [97 44 98 ]
+lines: [<a,b>] [<a,b>]
+slice all: [a,b] [a,b]
+slice from: [] []
+slice to: [] []
+slice middle: [,] [,]
+== 20 bytes
+copy: [a,,b,c
+second line
+] [a,,b,c
+second line
+]
+startsWith: [true true] [true true]
+endsWith: [false true] [false true]
+contains: [true false] [true false]
+position: [3] [3]
+position from: [-1] [-1]
+lastPosition: [4] [4]
+count: [3] [3]
+trimmed: [a,,b,c
+second line] [a,,b,c
+second line]
+trimmed start: [a,,b,c
+second line
+] [a,,b,c
+second line
+]
+trimmed end: [a,,b,c
+second line] [a,,b,c
+second line]
+trimmed by: [,,b,c
+second line
+] [,,b,c
+second line
+]
+equals: [false true] [false true]
+lowercased: [a,,b,c
+second line
+] [a,,b,c
+second line
+]
+uppercased: [A,,B,C
+SECOND LINE
+] [A,,B,C
+SECOND LINE
+]
+replaced: [a----b--c
+second line
+] [a----b--c
+second line
+]
+repeated: [a,,b,c
+second line
+a,,b,c
+second line
+] [a,,b,c
+second line
+a,,b,c
+second line
+]
+padded: [a,,b,c
+second line
+] [a,,b,c
+second line
+]
+parts: [<a><><b><c
+second line
+>] [<a><><b><c
+second line
+>]
+parts limit: [<a><,b,c
+second line
+>] [<a><,b,c
+second line
+>]
+parts rune: [<a,,b,c
+second line
+>] [<a,,b,c
+second line
+>]
+length: [20] [20]
+isEmpty: [false] [false]
+runeCount: [20] [20]
+isAscii: [true] [true]
+bytes: [97 44 44 98 44 99 10 115 101 99 111 110 100 32 108 105 110 101 13 10 ] [97 44 44 98 44 99 10 115 101 99 111 110 100 32 108 105 110 101 13 10 ]
+runes: [a|,|,|b|,|c|
+|s|e|c|o|n|d| |l|i|n|e||
+|] [a|,|,|b|,|c|
+|s|e|c|o|n|d| |l|i|n|e||
+|]
+utf16: [97 44 44 98 44 99 10 115 101 99 111 110 100 32 108 105 110 101 13 10 ] [97 44 44 98 44 99 10 115 101 99 111 110 100 32 108 105 110 101 13 10 ]
+lines: [<a,,b,c><second line>] [<a,,b,c><second line>]
+slice all: [a,,b,c
+second line
+] [a,,b,c
+second line
+]
+slice from: [] []
+slice to: [] []
+slice middle: [,] [,]
+== 22 bytes
+copy: [ Añb,日本, 😀,é ] [ Añb,日本, 😀,é ]
+startsWith: [false true] [false true]
+endsWith: [true true] [true true]
+contains: [true false] [true false]
+position: [4] [4]
+position from: [12] [12]
+lastPosition: [18] [18]
+count: [3] [3]
+trimmed: [Añb,日本, 😀,é] [Añb,日本, 😀,é]
+trimmed start: [Añb,日本, 😀,é ] [Añb,日本, 😀,é ]
+trimmed end: [ Añb,日本, 😀,é] [ Añb,日本, 😀,é]
+trimmed by: [Añb,日本, 😀,] [Añb,日本, 😀,]
+equals: [false true] [false true]
+lowercased: [ añb,日本, 😀,é ] [ añb,日本, 😀,é ]
+uppercased: [ AÑB,日本, 😀,É ] [ AÑB,日本, 😀,É ]
+replaced: [ Añb--日本-- 😀--é ] [ Añb--日本-- 😀--é ]
+repeated: [ Añb,日本, 😀,é  Añb,日本, 😀,é ] [ Añb,日本, 😀,é  Añb,日本, 😀,é ]
+padded: [ Añb,日本, 😀,é ·······] [ Añb,日本, 😀,é ·······]
+parts: [< Añb><日本>< 😀><é >] [< Añb><日本>< 😀><é >]
+parts limit: [< Añb><日本, 😀,é >] [< Añb><日本, 😀,é >]
+parts rune: [< Añb,日本, 😀,>< >] [< Añb,日本, 😀,>< >]
+length: [22] [22]
+isEmpty: [false] [false]
+runeCount: [13] [13]
+isAscii: [false] [false]
+bytes: [32 65 195 177 98 44 230 151 165 230 156 172 44 32 240 159 152 128 44 195 169 32 ] [32 65 195 177 98 44 230 151 165 230 156 172 44 32 240 159 152 128 44 195 169 32 ]
+runes: [ |A|ñ|b|,|日|本|,| |😀|,|é| |] [ |A|ñ|b|,|日|本|,| |😀|,|é| |]
+utf16: [32 65 241 98 44 26085 26412 44 32 55357 56832 44 233 32 ] [32 65 241 98 44 26085 26412 44 32 55357 56832 44 233 32 ]
+lines: [< Añb,日本, 😀,é >] [< Añb,日本, 😀,é >]
+slice all: [ Añb,日本, 😀,é ] [ Añb,日本, 😀,é ]
+slice from: [] []
+slice to: [] []
+slice middle: [A] [A]
+[] []
+  == true true true true
+  != false false false false
+  < false false false false
+  <= true true true true
+  > false false false false
+  >= true true true true
+[] [a]
+  == false false false false
+  != true true true true
+  < true true true true
+  <= true true true true
+  > false false false false
+  >= false false false false
+[apple] [apple]
+  == true true true true
+  != false false false false
+  < false false false false
+  <= true true true true
+  > false false false false
+  >= true true true true
+[apple] [pear]
+  == false false false false
+  != true true true true
+  < true true true true
+  <= true true true true
+  > false false false false
+  >= false false false false
+[pear] [apple]
+  == false false false false
+  != true true true true
+  < false false false false
+  <= false false false false
+  > true true true true
+  >= true true true true
+[app] [apple]
+  == false false false false
+  != true true true true
+  < true true true true
+  <= true true true true
+  > false false false false
+  >= false false false false
+[é] [z]
+  == false false false false
+  != true true true true
+  < false false false false
+  <= false false false false
+  > true true true true
+  >= true true true true
+arguments true true 2 2
+arguments a,b,c a,b,c true true

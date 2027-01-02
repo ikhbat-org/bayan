@@ -1,21 +1,17 @@
 # Current
 
-- **0.5.11-dev stabilization** (`work/reports/2027-01-01-goal-before-after-matrix.md`): post-`v0.5.10` CI, build, test-flake, coverage/mutation, and Spec 027 async-tail sweep.
+- **`v0.5.11` shipped** (`https://github.com/ikhbat-org/bayan/releases/tag/v0.5.11`, `116ad5343f`) and `dev` advanced to `0.6.0-dev`.
+- **`0.6.0` (Spec 033 owned `Text` & borrowed `string` foundation) landed on `dev`** (`64c6761b3c`), verified on `wp1` (553/553 semantics, 689/689 emitter, 11/11 `BAYAN_VERIFY_OWNERSHIP=1`, 52/52 LSan 0 bytes leaked, 43,664 goldens + `bayan` + `parity` + `scripts` + `repo` + `runtime` + `docs` green, `bootstrap-check: OK`).
 
-## Status (2027-01-01)
+## Status (2027-01-02)
 
-1. **`v0.5.10` released & installed**: published at `v0.5.10` (PR #29 `f400773c01`, `release.yml` run `53061252435`), installed locally (`bayan 0.5.10`), and `dev` advanced to `0.5.11-dev` (`58a51d0f41`).
-2. **Waves 1–5 landed on `dev` (`594c7e9848`, `2535dbe346`)**:
-   - **Wave 1 (Nightly CI & Issue #19)**: `src/semantics/deps.byn` metadata-only `Fs.info`, `tools/selfhost/result-cache.byn` `<top>/.git` stat excuse, `result-cache-nightly.yml` alert & `zig` path guards, `bench/baseline.sh` `memoryLimit: "16G"` (`wlt1` `rc=0 467s`), `bench-nightly.yml` log upload.
-   - **Wave 2 (CI Dedup & Spec 039 `T6.3`)**: `authors.yml` restricted to `[dev, main]`, `release.yml` split `build-linux-x64` so `docs` depends only on Linux x64, `src/driver/goldencache.byn` (`golden-v2`) extended to exported kinds.
-   - **Wave 3 (CI/Test Flakes)**: `runtime/tests/interrupt.c` + `src/driver/test-interrupt.test.byn` deterministic ack/PID cleanup, `tools/selfhost/result-canary.byn` per-run scratch isolation (`--jobs 3` 3/3 pass), stale `work/todo.md` flakes pruned.
-   - **Wave 4 (Coverage & Mutation)**: `mutate-batch.sh` / `mutate-nightly.sh` / `mutation.yml` fixes + `land.sh` coverage-drop guard; `mutate-batch.test.sh` `PASS` on `wlt1` (`154s`); live `src/lexer/source.byn` mutation baseline (`266 killed / 40 survived / 17 timeout`, baseline `0.5046`) recorded in `tests/quality-baseline.json`.
-   - **Wave 5 (Spec 027 Async Tail)**: `BYN6206` `out` wording, `byn_scope_cancel_child` self-worker inbox drain + `w->canceling` guard + `runtime/tests/worker-inbox.c`, `bayan build` `#!` `oneIoWorker`, §13 doc sync, `wlt1` bootstrap regen (`bf7ccaaba3`).
-3. **Full suite verification on `wp1`**: BEFORE baseline at `58a51d0f41` passed (`rc=0 5490s`); AFTER verification at `2535dbe346` recorded in `work/reports/2027-01-01-goal-before-after-matrix.md`.
+1. **`v0.5.11` released & announced**: PR #30 passed 57/57 checks, merged into `main` (`116ad5343f`), tag `v0.5.11` `release.yml` passed 12/12 (`53200730473`), GitHub Release published, announced on `~/Developer/ikhbat.org/coordination.md` via `bayan-board`, and `dev` advanced to `0.6.0-dev` (`f5ee0e0f82`).
+2. **`0.6.0` Owned `Text` (Spec 033) landed on `dev` (`64c6761b3c`)**:
+   - Runtime: `byn_text`, `byn_text_copy`, `byn_text_str`, `byn_text_release`, `BYN_RUNTIME_VERSION=43`, `runtime/tests/text-owned.c` (ASan+UBSan clean).
+   - Semantics: `BuiltinKind.text`, `Text(x)`, staged `.copy()`, implicit `Text`→`string` borrow (`ConversionKind.textToString`) bounded by owner region, `BYN2308` (`textNeedsCopy`), `BYN3308` (`textViewOfTemporary`).
+   - Emitter: `byn_text` C representation, deterministic release on scope exit/reassignment/move/containers via drop table, debug ownership tracking.
+   - Tests & Docs: 6 `diag/text-*`, 3 `run/text-*`, 3 `run/leak-shape-text-*`, 1M reassignment bound in `src/driver/bounds.byn`, `docs/memory-leaks.md`, `033-plan.md`, `033-tasks.md`.
 
-### Open / Owner Decisions
+### Next
 
-- **`OD5` (`bench-nightly.yml` alloc stats)**: `bench/baseline.sh` now exits `0` (`467s`), though `BYN_ALLOC_STATS` build logs a warning (`alloc columns NA`); decide whether to fix `BYN_ALLOC_STATS` build or rebaseline alloc thresholds.
-- **`OD3` (Spec 039 `T6.4`)**: gated on owner decision.
-- **Coordination board**: add 1-line `v0.5.10` published FYI to `~/Developer/ikhbat.org/coordination.md` (blocked by workspace boundary hook).
-- **Queue**: memory-leak audit follow-ups (`bayan lsp` per-message arena, `bayan-lsp` caps, untimed `Io.run` accounting, T259 concurrency bounds), Harf asks (`B1`–`B6`).
+- Cut & ship `0.6.0` (`release/0.6.0`), then begin `0.6.1` (`Q1400` computed `Map<string, _>` keys & `Q1380` `StrBuf` frees per `docs/roadmap/0.6.md`).

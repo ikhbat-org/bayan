@@ -667,6 +667,11 @@ Type? resolveCoreType(
         noTypeArgs(ref c, through: in r, for: in n, at: name)
         return builtinType(.mappedFile)
     }
+    // Spec 033: the owned text (`std.text` exports `Unicode`).
+    if text == "Text" {
+        noTypeArgs(ref c, through: in r, for: in n, at: name)
+        return builtinType(.text)
+    }
     // §13.11: `Signals.open`'s receiver, a built-in as `File` is, and the `Signal` cases, an enum of the builtin module.
     if text == "SignalReceiver" {
         noTypeArgs(ref c, through: in r, for: in n, at: name)
@@ -1572,6 +1577,7 @@ string? suggestType(ref Ctx c, through in TypeResolver r, for string text) {
         "Panic",
         "FormatSpec",
         "Symbol",
+        "Text",
         "Instant",
         "DirEntry",
         "EntryKind",

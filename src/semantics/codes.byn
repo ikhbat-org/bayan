@@ -421,6 +421,8 @@ enum SemaCode {
     stateDeadSink              // spec 040 R3
     needlessUnsafe             // spec 032 R1 (warning in x9xx per spec 038)
     shadowsCoreType            // Q1313: user type declaration hides a `core` type
+    textNeedsCopy              // spec 033 R8
+    textViewOfTemporary        // spec 033 R3
 }
 
 /// `BYN2001` and so on: the code the descriptor carries, verbatim.
@@ -481,6 +483,7 @@ string codeText(SemaCode code) => code switch {
     .refThisNotFirst             => "BYN3115",
     .stringIndexer               => "BYN2414",
     .typeMismatch                => "BYN2300",
+    .textNeedsCopy               => "BYN2308",
     .literalOutOfRange           => "BYN2313",
     .constantOverflow            => "BYN2314",
     .divisionByZero              => "BYN2315",
@@ -720,6 +723,7 @@ string codeText(SemaCode code) => code switch {
     .uniqueConst                 => "BYN3225",
     .overlappingOverloads        => "BYN2523",
     .restEscapes                 => "BYN3307",
+    .textViewOfTemporary         => "BYN3308",
     .ambiguousOverloadReference  => "BYN2524",
     .fieldWriteOutside           => "BYN3105",
     .borrowCrossesFiber          => "BYN6213",
@@ -888,6 +892,7 @@ string messageFormat(SemaCode code) => code switch {
     .refThisNotFirst => "`ref this` must be the first parameter",
     .stringIndexer => "a `string` cannot be indexed",
     .typeMismatch => "expected `{1}`, found `{0}`",
+    .textNeedsCopy => "expected `Text`, found `string`: a `string` borrows its text",
     .literalOutOfRange => "{0} does not fit in {1}",
     .constantOverflow => "constant arithmetic overflows `{0}`",
     .divisionByZero => "division by zero",
@@ -1127,6 +1132,7 @@ string messageFormat(SemaCode code) => code switch {
     .uniqueConst => "a `unique` type cannot be `const`",
     .overlappingOverloads => "`{0}` and `{1}` both accept `{2}`",
     .restEscapes => "`{0}` is borrowed for the call and cannot be stored",
+    .textViewOfTemporary => "this `string` borrows a `Text` that is dropped at the end of the statement",
     .ambiguousOverloadReference => "`{0}` is overloaded; give the reference a function type",
     .fieldWriteOutside => "`{0}.{1}` can be written only by `{0}`'s own methods or with `with`: `{0}` {2}",
     .borrowCrossesFiber => "`{0}` holds a reference and cannot be a channel item",

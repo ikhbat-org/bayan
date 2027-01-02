@@ -149,6 +149,7 @@ BExpr convert(
             from: value,
         )
     }
+    t33CopyText(ref c, for: value, to: target)
     let vt = exprType(in c, for: value)
     // A `Span` passed as a writable `Span` argument can change the local it views, so that local is written (BYN3901).
     if argument && vt == target && kindOf(vt) == .span && !c.spanTypes[typeIndex(vt)].readOnly {
@@ -324,6 +325,18 @@ BExpr convert(
         // `Owned<S>` to `Owned<dyn I>?` boxes as `Owned<dyn I>` first, then lifts.
         var operand = value
         let liftedTo = kindOf(target) == .optional ? c.optionalTypes[typeIndex(target)] : target
+        // Spec 033 R3: an argument's view is read before the statement ends; one that is kept needs a `Text` that lives on.
+        if isText(vt) && isString(liftedTo) && !argument && !t33Outlives(ref c, for: value) {
+            report(
+                ref b,
+                through: ref c,
+                for: .textViewOfTemporary,
+                at: span,
+                by: ("", "", "", "", ""),
+                help: "bind the `Text` to a local first, or declare what keeps it as `Text`",
+            )
+            return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+        }
         if kind == .toOptional && isFinerUnit(ref c, for: liftedTo, as: vt) {
             operand = t17SameSyntax(
                 ref c,
@@ -342,6 +355,8 @@ BExpr convert(
                 ),
                 from: value,
             )
+        } else if kind == .toOptional && isText(vt) && isString(liftedTo) {
+            operand = t33Borrowed(ref c, for: value)
         }
         let converted = t17SameSyntax(
             ref c,
@@ -389,6 +404,23 @@ BExpr convert(
             hasFix: true,
             fixSpan: span,
             fixReplacement: $"Symbol.intern({text})",
+        )
+        return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
+    }
+
+    if isString(vt) && isText(t33Wanted(in c, for: target)) {
+        let text = t15Text(in c, from: b.file, at: span)
+        let copied = boundKind(value) is .conditional or .coalesce or .switchExpr ? $"({text}).copy()" : $"{text}.copy()"
+        report(
+            ref b,
+            through: ref c,
+            for: .textNeedsCopy,
+            at: span,
+            by: ("", "", "", "", ""),
+            help: $"write `{copied}` to own a copy",
+            hasFix: true,
+            fixSpan: span,
+            fixReplacement: copied,
         )
         return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
     }
@@ -840,6 +872,23 @@ BExpr literal(ref Ctx c, at TextSpan span, as Type type, by in Constant value) {
     return lit
 }
 
+/// Spec 033 R5: the `Text` in `target` (`Text`, `Text?`, or the value of a result), or `target` itself.
+Type t33Wanted(in Ctx c, for Type target) {
+    return target if target == -1
+    return c.optionalTypes[typeIndex(target)] if kindOf(target) == .optional
+    return c.resultTypes[typeIndex(target)].value if kindOf(target) == .result
+    return target
+}
+
+/// Spec 033 R5: `s.copy()` makes a `Text` where one is expected; `s.copy(to: arena)` stays a `string`.
+void t33CopyText(ref Ctx c, for BExpr value, to Type target) {
+    return if target == -1 || !isText(t33Wanted(in c, for: target)) || boundKind(value) != .builtinCall
+    let i = boundIndex(value)
+    return if c.bBuiltinCalls[i].member != .stringCopy || c.bBuiltinCalls[i].arguments.length > 0
+    c.bBuiltinCalls[i].member = .stringCopyText
+    c.bBuiltinCalls[i].type = builtinType(.text)
+}
+
 BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to Type expected = -1) {
     if b.trySteps.length > 0 && handles(in e) {
         let span = parser.exprSpan(in e)
@@ -888,7 +937,9 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
             let errNew = bindErrorNew(ref b, through: ref c, for: in call.value, to: expected)
             @unobservable because "Q600: bindErrorNew and bindCall are stubs; add an error-constructor call case when they land"
             return errNew if errNew != -1
-            return bindCall(ref b, through: ref c, for: in call.value, from: e, to: expected)
+            let called = bindCall(ref b, through: ref c, for: in call.value, from: e, to: expected)
+            t33CopyText(ref c, for: called, to: expected)
+            return called
         case .indexExpr(let i):
             return bindIndex(ref b, through: ref c, for: in i.value)
         case .unaryExpr(let u):
@@ -908,6 +959,7 @@ BExpr bindExprOrType(ref Binder b, through ref Ctx c, for in parser.Expr e, to T
                 let outcome = nullKind == 0 ? "`is null` is always false" : "`is not null` is always true"
                 val = testedRead(ref b, through: ref c, for: val, by: outcome)
             }
+            val = t33Borrowed(ref c, for: val)
             if c.typedLints.length > 0 {
                 noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in isE.value.value), by: val)
             }
@@ -2170,6 +2222,12 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             at: syntax,
         )
     }
+    // Spec 033: core owned `Text` type (`std.text` exports `Unicode`).
+    return recordSyntaxNode(
+        ref c,
+        for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.text) }),
+        at: syntax,
+    ) if name == "Text"
 
     t17ReportUndefined(ref b, through: ref c, for: n.name)
     return recordSyntaxNode(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: n.span }), at: syntax)

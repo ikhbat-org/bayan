@@ -283,8 +283,9 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                 return t241BindSyncNew(ref b, through: ref c, for: in call, by: .atomicNew, as: type)
             }
         case .builtin:
-            if type == builtinType(.arena) {
-                let fn = t9Function(ref c, for: "Arena")
+            if type == builtinType(.arena) || isText(type) {
+                let name = typeDisplay(ref c, by: type)
+                let fn = t9Function(ref c, for: name)
                 let ps = copyIds(in c.functions[fn].parameters)
                 let args = bindArguments(
                     ref b,
@@ -293,7 +294,7 @@ BExpr bindConstruction(ref Binder b, through ref Ctx c, for in parser.CallExpr c
                     by: in ps,
                     as: fn,
                     enforceNames: false,
-                    displayName: "Arena",
+                    displayName: name,
                 )
                 return recordSyntaxNode(
                     ref c,
@@ -872,7 +873,7 @@ BExpr bindBuiltinMethodCall(
     }
     // `buf.append(x)` formats any `Display` value straight into the buffer, as the hole `$"{x}"` would.
     if m.member == .strBufAppend && call.args.length == 1 && !t20IsInterpolated(call.args[0].value) {
-        var value = bindExpr(ref b, through: ref c, for: in call.args[0].value)
+        var value = t33Borrowed(ref c, for: bindExpr(ref b, through: ref c, for: in call.args[0].value))
         let vt = exprType(in c, for: value)
         if !isError(vt) && !isString(vt) {
             var seen = List<Type>()
@@ -1316,7 +1317,11 @@ SwitchSubjectResult t21SwitchSubject(
                 help: "drop `move` so the bindings borrow, declare the parameter `move`, or `.take()` a collection field into a local first",
             )
             return SwitchSubjectResult { value: operand, owns: false }
-        default: return SwitchSubjectResult { value: bindExpr(ref b, through: ref c, for: in value), owns: false }
+        default:
+            return SwitchSubjectResult {
+                value: t33Borrowed(ref c, for: bindExpr(ref b, through: ref c, for: in value)),
+                owns: false,
+            }
     }
 }
 

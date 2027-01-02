@@ -1,0 +1,35 @@
+// Spec 033 R3: a `Text` never bound is dropped at the end of its statement, so a `string` that keeps a view of one is
+// BYN3308. Read within the statement (an argument, a receiver, an operand, a hole) it is accepted.
+Text made(string s) => s.copy()
+
+string returned() {
+    return Text("a")
+}
+
+string arrow() => Text("a")
+
+void kept() {
+    let string s = Text("a")
+    var string r = ""
+    r = Text("a")
+    let string m = made("a")
+    print($"{s}{r}{m}")
+}
+
+// Accepted: no report.
+void read() {
+    print(Text("a"))
+    let n = Text("a").length
+    let same = Text("a") == "a"
+    let other = "a" == made("a")
+    print($"{n}{same}{other}{Text("a")}")
+    let t = Text("a")
+    let string s = t
+    print(s)
+}
+
+void main() {
+    kept()
+    read()
+    print($"{returned()}{arrow()}")
+}

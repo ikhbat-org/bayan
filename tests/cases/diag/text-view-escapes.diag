@@ -1,0 +1,36 @@
+error BYN3305: `t` does not live as long as `h`, which borrows it
+
+  12 │         h.name = t
+     │                  ^ `t` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3306: cannot return a borrow of `t`, which is freed when `returned` returns
+
+  19 │     return t
+     │            ^
+     │
+  help: let the caller pass the buffer or allocator in, and borrow or allocate from that
+
+error BYN3323: `t` is modified while `s` still borrows it
+
+  25 │     t = Text("new")
+     │     ^^^^^^^^^^^^^^^ `s` is used again on line 26
+     │
+  help: finish using `s` first, or copy what it needs before changing `t`
+
+error BYN3324: `t` is moved while `s` still borrows it
+
+  32 │     let u = move t
+     │             ^^^^^^ `s` is used again on line 33
+     │
+  help: finish using `s` first, or copy what it needs before moving `t`
+
+error BYN3305: arena `a` does not live as long as `kept`, which borrows it
+
+  41 │             kept = Text("arena")
+     │                    ^^^^^^^^^^^^^ arena `a` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

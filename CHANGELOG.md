@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-02
+
+Bayān 0.6.0 introduces the owned `Text` type alongside borrowed `string` views (Spec 033), providing deterministic scope-exit and reassignment frees with zero regressions on existing `string` code.
+
+### Highlights
+- **Owned `Text` type (Spec 033):** New `Text` built-in type (`Text("…")` or `"…".copy()` when `Text` is expected) that follows §9.3 unique ownership and frees its buffer deterministically on scope exit, reassignment, and container/struct drop — verified leak-free (0 bytes leaked across 52 LSan leak-shape cases and 1,000,000-reassignment memory bound).
+- **Zero-copy `Text` → `string` borrowing:** A `Text` value is accepted anywhere a `string` is expected as a region-checked borrow with full read parity (`length`, `runes`, `bytes`, `lines`, slicing, `==`/`!=`/`<`/`<=`/`>`/`>=`, interpolation, and `string` methods) and no extra allocation.
+- **New diagnostics (`BYN2308`, `BYN3308`):** `BYN2308` flags storing a borrowed `string` where `Text` is required with a `.copy()` fix-it; `BYN3308` rejects holding a `string` view of a temporary `Text` dropped at statement end.
+
+### Before you upgrade
+- **`std.text` struct renamed from `Text` to `Unicode` (clean break, no alias).** Core `0.6.0` adds the owned UTF-8 string type `Text`, so `std.text`'s static Unicode utility struct is now `Unicode` (module name stays `std.text`). Calling the old `Text.<member>` (e.g. `Text.graphemes(s)`, `Text.normalized(s, as: .nfc)`) reports `BYN2801` with an automatic fix — run `bayan fix` to rewrite call sites to `Unicode.<member>`. Existing `string` code continues to compile and run unchanged.
+
+### Known limits
+Existing `string`-returning producers (`lowercased()`, `replaced()`, interpolation `$"…"`, etc.) remain `string` in 0.6.0 to preserve compatibility; computed `Map<string, _>` key frees (`Q1400`) and `StrBuf` backing frees (`Q1380`) follow in 0.6.1.
+
+### Added
+- Added `Text`, an owned, immutable text type (spec 033, first stage). `Text(x)` makes one, as does `s.copy()` where a `Text` is expected. It moves, is freed once when it is assigned over or its owner is dropped, and is accepted wherever a `string` is expected, as a borrow. Operations that return a new `string` are unchanged.
+- Added `BYN2308`: a `string` where a `Text` is expected; `bayan fix` appends `.copy()`.
+- Added `BYN3308`: a `string` that keeps a view of a `Text` dropped at the end of its statement.
+
+### Changed
+- Renamed `std.text`'s static Unicode utility struct from `Text` to `Unicode` (module name stays `std.text`) to avoid clashing with core `Text`; old `Text.<member>` calls report `BYN2801` with a `bayan fix` rewrite to `Unicode.<member>`.
+
+### Revisions
+- none
+
+### Status changes
+- none
+
 ## [0.5.11] - 2027-01-01
 
 Bayān 0.5.11 is a patch release fixing a `BYN3305` borrow-checker regression on `Callbacks.call`, two high-severity runtime bugs, and whole-compiler `emitter` golden timeouts.

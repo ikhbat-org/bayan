@@ -1019,6 +1019,27 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                     at: syntax,
                 )
             }
+            if bKind == .text {
+                if name is "uppercased" or "lowercased" or "titlecased" or "caseFolded" or "equalsCaseless" or "simpleUppercase" or "simpleLowercase" or "simpleTitlecase" or "simpleCaseFold" or "normalized" or "isNormalized" or "graphemes" {
+                    report(
+                        ref b,
+                        through: ref c,
+                        for: .renamedMember,
+                        at: m.span,
+                        by: ($"Text.{name}", $"Unicode.{name}", "", "", ""),
+                        label: "the old name",
+                        help: $"write `Unicode.{name}` (from `std.text`)",
+                        hasFix: true,
+                        fixSpan: parser.exprSpan(in m.target),
+                        fixReplacement: "Unicode",
+                    )
+                    return recordSyntaxNode(
+                        ref c,
+                        for: addErrorExpr(ref c, from: BErrorExpr { span: m.span }),
+                        at: syntax,
+                    )
+                }
+            }
             if bKind == .rt {
                 return recordSyntaxNode(
                     ref c,
@@ -1412,7 +1433,7 @@ BExpr t18BindModuleMember(
                 )
             }
         }
-        if t11IsCoreTypeName(name) {
+        if t11IsCoreTypeName(name) || name == "Text" {
             var path = List<TextSpan>()
             switch m.target {
                 case .nameExpr(let n): path.append(n.value.name)
@@ -1601,6 +1622,13 @@ BExpr t21BindValueMember(
         return group
     }
     let targetType = exprType(in c, for: target)
+    // Spec 033 R6: every member of a `Text` but `copy` is its `string` view's.
+    if isText(targetType) && name != "copy"
+            && (builtinProperty(ref c, for: targetType, by: name) is not null
+            || hasMethod(ref c, for: targetType, by: name)) {
+        let view = t33Borrowed(ref c, for: target)
+        return t21BindValueMember(ref b, through: ref c, at: span, for: view, by: member, from: syntax)
+    }
     var lookupType = targetType
     if kindOf(targetType) == .state {
         @unobservable because "Q607: resolveStates and statesOf are stubs; add a union-with-states receiver when T38 lands"
@@ -2555,7 +2583,7 @@ BExpr bindTargetMember(ref Binder b, through ref Ctx c, for in parser.TargetMemb
 
 BExpr bindIndex(ref Binder b, through ref Ctx c, for in parser.IndexExpr i) {
     let syntax = syntaxOfIndex(ref c, from: in i)
-    let target = bindExpr(ref b, through: ref c, for: in i.target)
+    let target = t33Borrowed(ref c, for: bindExpr(ref b, through: ref c, for: in i.target))
     let targetType = exprType(in c, for: target)
     if isError(targetType) {
         let _ = bindExpr(ref b, through: ref c, for: in i.index)
