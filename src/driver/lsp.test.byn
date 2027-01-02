@@ -10,22 +10,29 @@ test "lsp: initialize, didOpen publishDiagnostics on error, didChange clears, sh
     assert(initReplies[0].contains("\"textDocumentSync\":1"))
     assert(initReplies[0].contains("\"name\":\"bayan-lsp\""))
 
+    let smokeDir = Path.combine(Path.fullPath(Test.tempDir()), "lsp-smoke")
+    deleteWorkDir(smokeDir)
+    Io.createDirectory(smokeDir) catch { panic($"cannot create {smokeDir}") }
+    let demoPath = Path.combine(smokeDir, "demo.byn")
+    let demoUri = demoPath.startsWith("/") ? $"file://{demoPath}" : $"file:///{demoPath.replaced("\\", by: "/")}"
+
     // Open a document with an unknown identifier -> expect a publishDiagnostics error.
     let badSrc = "void main() {\n    let x = unknownName\n}\n"
-    let openMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{{\"textDocument\":{{\"uri\":\"file:///tmp/demo.byn\",\"languageId\":\"bayan\",\"version\":1,\"text\":{t11JsonString(badSrc)}}}}}}}"
+    let openMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{{\"textDocument\":{{\"uri\":{t11JsonString(demoUri)},\"languageId\":\"bayan\",\"version\":1,\"text\":{t11JsonString(badSrc)}}}}}}}"
     let openReplies = lspHandleMessage(ref server, for: openMsg)
     assert(openReplies.length == 1)
     assert(openReplies[0].contains("\"method\":\"textDocument/publishDiagnostics\""))
-    assert(openReplies[0].contains("\"uri\":\"file:///tmp/demo.byn\""))
+    assert(openReplies[0].contains($"\"uri\":{t11JsonString(demoUri)}"))
     assert(openReplies[0].contains("\"severity\":1"))
     assert(openReplies[0].contains("BYN"))
 
     // Fix the document via didChange -> expect empty diagnostics list.
     let goodSrc = "void main() {\n    let x = 1\n    assert(x == 1)\n}\n"
-    let changeMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{{\"textDocument\":{{\"uri\":\"file:///tmp/demo.byn\",\"version\":2}},\"contentChanges\":[{{\"text\":{t11JsonString(goodSrc)}}}]}}}}"
+    let changeMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{{\"textDocument\":{{\"uri\":{t11JsonString(demoUri)},\"version\":2}},\"contentChanges\":[{{\"text\":{t11JsonString(goodSrc)}}}]}}}}"
     let changeReplies = lspHandleMessage(ref server, for: changeMsg)
     assert(changeReplies.length == 1)
     assert(changeReplies[0].contains("\"diagnostics\":[]"))
+    deleteWorkDir(smokeDir)
 
     // Shutdown + exit.
     let shutReplies = lspHandleMessage(ref server, for: "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}")
@@ -112,4 +119,37 @@ test "lsp: didClose clears diagnostics and messages run in a per-message arena" 
         assert(replyCount == 1)
         assert(hasEmpty)
     }
+}
+
+test "lsp: dt-4 multi-file module resolves siblings, overlays open buffer, and filters foreign diagnostics" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt4-lsp-multifile")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    goldenWrite(dir, for: "a.byn", as: "i64 helper() => 42\n")
+    let bText = "void main() {\n    let x = helper()\n    assert(x == 42)\n}\n"
+    goldenWrite(dir, for: "b.byn", as: bText)
+    let bPath = Path.combine(dir, "b.byn")
+    let bUri = bPath.startsWith("/") ? $"file://{bPath}" : $"file:///{bPath.replaced("\\", by: "/")}"
+
+    var server = LspServer {}
+    // Opening b.byn resolves helper() from sibling a.byn with zero diagnostics.
+    let openMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{{\"textDocument\":{{\"uri\":{t11JsonString(bUri)},\"languageId\":\"bayan\",\"version\":1,\"text\":{t11JsonString(bText)}}}}}}}"
+    let openReplies = lspHandleMessage(ref server, for: openMsg)
+    assert(openReplies.length == 1)
+    assert(openReplies[0].contains("\"diagnostics\":[]"))
+
+    // Editing b.byn in memory overlays the disk file without duplicate-symbol noise.
+    let badB = "void main() {\n    let x = notDefined()\n}\n"
+    let changeMsg = $"{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{{\"textDocument\":{{\"uri\":{t11JsonString(bUri)},\"version\":2}},\"contentChanges\":[{{\"text\":{t11JsonString(badB)}}}]}}}}"
+    let changeReplies = lspHandleMessage(ref server, for: changeMsg)
+    assert(changeReplies.length == 1)
+    assert(changeReplies[0].contains("BYN2001"))
+
+    // A diagnostic in sibling a.byn must not be published against b.byn.
+    goldenWrite(dir, for: "a.byn", as: "i64 helper() => missingInA\n")
+    let cleanReplies = lspHandleMessage(ref server, for: openMsg)
+    assert(cleanReplies.length == 1)
+    assert(cleanReplies[0].contains("\"diagnostics\":[]"))
+
+    deleteWorkDir(dir)
 }
