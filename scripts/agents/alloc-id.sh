@@ -41,16 +41,24 @@ esac
 git rev-parse --git-dir > /dev/null 2>&1 || { echo "alloc-id: not in a git repo" >&2; exit 2; }
 common="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 res="$common/bayan-id-reservations"
-lock="$common/bayan-id-reservations.lock"
-i=0
-until mkdir "$lock" 2> /dev/null; do
-  i=$((i + 1))
-  if [ $i -gt 300 ]; then  # a stale lock (killed holder) older than 30 s
-    echo "alloc-id: lock $lock held too long; remove it if no alloc-id.sh is running" >&2; exit 2
+if command -v flock > /dev/null 2>&1; then
+  lock="$common/bayan-id-reservations.flock"
+  exec 9>"$lock"
+  if ! flock -w 30 9; then
+    echo "alloc-id: lock $lock held too long; check if another alloc-id.sh is stuck" >&2; exit 2
   fi
-  sleep 0.1
-done
-trap 'rmdir "$lock" 2> /dev/null' EXIT
+else
+  lock="$common/bayan-id-reservations.lock"
+  i=0
+  until mkdir "$lock" 2> /dev/null; do
+    i=$((i + 1))
+    if [ $i -gt 300 ]; then  # a stale lock (killed holder) older than 30 s
+      echo "alloc-id: lock $lock held too long; remove it if no alloc-id.sh is running" >&2; exit 2
+    fi
+    sleep 0.1
+  done
+  trap 'rmdir "$lock" 2> /dev/null' EXIT
+fi
 
 refs="$(git for-each-ref --format='%(refname)' refs/heads/worker refs/heads/feat refs/heads/fix refs/heads/dev)"
 # show <file>: the file at every ref (a ref without it contributes nothing)
