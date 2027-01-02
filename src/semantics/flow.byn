@@ -16,6 +16,12 @@ struct FlowState {
     bool became    = false
 }
 
+/// Separate definite-assignment states when a boolean condition evaluates to `true` or `false`.
+struct FlowPair {
+    FlowState whenTrue
+    FlowState whenFalse
+}
+
 /// The C# `FlowAnalysis` instance: the function, its file, and the per-run sets.
 struct Flow {
     FuncId              fn
@@ -248,9 +254,9 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
             let then = c.bIfs[i].then
             let elseBranch = c.bIfs[i].elseBranch
             let neverIf = c.bIfs[i].isNever
-            state = t23Expr(ref f, through: ref c, for: condition, by: move state)
+            let cond = t23Condition(ref f, with: ref c, for: condition, by: move state)
             let constant = t23ConstantBool(in c, for: condition)
-            let thenStart = constant == false ? t23Unreachable() : t23Clone(in state)
+            let thenStart = constant == false ? t23Unreachable() : t23Clone(in cond.whenTrue)
             var thenState = t23Statement(ref f, through: ref c, for: then, by: move thenStart)
             if neverIf {
                 thenState = t23Unreachable()
@@ -259,20 +265,20 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
             if constant == true {
                 otherwise = t23Unreachable()
             } else if elseBranch == -1 {
-                otherwise = t23Clone(in state)
+                otherwise = t23Clone(in cond.whenFalse)
             } else {
-                otherwise = t23Statement(ref f, through: ref c, for: elseBranch, by: t23Clone(in state))
+                otherwise = t23Statement(ref f, through: ref c, for: elseBranch, by: t23Clone(in cond.whenFalse))
             }
             return t23Join(in thenState, by: in otherwise)
         case .whileStmt:
             let condition = c.bWhiles[i].condition
             let body = c.bWhiles[i].body
             let target = c.bWhiles[i].target
-            state = t23Expr(ref f, through: ref c, for: condition, by: move state)
+            let cond = t23Condition(ref f, with: ref c, for: condition, by: move state)
             let constant = t23ConstantBool(in c, for: condition)
-            let bodyStart = constant == false ? t23Unreachable() : t23Clone(in state)
+            let bodyStart = constant == false ? t23Unreachable() : t23Clone(in cond.whenTrue)
             let _ = t23Statement(ref f, through: ref c, for: body, by: move bodyStart)
-            let after = constant == true ? t23Unreachable() : move state
+            let after = constant == true ? t23Unreachable() : t23Clone(in cond.whenFalse)
             return t23Exit(ref f, for: target, by: move after)
         case .doWhile:
             let condition = c.bDoWhiles[i].condition
@@ -282,8 +288,8 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
                 body = t23Join(in body, by: in f.continues[target])
                 let _ = f.continues.remove(target)
             }
-            let afterCondition = t23Expr(ref f, through: ref c, for: condition, by: move body)
-            let after = t23ConstantBool(in c, for: condition) == true ? t23Unreachable() : move afterCondition
+            let cond = t23Condition(ref f, with: ref c, for: condition, by: move body)
+            let after = t23ConstantBool(in c, for: condition) == true ? t23Unreachable() : t23Clone(in cond.whenFalse)
             return t23Exit(ref f, for: target, by: move after)
         case .forStmt:
             let body = c.bFors[i].body
@@ -301,7 +307,8 @@ FlowState t23Statement(ref Flow f, through ref Ctx c, for BStmt s, by move FlowS
                 let sectionBody = copyIds(in c.bSwitches[i].sections[k].body)
                 var branch = t23Clone(in state)
                 if guard != -1 {
-                    branch = t23Expr(ref f, through: ref c, for: guard, by: move branch)
+                    let g = t23Condition(ref f, with: ref c, for: guard, by: move branch)
+                    branch = t23Clone(in g.whenTrue)
                 }
                 let ended = t23Block(ref f, through: ref c, for: in sectionBody, by: move branch)
                 after = t23Join(in after, by: in ended)
@@ -378,6 +385,51 @@ FlowState t23Exit(ref Flow f, for i64 target, by move FlowState after) {
 /// C# `arm.Value is BoundBlockExpr { Type.IsNever: true }`.
 bool t23IsNeverBlock(in Ctx c, for BExpr e) => boundKind(e) == .blockExpr && isNever(c.bBlockExprs[boundIndex(e)].type)
 
+/// Evaluates boolean condition `e`, keeping separate definite-assignment states for its true and false outcomes.
+FlowPair t23Condition(ref Flow f, with ref Ctx c, for BExpr e, by move FlowState start) {
+    let i = boundIndex(e)
+    switch boundKind(e) {
+        case .conversion:
+            if c.bConversions[i].kind == .identity {
+                return t23Condition(ref f, with: ref c, for: c.bConversions[i].operand, by: move start)
+            }
+        case .unary:
+            if c.bUnaries[i].op == .notKeyword {
+                let inner = t23Condition(ref f, with: ref c, for: c.bUnaries[i].operand, by: move start)
+                return FlowPair { whenTrue: t23Clone(in inner.whenFalse), whenFalse: t23Clone(in inner.whenTrue) }
+            }
+        case .binary:
+            let op = c.bBinaries[i].op
+            if op == .logicalAnd {
+                let left = t23Condition(ref f, with: ref c, for: c.bBinaries[i].left, by: move start)
+                let right = t23Condition(ref f, with: ref c, for: c.bBinaries[i].right, by: t23Clone(in left.whenTrue))
+                return FlowPair {
+                    whenTrue: t23Clone(in right.whenTrue),
+                    whenFalse: t23Join(in left.whenFalse, by: in right.whenFalse),
+                }
+            }
+            if op == .logicalOr {
+                let left = t23Condition(ref f, with: ref c, for: c.bBinaries[i].left, by: move start)
+                let right = t23Condition(ref f, with: ref c, for: c.bBinaries[i].right, by: t23Clone(in left.whenFalse))
+                return FlowPair {
+                    whenTrue: t23Join(in left.whenTrue, by: in right.whenTrue),
+                    whenFalse: t23Clone(in right.whenFalse),
+                }
+            }
+        case .conditional:
+            let cond = t23Condition(ref f, with: ref c, for: c.bConditionals[i].condition, by: move start)
+            let t = t23Condition(ref f, with: ref c, for: c.bConditionals[i].whenTrue, by: t23Clone(in cond.whenTrue))
+            let o = t23Condition(ref f, with: ref c, for: c.bConditionals[i].whenFalse, by: t23Clone(in cond.whenFalse))
+            return FlowPair {
+                whenTrue: t23Join(in t.whenTrue, by: in o.whenTrue),
+                whenFalse: t23Join(in t.whenFalse, by: in o.whenFalse),
+            }
+        default:
+    }
+    let after = t23Expr(ref f, through: ref c, for: e, by: move start)
+    return FlowPair { whenTrue: t23Clone(in after), whenFalse: move after }
+}
+
 FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState start) {
     var state = move start
     let i = boundIndex(e)
@@ -407,18 +459,14 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
         case .binary:
             let op = c.bBinaries[i].op
             if op is .logicalAnd or .logicalOr {
-                let right = c.bBinaries[i].right
-                state = t23Expr(ref f, through: ref c, for: c.bBinaries[i].left, by: move state)
-                let rightState = t23Expr(ref f, through: ref c, for: right, by: t23Clone(in state))
-                return t23Join(in state, by: in rightState)
+                let pair = t23Condition(ref f, with: ref c, for: e, by: move state)
+                return t23Join(in pair.whenTrue, by: in pair.whenFalse)
             }
             return t23Default(ref f, through: ref c, for: e, by: move state)
         case .conditional:
-            let whenTrue = c.bConditionals[i].whenTrue
-            let whenFalse = c.bConditionals[i].whenFalse
-            state = t23Expr(ref f, through: ref c, for: c.bConditionals[i].condition, by: move state)
-            let t = t23Expr(ref f, through: ref c, for: whenTrue, by: t23Clone(in state))
-            let o = t23Expr(ref f, through: ref c, for: whenFalse, by: t23Clone(in state))
+            let cond = t23Condition(ref f, with: ref c, for: c.bConditionals[i].condition, by: move state)
+            let t = t23Expr(ref f, through: ref c, for: c.bConditionals[i].whenTrue, by: t23Clone(in cond.whenTrue))
+            let o = t23Expr(ref f, through: ref c, for: c.bConditionals[i].whenFalse, by: t23Clone(in cond.whenFalse))
             return t23Join(in t, by: in o)
         case .coalesce:
             let right = c.bCoalesces[i].right
@@ -434,7 +482,8 @@ FlowState t23Expr(ref Flow f, through ref Ctx c, for BExpr e, by move FlowState 
                 let value = c.bSwitchExprs[i].arms[k].value
                 var branch = t23Clone(in state)
                 if guard != -1 {
-                    branch = t23Expr(ref f, through: ref c, for: guard, by: move branch)
+                    let g = t23Condition(ref f, with: ref c, for: guard, by: move branch)
+                    branch = t23Clone(in g.whenTrue)
                 }
                 branch = t23Expr(ref f, through: ref c, for: value, by: move branch)
                 // A block arm of a value-giving `catch switch` must leave, as a `catch` block does (J49).

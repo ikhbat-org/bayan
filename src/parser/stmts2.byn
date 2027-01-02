@@ -362,12 +362,17 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
             }))
         case .failKeyword:
             let keyword = p.advance()
-            if breaksLine(ref p, at: p.pos) && !hasBlankLineBefore(ref p, at: p.pos) && canStartExpression(p.kind())
-                    && !isStatementKeyword(p.kind()) {
-                reportOnNewLine(ref p, for: keyword)
-            }
             let span = p.spanFrom(start)
-            let error = parseExpression(ref p)
+            var Expr error = .none
+            if breaksLine(ref p, at: p.pos) && hasBlankLineBefore(ref p, at: p.pos) {
+                reportBlankLineContinuation(ref p)
+                error = Expr.errorExpr(Owned(ErrorExpr { span: TextSpan { start: p.prevEnd, length: 0 } }))
+            } else {
+                if breaksLine(ref p, at: p.pos) && canStartExpression(p.kind()) && !isStatementKeyword(p.kind()) {
+                    reportOnNewLine(ref p, for: keyword)
+                }
+                error = parseExpression(ref p)
+            }
             let key = simpleKey(ref p, at: start, to: ref ended)
             return Stmt.failStmt(Owned(FailStmt {
                 span: statementSpan(ref p, at: key, from: span),

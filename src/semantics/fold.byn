@@ -154,6 +154,15 @@ Constant? t6IntegerOp(parser.BinaryOp op, from Big a, by Big b, as Type type) {
     return t6Compare(op, by: i64(bigCmp(a, as: b)), equal: bigEq(a, as: b))
 }
 
+/// Whether an integer constant fits in `type` (or its storage type for a unit); non-integer constants always fit.
+/// Out-of-range integer results would trap at run time, so `evaluate` leaves them to run time.
+bool t6Fits(Ctx c, for Constant k, as Type type) {
+    return true if k.kind != .integer
+    let storage = kindOf(type) == .unitType ? c.units[typeIndex(type)].storage : type
+    return true if kindOf(storage) != .primitive || !isInteger(storage)
+    return fits(k.integer, for: primKindOf(typeIndex(storage)))
+}
+
 /// The value of `e` with the given locals and fields of `this` replaced by constants, or null when some
 /// part of it is only known at run time.
 Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals, by in Map<FieldId, Constant> fields) {
@@ -181,7 +190,9 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
             let op = c.bUnaries[i].op
             let type = c.bUnaries[i].type
             if let o = evaluate(ref c, for: c.bUnaries[i].operand, from: in locals, by: in fields) {
-                return foldUnary(ref c, for: op, by: in o, as: type)
+                if let r = foldUnary(ref c, for: op, by: in o, as: type) {
+                    return r if t6Fits(c, for: r, as: type)
+                }
             }
             return null
         case .binary:
@@ -196,7 +207,9 @@ Constant? evaluate(ref Ctx c, for BExpr e, from in Map<LocalId, Constant> locals
             }
             let x = evaluate(ref c, for: left, from: in locals, by: in fields) ?? return null
             let y = evaluate(ref c, for: right, from: in locals, by: in fields) ?? return null
-            return foldBinary(ref c, for: op, from: in x, by: in y, as: exprType(in c, for: left))
+            let r = foldBinary(ref c, for: op, from: in x, by: in y, as: exprType(in c, for: left)) ?? return null
+            return r if t6Fits(c, for: r, as: c.bBinaries[i].type)
+            return null
         case .isExpr:
             let p = c.bIses[i].pattern
             return null if boundKind(p) != .rangePattern

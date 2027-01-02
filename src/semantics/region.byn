@@ -1083,9 +1083,9 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             }
             storeIntoBorrow(ref r, through: ref c, for: target, by: in value, at: nodeSpan(in c, for: valueExpr))
             // Q1229: storing a new value frees the old one's `List` or `Map` storage, a structural change (§9.4 rule 5);
-            // `x = x with { … }` keeps it.
+            // `x = x with { … }` keeps it only when targeting the same place and updating no owning fields.
             if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(in c, for: target))
-                    && boundKind(t25StripConversions(c, for: valueExpr)) != .withExpr {
+                    && !t25WithKeepsStorage(c, to: target, from: valueExpr) {
                 mutateBorrow(ref r, through: ref c, for: target, at: c.bAssigns[i].span)
                 t25ShareChanges(ref r, with: ref c, for: target, at: c.bAssigns[i].span)
             }
@@ -1460,6 +1460,42 @@ bool t25FreesStorageSeen(Ctx c, for Type type, by ref List<Type> seen) {
 BExpr t25StripConversions(Ctx c, for BExpr e) =>
     boundKind(e) == .conversion ? t25StripConversions(c, for: c.bConversions[boundIndex(e)].operand) : e
 
+/// Whether `a` and `b` name the same static place (local, `this`, field chain, or tuple element chain).
+bool t25SamePlace(Ctx c, for BExpr a, by BExpr b) {
+    let ca = t25StripConversions(c, for: a)
+    let cb = t25StripConversions(c, for: b)
+    let ka = boundKind(ca)
+    return false if ka != boundKind(cb)
+    let ia = boundIndex(ca)
+    let ib = boundIndex(cb)
+    switch ka {
+        case .local:
+            return c.bLocals[ia].local == c.bLocals[ib].local
+        case .thisRef:
+            return true
+        case .field:
+            return c.bFields[ia].field == c.bFields[ib].field
+                && t25SamePlace(c, for: c.bFields[ia].receiver, by: c.bFields[ib].receiver)
+        case .tupleElement:
+            return c.bTupleElements[ia].index == c.bTupleElements[ib].index
+                && t25SamePlace(c, for: c.bTupleElements[ia].receiver, by: c.bTupleElements[ib].receiver)
+        default:
+            return false
+    }
+}
+
+/// Whether `target = value` is a self-`with` that preserves all owning storage of `target`.
+bool t25WithKeepsStorage(Ctx c, to BExpr target, from BExpr value) {
+    let core = t25StripConversions(c, for: value)
+    return false if boundKind(core) != .withExpr
+    let wi = boundIndex(core)
+    return false if !t25SamePlace(c, for: target, by: c.bWiths[wi].target)
+    for u in c.bWiths[wi].updates {
+        return false if t25FreesStorage(c, for: c.fields[u.field].type)
+    }
+    return true
+}
+
 // ── Expressions: RegionAnalysis.cs:245 Expr, :251 Compute, :367 Builtin ──────
 
 Borrow exprRegions(ref Regions r, through ref Ctx c, for BExpr e) {
@@ -1536,6 +1572,9 @@ Borrow computeBorrow(ref Regions r, through ref Ctx c, for BExpr e) {
                     viewPlace(ref r, with: ref c, for: operandExpr, to: ref view, at: span)
                 }
                 return move view
+            }
+            if kind == .functionToClosure && r.contexts.length > 0 {
+                return unionBorrow(in operand, by: in r.contexts[r.contexts.length - 1])
             }
             return move operand
         case .moveExpr:

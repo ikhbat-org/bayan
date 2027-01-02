@@ -73,7 +73,7 @@ public bool ownsHeap(semantics.Ctx c, for Type type) {
         // (spec 033).
         case .builtin or .handle or .owned:
             return dropsHandle(c, for: type) || isStrBuf(type) || semantics.isText(type)
-        case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
+        case .untrusted: return ownsHeap(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
                 return true if ownsHeap(c, for: c.fields[f].type)
@@ -119,7 +119,7 @@ public bool verifyOwns(semantics.Ctx c, for Type type) {
         case .list or .map: return true
         case .owned: return true
         case .builtin or .handle: return dropsHandle(c, for: type) || isStrBuf(type) || semantics.isText(type)
-        case .untrusted: return dropsHandle(c, for: c.untrustedTypes[i])
+        case .untrusted: return verifyOwns(c, for: c.untrustedTypes[i])
         case .structType:
             for f in c.structs[i].fields {
                 return true if verifyOwns(c, for: c.fields[f].type)

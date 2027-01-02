@@ -2239,7 +2239,14 @@ static void byn_console_ctrl_install(void);
 /* Every console event (CTRL_C, CTRL_BREAK, CTRL_CLOSE, CTRL_LOGOFF, CTRL_SHUTDOWN) goes to an open SignalReceiver
  * claiming it (§13.11, Q1406); otherwise it runs the cleanup, then the default handler ends the process. */
 static BOOL WINAPI byn_console_ctrl(DWORD type) {
-    if (byn_win_signal_deliver(type)) return TRUE;
+    if (byn_win_signal_deliver(type)) {
+        if (type == CTRL_CLOSE_EVENT || type == CTRL_LOGOFF_EVENT || type == CTRL_SHUTDOWN_EVENT) {
+            /* Returning from the handler for close/logoff/shutdown lets Windows end the process at once,
+             * before the program can receive `.terminate` and exit cleanly. Wait until exit (or OS timeout). */
+            Sleep(INFINITE);
+        }
+        return TRUE;
+    }
     byn_process_cleanup_run();
     return FALSE;
 }
@@ -7745,8 +7752,9 @@ uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* a
     wchar_t* wpath = byn_wide(path.ptr, path.len);
     DWORD attrs = GetFileAttributesW(wpath);
     if (attrs == INVALID_FILE_ATTRIBUTES) {
+        DWORD e = GetLastError();
         free(wpath);
-        return byn_win_error(GetLastError());
+        return byn_win_error(e);
     }
     if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) {
         free(wpath);
@@ -7762,10 +7770,10 @@ uint32_t byn_io_list_dir(byn_str path, byn_str** ptr, int64_t* len, byn_alloc* a
     free(wpath);
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW(pattern, &fd);
+    DWORD find_err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
     free(pattern);
     if (h == INVALID_HANDLE_VALUE) {
-        DWORD e = GetLastError();
-        if (e != ERROR_FILE_NOT_FOUND) return byn_win_error(e);
+        if (find_err != ERROR_FILE_NOT_FOUND) return byn_win_error(find_err);
     } else {
         uint32_t err = 0;
         do {
@@ -8356,7 +8364,7 @@ static uint32_t byn_fs_copy_to(int in, const struct stat* st, const char* to) {
         /* The same file by identity, whatever the spelling: truncating it would empty the source. */
         if (close(out) != 0) return byn_io_error(errno);
         return BYN_IO_INVALID_INPUT;
-    } else if (ftruncate(out, 0) != 0) {
+    } else if (S_ISREG(dst.st_mode) && ftruncate(out, 0) != 0) {
         e = errno;
     }
     uint8_t buf[65536];
@@ -8373,7 +8381,7 @@ static uint32_t byn_fs_copy_to(int in, const struct stat* st, const char* to) {
             else if (errno != EINTR) e = errno;
         }
     }
-    if (e == 0 && fchmod(out, st->st_mode & 07777) != 0) e = errno;
+    if (e == 0 && S_ISREG(dst.st_mode) && fchmod(out, st->st_mode & 07777) != 0) e = errno;
     if (close(out) != 0 && e == 0) e = errno;
     return e == 0 ? 0 : byn_io_error(e);
 }
@@ -10669,7 +10677,8 @@ static int byn_dying; /* the handler runs, on byn_dying_thread: the process is e
 static pthread_t byn_dying_thread;
 static pthread_mutex_t byn_group_lock = PTHREAD_MUTEX_INITIALIZER;
 static const int byn_forwarded[4] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
-static bool byn_forward_installed = false;
+static int64_t byn_forward_installed;
+static int64_t byn_child_fatal_wanted;
 
 static void byn_forward_set(sigset_t* set) {
     sigemptyset(set);
@@ -10727,8 +10736,11 @@ static void byn_handler_wait_starts(int64_t until_ms) {
 
 static bool byn_signal_claimed(int sig);
 static int byn_signal_case(int sig);
+static void byn_child_forward_signal(int sig, const siginfo_t* info);
+static void byn_child_notice(int sig);
 
-static void byn_forward_handler(int sig) {
+static void byn_forward_handler(int sig, siginfo_t* info, void* context) {
+    (void)context;
     int saved = errno;
     /* §13.11 rule 7, Q1405: a signal an open `SignalReceiver` claims goes to its pipe only. */
     int sig_case = byn_signal_case(sig);
@@ -10747,6 +10759,7 @@ static void byn_forward_handler(int sig) {
         any = true;
         kill(-g, byn_groups[i].run_group ? SIGTERM : sig);
     }
+    byn_child_forward_signal(sig, info);
     if (any) {
         int depth = byn_rt_interrupt_depth();
         int64_t grace = depth >= 6 ? 0 : 1500 - 250 * (int64_t)depth;
@@ -10759,33 +10772,35 @@ static void byn_forward_handler(int sig) {
             byn_handler_wait(done, byn_handler_ms() + 100, false);
         }
     }
+    byn_child_notice(sig);
     byn_process_cleanup_run();
     struct sigaction dfl;
     memset(&dfl, 0, sizeof dfl);
     dfl.sa_handler = SIG_DFL;
     sigemptyset(&dfl.sa_mask);
-    sigaction(sig, &dfl, NULL);
+    for (int i = 0; i < 4; i++) sigaction(byn_forwarded[i], &dfl, NULL);
     sigset_t one;
     sigemptyset(&one);
     sigaddset(&one, sig);
     pthread_sigmask(SIG_UNBLOCK, &one, NULL);
-    raise(sig);
     errno = saved;
+    raise(sig);
     _exit(128 + sig);
 }
 
 /* Installs the handler for each forwarded signal whose disposition is not SIG_IGN (an inherited ignore stays), once. */
 static void byn_forward_install(void) {
-    if (byn_forward_installed) return;
-    byn_forward_installed = true;
+    if (byn_atomic_exchange(&byn_forward_installed, 1)) return;
     (void)byn_rt_interrupt_depth(); /* read before the handler can need it */
     for (int i = 0; i < 4; i++) {
         struct sigaction old;
-        if (sigaction(byn_forwarded[i], NULL, &old) != 0 || old.sa_handler == SIG_IGN) continue;
-        if (old.sa_handler == byn_forward_handler) continue; /* a `SignalReceiver` installed the dispatcher already */
+        if (sigaction(byn_forwarded[i], NULL, &old) != 0) continue;
+        if (!(old.sa_flags & SA_SIGINFO) && old.sa_handler == SIG_IGN) continue;
+        if ((old.sa_flags & SA_SIGINFO) && old.sa_sigaction == byn_forward_handler) continue; /* a `SignalReceiver` or child hook installed the dispatcher already */
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
-        sa.sa_handler = byn_forward_handler;
+        sa.sa_sigaction = byn_forward_handler;
+        sa.sa_flags = SA_SIGINFO;
         byn_forward_set(&sa.sa_mask);
         sigaction(byn_forwarded[i], &sa, NULL);
     }
@@ -10866,9 +10881,9 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
         byn_signal_owner[k] = r;
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
-        sa.sa_handler = byn_forward_handler;
+        sa.sa_sigaction = byn_forward_handler;
         byn_signal_set(&sa.sa_mask);
-        sa.sa_flags = SA_RESTART;
+        sa.sa_flags = SA_RESTART | SA_SIGINFO;
         sigaction(byn_signal_numbers[k], &sa, NULL);
     }
     pthread_sigmask(SIG_SETMASK, &prev, NULL);
@@ -10904,7 +10919,10 @@ void byn_sigrecv_close(byn_sigrecv* r) {
         if (!(r->claimed & (1u << k))) continue;
         __atomic_store_n(&byn_signal_owner[k], NULL, __ATOMIC_SEQ_CST);
         bool fatal = k >= 3;
-        if (fatal && byn_forward_installed && r->old[k].sa_handler != SIG_IGN) continue; /* the dispatcher stays */
+        bool old_ign = !(r->old[k].sa_flags & SA_SIGINFO) && r->old[k].sa_handler == SIG_IGN;
+        bool old_dfl = !(r->old[k].sa_flags & SA_SIGINFO) && r->old[k].sa_handler == SIG_DFL;
+        if (fatal && ((__atomic_load_n(&byn_forward_installed, __ATOMIC_SEQ_CST) && !old_ign)
+                      || (__atomic_load_n(&byn_child_fatal_wanted, __ATOMIC_SEQ_CST) && old_dfl))) continue; /* the dispatcher stays */
         sigaction(byn_signal_numbers[k], &r->old[k], NULL);
     }
     /* A handler on another thread may still be writing to it; none on this one, whose signals are blocked. */
@@ -11010,9 +11028,11 @@ static int byn_fork_exec(char** argv, char** envp, const char* dir, bool group, 
             for (int sig = 1; sig < BYN_NSIG; sig++)
                 if (sig != SIGKILL && sig != SIGSTOP) sigaction(sig, &dfl, NULL); /* EINVAL past the last: harmless */
         }
-        for (int i = 0; i < 4 && byn_forward_installed && !defaults; i++) {
+        bool reset_forward = __atomic_load_n(&byn_forward_installed, __ATOMIC_SEQ_CST)
+            || __atomic_load_n(&byn_child_fatal_wanted, __ATOMIC_SEQ_CST);
+        for (int i = 0; i < 4 && reset_forward && !defaults; i++) {
             struct sigaction old;
-            if (sigaction(byn_forwarded[i], NULL, &old) == 0 && old.sa_handler == byn_forward_handler) {
+            if (sigaction(byn_forwarded[i], NULL, &old) == 0 && (old.sa_flags & SA_SIGINFO) && old.sa_sigaction == byn_forward_handler) {
                 struct sigaction dfl;
                 memset(&dfl, 0, sizeof dfl);
                 dfl.sa_handler = SIG_DFL;
@@ -13905,11 +13925,8 @@ static void byn_loop_unpark(byn_fiber* f) {
  * receivers, even though Windows console events do not raise them. */
 struct byn_sigrecv {
     uint32_t claimed; /* bit k: this receiver owns case k (0..6) */
+    uint32_t pending; /* bit k: case k arrived and was not received (§13.11: repeats coalesce) */
     HANDLE iocp;      /* owning worker thread's completion port */
-    int8_t* ring;     /* ring buffer of pending Signal ordinals (0..6) */
-    int64_t cap;
-    int64_t head;
-    int64_t len;
     byn_fiber* waiter; /* parked fiber waiting in receive(), or NULL */
     bool receiving;    /* a fiber is inside byn_sigrecv_receive() */
     bool linked;       /* linked in thread-local byn_sig_waiters while parked */
@@ -13956,13 +13973,7 @@ static bool byn_win_signal_deliver(DWORD type) {
         byn_lock_give(&byn_signal_lock);
         return false;
     }
-    if (r->len == r->cap) {
-        /* Drop oldest when full. */
-        r->head = (r->head + 1) % r->cap;
-        r->len--;
-    }
-    r->ring[(r->head + r->len) % r->cap] = (int8_t)k;
-    r->len++;
+    r->pending |= (1u << k);
     wake_iocp = r->iocp;
     byn_lock_give(&byn_signal_lock);
     if (wake_iocp) PostQueuedCompletionStatus(wake_iocp, 0, BYN_LOOP_KEY_SIGNAL, NULL);
@@ -13974,15 +13985,8 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
     *out = NULL;
     uint32_t want = cases & 0x7Fu;
     HANDLE port = byn_loop_port();
-    int64_t cap = capacity > 65536 ? 65536 : capacity;
     byn_sigrecv* r = (byn_sigrecv*)calloc(1, sizeof *r);
     if (!r) byn_panic("out of memory", NULL, 0);
-    r->ring = (int8_t*)malloc((size_t)cap);
-    if (!r->ring) {
-        free(r);
-        byn_panic("out of memory", NULL, 0);
-    }
-    r->cap = cap;
     r->claimed = want;
     r->iocp = port;
     r->refs = 1;
@@ -13991,7 +13995,6 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
     for (int k = 0; k < 7; k++) {
         if ((want & (1u << k)) && byn_signal_owner[k]) {
             byn_lock_give(&byn_signal_lock);
-            free(r->ring);
             free(r);
             return BYN_IO_ALREADY_EXISTS;
         }
@@ -14008,21 +14011,25 @@ uint32_t byn_signals_open(uint32_t cases, int64_t capacity, byn_sigrecv** out, c
     return 0;
 }
 
+static int64_t byn_sigrecv_take_locked(byn_sigrecv* r) {
+    for (int k = 0; k < 7; k++) {
+        if (r->pending & (1u << k)) {
+            r->pending &= ~(1u << k);
+            return k;
+        }
+    }
+    return -1;
+}
+
 int64_t byn_sigrecv_take(byn_sigrecv* r) {
     if (!r) return -1;
     byn_lock_take(&byn_signal_lock);
-    int64_t k = -1;
-    if (r->len > 0) {
-        k = (int64_t)r->ring[r->head];
-        r->head = (r->head + 1) % r->cap;
-        r->len--;
-    }
+    int64_t k = byn_sigrecv_take_locked(r);
     byn_lock_give(&byn_signal_lock);
     return k;
 }
 
 static void byn_sigrecv_free(byn_sigrecv* r) {
-    free(r->ring);
     free(r);
 }
 
@@ -14047,7 +14054,7 @@ static void byn_sigrecv_win_dispatch(void) {
         byn_sigrecv** p = &byn_sig_waiters;
         while (*p && nwake < 8) {
             byn_sigrecv* r = *p;
-            if (r->len > 0 || r->closed) {
+            if (r->pending != 0 || r->closed) {
                 *p = r->wait_next;
                 r->wait_next = NULL;
                 r->linked = false;
@@ -14131,10 +14138,9 @@ int64_t byn_sigrecv_receive(byn_sigrecv* r) {
         }
         HANDLE port = byn_loop_port();
         byn_lock_take(&byn_signal_lock);
-        if (r->len > 0) {
-            res = (int64_t)r->ring[r->head];
-            r->head = (r->head + 1) % r->cap;
-            r->len--;
+        int64_t got = byn_sigrecv_take_locked(r);
+        if (got >= 0) {
+            res = got;
             byn_lock_give(&byn_signal_lock);
             break;
         }
@@ -15856,42 +15862,26 @@ static void byn_child_notice(int sig) {
     }
 }
 
-/* Only async-signal-safe calls: kill (the walk of the live list), waitpid, poll, write, sigaction, pthread_sigmask and raise. */
-static void byn_child_on_fatal(int sig, siginfo_t* info, void* context) {
-    (void)context;
-    int e = errno;
-    if (byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1)) {
-        byn_child_slot copy;
-        BYN_CHILD_SLOTS_EACH(sl, copy)
-            if (!copy.reaped) kill((pid_t)copy.pid, sig);
-    }
-    byn_child_notice(sig);
-    struct sigaction dfl;
-    dfl.sa_handler = SIG_DFL;
-    sigemptyset(&dfl.sa_mask);
-    dfl.sa_flags = 0;
-    for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++)
-        sigaction(byn_child_fatal_signals[i], &dfl, NULL);
-    sigset_t one;
-    sigemptyset(&one);
-    sigaddset(&one, sig);
-    pthread_sigmask(SIG_UNBLOCK, &one, NULL);
-    errno = e;
-    raise(sig);
+/* Only async-signal-safe calls: kill (the walk of the live list). */
+static void byn_child_forward_signal(int sig, const siginfo_t* info) {
+    if (!byn_child_signal_sent(sig, info ? info->si_code : SI_USER, info ? (int)info->si_pid : 1)) return;
+    byn_child_slot copy;
+    BYN_CHILD_SLOTS_EACH(sl, copy)
+        if (!copy.reaped) kill((pid_t)copy.pid, sig);
 }
 
 static void byn_child_fatal_on(void) {
-    static int64_t done; /* the first child on any worker installs the handlers */
-    if (byn_atomic_exchange(&done, 1)) return;
+    if (byn_atomic_exchange(&byn_child_fatal_wanted, 1)) return;
+    (void)byn_rt_interrupt_depth(); /* read before the handler can need it */
     for (size_t i = 0; i < sizeof byn_child_fatal_signals / sizeof byn_child_fatal_signals[0]; i++) {
         struct sigaction old;
         if (sigaction(byn_child_fatal_signals[i], NULL, &old) != 0) continue;
         if ((old.sa_flags & SA_SIGINFO) || old.sa_handler != SIG_DFL) continue;
         struct sigaction sa;
         memset(&sa, 0, sizeof sa);
-        sa.sa_sigaction = byn_child_on_fatal;
+        sa.sa_sigaction = byn_forward_handler;
         byn_child_fatal_mask(&sa.sa_mask);
-        sa.sa_flags = SA_RESETHAND | SA_SIGINFO;
+        sa.sa_flags = SA_SIGINFO;
         sigaction(byn_child_fatal_signals[i], &sa, NULL);
     }
 }
@@ -16631,7 +16621,7 @@ static CONDITION_VARIABLE byn_stdin_read_done = CONDITION_VARIABLE_INIT;
 static struct {
     HANDLE h;
     HANDLE thread; /* under the lock: kept for CancelSynchronousIo; never joined or waited on at exit */
-    HANDLE iocp;
+    HANDLE iocp; /* under the lock: completion port of the currently parked waiter, or NULL */
     uint8_t* buf; /* BYN_CHILD_CHUNK bytes, the thread's; freed at the end */
     int state; /* under the lock */
     DWORD want, got, err; /* under the lock */
@@ -16642,7 +16632,7 @@ static struct {
     bool refused; /* under the lock: the thread could not start: reads stay blocking */
     bool end;
     uint32_t error; /* a read error no read has returned yet */
-    byn_fiber* waiter; /* the fiber parked for the thread's read */
+    byn_fiber* waiter; /* under the lock: the fiber parked for the thread's read */
 } byn_stdin_win;
 
 static DWORD WINAPI byn_stdin_thread(void* arg) {
@@ -16653,9 +16643,10 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
         if (byn_stdin_win.cancel) {
             byn_stdin_win.cancel = false;
             byn_stdin_win.state = BYN_STDIN_IDLE;
+            HANDLE iocp = byn_stdin_win.iocp;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            if (iocp) PostQueuedCompletionStatus(iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         DWORD want = byn_stdin_win.want;
@@ -16667,17 +16658,19 @@ static DWORD WINAPI byn_stdin_thread(void* arg) {
         byn_stdin_win.cancel = false;
         if (!ok && err == ERROR_OPERATION_ABORTED) {
             byn_stdin_win.state = BYN_STDIN_IDLE;
+            HANDLE iocp = byn_stdin_win.iocp;
             WakeAllConditionVariable(&byn_stdin_read_done);
             ReleaseSRWLockExclusive(&byn_stdin_lock);
-            PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
+            if (iocp) PostQueuedCompletionStatus(iocp, 0, BYN_LOOP_KEY_STDIN, NULL);
             continue;
         }
         byn_stdin_win.got = ok ? got : 0;
         byn_stdin_win.err = err;
         byn_stdin_win.state = BYN_STDIN_DONE;
+        HANDLE iocp = byn_stdin_win.iocp;
         WakeAllConditionVariable(&byn_stdin_read_done);
         ReleaseSRWLockExclusive(&byn_stdin_lock);
-        PostQueuedCompletionStatus(byn_stdin_win.iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
+        if (iocp) PostQueuedCompletionStatus(iocp, 0, BYN_LOOP_KEY_STDIN, NULL); /* fails harmlessly once exit closed it */
         if ((ok && got == 0) || err == ERROR_BROKEN_PIPE) return 0;
     }
 }
@@ -16746,7 +16739,6 @@ static bool byn_stdin_win_start(void) {
     if (!buf) byn_panic("out of memory", NULL, 0);
     byn_stdin_win.h = h;
     byn_stdin_win.buf = buf;
-    byn_stdin_win.iocp = byn_loop_port(); /* the thread posts to it */
     HANDLE t = CreateThread(NULL, 64 * 1024, byn_stdin_thread, NULL, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
     if (!t) {
         free(buf);
@@ -16791,16 +16783,27 @@ static void byn_stdin_win_collect(void) {
     }
 }
 
-/* The packet of a finished read: its bytes go to the read-ahead and the parked reader, if any, wakes. */
+/* The packet of a finished read: wakes the parked reader on its own worker (which then collects in byn_stdin_win_wait). */
 static void byn_stdin_win_dispatch(void) {
-    byn_stdin_win_collect();
-    byn_fiber* f = byn_stdin_win.waiter;
-    byn_stdin_win.waiter = NULL;
+    HANDLE port = byn_loop_port();
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    byn_fiber* f = NULL;
+    if (byn_stdin_win.waiter && byn_stdin_win.iocp == port) {
+        f = byn_stdin_win.waiter;
+        byn_stdin_win.waiter = NULL;
+        byn_stdin_win.iocp = NULL;
+    }
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
     if (f) byn_sched_push(f);
 }
 
 static bool byn_stdin_win_busy(void) {
-    return byn_stdin_win.waiter != NULL;
+    HANDLE port = byn_loop_iocp;
+    if (!port) return false;
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    bool busy = byn_stdin_win.waiter != NULL && byn_stdin_win.iocp == port;
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
+    return busy;
 }
 
 /* Until the read-ahead holds more than `have` bytes, stdin has ended, or a read failed: asks the thread for at most
@@ -16819,7 +16822,12 @@ static uint32_t byn_stdin_win_wait(bool sched, int64_t have, int64_t want) {
             f->waits_on = "Io.stdin";
             byn_sched_deadlock(f);
         }
+        HANDLE port = sched ? byn_loop_port() : NULL;
         AcquireSRWLockExclusive(&byn_stdin_lock);
+        if (byn_stdin_win.state == BYN_STDIN_DONE) {
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            continue;
+        }
         if (byn_stdin_win.state == BYN_STDIN_IDLE) {
             byn_stdin_win.want = (DWORD)(want < 1 ? 1 : want > BYN_CHILD_CHUNK ? BYN_CHILD_CHUNK : want);
             byn_stdin_win.state = BYN_STDIN_READING;
@@ -16830,10 +16838,20 @@ static uint32_t byn_stdin_win_wait(bool sched, int64_t have, int64_t want) {
             ReleaseSRWLockExclusive(&byn_stdin_lock);
             continue;
         }
+        byn_fiber* f = byn_fiber_self();
+        byn_stdin_win.iocp = port;
+        byn_stdin_win.waiter = f;
         ReleaseSRWLockExclusive(&byn_stdin_lock);
         /* A packet posted meanwhile is dequeued only once this fiber has parked, on this thread. */
-        byn_stdin_win.waiter = byn_fiber_self();
-        if (byn_sched_park(BYN_PARK_STDIN)) return BYN_STATUS_CANCELED;
+        if (byn_sched_park(BYN_PARK_STDIN)) {
+            AcquireSRWLockExclusive(&byn_stdin_lock);
+            if (byn_stdin_win.waiter == f) {
+                byn_stdin_win.waiter = NULL;
+                byn_stdin_win.iocp = NULL;
+            }
+            ReleaseSRWLockExclusive(&byn_stdin_lock);
+            return BYN_STATUS_CANCELED;
+        }
     }
 }
 #endif
@@ -16842,8 +16860,14 @@ static uint32_t byn_stdin_win_wait(bool sched, int64_t have, int64_t want) {
  * in-flight ReadFile when no other waiter is queued to take it over). */
 static void byn_stdin_unpark(byn_fiber* f) {
 #ifdef _WIN32
-    if (byn_stdin_win.waiter == f) {
+    AcquireSRWLockExclusive(&byn_stdin_lock);
+    bool was_waiter = (byn_stdin_win.waiter == f);
+    if (was_waiter) {
         byn_stdin_win.waiter = NULL;
+        byn_stdin_win.iocp = NULL;
+    }
+    ReleaseSRWLockExclusive(&byn_stdin_lock);
+    if (was_waiter) {
         byn_lock_take(&byn_stdin_qlock);
         bool empty = !byn_stdin_head;
         byn_lock_give(&byn_stdin_qlock);

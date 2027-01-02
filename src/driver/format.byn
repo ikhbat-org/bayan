@@ -585,7 +585,7 @@ T8Fix t8BlockCommentFix(
     let end = d.span.end
     let bom = bytes.length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0
     var lineStart = start
-    while lineStart > bom && bytes[lineStart - 1] != '\n' {
+    while lineStart > bom && bytes[lineStart - 1] != '\n' && bytes[lineStart - 1] != '\r' {
         lineStart -= 1
     }
     var hasCodeBefore = false
@@ -596,10 +596,10 @@ T8Fix t8BlockCommentFix(
         }
     }
     var after = end
-    while after < bytes.length && (bytes[after] == ' ' || bytes[after] == '\t' || bytes[after] == '\r') {
+    while after < bytes.length && (bytes[after] == ' ' || bytes[after] == '\t') {
         after += 1
     }
-    let hasCodeAfter = after < bytes.length && bytes[after] != '\n'
+    let hasCodeAfter = after < bytes.length && bytes[after] != '\n' && bytes[after] != '\r'
     if !hasCodeBefore || !hasCodeAfter || end - start < 4 {
         return T8Fix { span: d.fixSpan, replacement: d.fixReplacement }
     }
@@ -609,7 +609,7 @@ T8Fix t8BlockCommentFix(
         let tok = tokens[i]
         if tok.start < lineStart && tok.end > lineStart {
             lineStart = tok.start
-            while lineStart > bom && bytes[lineStart - 1] != '\n' {
+            while lineStart > bom && bytes[lineStart - 1] != '\n' && bytes[lineStart - 1] != '\r' {
                 lineStart -= 1
             }
         }
@@ -626,7 +626,7 @@ T8Fix t8BlockCommentFix(
     var at = start + 2
     while true {
         var lineEnd = at
-        while lineEnd < end - 2 && bytes[lineEnd] != '\n' {
+        while lineEnd < end - 2 && bytes[lineEnd] != '\n' && bytes[lineEnd] != '\r' {
             lineEnd += 1
         }
         var a = at
@@ -640,7 +640,11 @@ T8Fix t8BlockCommentFix(
         starts.append(a)
         ends.append(b)
         break if lineEnd >= end - 2
-        at = lineEnd + 1
+        if bytes[lineEnd] == '\r' && lineEnd + 1 < end - 2 && bytes[lineEnd + 1] == '\n' {
+            at = lineEnd + 2
+        } else {
+            at = lineEnd + 1
+        }
     }
     var i64 first = 0
     var last = starts.length - 1

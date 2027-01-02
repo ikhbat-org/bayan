@@ -223,7 +223,7 @@ public string emitExpr(ref CCtx cc, for ref CFunc f, from ref Ctx c, through in 
             case .mutantIs:
                 return $"byn_mutant_is({t.mutantIss[i].id})"
             case .count:
-                return $"byn_cov[{t.counts[i].id}]++"
+                return $"byn_cov_inc(&byn_cov[{t.counts[i].id}])"
             case .fiber:
                 return t56FiberExpression(ref cc, for: ref f, from: ref c, through: t, at: i)
             default:

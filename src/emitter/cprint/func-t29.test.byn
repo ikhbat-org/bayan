@@ -486,3 +486,47 @@ test "func t29: Uptime's debug view is Uptime(<n> ns) (spec 028 D-U9)" {
         to: "w",
     ) == "byn_w_str(w, BYN_STR(\"Uptime(\", 7)); byn_w_i64(w, v); byn_w_str(w, BYN_STR(\" ns)\", 4));"
 }
+
+test "func t29: width formatting does not truncate strings or unbounded values at 1024 bytes (RT-H1)" {
+    var c = fnCompile(
+        """
+        void probe(string s, i64 n) {
+            let a = s
+            let b = n
+        }
+
+        void main() {}
+        """,
+    )
+    assert fnErrors(in c) == ""
+    var cc = CCtx { packageRoot: c.packageRoot }
+    var t = FnTree {}
+    let f = fnLowered(in c, for: "probe")
+    var fe = fnFrame(ref cc, from: ref c, for: in f)
+    let body = fnBody(in c, for: "probe")
+    let strExpr = c.bLocalDecls[body[0] & 0xFFFFFFFF].initializer
+    let intExpr = c.bLocalDecls[body[1] & 0xFFFFFFFF].initializer
+    let plainStr = formatWithSpec(ref cc, for: ref fe, from: ref c, through: t, at: strExpr, by: FnSpec { width: 6 })
+    assert plainStr == "bynh_w_padded(w, p_s, 6, 32u, 0);"
+    let debugStr = formatWithSpec(
+        ref cc,
+        for: ref fe,
+        from: ref c,
+        through: t,
+        at: strExpr,
+        by: FnSpec { debug: true, width: 6 },
+    )
+    assert debugStr.contains("byn_strbuf_temp(&byn_general)") && debugStr.contains("byn_strbuf_release(&sv)")
+    let debugNoAlloc = formatWithSpec(
+        ref cc,
+        for: ref fe,
+        from: ref c,
+        through: t,
+        at: strExpr,
+        by: FnSpec { debug: true, width: 6 },
+        noAlloc: true,
+    )
+    assert debugNoAlloc.contains("uint8_t sb[1024];")
+    let paddedInt = formatWithSpec(ref cc, for: ref fe, from: ref c, through: t, at: intExpr, by: FnSpec { width: 6 })
+    assert paddedInt.contains("uint8_t sb[1024];") && !paddedInt.contains("byn_strbuf_temp")
+}

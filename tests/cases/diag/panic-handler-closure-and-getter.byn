@@ -1,0 +1,46 @@
+// Audit SEM-M2: panic handlers (`defer panicking` and `Process.cleanup`) must reject closure boxes (`dyn F`
+// from a lambda or a named function) and allocating interface getters as allocation (BYN4604), while keeping
+// pure field-witness interface getters allowed.
+interface ILabeled {
+    string label
+}
+
+struct AllocLabel : ILabeled {
+    i64 id
+    public string label => $"item-{id}"
+}
+
+interface INamed {
+    string name
+}
+
+struct PlainNamed : INamed {
+    public string name
+}
+
+i64 twice(i64 n) => n * 2
+
+string readViaHelper(dyn ref readonly ILabeled x) => x.label
+
+void cleanupClosure() {
+    var dyn (i64 -> i64) f = twice
+    let _ = f(1)
+}
+
+void main() {
+    Process.cleanup = cleanupClosure
+    let item = AllocLabel { id: 1 }
+    let plain = PlainNamed { name: "ok" }
+    let i64 k = 2
+    defer panicking {
+        var dyn (i64 -> i64) f1 = move n => n + k
+        var dyn (i64 -> i64) f2 = twice
+        let dyn ref readonly ILabeled d = item
+        let _ = d.label
+        let _ = readViaHelper(d)
+        let dyn ref readonly INamed p = plain
+        let _ = p.name
+        let _ = f1(1)
+        let _ = f2(1)
+    }
+}

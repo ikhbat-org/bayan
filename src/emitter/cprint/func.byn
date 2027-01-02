@@ -830,7 +830,15 @@ void write(ref CCtx cc, for ref CFunc f, from ref Ctx c, through ltree.LTree t, 
             write = $"byn_w_str(w, {stringLiteral(text)});"
         } else if part.value != -1 {
             if let spec = part.spec {
-                write = formatWithSpec(ref cc, for: ref f, from: ref c, through: t, at: part.value, by: spec)
+                write = formatWithSpec(
+                    ref cc,
+                    for: ref f,
+                    from: ref c,
+                    through: t,
+                    at: part.value,
+                    by: spec,
+                    noAlloc: sink == .log || sink == .panic,
+                )
             } else {
                 let vt = ltree.typeOf(in c, through: in t, for: part.value)
                 let vx = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: part.value)
@@ -1011,15 +1019,30 @@ bool formatPrints(ref Ctx c, for Type type, at i64 depth) uses alloc {
     }
 }
 
-/// CEmitter.cs:1542 `FormatWithSpec`: a hole with specs: the value is formatted into a stack buffer (a radix, fixed
-/// digits or the debug view), then written padded to the width in runes.
+/// Whether `formatInner` on `type` with `spec` is guaranteed to fit in the 1024-byte stack buffer.
+bool formatFitsStack(Ctx c, for Type type, by BFormatSpec spec) {
+    let i = i64(type & 0xFFFFFFFF)
+    switch semantics.kindOf(type) {
+        case .primitive:
+            let p = semantics.primKindOf(i)
+            return true if p == .bool || p == .char || semantics.isInteger(type)
+            return spec.digits <= 500 if semantics.isFloat(type) || p == .dec
+            return false
+        case .builtin: return type == semantics.builtinType(.uptime)
+        default: return false
+    }
+}
+
+/// CEmitter.cs:1542 `FormatWithSpec`: a hole with specs: the value is formatted (a radix, fixed digits or the debug
+/// view), then written padded to the width in runes.
 string formatWithSpec(
     ref CCtx cc,
     for ref CFunc f,
     from ref Ctx c,
     through ltree.LTree t,
     at BExpr value,
-    by BFormatSpec spec
+    by BFormatSpec spec,
+    bool noAlloc = false
 ) uses alloc {
     let type = ltree.typeOf(in c, through: in t, for: value)
     let v = emitExpr(ref cc, for: ref f, from: ref c, through: in t, at: value)
@@ -1065,9 +1088,12 @@ string formatWithSpec(
         as:
         "{\n    if (s.len > 0) {\n        int64_t k = s.len - 1;\n        while (k > 0 && (s.ptr[k] & 0xC0) == 0x80) k--;\n        uint8_t c = s.ptr[k];\n        int64_t need = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : 4;\n        if (k + need > s.len) s.len = k;\n    }\n    int64_t runes = 0;\n    for (int64_t i = 0; i < s.len; i++) runes += (s.ptr[i] & 0xC0) != 0x80;\n    int64_t gap = width > runes ? width - runes : 0, before = align == 1 ? gap : align == 2 ? gap / 2 : 0;\n    for (int64_t i = 0; i < before; i++) byn_w_char(w, fill);\n    byn_w_str(w, s);\n    for (int64_t i = before; i < gap; i++) byn_w_char(w, fill);\n}\n",
     )
+    if semantics.isString(type) && !spec.debug && spec.radix == 0 && spec.digits < 0 {
+        return $"{pad}(w, {v}, {spec.width}, {spec.fill}u, {align});"
+    }
     let l = loc(in c, by: in f, at: ltree.spanOf(in c, through: in t, for: value))
     let inner = formatInner(ref cc, from: ref c, for: type, at: v, by: spec, to: "sw")
-    if spec.digits > 500 {
+    if !noAlloc && !formatFitsStack(c, for: type, by: spec) {
         return $"{{ byn_writer sv = byn_strbuf_temp(&byn_general); byn_writer* sw = &sv; {inner} {pad}(w, byn_strbuf_text(sv), {spec.width}, {spec.fill}u, {align}); byn_strbuf_release(&sv); }}"
     }
     return $"{{ uint8_t sb[1024]; byn_writer sv = {{sb, 1024, 0, BYN_WRITE_TRUNCATE, {l}}}; byn_writer* sw = &sv; {inner} {pad}(w, (byn_str){{sb, sv.len}}, {spec.width}, {spec.fill}u, {align}); }}"

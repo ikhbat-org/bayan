@@ -1,0 +1,46 @@
+// Audit SEM-M1: `x = y with { ... }` (different base) and `x = x with { owned: ... }` (replacing an owning field)
+// free old storage and are structural changes while `x` is borrowed (BYN3323); `x = x with { plain: ... }` keeps it.
+struct Holder {
+    List<i64> xs
+    i64 n
+}
+
+struct Wrap {
+    Holder h
+
+    void replaceOther(ref this, Holder other) {
+        h = other with { xs: [9] }
+    }
+}
+
+void replaceParam(ref Holder target, Holder other) {
+    target = other with { xs: [8] }
+}
+
+void main() {
+    var x = Holder { xs: [1, 2], n: 0 }
+    let y = Holder { xs: [10], n: 1 }
+    let s1 = x.xs.span
+    x = y with { xs: [3] }
+    print($"{s1[0]}")
+
+    var a = Holder { xs: [4, 5], n: 0 }
+    let s2 = a.xs.span
+    a = a with { xs: [6] }
+    print($"{s2[0]}")
+
+    var keep = Holder { xs: [7, 8], n: 0 }
+    let s3 = keep.xs.span
+    keep = keep with { n: 2 }
+    print($"{s3[0]}")
+
+    var w = Wrap { h: Holder { xs: [1, 2], n: 0 } }
+    let s4 = w.h.xs.span
+    w.replaceOther(y)
+    print($"{s4[0]}")
+
+    var p = Holder { xs: [1, 2], n: 0 }
+    let s5 = p.xs.span
+    replaceParam(ref p, other: y)
+    print($"{s5[0]}")
+}

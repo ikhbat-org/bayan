@@ -547,9 +547,18 @@ Expr parsePrefixed(ref Parser p) {
         return Expr.jumpExpr(Owned(JumpExpr { span: p.spanFrom(start), jump: move jump }))
     }
     if kind == .failKeyword {
-        let _ = p.advance()
+        let keyword = p.advance()
         let span = p.spanFrom(start)
-        let error = parseBinary(ref p, at: precLogicalOr)
+        var Expr error = .none
+        if breaksLine(ref p, at: p.pos) && hasBlankLineBefore(ref p, at: p.pos) {
+            reportBlankLineContinuation(ref p)
+            error = Expr.errorExpr(Owned(ErrorExpr { span: TextSpan { start: p.prevEnd, length: 0 } }))
+        } else {
+            if breaksLine(ref p, at: p.pos) && canStartExpression(p.kind()) && !isStatementKeyword(p.kind()) {
+                reportOnNewLine(ref p, for: keyword)
+            }
+            error = parseBinary(ref p, at: precLogicalOr)
+        }
         let jump = Stmt.failStmt(Owned(FailStmt { span: span, error: move error }))
         return Expr.jumpExpr(Owned(JumpExpr { span: span, jump: move jump }))
     }

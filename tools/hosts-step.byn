@@ -206,9 +206,30 @@ ParseOutcome parseStepArgs(List<string> args) uses alloc {
     return ParseOutcome { options: move o }
 }
 
-/// Runs a command with `Io.run`, returning its exit code (or 1 on spawn error).
-i32 runCmd(string program, by List<string> args) uses alloc, process {
-    let result = Io.run(program, args: args.span) catch return 1
+/// Runs a command with `Io.run`, forwarding stdout and stderr and reporting spawn/signal errors, returning its exit code (or 1 on error).
+i32 runCmd(string program, by List<string> args) uses alloc, console, process {
+    let result = Io.run(program, args: args.span) catch switch {
+        .signaled(let s, let output, let errors) => {
+            if output.length > 0 {
+                Io.stdout.write(output)
+            }
+            if errors.length > 0 {
+                Io.stderr.write(errors)
+            }
+            Io.stderr.write($"hosts-step: `{program}` ended by signal {s}\n")
+            return 128 + s
+        },
+        IoError e => {
+            Io.stderr.write($"hosts-step: cannot run `{program}`: {e}\n")
+            return 1
+        },
+    }
+    if result.stdout.length > 0 {
+        Io.stdout.write(result.stdout)
+    }
+    if result.stderr.length > 0 {
+        Io.stderr.write(result.stderr)
+    }
     return result.exitCode
 }
 
@@ -366,4 +387,16 @@ test "review: --jobs, --disk-gb and --mem are validated" {
     let badMem = parseStepArgs(["--mem", "1G;x", "check"])
     assert(badMem.options is null && badMem.error.contains("--mem"))
     assert(parseStepArgs(["--jobs", "3", "--disk-gb", "20", "--mem", "12G", "check"]).options is not null)
+}
+
+test "audit DR-L6: runCmd returns child exit code and handles spawn failure without panicking" {
+    if Target.os is .windows {
+        return
+    }
+    // Failing child propagates its exit code (and forwards its streams).
+    let rcFail = runCmd("sh", by: ["-c", "echo out-msg; echo err-reason >&2; exit 2"])
+    assert(rcFail == 2)
+    // Nonexistent program returns 1 after reporting the spawn error.
+    let rcMissing = runCmd("/nonexistent/hosts-step-missing-binary", by: [])
+    assert(rcMissing == 1)
 }

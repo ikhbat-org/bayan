@@ -1,0 +1,37 @@
+// mode: debug
+// Audit SEM-M1: `x = y with { owned: ... }` releases `x`'s replaced owning storage without touching `y`;
+// `x = x with { a: ... }` releases only the replaced owning field `a` while preserving un-updated owning field `b`.
+struct Holder {
+    List<i64> xs
+    i64 n
+}
+
+struct Pair {
+    List<i64> a
+    List<i64> b
+    i64 tag
+}
+
+List<i64> fill(i64 n) {
+    var xs = List<i64>()
+    for i in 0..n {
+        xs.append(i + 1)
+    }
+    return xs
+}
+
+void main() {
+    var i64 total = 0
+    var x = Holder { xs: fill(2), n: 0 }
+    let y = Holder { xs: fill(3), n: 10 }
+    var p = Pair { a: fill(2), b: fill(4), tag: 0 }
+    for round in 0..20 {
+        x = y with { xs: fill(round % 5 + 1) }
+        p = p with { a: fill(round % 4 + 1) }
+        p = p with { tag: round }
+        let tmp = Holder { xs: fill(2), n: round }
+        x = move tmp with { n: round + 1 }
+        total += x.xs.length + x.n + y.xs.length + p.a.length + p.b.length + p.tag
+    }
+    print($"total {total}")
+}

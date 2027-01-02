@@ -1,0 +1,20 @@
+// RT-M3: `Io.stdin` read on worker 0 followed by a read on a `.compute` worker wakes the `.compute` fiber
+// on its own worker (Windows `byn_stdin_win.iocp` must not stay pinned to worker 0).
+string readOne() uses console, suspend, alloc {
+    let line = Io.stdin.readLine(max: 64) catch {
+        return "err"
+    }
+    if line is null { return "eof" }
+    return line.trustUnchecked() because "the test's own stdin"
+}
+
+void main() uses console, suspend, alloc {
+    let first = readOne()
+    var second = ""
+    scope(workers: .compute) {
+        let t = spawn readOne()
+        second = t.join()
+    }
+    print($"first={first}")
+    print($"second={second}")
+}

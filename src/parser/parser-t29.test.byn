@@ -98,7 +98,7 @@ test "parser fe5: rolled-back attribute diagnostics keep fix index aligned and p
     assert p.errorCount() == live && elseHasFix
 }
 
-test "parser fe6: speculative scan depth boundary on parentheses and < chains" {
+test "parser fe6: speculative scan depth cap does not false-report BYN1305 on flat code" {
     var okParen = t3ParserOf($"void f() {{ let x = {"(".repeated(200)}1{")".repeated(200)} }}\n")
     let _ = parseCompilationUnit(ref okParen)
     assert !okParen.depthExceeded && okParen.syntaxErrors == 0
@@ -108,14 +108,72 @@ test "parser fe6: speculative scan depth boundary on parentheses and < chains" {
     assert deepParen.depthExceeded && deepParen.lexed.diagnostics.length == 1
         && deepParen.lexed.diagnostics[0].code == "BYN1305"
 
-    var okLt = t3ParserOf($"void f() {{ let x = {"a < ".repeated(200)}a }}\n")
+    var flatList = t3ParserOf($"void f() {{ let xs = [{"a < b, ".repeated(300)}a < b] }}\n")
+    let _ = parseCompilationUnit(ref flatList)
+    assert !flatList.depthExceeded && flatList.syntaxErrors == 0
+
+    var okLt = t3ParserOf($"void f() {{ let x = {"a < ".repeated(260)}a }}\n")
     let _ = parseCompilationUnit(ref okLt)
     assert !okLt.depthExceeded && okLt.syntaxErrors == 0
 
-    var deepLt = t3ParserOf($"void f() {{ let x = {"a < ".repeated(260)}a }}\n")
+    var deepLt = t3ParserOf($"void f() {{ let x = {"a < ".repeated(600)}a }}\n")
     let _ = parseCompilationUnit(ref deepLt)
     assert deepLt.depthExceeded && deepLt.lexed.diagnostics.length == 1
         && deepLt.lexed.diagnostics[0].code == "BYN1305"
+}
+
+test "parser fe-h1: attribute rollback preserves BYN1305 when depth cap is hit" {
+    var broken = t3ParserOf(
+        $"i64 g() => 1\n\n@inline({"(".repeated(600)}1{")".repeated(600)})\ni64 h() => nope )( 5 5\n",
+    )
+    let _ = parseCompilationUnit(ref broken)
+    assert broken.depthExceeded && broken.syntaxErrors == 1 && broken.lexed.diagnostics.length == 1
+        && broken.lexed.diagnostics[0].code == "BYN1305"
+
+    var unobs = t3ParserOf($"@unobservable({"(".repeated(600)}1{")".repeated(600)}) because \"x\"\n")
+    let _ = parseCompilationUnit(ref unobs)
+    assert unobs.depthExceeded && unobs.syntaxErrors == 1 && unobs.lexed.diagnostics.length == 1
+        && unobs.lexed.diagnostics[0].code == "BYN1305"
+
+    var withMain = t3ParserOf($"@inline({"(".repeated(600)}1{")".repeated(600)})\nvoid main() {{ }}\n")
+    let _ = parseCompilationUnit(ref withMain)
+    assert withMain.depthExceeded && withMain.syntaxErrors == 1 && withMain.lexed.diagnostics.length == 1
+        && withMain.lexed.diagnostics[0].code == "BYN1305"
+}
+
+test "parser fe-m2: fail rejects operand across newline in expr and across blank line in stmt" {
+    var exprNl = t3ParserOf("i64 f(i64? a) fails Er => a ?? fail\nEr.port\n")
+    let _ = parseCompilationUnit(ref exprNl)
+    assert exprNl.lexed.diagnostics.length == 1 && exprNl.lexed.diagnostics[0].code == "BYN1803"
+
+    var exprBlank = t3ParserOf("i64 f(i64? a) fails Er => a ?? fail\n\nEr.port\n")
+    let _ = parseCompilationUnit(ref exprBlank)
+    assert exprBlank.lexed.diagnostics.length >= 1 && exprBlank.lexed.diagnostics[0].code == "BYN1300"
+
+    var stmtBlank = t3ParserOf("void f() fails Er {\n    fail\n\n    Er.port\n}\n")
+    let _ = parseCompilationUnit(ref stmtBlank)
+    assert stmtBlank.lexed.diagnostics.length >= 1 && stmtBlank.lexed.diagnostics[0].code == "BYN1300"
+
+    var stmtNl = t3ParserOf("void f() fails Er {\n    fail\n    Er.port\n}\n")
+    let _ = parseCompilationUnit(ref stmtNl)
+    assert stmtNl.lexed.diagnostics.length == 1 && stmtNl.lexed.diagnostics[0].code == "BYN1803"
+
+    var parenOk = t3ParserOf("i64 f(i64? a) fails Er => (a ?? fail\nEr.port)\n")
+    let _ = parseCompilationUnit(ref parenOk)
+    assert parenOk.lexed.diagnostics.length == 0
+}
+
+test "parser fe-l3: blank line after field = or fn/property => reports BYN1300" {
+    var bad = t3ParserOf("struct S {\n    i64 a =\n\n    3\n    i64 p =>\n\n    4\n}\ni64 f() =>\n\n3\n")
+    let _ = parseCompilationUnit(ref bad)
+    assert bad.lexed.diagnostics.length == 3
+        && bad.lexed.diagnostics[0].code == "BYN1300"
+        && bad.lexed.diagnostics[1].code == "BYN1300"
+        && bad.lexed.diagnostics[2].code == "BYN1300"
+
+    var ok = t3ParserOf("struct S {\n    i64 a =\n    3\n    i64 p =>\n    4\n}\ni64 f() =>\n3\n")
+    let _ = parseCompilationUnit(ref ok)
+    assert ok.lexed.diagnostics.length == 0
 }
 
 test "parser fe9: bare CR ends comments, separates statements, and detects blank lines" {

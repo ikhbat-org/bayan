@@ -404,6 +404,16 @@ public struct Parser {
     }
 
     void restoreReports(ref this, from DiagMark mark) {
+        var Diagnostic? depthDiag = null
+        if depthExceeded {
+            let depthCode = codeText(.nestingTooDeep)
+            for i in mark.diagnostics..lexed.diagnostics.length {
+                if lexed.diagnostics[i].code == depthCode {
+                    depthDiag = lexed.diagnostics[i]
+                    break
+                }
+            }
+        }
         while lexed.diagnostics.length > mark.diagnostics {
             let _ = lexed.diagnostics.removeLast()
         }
@@ -415,6 +425,11 @@ public struct Parser {
         parserMaxFixEnd = mark.parserMaxFixEnd
         syntaxErrors = mark.syntaxErrors
         lastErrorAt = mark.lastErrorAt
+        if depthDiag is not null {
+            lastErrorAt = depthDiag.span.start
+            syntaxErrors += 1
+            let _ = pushReport(depthDiag)
+        }
     }
 
     string describe(ref this, Token token) {

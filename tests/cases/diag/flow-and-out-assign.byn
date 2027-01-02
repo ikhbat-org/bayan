@@ -1,0 +1,50 @@
+// Audit SEM-L2: definite assignment tracks separate true/false states across `&&`, `||`, `!`, and `?:`, so
+// `if a && get(out v)` assigns `v` in the `then` branch without false BYN3004 while still reporting BYN3004
+// on paths where `get(out v)` may not have run.
+bool get(out i64 v) {
+    v = 42
+    return true
+}
+
+void okCases(bool a) {
+    var i64 v1
+    if a && get(out v1) {
+        print($"{v1}")
+    }
+    var i64 v2
+    if a && get(out v2) && v2 > 0 {
+        print($"{v2}")
+    }
+    var i64 v3
+    if !(a && get(out v3)) {
+        return
+    }
+    print($"{v3}")
+    var i64 v4
+    if !a || !get(out v4) {
+        return
+    }
+    print($"{v4}")
+    var i64 v5
+    while a && get(out v5) {
+        print($"{v5}")
+        break
+    }
+    var i64 v6
+    let _ = (a && get(out v6)) ? v6 : 0
+}
+
+void badCases(bool a) {
+    var i64 b1
+    if a && get(out b1) {
+    } else {
+        print($"{b1}")
+    }
+    var i64 b2
+    if a || get(out b2) {
+        print($"{b2}")
+    }
+    var i64 b3
+    let _ = a && get(out b3)
+    print($"{b3}")
+}

@@ -1,0 +1,21 @@
+// Audit SEM-L1: compile-time `requires` evaluation must check target integer range so overflowing arithmetic
+// (`100 + 100` in `i8`, `-(-128)` in `i8`) is left to the run-time check (BYN4300 when unhandled) instead of
+// silently eliding the check or falsely folding with unbounded precision.
+struct SumI8 {
+    i8 a
+    i8 b
+    requires a + b > 0
+}
+
+struct NegI8 {
+    i8 a
+    requires -a > 0
+}
+
+void main() {
+    let _ = SumI8 { a: 50, b: 50 }
+    let _ = SumI8 { a: -50, b: 10 }
+    let _ = SumI8 { a: 100, b: 100 }
+    let _ = SumI8 { a: -100, b: -100 }
+    let _ = NegI8 { a: -128 }
+}

@@ -129,7 +129,8 @@ test "parser t29: rare statement forms" {
             == 14
             Function f() -> void
               Block
-                Fail .a
+                Fail <error>
+            [BYN1300 15+0]
             == 15
             Function f() -> void
               Block

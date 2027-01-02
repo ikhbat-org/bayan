@@ -1,0 +1,95 @@
+// os: unix
+// RT-M1: opening a `SignalReceiver` for `.terminate`, starting an `Io.start` child, and closing the receiver
+// must keep fatal-signal child forwarding active when `SIGTERM` arrives later.
+extern c {
+    c_int pipe(c_int* fds)
+    c_int fork()
+    c_int close(c_int fd)
+    c_long read(c_int fd, u8* buf, c_size n)
+    c_long write(c_int fd, readonly u8* buf, c_size n)
+    c_int kill(c_int pid, c_int sig)
+    c_int waitpid(c_int pid, c_int* status, c_int options)
+    c_int pause()
+    void _exit(c_int code)
+}
+
+void runWorker(c_int readyRd, c_int readyWr) {
+    unsafe because "close parent read end of pipe in child" {
+        let _ = close(readyRd)
+    }
+    let r = Signals.open([.terminate]) catch {
+        unsafe because "exit child on open failure" { _exit(c_int(2)) }
+        return
+    }
+    let child = Io.start("sh", args: ["-c", "printf '%d\\n' $$; exec sleep 30"]) catch {
+        unsafe because "exit child on start failure" { _exit(c_int(3)) }
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 32) catch {
+        unsafe because "exit child on read failure" { _exit(c_int(5)) }
+        return
+    }
+    if line is null {
+        unsafe because "exit child on eof" { _exit(c_int(6)) }
+        return
+    }
+    let string pidText = line.trustUnchecked() because "the test's own child pid"
+    r.close()
+    unsafe because "signal parent that child is running and receiver is closed" {
+        let _ = write(readyWr, pidText.bytes.pointer, c_size(pidText.length))
+        let _ = close(readyWr)
+        let _ = pause()
+        _exit(c_int(7))
+    }
+}
+
+void main() {
+    let ready = stackalloc c_int[2]
+    var i64 worker = -1
+    unsafe because "pipe and fork before spawning threads" {
+        if i64(pipe(ready.pointer)) != 0 {
+            print("pipe failed")
+            return
+        }
+        worker = i64(fork())
+    }
+    if worker < 0 {
+        print("fork failed")
+        return
+    }
+    if worker == 0 {
+        runWorker(ready[0], readyWr: ready[1])
+        unsafe because "exit worker if runWorker returned early" { _exit(c_int(4)) }
+        return
+    }
+    unsafe because "close child write end of pipe in parent" {
+        let _ = close(ready[1])
+    }
+    let buf = stackalloc u8[32]
+    var i64 got = 0
+    unsafe because "read grandchild pid from ready pipe" {
+        let n = i64(read(ready[0], buf.pointer, c_size(32)))
+        let _ = close(ready[0])
+        if n > 0 { got = n }
+    }
+    var i64 grandPid = 0
+    for i in 0..got {
+        let b = buf[i]
+        if b >= 0x30 && b <= 0x39 { grandPid = grandPid * 10 + i64(b) - 48 }
+    }
+    let status = stackalloc c_int[1]
+    unsafe because "send SIGTERM to worker and reap it" {
+        let _ = kill(c_int(worker), c_int(15))
+        let _ = waitpid(c_int(worker), status.pointer, c_int(0))
+    }
+    let termSig = i64(status[0]) & 0x7F
+    var bool alive = false
+    if grandPid > 0 {
+        unsafe because "check whether grandchild exited" {
+            alive = i64(kill(c_int(grandPid), c_int(0))) == 0
+            if alive { let _ = kill(c_int(grandPid), c_int(9)) }
+        }
+    }
+    print($"worker sig={termSig} grandchild gone={!alive}")
+}

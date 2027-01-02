@@ -228,6 +228,7 @@ Decl parseFieldOrProperty(
     }
     endPointerDeferral(ref p, from: deferredAt, by: outerDefer, for: allowed)
     if p.accept(.fatArrow) {
+        reportBlankLineContinuation(ref p)
         let body = parseExpression(ref p)
         expectEnd(ref p)
         return Decl.propertyDecl(Owned(PropertyDecl {
@@ -257,6 +258,7 @@ Decl parseFieldOrProperty(
     }
     var Expr init = .none
     if p.accept(.equals) {
+        reportBlankLineContinuation(ref p)
         init = parseExpression(ref p)
     }
     var rules = parseRequiresLines(ref p)

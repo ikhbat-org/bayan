@@ -5633,7 +5633,7 @@ T37Changes directChanges(ref Ctx c, for FuncId fn) {
             case .assign:
                 let target = c.bAssigns[i].target
                 if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(c, for: target))
-                        && boundKind(t25StripConversions(c, for: c.bAssigns[i].value)) != .withExpr {
+                        && !t25WithKeepsStorage(c, to: target, from: c.bAssigns[i].value) {
                     let field = thisFieldSymbol(c, for: target)
                     if field != -1 && !t37HasId(fields, for: field) {
                         fields.append(field)

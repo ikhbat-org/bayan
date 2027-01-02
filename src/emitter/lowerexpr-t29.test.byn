@@ -938,9 +938,9 @@ test "emitter t29: a probed condition that never returns has no outcome counters
     let expected = """
     void byn_main__f(void) {
     #line 31 "t29.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
     #line 32 "t29.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
     #line 32 "t29.byn"
         (void)byn_panic_str(BYN_STR("a", 1), byn_file_0, 32);
     }

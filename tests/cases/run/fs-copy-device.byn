@@ -1,0 +1,9 @@
+// os: unix
+// RT-L1: `Fs.copy` to a non-regular file (e.g. `/dev/null`) succeeds without failing on `ftruncate` or `fchmod`.
+void main() uses fs, console, alloc fails IoError {
+    let u8[3] data = [0x61, 0x62, 0x63]
+    try Io.writeFile("fs-copy-device.tmp", data.span)
+    try Fs.copy("fs-copy-device.tmp", to: "/dev/null")
+    print($"source kept: {Fs.fileExists("fs-copy-device.tmp")}")
+    try Io.remove("fs-copy-device.tmp")
+}

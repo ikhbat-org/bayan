@@ -387,10 +387,35 @@ BExpr ldStableLowered(ref Ctx c, to ref LCtx l, for BExpr e) uses alloc {
     )
 }
 
+/// Whether `a` and `b` name the same static place (local, `this`, field chain, or tuple element chain).
+bool ldSamePlace(Ctx c, for BExpr a, by BExpr b) {
+    let ca = ldStrip(in c, for: a)
+    let cb = ldStrip(in c, for: b)
+    return false if ltree.isLowered(ca) || ltree.isLowered(cb)
+    let ka = semantics.boundKind(ca)
+    return false if ka != semantics.boundKind(cb)
+    let ia = i64(ca & 0xFFFFFFFF)
+    let ib = i64(cb & 0xFFFFFFFF)
+    switch ka {
+        case .local:
+            return c.bLocals[ia].local == c.bLocals[ib].local
+        case .thisRef:
+            return true
+        case .field:
+            return c.bFields[ia].field == c.bFields[ib].field
+                && ldSamePlace(c, for: c.bFields[ia].receiver, by: c.bFields[ib].receiver)
+        case .tupleElement:
+            return c.bTupleElements[ia].index == c.bTupleElements[ib].index
+                && ldSamePlace(c, for: c.bTupleElements[ia].receiver, by: c.bTupleElements[ib].receiver)
+        default:
+            return false
+    }
+}
+
 /// Before `target = value` (both lowered; `source` is the bound value): a place that owns `List` or `Map` storage
-/// releases its old value. Skipped for `x = x with { … }` and any other `with` (its new value may share the old
-/// storage), for a local that does not own its value, and for a place that cannot be named twice (the old value then
-/// stays allocated, as before). Returns the place to store into: `target`, or the same place with its index held.
+/// releases its old value. For a self-`with` (`x = x with { … }`), only replaced owning fields are released so carried-
+/// over storage stays live; a `with` from any other base (`x = y with { … }`) releases `target` in full. Returns the
+/// place to store into: `target`, or the same place with its index held.
 BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr source, at TextSpan span) uses alloc {
     return target if ltree.isLowered(target) || l.generator >= 0
     let text = ldTextCompanion(c, through: in l, for: target)
@@ -404,7 +429,48 @@ BExpr ldBeforeAssign(ref Ctx c, through ref LCtx l, to BExpr target, from BExpr 
         && !((ldResultErrorOwns(c, for: held) || ltree.resultErrorOwns(c, for: held))
             && semantics.boundKind(target) == .local)
     let core = ldStrip(in c, for: source)
-    return target if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr
+    if !ltree.isLowered(core) && semantics.boundKind(core) == .withExpr {
+        let wi = i64(core & 0xFFFFFFFF)
+        if ldSamePlace(c, for: target, by: c.bWiths[wi].target) {
+            var BExpr place = -1
+            if semantics.boundKind(target) == .local {
+                let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
+                if ldRegistered(in l, for: local)
+                        || (c.locals[local].isParameter && c.locals[local].modifier == .refKeyword
+                            && ldOwnsHeap(c, for: held)) {
+                    place = target
+                }
+            } else {
+                place = ldStablePlace(ref c, through: ref l, for: target)
+            }
+            if place != -1 {
+                var released = List<semantics.FieldId>()
+                var updated = List<semantics.FieldId>()
+                for u in c.bWiths[wi].updates {
+                    updated.append(u.field)
+                }
+                for f in updated {
+                    continue if !ldOwnsHeap(c, for: c.fields[f].type)
+                    var seen = false
+                    for r in released {
+                        if r == f {
+                            seen = true
+                            break
+                        }
+                    }
+                    continue if seen
+                    released.append(f)
+                    let field = semantics.addField(
+                        ref c,
+                        from: LdBField { span: span, receiver: place, field: f },
+                    )
+                    ldReleasePlace(ref c, through: ref l, at: span, for: field)
+                }
+                return place
+            }
+            return target
+        }
+    }
     if semantics.boundKind(target) == .local {
         let local = c.bLocals[i64(target & 0xFFFFFFFF)].local
         if ldRegistered(in l, for: local) {

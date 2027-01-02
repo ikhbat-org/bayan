@@ -398,15 +398,19 @@ Decl parseDeclaration(ref Parser p, bool topLevel, for TextSpan? structName) {
         // with the first pass's diagnostics dropped so the second reports each once.
         if p.kindAt(attributesAt) == .at {
             p.restoreReports(from: diagMark)
-            p.prevEnd = attributesPrevEnd
-            p.pos = attributesAt
-            attributes = List<AttributeSyntax>()
+            if !p.depthExceeded {
+                p.prevEnd = attributesPrevEnd
+                p.pos = attributesAt
+                attributes = List<AttributeSyntax>()
+            }
         }
-        let statement = parseStatement(ref p)
-        let span = stmtSpan(in statement)
-        decl = Decl.globalStatement(
-            Owned(GlobalStatement { span: span, statement: move statement, doc: doc, attributes: move attributes }),
-        )
+        unless p.depthExceeded {
+            let statement = parseStatement(ref p)
+            let span = stmtSpan(in statement)
+            decl = Decl.globalStatement(
+                Owned(GlobalStatement { span: span, statement: move statement, doc: doc, attributes: move attributes }),
+            )
+        }
     }
     p.inExtern = outerExtern
     return decl
@@ -1458,6 +1462,7 @@ FunctionDecl parseFunction(
         p.blockDepth = outer
         lintFunctionLength(ref p, at: stmtSpan(in body))
     } else if p.accept(.fatArrow) {
+        reportBlankLineContinuation(ref p)
         expressionBody = parseExpression(ref p)
         expectEnd(ref p)
     } else if allowNoBody && endsBefore(ref p, at: p.pos) {

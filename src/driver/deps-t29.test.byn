@@ -598,32 +598,34 @@ test "deps t29: the --dep, BAYAN_DEPS and BAYAN_DEPS_UNPINNED readers" {
 }
 
 test "deps t29: in process, a pinned dependency is checked against its rev" {
-    let root = Path.fullPath(Test.tempDir())
-    depT29Fixture(root, by: ", rev: \"v1\"")
-    let midad = Path.combine(root, "midad")
-    let lawh = Path.combine(root, "lawh")
-    var d = newDCtx()
-    assert checkCommand(["check", midad], by: d) == exitOk
-    assert buildCommand(["build", midad], by: ref d) == exitOk
-    assert depsCommand(["deps", midad], by: d) == exitOk
-    assert depsCommand(["deps", midad, "--dep", $"local/lawh={lawh}"], by: d) == exitOk
-    assert depsCommand(["deps", midad, "extra"], by: d) == exitUsage
-    assert depsCommand(["deps", midad, "--dep", "x"], by: d) == exitUsage
-    assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
-    assert checkCommand(["check", "--dep-unpinned", "local/other", midad], by: d) == exitUsage
-    assert checkCommand(["check", "--dep", $"local/other={lawh}", midad], by: d) == exitUsage
-    // a file of a package that is no project directory reads the graph above it
-    assert t5DepsPlain(Path.combine(midad, "src/app/main.byn")) is not null
-    assert !t5DepHasLink(lawh)
-    // an uncommitted change
-    goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
-    assert checkCommand(["check", midad], by: d) == exitFailure
-    assert buildCommand(["build", midad], by: ref d) == exitFailure
-    // another commit than the rev's
-    assert depT29Git(lawh, by: ["add", "-A"]) == 0
-    assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
-    assert checkCommand(["check", midad], by: d) == exitFailure
-    assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
-    goldenWrite(root, for: "midad/package.byn", as: "Package { name: 3 }\n")
-    assert depsCommand(["deps", midad], by: d) == exitFailure
+    provide io: Io.Evented(workers: 1) {
+        let root = Path.fullPath(Test.tempDir())
+        depT29Fixture(root, by: ", rev: \"v1\"")
+        let midad = Path.combine(root, "midad")
+        let lawh = Path.combine(root, "lawh")
+        var d = newDCtx()
+        assert checkCommand(["check", midad], by: d) == exitOk
+        assert buildCommand(["build", midad], by: ref d) == exitOk
+        assert depsCommand(["deps", midad], by: d) == exitOk
+        assert depsCommand(["deps", midad, "--dep", $"local/lawh={lawh}"], by: d) == exitOk
+        assert depsCommand(["deps", midad, "extra"], by: d) == exitUsage
+        assert depsCommand(["deps", midad, "--dep", "x"], by: d) == exitUsage
+        assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
+        assert checkCommand(["check", "--dep-unpinned", "local/other", midad], by: d) == exitUsage
+        assert checkCommand(["check", "--dep", $"local/other={lawh}", midad], by: d) == exitUsage
+        // a file of a package that is no project directory reads the graph above it
+        assert t5DepsPlain(Path.combine(midad, "src/app/main.byn")) is not null
+        assert !t5DepHasLink(lawh)
+        // an uncommitted change
+        goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
+        assert checkCommand(["check", midad], by: d) == exitFailure
+        assert buildCommand(["build", midad], by: ref d) == exitFailure
+        // another commit than the rev's
+        assert depT29Git(lawh, by: ["add", "-A"]) == 0
+        assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
+        assert checkCommand(["check", midad], by: d) == exitFailure
+        assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
+        goldenWrite(root, for: "midad/package.byn", as: "Package { name: 3 }\n")
+        assert depsCommand(["deps", midad], by: d) == exitFailure
+    }
 }

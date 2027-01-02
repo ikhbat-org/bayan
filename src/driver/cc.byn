@@ -680,10 +680,130 @@ List<string> ccCommandArguments(in List<string> compiler, by in CcOptions o) use
     return args
 }
 
+/// Byte length of the longest prefix of `bytes` that does not end inside an incomplete multi-byte UTF-8 sequence.
+i64 ccUtf8CompleteEnd(ReadOnlySpan<u8> bytes) {
+    let n = bytes.length
+    return 0 if n == 0
+    var i64 steps = 0
+    var i64 i = n - 1
+    while i >= 0 && steps < 3 {
+        let b = bytes[i]
+        return n if b < 0x80
+        if (b & 0xC0) != 0x80 {
+            var i64 need = 1
+            if (b & 0xE0) == 0xC0 {
+                need = 2
+            } else if (b & 0xF0) == 0xE0 {
+                need = 3
+            } else if (b & 0xF8) == 0xF0 {
+                need = 4
+            }
+            return i if n - i < need
+            return n
+        }
+        steps += 1
+        i -= 1
+    }
+    return n
+}
+
+/// Streams a `bayan cc` child stream directly to stdout or stderr in 64 KiB chunks without truncation or unbounded buffering,
+/// carrying incomplete trailing UTF-8 sequences across chunk boundaries (docs/memory-leaks.md rule 4).
+void ccRelayStream(move ChildReader reader, bool toErr) uses alloc, console, process, suspend {
+    let r = move reader
+    let buffer = Untrusted(stackalloc u8[65536])
+    var carry = List<u8>()
+    var combined = List<u8>()
+    while true {
+        let chunk = r.read(to: buffer) catch break
+        if chunk is null {
+            break
+        }
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "C compiler stream bytes relayed verbatim"
+        if carry.length == 0 {
+            let split = ccUtf8CompleteEnd(bytes)
+            if split > 0 {
+                using let arena = Arena()
+                provide allocator: arena {
+                    let text = Utf8.decode(bytes[0..split], invalid: .replace)
+                    if toErr {
+                        Io.stderr.write(text)
+                    } else {
+                        Io.stdout.write(text)
+                    }
+                }
+            }
+            for k in split..bytes.length {
+                carry.append(bytes[k])
+            }
+        } else {
+            combined.clear()
+            for b in carry {
+                combined.append(b)
+            }
+            carry.clear()
+            for b in bytes {
+                combined.append(b)
+            }
+            let split = ccUtf8CompleteEnd(combined.span)
+            if split > 0 {
+                using let arena = Arena()
+                provide allocator: arena {
+                    let text = Utf8.decode(combined.span[0..split], invalid: .replace)
+                    if toErr {
+                        Io.stderr.write(text)
+                    } else {
+                        Io.stdout.write(text)
+                    }
+                }
+            }
+            for k in split..combined.length {
+                carry.append(combined[k])
+            }
+        }
+    }
+    if carry.length > 0 {
+        using let arena = Arena()
+        provide allocator: arena {
+            let text = Utf8.decode(carry.span, invalid: .replace)
+            if toErr {
+                Io.stderr.write(text)
+            } else {
+                Io.stdout.write(text)
+            }
+        }
+    }
+}
+
+/// Runs `child` while streaming stdout and stderr to the parent's streams within `limit` ms.
+i32 ccRunStreaming(move Child child, until i64 limit, to ref string waitErr)
+        uses alloc, console, process, suspend
+        fails DeadlineError {
+    let ch = move child
+    if let sin = ch.takeStdin() {
+        sin.close()
+    }
+    let stdoutPipe = ch.takeStdout() ?? return exitToolchain
+    let stderrPipe = ch.takeStderr() ?? return exitToolchain
+    var i32 exitCode = exitToolchain
+    scope(timeout: Milliseconds(limit)) {
+        spawn ccRelayStream(move stdoutPipe, toErr: false)
+        spawn ccRelayStream(move stderrPipe, toErr: true)
+        exitCode = ch.wait() catch switch {
+            .signaled(let s, _, _) => 128 + s,
+            IoError e => {
+                waitErr = $"{e}"
+                return exitToolchain
+            },
+        }
+    }
+    return exitCode
+}
+
 /// Spec 034: `bayan cc [--target <name>] [--mode debug|safe|fast] [--cpu baseline|native] [--] <compiler args>…`. Runs the compiler
 /// `bayan build` uses (`t5FindCompiler`), refused as the build refuses it (`ccRefusal`, exit 4), with `ccCommandArguments`, the
-/// build's zig cache (`zigCacheEnv`), and the compile timeout (`t9CompileTimeout`). The compiler's output and exit code are passed through.
-i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process {
+/// dedicated evicted zig cache (`zigCacheEnvCc`), and the compile timeout (`t9CompileTimeout`). Streams stdout and stderr without truncation.
+i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, env, fs, process, suspend {
     let o = ccParse(in kept) ?? return exitUsage
     let compiler = t5FindCompiler()
     let resolved = o.target ?? targetHost()
@@ -695,26 +815,22 @@ i32 ccCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console, e
     }
     let args = ccCommandArguments(in compiler, by: in o)
     let limit = t9CompileTimeout() / 1000000
-    let r = Io.run(compiler[0], args.span, env: zigCacheEnv(compiler), timeout: Milliseconds(limit)) catch switch {
-        .timeout(_, let output, let errors) => {
-            Io.stdout.write(output)
-            Io.stderr.write(errors)
-            ccReportToolchainBy(NativeBuild { errors: t9TimedOut(limit) }, by: in symbols)
-            return exitToolchain
-        },
-        .signaled(let s, let output, let errors) => {
-            Io.stdout.write(output)
-            Io.stderr.write(errors)
-            return 128 + s
-        },
+    let child = Io.start(compiler[0], args: args.span, env: zigCacheEnvCc(compiler)) catch switch {
         IoError e => {
             ccReportToolchainBy(ccUnstartable(in compiler, for: resolved, by: $"{e}"), by: in symbols)
             return exitToolchain
         },
     }
-    Io.stdout.write(r.stdout)
-    Io.stderr.write(r.stderr)
-    return r.exitCode
+    var waitErr = ""
+    let exitCode = ccRunStreaming(move child, until: limit, to: ref waitErr) catch {
+        ccReportToolchainBy(NativeBuild { errors: t9TimedOut(limit) }, by: in symbols)
+        return exitToolchain
+    }
+    if waitErr.length > 0 {
+        ccReportToolchainBy(ccUnstartable(in compiler, for: resolved, by: waitErr), by: in symbols)
+        return exitToolchain
+    }
+    return exitCode
 }
 
 /// `ccFlags` for `compiler` and `triple` starts with `ccTargetFlags` and has more after it.

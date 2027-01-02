@@ -1084,9 +1084,27 @@ u64 fnvMix(u64 h, by ReadOnlySpan<u8> bytes) {
 /// Mixes `n` into a 64-bit FNV-1a hash.
 u64 fnvMixI64(u64 h, by i64 n) uses alloc => fnvMix(h, by: $"{n}\0".bytes)
 
+/// True when `dir` or any ancestor directory (up to 64 levels) contains a `package.byn`.
+bool hasAncestorManifest(string dir) uses alloc, fs {
+    var cur = Path.fullPath(dir)
+    for _ in 0..64 {
+        return true if Fs.fileExists(Path.combine(cur, "package.byn"))
+        let parent = Path.directoryName(cur) ?? break
+        break if parent.length == 0 || parent == cur
+        cur = parent
+    }
+    return false
+}
+
+/// True when `path` can be listed as a directory (including a symlink to a directory).
+bool isDirPath(string path) uses alloc, fs {
+    let _ = Io.listDir(path) catch return false
+    return true
+}
+
 /// Bounded stat-only workspace fingerprint for the in-memory code-graph cache (docs/memory-leaks.md Rule 1).
-/// Returns null when the walk exceeds its budget or when `package.byn` declares external dependencies (letting
-/// `bayan query`'s dependency-aware on-disk index cache handle it).
+/// Matches `bayan query`'s file set: returns null when `path` lies inside an enclosing package, when `package.byn`
+/// declares external dependencies, when a symlinked source file or directory is found, or when the walk exceeds its budget.
 u64? workspaceStatStamp(string path, by string exe) uses alloc, fs {
     var u64 h = 14695981039346656037
     h = fnvMix(h, by: exe.bytes)
@@ -1095,43 +1113,59 @@ u64? workspaceStatStamp(string path, by string exe) uses alloc, fs {
         h = fnvMixI64(h, by: Fs.fileSize(exe) catch -1)
         h = fnvMixI64(h, by: (Fs.modified(exe) catch Instant.fromNanos(0)).nanos)
     }
-    if Fs.fileExists(path) {
-        let dir = Path.directoryName(path) ?? "."
-        return null if Fs.fileExists(Path.combine(dir, "package.byn"))
-        h = fnvMix(h, by: path.bytes)
-        h = fnvMix(h, by: "\0".bytes)
-        let sz = Fs.fileSize(path) catch return null
-        let mt = (Fs.modified(path) catch return null).nanos
-        h = fnvMixI64(h, by: sz)
-        h = fnvMixI64(h, by: mt)
-        return h
-    }
-    let manifestPath = Path.combine(path, "package.byn")
-    if Fs.fileExists(manifestPath) {
-        let manifestText = Io.readText(manifestPath) catch return null
-        return null if manifestText.contains("path:")
-    }
+    let full = Path.fullPath(path)
     var files = List<string>()
-    var queue = List<string>()
-    queue.append(path)
-    var i64 head = 0
-    var i64 dirCount = 0
-    while head < queue.length {
-        let cur = queue[head]
-        head += 1
-        dirCount += 1
-        return null if dirCount > statWalkMaxDirs
-        let entries = Fs.entries(cur) catch return null
+    if Fs.fileExists(full) {
+        let dir = Path.directoryName(full) ?? "."
+        return null if hasAncestorManifest(dir)
+        // A loose file outside a package compiles alongside all `.byn` siblings in `dir`.
+        let entries = Fs.entries(dir) catch return null
         for e in entries {
-            continue if e.kind is .symlink
-            if e.kind is .directory {
-                continue if e.hidden || e.name.startsWith(".")
-                continue if e.name is "tmp" or "out" or "dist" or "build" or "node_modules"
-                queue.append(Path.combine(cur, e.name))
-            } else if e.kind is .file {
-                if e.name.endsWith(".byn") || e.name == "bayan.lock" {
-                    return null if files.length >= statWalkMaxFiles
-                    files.append(Path.combine(cur, e.name))
+            return null if e.kind is .symlink && e.name.endsWith(".byn")
+            if e.kind is .file && e.name.endsWith(".byn") {
+                return null if files.length >= statWalkMaxFiles
+                files.append(Path.combine(dir, e.name))
+            }
+        }
+    } else {
+        let manifestPath = Path.combine(full, "package.byn")
+        if Fs.fileExists(manifestPath) {
+            let manifestText = Io.readText(manifestPath) catch return null
+            return null if manifestText.contains("path:")
+        } else if let parent = Path.directoryName(full) {
+            // A subdirectory inside an enclosing package (e.g. `src/app`): delegate to `bayan query`.
+            return null if parent.length > 0 && parent != full && hasAncestorManifest(parent)
+        }
+        var queue = List<string>()
+        queue.append(full)
+        var i64 head = 0
+        var i64 dirCount = 0
+        while head < queue.length {
+            let cur = queue[head]
+            head += 1
+            dirCount += 1
+            return null if dirCount > statWalkMaxDirs
+            let entries = Fs.entries(cur) catch return null
+            for e in entries {
+                if e.kind is .symlink {
+                    continue if e.hidden || e.name.startsWith(".")
+                    continue if e.name == "node_modules"
+                    continue if cur == full && (e.name is "tmp" or "out" or "dist" or "build")
+                    if e.name.endsWith(".byn") || e.name == "bayan.lock" || isDirPath(Path.combine(cur, e.name)) {
+                        return null
+                    }
+                    continue
+                }
+                if e.kind is .directory {
+                    continue if e.hidden || e.name.startsWith(".")
+                    continue if e.name == "node_modules"
+                    continue if cur == full && (e.name is "tmp" or "out" or "dist" or "build")
+                    queue.append(Path.combine(cur, e.name))
+                } else if e.kind is .file {
+                    if e.name.endsWith(".byn") || e.name == "bayan.lock" {
+                        return null if files.length >= statWalkMaxFiles
+                        files.append(Path.combine(cur, e.name))
+                    }
                 }
             }
         }
@@ -1378,4 +1412,55 @@ test "Server.run exits 1 on a transport read error and 0 on clean EOF" {
     assert(s.run(ref eof) == 0)
     var err = transport.Transport.failing()
     assert(s.run(ref err) == 1)
+}
+
+test "audit DR-M3 & DR-M4: workspaceStatStamp covers loose siblings, src/build, nested package dirs, and symlinks" {
+    let base = Path.combine(Path.fullPath("tmp"), $"mcp-audit-m3-m4-{Instant.now().nanos}")
+    let loose = Path.combine(base, "loose")
+    let pkg = Path.combine(base, "pkg")
+    let pkgBuild = Path.combine(pkg, "src/build")
+    let pkgApp = Path.combine(pkg, "src/app")
+    Io.createDirectory(loose) catch { panic("mkdir loose") }
+    Io.createDirectory(pkgBuild) catch { panic("mkdir pkgBuild") }
+    Io.createDirectory(pkgApp) catch { panic("mkdir pkgApp") }
+    let looseA = Path.combine(loose, "a.byn")
+    let looseB = Path.combine(loose, "b.byn")
+    Io.writeFile(looseA, "void main() {}\n".bytes) catch { panic("write a") }
+    Io.writeFile(looseB, "i64 x() => 1\n".bytes) catch { panic("write b") }
+    Io.writeFile(Path.combine(pkg, "package.byn"), "Package { name: \"local/m3\", version: \"0.1.0\" }\n".bytes) catch {
+        panic("write pkg")
+    }
+    Io.writeFile(Path.combine(pkgApp, "main.byn"), "void main() {}\n".bytes) catch { panic("write main") }
+    let buildMod = Path.combine(pkgBuild, "mod.byn")
+    Io.writeFile(buildMod, "i64 k() => 1\n".bytes) catch { panic("write mod") }
+
+    // Row 1: loose file stamp changes when sibling `b.byn` changes.
+    let s1 = workspaceStatStamp(looseA, by: "bayan")
+    assert(s1 is not null)
+    Io.writeFile(looseB, "i64 x() => 12345\n".bytes) catch { panic("update b") }
+    let s2 = workspaceStatStamp(looseA, by: "bayan")
+    assert(s2 is not null && s2 != s1)
+
+    // Row 2: package stamp changes when `src/build/mod.byn` changes (build only skipped at root).
+    let p1 = workspaceStatStamp(pkg, by: "bayan")
+    assert(p1 is not null)
+    Io.writeFile(buildMod, "i64 k() => 99999\n".bytes) catch { panic("update mod") }
+    let p2 = workspaceStatStamp(pkg, by: "bayan")
+    assert(p2 is not null && p2 != p1)
+
+    // Row 3: subdirectory or file inside an enclosing package returns null.
+    assert(workspaceStatStamp(pkgApp, by: "bayan") is null)
+    assert(workspaceStatStamp(Path.combine(pkgApp, "main.byn"), by: "bayan") is null)
+
+    // DR-M4: symlinked `.byn` file returns null for both package and loose file.
+    if !(Target.os is .windows) {
+        let ext = Path.combine(base, "ext.byn")
+        Io.writeFile(ext, "i64 z() => 0\n".bytes) catch { panic("write ext") }
+        let _ = Io.run("ln", args: ["-s", ext, Path.combine(pkgApp, "linked.byn")]) catch { panic("ln pkg") }
+        assert(workspaceStatStamp(pkg, by: "bayan") is null)
+        let _ = Io.run("ln", args: ["-s", ext, Path.combine(loose, "linked.byn")]) catch { panic("ln loose") }
+        assert(workspaceStatStamp(looseA, by: "bayan") is null)
+    }
+
+    let _ = Io.run("rm", args: ["-rf", base]) catch { return }
 }
