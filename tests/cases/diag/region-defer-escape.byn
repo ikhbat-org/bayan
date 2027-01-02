@@ -1,0 +1,107 @@
+// SR-A: deferred mutations that run after a borrowed value escapes (`return`, `fail`, `out`, `ref this`, arena `reset`)
+// or outlives its block must report BYN3323; valid controls (`defer failing` on normal return, post-return `defer`,
+// non-escaping local use, cleared `out`, and pre-loan non-deferred mutation) must pass cleanly.
+union error ViewError {
+    bad(ReadOnlySpan<i64> at)
+}
+
+ReadOnlySpan<i64> viewRef(ref List<i64> xs) uses alloc {
+    defer {
+        xs.append(99)
+    }
+    return xs.span
+}
+
+struct Box {
+    List<i64> xs
+
+    ReadOnlySpan<i64> viewField(ref this) uses alloc {
+        defer this.xs.clear()
+        return this.xs.span
+    }
+}
+
+ReadOnlySpan<i64> viewLocal(ref List<i64> xs) uses alloc {
+    defer {
+        xs.append(99)
+    }
+    let s = xs.span
+    return s
+}
+
+ReadOnlySpan<i64> viewControl(ref List<i64> xs) uses alloc {
+    let s = xs.span
+    defer xs.append(1)
+    return s
+}
+
+void stashOut(ref List<i64> xs, to out ReadOnlySpan<i64> s) uses alloc {
+    defer {
+        xs.append(99)
+    }
+    s = xs.span
+}
+
+void failWithDefer(ref List<i64> xs) uses alloc fails ViewError {
+    defer {
+        xs.append(99)
+    }
+    fail ViewError.bad(at: xs.span)
+}
+
+void failWithDeferFailing(ref List<i64> xs) uses alloc fails ViewError {
+    defer failing {
+        xs.append(99)
+    }
+    fail ViewError.bad(at: xs.span)
+}
+
+string makeArena(ref Arena a, by i64 n) uses alloc {
+    defer a.reset()
+    provide allocator: a {
+        return $"value {n}"
+    }
+}
+
+void outerBlockBorrow(ref List<i64> xs) uses alloc, console {
+    var ReadOnlySpan<i64> s = []
+    {
+        defer xs.append(99)
+        s = xs.span
+    }
+    print($"{s[0]}")
+}
+
+// Passing controls (0 diagnostics expected below):
+
+ReadOnlySpan<i64> safeReturnDeferFailing(ref List<i64> xs) uses alloc fails ViewError {
+    defer failing {
+        xs.append(99)
+    }
+    return xs.span
+}
+
+ReadOnlySpan<i64> safeEarlyReturn(ref List<i64> xs, bool cond, ReadOnlySpan<i64> fallback) uses alloc {
+    return xs.span if cond
+    defer xs.append(99)
+    return fallback
+}
+
+void safeBeforeDefer(ref List<i64> xs) uses alloc, console {
+    defer xs.append(99)
+    let s = xs.span
+    print($"{s[0]}")
+}
+
+void safeOutCleared(ref List<i64> xs, to out ReadOnlySpan<i64> s, ReadOnlySpan<i64> fallback) uses alloc, console {
+    defer xs.append(99)
+    s = xs.span
+    print($"{s[0]}")
+    s = fallback
+}
+
+void safeNonLoopBeforeLoan(ref List<i64> xs) uses alloc, console {
+    xs.append(99)
+    let s = xs.span
+    print($"{s[0]}")
+}

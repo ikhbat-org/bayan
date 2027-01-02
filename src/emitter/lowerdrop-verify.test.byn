@@ -227,3 +227,36 @@ test "ownership verifier: a temporary whose view a ref call may store elsewhere 
         """
     assert lvHits(source) == expected
 }
+
+test "ownership verifier: temporary fixed-array literals holding fresh owned values are released (EM-6)" {
+    let source = """
+        List<i64> make(i64 n) {
+            var xs = List<i64>()
+            for i in 0..n {
+                xs.append(i)
+            }
+            return xs
+        }
+
+        struct Holder {
+            List<i64>[2] items
+        }
+
+        struct Pair {
+            (List<i64> first, List<i64> second) two
+            List<i64>[2] items
+        }
+
+        i64 sumArray(List<i64>[2] items) => items[0].length + items[1].length
+        i64 sumHolder(Holder h) => h.items[0].length + h.items[1].length
+        i64 sumPair(Pair p) => p.two.first.length + p.two.second.length + p.items[0].length + p.items[1].length
+
+        void main() {
+            var t = sumArray([make(2), make(3)])
+            t += sumHolder(Holder { items: [make(2), make(3)] })
+            t += sumPair(Pair { two: (first: make(1), second: make(2)), items: [make(3), make(4)] })
+            print($"{t}")
+        }
+        """
+    assert lvHits(source) == ""
+}

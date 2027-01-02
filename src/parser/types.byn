@@ -348,14 +348,22 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
 
     // Whether the pointer built last is one `ReadOnlyPointee` widens, so the next one is not its innermost.
     var widened = false
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while true {
         if p.kind() == .question {
+            return ParsedType.done(move type) if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let inner = move type
             type = TypeSyntax.optionalType(Owned(OptionalType { span: p.spanFrom(start), inner: move inner }))
         } else if p.kind() == .openBracket
                 && (p.peek(1) == .integerLiteral || p.peek(1) == .identifier)
                 && p.peek(2) == .closeBracket {
+            return ParsedType.done(move type) if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let size = parsePrimary(ref p)
             let _ = p.expect(.closeBracket)
@@ -364,6 +372,8 @@ ParsedType parseTypeParts(ref Parser p, bool fatArrow = false, bool lists = fals
                 Owned(ArrayType { span: p.spanFrom(start), element: move element, size: move size }),
             )
         } else if p.kind() == .star && !p.current().hasTriviaBefore {
+            return ParsedType.done(move type) if !p.enterDepth()
+            chainDepth += 1
             let widen = readOnlyStart >= 0 && starsEndType(ref p, fatArrow: fatArrow)
             let _ = p.advance()
             let span = p.spanFrom(start)

@@ -539,3 +539,52 @@ test "express3 t29: `Uptime` operators and debug formatting (spec 028 T27, T28)"
     assert t028LocalType(in c, for: "k") == prim(.string)
     assert isEquatable(ref c, for: uptime)
 }
+
+test "express3 t29: untyped literal on left of shift ignores shift count type (ST-2)" {
+    let text = """
+        void main() {
+            let u8 m = 9
+            let i64 a = 1 << m
+            let b = 1 << m
+            let i64 c = 300 << m
+            let d = 300 >> m
+            let u8 e = 1 << m
+            print($"{a} {b} {c} {d} {e}")
+        }
+        """
+    let c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    assert t028LocalType(in c, for: "a") == prim(.i64)
+    assert t028LocalType(in c, for: "b") == prim(.i32)
+    assert t028LocalType(in c, for: "c") == prim(.i64)
+    assert t028LocalType(in c, for: "d") == prim(.i32)
+    assert t028LocalType(in c, for: "e") == prim(.u8)
+}
+
+test "express3 t29: Text is equatable when wrapped in optional, struct or union (ST-5)" {
+    let text = """
+        struct Wrap {
+            Text name
+        }
+
+        union Label {
+            empty
+            named(Text value)
+        }
+
+        void main() uses alloc {
+            let Text? a = Text("hi")
+            let Text? b = Text("hi")
+            let Text t = Text("hi")
+            let w1 = Wrap { name: Text("x") }
+            let w2 = Wrap { name: Text("x") }
+            let Label u1 = .named(Text("z"))
+            let Label u2 = .named(Text("z"))
+            print($"{a == b} {a == t} {t == a} {w1 == w2} {u1 == u2}")
+        }
+        """
+    var c = t29s1Compile(text)
+    assert t29s1Diags(in c) == ""
+    assert isEquatable(ref c, for: builtinType(.text))
+    assert isEquatable(ref c, for: internOptional(ref c, by: builtinType(.text)))
+}

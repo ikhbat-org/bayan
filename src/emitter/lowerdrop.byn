@@ -930,6 +930,11 @@ void ldMarkTemporary(
                             l.tempCalls[core] = true
                             l.scopeTempCalls[core] = true if keepForBlock
                         }
+                    case .array:
+                        if ldTempOwns(c, for: type) && ldFreshComposite(c, for: core) {
+                            l.tempCalls[core] = true
+                            l.scopeTempCalls[core] = true if keepForBlock
+                        }
                     default: break
                 }
                 return
@@ -1405,7 +1410,7 @@ bool ldFreshPart(Ctx c, for BExpr e, at i64 depth) {
             return true
         case .collection:
             let kind = semantics.kindOf(c.bCollections[i].type)
-            return false if !(kind is .list or .map)
+            return false if !(kind is .list or .map or .array)
             for el in c.bCollections[i].elements {
                 return false if semantics.boundKind(el) == .spread
                 return false if !ldFreshPart(c, for: el, at: depth + 1)

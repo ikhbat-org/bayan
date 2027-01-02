@@ -1,0 +1,37 @@
+// Equality works when `Text` is wrapped in an optional, struct field, union payload or tuple.
+
+struct Wrap {
+    Text name
+    i64  count
+}
+
+union Label {
+    empty
+    named(Text value)
+}
+
+void main() uses alloc {
+    let Text? a = Text("abc")
+    let Text? b = Text("abc")
+    let Text? c = Text("xyz")
+    let Text? d = null
+    let Text plain = Text("abc")
+    print($"opt: {a == b} {a == c} {a == d} {d == d} {a != c}")
+    print($"optText: {a == plain} {plain == a} {d == plain} {a == Text("abc")}")
+
+    let w1 = Wrap { name: Text("item"), count: 1 }
+    let w2 = Wrap { name: Text("item"), count: 1 }
+    let w3 = Wrap { name: Text("other"), count: 1 }
+    print($"struct: {w1 == w2} {w1 == w3} {w1 != w3}")
+
+    let Label u1 = .named(Text("ok"))
+    let Label u2 = .named(Text("ok"))
+    let Label u3 = .named(Text("no"))
+    let Label u4 = .empty
+    print($"union: {u1 == u2} {u1 == u3} {u1 == u4} {u4 == u4}")
+
+    let p1 = (Text("k"), 7)
+    let p2 = (Text("k"), 7)
+    let p3 = (Text("m"), 7)
+    print($"tuple: {p1 == p2} {p1 == p3}")
+}

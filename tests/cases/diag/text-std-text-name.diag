@@ -4,3 +4,5 @@ error BYN2801: `Text.graphemes` is now `Unicode.graphemes`
      │              ^^^^^^^^^^^^^^ the old name
      │
   help: write `Unicode.graphemes` (from `std.text`)
+     │ 11 │     for g in Unicode.graphemes("ab") {
+     │    │              +++++++

@@ -1,0 +1,6 @@
+error BYN4100: `switch` does not handle every `Shape`
+
+  8 │ i64 bad(Shape s) => s switch {
+    │                     ^ not covered: .circle
+    │
+  help: add the missing arms: .circle

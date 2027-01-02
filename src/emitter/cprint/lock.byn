@@ -96,7 +96,7 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
             let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
             return $"{lt}_free({v})" if !t291PayloadDrops(ref c, for: item)
             let it = cType(ref cc, from: ref c, for: item)
-            let name = $"bynh_{waits ? "amutex" : "mutex"}_free_{key(ref c, for: item)}"
+            let name = $"bynh_{waits ? "amutex" : "mutex"}_free_{ldReleaseKey(cc, from: ref c, for: item)}"
             let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
             let _ = helper(
                 ref cc,
@@ -112,7 +112,7 @@ string t246DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) use
             let item = c.handleTypes[i64(type & 0xFFFFFFFF)].item
             return $"byn_arc_drop({v}, NULL)" if !t291PayloadDrops(ref c, for: item)
             let it = cType(ref cc, from: ref c, for: item)
-            let name = $"bynh_arc_drop_{key(ref c, for: item)}"
+            let name = $"bynh_arc_drop_{ldReleaseKey(cc, from: ref c, for: item)}"
             let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
             let body = $"{{\n    {inner}(({it}*)v);\n}}\n"
             let _ = helper(ref cc, for: name, from: $"static void {name}(void* v)", as: body)
@@ -165,7 +165,7 @@ string t291ReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc 
         return t291ReleaseHelper(ref cc, from: ref c, for: semantics.makeType(.structType, at: c.stateTypes[i].s))
     }
     let ct = cType(ref cc, from: ref c, for: type)
-    let name = $"bynh_srel_{key(ref c, for: type)}"
+    let name = $"bynh_srel_{ldReleaseKey(cc, from: ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()

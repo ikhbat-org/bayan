@@ -23,3 +23,10 @@ test "mcpServerPath: prefers BAYAN_MCP, then sibling beside bayan binary, then P
     Io.removeDirectory(binDir) catch {}
     Io.removeDirectory(base) catch {}
 }
+
+test "mcp dt-5: help text documents lookup beside bayan before PATH" {
+    let help = commandHelp("mcp") ?? ""
+    assert(help.contains("`$BAYAN_MCP`"))
+    assert(help.contains("`bayan-mcp` beside `bayan`"))
+    assert(help.contains("`bayan-mcp` on PATH"))
+}

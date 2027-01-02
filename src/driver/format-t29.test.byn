@@ -1,6 +1,7 @@
 // 019 T29 (coverage ratchet): format.byn paths no golden case reaches. The expected values are the output of the
 // self-hosted driver at the commit that added the test.
 
+import parser
 import semantics
 
 test "driver t29: formatFile with no pass left reports the file as still changing" {
@@ -21,9 +22,94 @@ test "driver t29: formatFile with no pass left reports the file as still changin
         as: LayoutOptions {},
     )
     assert unfixable
-    if got is not null {
-        assert got.length == 10
-    } else {
-        assert false
+    assert got is null
+}
+
+test "format dt-2: non-converged file returns null and leaves bytes on disk unchanged" {
+    let src = "let x = (u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)(u8)1\n"
+    var bytes = List<u8>()
+    for b in src.bytes {
+        bytes.append(b)
     }
+    let Map<string, bool> declared = []
+    var unfixable = false
+    let got = formatFile(
+        "deep.byn",
+        from: in bytes,
+        by: semantics.BooleanStyle.symbols,
+        for: semantics.PrimitiveStyle.sized,
+        at: in declared,
+        until: 10,
+        to: ref unfixable,
+        as: LayoutOptions {},
+    )
+    assert unfixable
+    assert got is null
+
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt2-nonconverged")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let file = Path.combine(dir, "deep.byn")
+    goldenWrite(dir, for: "deep.byn", as: src)
+    let d = newDCtx()
+    assert formatCommand(["format", file], by: in d) == exitFailure
+    assert (Io.readText(file) catch "") == src
+    deleteWorkDir(dir)
+}
+
+test "format dt-3: inline block comments hoist above the line and reparse cleanly" {
+    let cases = [
+        "void main() {\n    let x = 1 /* inline */ + 2\n}\n",
+        "void main() {\n    let x = 1 /* a */ + /* b */ 2\n}\n",
+        "void main() {\n    let/*tight*/x = 1/*c*/+2\n}\n",
+        "void main() {\n    let x = (1 /* line 1\n       line 2 */ + 2)\n}\n",
+        "void main() {\n    let s = \"\"\"\n        hi\n    \"\"\" /* after raw */ + \"!\"\n}\n",
+        "\u{FEFF}let x = 1 /* bom */ + 2\n",
+        "/* Prices are in cents.\n   Discounts round down. */\ni64 total(i64 price) => price\n\nvoid main() {\n    let x = 1 /* inline */ + 2\n    print($\"{x}\")\n}\n",
+        "union Size { /* small */ s, m /* medium */, l }\n",
+    ]
+    let Map<string, bool> declared = []
+    for src in cases {
+        var bytes = List<u8>()
+        for b in src.bytes {
+            bytes.append(b)
+        }
+        var unfixable = false
+        let got = formatFile(
+            "inline.byn",
+            from: in bytes,
+            by: semantics.BooleanStyle.symbols,
+            for: semantics.PrimitiveStyle.sized,
+            at: in declared,
+            until: 10,
+            to: ref unfixable,
+            as: LayoutOptions {},
+        )
+        assert !unfixable
+        if let formatted = got {
+            // Output must reparse with zero diagnostics (no remaining BYN1804 or syntax errors).
+            var check = t8Parser("inline.byn", from: in formatted)
+            let _ = parser.parseCompilationUnit(ref check)
+            assert check.lexed.diagnostics.length == 0
+        } else {
+            assert false
+        }
+    }
+}
+
+test "format dt-5: rejects non-byn explicit files unchanged and allows shebang scripts" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "dt5-format-ext")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let txtFile = Path.combine(dir, "n.txt")
+    goldenWrite(dir, for: "n.txt", as: "a   b\n")
+    let d = newDCtx()
+    assert formatCommand(["format", txtFile], by: in d) == exitUsage
+    assert (Io.readText(txtFile) catch "") == "a   b\n"
+
+    let scriptFile = Path.combine(dir, "tool")
+    goldenWrite(dir, for: "tool", as: "#!/usr/bin/env bayan\nlet  x = 1\n")
+    assert formatCommand(["format", scriptFile], by: in d) == exitOk
+    assert (Io.readText(scriptFile) catch "") == "#!/usr/bin/env bayan\nlet x = 1\n"
+    deleteWorkDir(dir)
 }

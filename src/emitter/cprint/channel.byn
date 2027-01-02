@@ -79,7 +79,7 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
             )
             return $"{name}({v})"
         }
-        let name = $"bynh_own_drop_{key(ref c, for: type)}"
+        let name = $"bynh_own_drop_{ldReleaseKey(cc, from: ref c, for: type)}"
         let proto = $"static void {name}({ct} v)"
         if helperReserve(ref cc, for: name, from: proto) {
             let inner = c.ownedTypes[i]
@@ -121,10 +121,11 @@ string t86DropCall(ref CCtx cc, from ref Ctx c, for Type type, as string v) uses
         return $"{name}({v})"
     }
     let drop = t86ItemDrop(ref cc, from: ref c, for: item)
+    let rk = ldReleaseKey(cc, from: ref c, for: item)
     let name = helper(
         ref cc,
-        for: $"bynh_chan_receiver_drop_{key(ref c, for: item)}",
-        from: $"static void bynh_chan_receiver_drop_{key(ref c, for: item)}(byn_channel* ch)",
+        for: $"bynh_chan_receiver_drop_{rk}",
+        from: $"static void bynh_chan_receiver_drop_{rk}(byn_channel* ch)",
         as: $"{{\n    if (ch) byn_channel_receiver_drop(ch, {drop});\n}}\n",
     )
     return $"{name}({v})"
@@ -136,10 +137,11 @@ string t86ItemDrop(ref CCtx cc, from ref Ctx c, for Type item) uses alloc {
     return "NULL" if !t291PayloadDrops(ref c, for: item)
     let it = cType(ref cc, from: ref c, for: item)
     let inner = t291ReleaseHelper(ref cc, from: ref c, for: item)
+    let rk = ldReleaseKey(cc, from: ref c, for: item)
     return helper(
         ref cc,
-        for: $"bynh_chan_item_drop_{key(ref c, for: item)}",
-        from: $"static void bynh_chan_item_drop_{key(ref c, for: item)}(void* p)",
+        for: $"bynh_chan_item_drop_{rk}",
+        from: $"static void bynh_chan_item_drop_{rk}(void* p)",
         as: $"{{\n    {inner}(({it}*)p);\n}}\n",
     )
 }

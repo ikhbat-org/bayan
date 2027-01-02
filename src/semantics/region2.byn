@@ -2615,7 +2615,17 @@ void t41StoreBorrow(
             given = given || w.owner == owner && w.path[0] == argPathGiven
         }
         continue if given && holdsWritableView(ref c, for: c.locals[local].type)
-        r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
+        r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0, span: span })
+        if !r.summary && t37RefOrOut(c, for: local) {
+            r.escapes.append(EscapeLoan {
+                owner: owner,
+                span: span,
+                holder: $"`{c.locals[local].name}`",
+                onFail: false,
+                isExit: false,
+                holderLocal: local,
+            })
+        }
         if value.writable.length > 0 && holdsWritableView(ref c, for: c.locals[local].type) {
             for w in value.writable {
                 continue if w.owner != owner
@@ -2931,6 +2941,17 @@ void t41StoreIntoBorrow(
         return
     }
     return if !r.reporting
+    if !r.summary && isThisRooted(c, for: target) {
+        for owner in value.owners {
+            r.escapes.append(EscapeLoan {
+                owner: owner,
+                span: span,
+                holder: "`this`",
+                onFail: false,
+                isExit: false,
+            })
+        }
+    }
     t41CheckOutlives(ref r, through: ref c, for: value, by: 0, as: "this", at: span, note: note)
     // In a method returning a span its own fields are the caller's data, so the check above finds nothing.
     let into = exprType(c, for: target)
@@ -3070,7 +3091,17 @@ void storeThrough(
                 let at = lends.tryGet(at: owner) ?? created
                 created = at if span.start <= at && at < created
             }
-            r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
+            r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0, span: span })
+        if !r.summary && t37RefOrOut(c, for: local) {
+            r.escapes.append(EscapeLoan {
+                owner: owner,
+                span: span,
+                holder: $"`{c.locals[local].name}`",
+                onFail: false,
+                isExit: false,
+                holderLocal: local,
+            })
+        }
         }
     }
     // Storage no local here names is the caller's, or as long-lived as the shortest-named thing the view may point into.
@@ -3477,6 +3508,17 @@ void checkReturn(ref Regions r, through ref Ctx c, for in Borrow value, at TextS
             t37UnionIds(ref r.returns, by: fields)
         }
     }
+    if r.reporting && !r.summary {
+        for owner in value.owners {
+            r.escapes.append(EscapeLoan {
+                owner: owner,
+                span: span,
+                holder: "the returned value",
+                onFail: false,
+                isExit: true,
+            })
+        }
+    }
     checkLeaves(ref r, with: ref c, for: value, at: span)
 }
 
@@ -3487,6 +3529,17 @@ void checkFail(ref Regions r, with ref Ctx c, for Borrow value, at TextSpan span
     for region in value.regions {
         // The others are reported here.
         t25AddRegion(to: ref r.raised.regions, by: region) if region.depth <= 0
+    }
+    if r.reporting && !r.summary {
+        for owner in value.owners {
+            r.escapes.append(EscapeLoan {
+                owner: owner,
+                span: span,
+                holder: "the error",
+                onFail: true,
+                isExit: true,
+            })
+        }
     }
     checkLeaves(ref r, with: ref c, for: value, at: span)
 }
@@ -4439,16 +4492,269 @@ bool storesWhole(Ctx c, for BNode stmt, as LocalId holder, at List<i64> jumps, b
     }
 }
 
+/// Owning blocks of each `defer` and exit positions (`return`/`fail`) collected in `checkMutations` for SR-A.
+struct DeferMeta {
+    List<TextSpan> owners
+    List<i64>      exits
+}
+
+/// The outermost deferred statement enclosing `span`, or -1.
+i64 outermostDefer(List<TextSpan> defers, for TextSpan span) {
+    var i64 outer = -1
+    for d in 0..defers.length {
+        let holds = defers[d].start <= span.start && span.end <= defers[d].end
+        if holds && (outer == -1 || defers[d].length > defers[outer].length) {
+            outer = d
+        }
+    }
+    return outer
+}
+
+/// Whether every deferred statement enclosing `span` runs on a normal exit (`!onFail`) or a failure exit (`onFail`).
+bool deferRunsFor(
+    List<TextSpan> defers,
+    by List<bool> plainDefers,
+    with List<bool> errDefers,
+    for TextSpan span,
+    as bool onFail
+) {
+    var found = false
+    for d in 0..defers.length {
+        continue if !(defers[d].start <= span.start && span.end <= defers[d].end)
+        found = true
+        return false if !onFail && !plainDefers[d]
+        return false if onFail && !plainDefers[d] && !errDefers[d]
+    }
+    return found
+}
+
+/// Whether `holder` is unconditionally overwritten in `scope` between `start` and `end` with no early exit or jump.
+bool holderClearedInScope(
+    LocalId holder,
+    from i64 start,
+    until i64 end,
+    at TextSpan scope,
+    by List<WholeStore> stores,
+    with List<i64> exits,
+    as List<i64> jumps
+) {
+    for st in stores {
+        continue if st.holder != holder || st.span.start < start || st.span.end > end
+        continue if st.scopeStart != scope.start || st.scopeEnd != scope.end
+        var blocked = false
+        for e in exits {
+            blocked = blocked || start <= e && e < st.span.start
+        }
+        for j in jumps {
+            blocked = blocked || start <= j && j < st.span.start
+        }
+        return true if !blocked
+    }
+    return false
+}
+
+/// Whether `scope` ends at or before `before` and has a direct `return`/`fail` exit after `pos`.
+bool scopeExitsBefore(TextSpan scope, from i64 pos, until i64 before, by List<i64> exits, with List<TextSpan> scopes) {
+    return false if scope.end > before
+    for e in exits {
+        continue if e < pos || e >= scope.end
+        let home = innermostScope(scopes, for: TextSpan.fromBounds(e, until: e + 1))
+        return true if home.start == scope.start && home.end == scope.end
+    }
+    return false
+}
+
+/// The latest use of `holder` that runs after deferred mutation `mSpan` in `outerDefer`, or -1.
+i64 deferredUseAfter(
+    LocalId holder,
+    at i64 outerDefer,
+    until TextSpan mSpan,
+    by List<TextSpan> defers,
+    to List<i64> deferEnds,
+    from List<i64> reads,
+    as List<WholeStore> stores
+) {
+    let runAt = deferEnds[outerDefer]
+    var i64 end = -1
+    for u in reads {
+        var isTarget = false
+        for st in stores {
+            isTarget = isTarget || st.holder == holder && st.target == u
+        }
+        continue if isTarget
+        let ud = outermostDefer(defers, for: TextSpan.fromBounds(u, until: u + 1))
+        var i64 pos = -1
+        if ud != -1 {
+            if ud == outerDefer {
+                pos = u if u >= mSpan.end
+            } else if deferEnds[ud] > runAt {
+                pos = deferEnds[ud]
+            } else if deferEnds[ud] == runAt && defers[ud].start < defers[outerDefer].start {
+                pos = runAt
+            }
+        } else if u >= runAt {
+            pos = u
+        }
+        end = pos if pos > end
+    }
+    return end
+}
+
+/// Whether deferred mutation `mSpan` (in `outerDefer`) runs after escaping borrow `esc`.
+bool deferredMutationHitsEscape(
+    EscapeLoan esc,
+    at TextSpan mSpan,
+    for i64 outerDefer,
+    by List<TextSpan> defers,
+    to List<i64> deferEnds,
+    with List<TextSpan> scopes,
+    as List<WholeStore> stores,
+    from List<i64> jumps,
+    into DeferMeta meta
+) {
+    let ownerBlock = meta.owners[outerDefer]
+    return false if !(ownerBlock.start <= esc.span.start && esc.span.end <= ownerBlock.end)
+    let dSpan = defers[outerDefer]
+    if dSpan.start <= esc.span.start && esc.span.end <= dSpan.end {
+        return esc.span.end <= mSpan.start
+    }
+    let dEsc = outermostDefer(defers, for: esc.span)
+    if dEsc != -1 {
+        let laterBlock = deferEnds[outerDefer] > deferEnds[dEsc]
+        let laterLifo = deferEnds[outerDefer] == deferEnds[dEsc] && dSpan.start < defers[dEsc].start
+        return laterBlock || laterLifo
+    }
+    if esc.isExit {
+        return dSpan.end <= esc.span.start
+    }
+    let escScope = innermostScope(scopes, for: esc.span)
+    if dSpan.start >= esc.span.end && scopeExitsBefore(escScope, from: esc.span.end, until: dSpan.start, by: meta.exits, with: scopes) {
+        return false
+    }
+    if esc.holderLocal != -1 {
+        let clearedEsc = holderClearedInScope(
+            esc.holderLocal,
+            from: esc.span.end,
+            until: ownerBlock.end,
+            at: escScope,
+            by: stores,
+            with: meta.exits,
+            as: jumps,
+        )
+        return false if clearedEsc
+        if dSpan.start >= esc.span.end {
+            let clearedAfter = holderClearedInScope(
+                esc.holderLocal,
+                from: dSpan.end,
+                until: ownerBlock.end,
+                at: ownerBlock,
+                by: stores,
+                with: meta.exits,
+                as: jumps,
+            )
+            return false if clearedAfter
+        }
+    }
+    return true
+}
+
+/// The smallest block in `blocks` containing byte position `pos`, or null.
+TextSpan? enclosingBlockAt(List<TextSpan> blocks, at i64 pos) {
+    var TextSpan? best = null
+    for b in blocks {
+        continue if !(b.start <= pos && pos < b.end)
+        if let prev = best {
+            best = b if b.length < prev.length
+        } else {
+            best = b
+        }
+    }
+    return best
+}
+
+/// SR-C: whether `u` inside `defers[ud]` reads `holder` (not a write target and not preceded by a whole store inside `defers[ud]`).
+bool deferUseReadsHolder(LocalId holder, at i64 u, for TextSpan dSpan, by List<WholeStore> stores) {
+    for st in stores {
+        continue if st.holder != holder
+        return false if st.target == u
+        return false if st.span.start >= dSpan.start && st.span.end <= u && u < st.scopeEnd
+    }
+    return true
+}
+
+/// SR-C: block-exit cleanup is LIFO and interleaves defers with local drops, so a `defer` registered before a
+/// later-declared owner in the same block runs after that owner is released. Report BYN3305 when such a `defer`
+/// reads a holder that borrows the later-declared owner.
+void checkDeferredReleases(
+    ref Regions r,
+    through ref Ctx c,
+    by List<TextSpan> blocks,
+    with List<TextSpan> defers,
+    as List<WholeStore> stores,
+    from List<i64> jumps,
+    into DeferMeta meta,
+    for Map<LocalId, i64> useOf,
+    to List<List<i64>> useLists
+) {
+    return if defers.length == 0 || r.loans.length == 0
+    for li in 0..r.loans.length {
+        let holder = r.loans[li].holder
+        let owner = r.loans[li].owner
+        let loanSpan = r.loans[li].span
+        continue if holder == -1 || r.loans[li].share || r.loans[li].viewed.length > 0 || !useOf.contains(holder)
+        let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
+        continue if ownerDecl == -1
+        let ownerBlock = enclosingBlockAt(blocks, at: ownerDecl) ?? TextSpan { start: -1, length: 0 }
+        continue if ownerBlock.start == -1
+        let cleared = holderClearedInScope(
+            holder,
+            from: loanSpan.end,
+            until: ownerBlock.end,
+            at: ownerBlock,
+            by: stores,
+            with: meta.exits,
+            as: jumps,
+        )
+        continue if cleared
+        for u in useLists[useOf[holder]] {
+            let ud = outermostDefer(defers, for: TextSpan.fromBounds(u, until: u + 1))
+            continue if ud == -1
+            let dBlock = meta.owners[ud]
+            continue if dBlock.start != ownerBlock.start || dBlock.end != ownerBlock.end
+            continue if defers[ud].start >= ownerDecl
+            continue if !deferUseReadsHolder(holder, at: u, for: defers[ud], by: stores)
+            var ownerLabel = $"`{c.locals[owner].name}`"
+            if c.locals[owner].type == builtinType(.arena) {
+                ownerLabel = $"arena `{c.locals[owner].name}`"
+            }
+            let holderName = c.locals[holder].name
+            let deferLine = lineOf(ref r, through: ref c, at: defers[ud])
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .borrowOutlivesSource,
+                at: loanSpan,
+                by: (ownerLabel, holderName, "", "", ""),
+                label: $"{ownerLabel} is freed before the `defer` on line {deferLine} runs",
+                help: $"declare `{c.locals[owner].name}` before the `defer`, or copy the data with `.copy()`",
+            )
+            break
+        }
+    }
+}
+
 void checkMutations(ref Regions r, through ref Ctx c) {
     addPlaceUses(ref r, with: ref c)
-    return if r.mutations.length == 0 || r.loans.length == 0
+    return if (r.mutations.length == 0 && !r.hasDefer) || (r.loans.length == 0 && r.escapes.length == 0)
     var Map<LocalId, i64> useOf = []
     var useLists = List<List<i64>>()
     var loops = List<TextSpan>()
     var whiles = List<bool>()
     var defers = List<TextSpan>()
     var plainDefers = List<bool>()
+    var errDefers = List<bool>()
     var blocks = List<TextSpan>()
+    var exits = List<i64>()
     // For the back edge: each loop's body, the conditional children a store's effect ends with, the whole stores,
     // where each `break` or `continue` is and what it leaves, each loop's and switch's id and span, and the `if`/`else`
     // and exhaustive switches whose paths merge.
@@ -4492,6 +4798,7 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             let start = nodeSpan(in c, for: node).start
             defers.append(TextSpan.fromBounds(start, until: nodeSpan(in c, for: body).end))
             plainDefers.append(k == .deferStmt)
+            errDefers.append(k == .errdeferStmt)
             scopes.append(nodeSpan(c, for: body))
         } else if k == .block {
             blocks.append(blockSpan(c, for: node))
@@ -4551,6 +4858,8 @@ void checkMutations(ref Regions r, through ref Ctx c) {
         } else if k == .continueStmt {
             jumps.append(nodeSpan(c, for: node).start)
             jumpTargets.append(c.bContinues[boundIndex(node)].target)
+        } else if k is .returnStmt or .failStmt {
+            exits.append(nodeSpan(c, for: node).start)
         }
     }
     // A merging node every path of which stores a holder whole is itself a whole store of it.
@@ -4577,17 +4886,20 @@ void checkMutations(ref Regions r, through ref Ctx c) {
     }
     // A deferred body runs at the end of the smallest block or switch case around its statement.
     var deferEnds = List<i64>()
+    var deferOwners = List<TextSpan>()
     for d in defers {
-        var runs = d.end
+        var owner = d
         var i64 size = -1
         for b in blocks {
             if b.start <= d.start && d.end <= b.end && (size == -1 || b.length < size) {
-                runs = b.end
+                owner = b
                 size = b.length
             }
         }
-        deferEnds.append(runs)
+        deferEnds.append(owner.end)
+        deferOwners.append(owner)
     }
+    let deferMeta = DeferMeta { owners: move deferOwners, exits: move exits }
     var takings = List<Mutation>()
     for m in r.mutations {
         takings.append(Mutation { target: m.target, span: m.span }) if m.viewed
@@ -4598,8 +4910,12 @@ void checkMutations(ref Regions r, through ref Ctx c) {
         let moved = r.mutations[mi].moved
         let through = r.mutations[mi].through
         let stored = r.mutations[mi].stored
+        let mutDefer = outermostDefer(defers, for: mSpan)
+        let mutRunsNormal = mutDefer != -1 && deferRunsFor(defers, by: plainDefers, with: errDefers, for: mSpan, as: false)
+        let mutRunsFail = mutDefer != -1 && deferRunsFor(defers, by: plainDefers, with: errDefers, for: mSpan, as: true)
         // `storedBeforeUse` of this mutation, by holder: a view name bound again n times has n loans.
         var Map<LocalId, bool> replaced = []
+        let beforeMut = r.reported.length
         for li in 0..r.loans.length {
             let holder = r.loans[li].holder
             let created = r.loans[li].created
@@ -4635,161 +4951,191 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             }
             var i64 end = -1
             if created >= mSpan.end {
-                // A loan made after the mutation in the same loop is still held when the next iteration mutates.
+                // SR-A: a mutation inside a plain `defer` runs at `deferEnds[mutDefer]`, after loans created later in
+                // the same block. Check uses that run after that defer before falling through to loop back-edges.
                 continue if holder == -1 || !useOf.contains(holder)
-                var p = -1
-                for li2 in 0..loops.length {
-                    let loop = loops[li2]
-                    if loop.start <= mSpan.start && created < loop.end && (p == -1 || loop.length < loops[p].length) {
-                        p = li2
-                    }
-                }
-                continue if p == -1
-                let declared = r.declaredAt.tryGet(at: holder) ?? -1
-                continue if loops[p].start <= declared && declared < loops[p].end
-                // The loan "closes" the mutation when every iteration that ran the mutation goes on to store the holder
-                // whole: the first such store in the mutation's own scope, else in the loop body's, with no counted
-                // jump before it. Only uses before that store's end can then be stale.
-                // A deferred mutation runs where its outermost deferred statement inside loop p does, at the end of the
-                // block around it, so a store its text precedes in that block runs before it. A defer around the loop
-                // runs the loop in text order, and a store after the mutation in its own deferred block runs right after it.
-                // A failing or panic defer runs only on an exit that leaves the loop, so it is not moved.
-                var mAt = mSpan
-                var i64 outerDefer = -1
-                for d in 0..defers.length {
-                    let holds = defers[d].start <= mSpan.start && mSpan.end <= defers[d].end
-                    let inLoop = bodies[p].start <= defers[d].start && defers[d].end <= bodies[p].end
-                    if holds
-                            && inLoop
-                            && plainDefers[d]
-                            && (outerDefer == -1 || defers[d].length > defers[outerDefer].length) {
-                        outerDefer = d
-                    }
-                }
-                if outerDefer != -1 {
-                    let textScope = innermostScope(scopes, for: mSpan)
-                    var storedAfter = false
-                    for s in stores {
-                        let home = innermostScope(scopes, for: s.span)
-                        let same = home.start == textScope.start && home.end == textScope.end
-                        let deferred = defers[outerDefer].start <= s.span.start && s.span.end <= defers[outerDefer].end
-                        storedAfter = storedAfter || s.holder == holder && s.span.start >= mSpan.end && same && deferred
-                    }
-                    if !storedAfter {
-                        mAt = TextSpan.fromBounds(deferEnds[outerDefer], until: deferEnds[outerDefer])
-                    }
-                }
-                let own = innermostScope(scopes, for: mAt)
-                var closes = false
-                var w = -1
-                var scope = bodies[p]
-                for candidate in [own, bodies[p]] {
-                    w = -1
-                    for si in 0..stores.length {
-                        let s = stores[si]
-                        continue if s.holder != holder || s.span.start < mAt.end || s.span.start < candidate.start
-                        continue if s.span.end > candidate.end
-                        let home = innermostScope(scopes, for: s.span)
-                        continue if home.start != candidate.start || home.end != candidate.end
-                        if w == -1 || s.span.start < stores[w].span.start {
-                            w = si
+                if mutRunsNormal && created >= defers[mutDefer].end && created < deferEnds[mutDefer] {
+                    let runAt = deferEnds[mutDefer]
+                    let deferredEnd = deferredUseAfter(
+                        holder,
+                        at: mutDefer,
+                        until: mSpan,
+                        by: defers,
+                        to: deferEnds,
+                        from: useLists[useOf[holder]],
+                        as: stores,
+                    )
+                    if deferredEnd != -1 {
+                        let replacedAfter = storedBeforeUse(
+                            holder,
+                            until: TextSpan.fromBounds(runAt, until: runAt),
+                            from: useLists[useOf[holder]],
+                            as: stores,
+                            at: loops,
+                            by: defers,
+                            through: jumps,
+                        )
+                        if !replacedAfter {
+                            end = deferredEnd
                         }
                     }
-                    closes = w != -1
-                    // A jump before the mutation in a loop around it inside the scope runs after it on that loop's next turn.
-                    var from = mAt.end
-                    var i64 fromSize = -1
+                }
+                if end == -1 {
+                    // A loan made after the mutation in the same loop is still held when the next iteration mutates.
+                    var p = -1
+                    for li2 in 0..loops.length {
+                        let loop = loops[li2]
+                        if loop.start <= mSpan.start && created < loop.end && (p == -1 || loop.length < loops[p].length) {
+                            p = li2
+                        }
+                    }
+                    continue if p == -1
+                    let declared = r.declaredAt.tryGet(at: holder) ?? -1
+                    continue if loops[p].start <= declared && declared < loops[p].end
+                    // The loan "closes" the mutation when every iteration that ran the mutation goes on to store the holder
+                    // whole: the first such store in the mutation's own scope, else in the loop body's, with no counted
+                    // jump before it. Only uses before that store's end can then be stale.
+                    // A deferred mutation runs where its outermost deferred statement inside loop p does, at the end of the
+                    // block around it, so a store its text precedes in that block runs before it. A defer around the loop
+                    // runs the loop in text order, and a store after the mutation in its own deferred block runs right after it.
+                    // A failing or panic defer runs only on an exit that leaves the loop, so it is not moved.
+                    var mAt = mSpan
+                    var i64 outerDefer = -1
+                    for d in 0..defers.length {
+                        let holds = defers[d].start <= mSpan.start && mSpan.end <= defers[d].end
+                        let inLoop = bodies[p].start <= defers[d].start && defers[d].end <= bodies[p].end
+                        if holds
+                                && inLoop
+                                && plainDefers[d]
+                                && (outerDefer == -1 || defers[d].length > defers[outerDefer].length) {
+                            outerDefer = d
+                        }
+                    }
+                    if outerDefer != -1 {
+                        let textScope = innermostScope(scopes, for: mSpan)
+                        var storedAfter = false
+                        for s in stores {
+                            let home = innermostScope(scopes, for: s.span)
+                            let same = home.start == textScope.start && home.end == textScope.end
+                            let deferred = defers[outerDefer].start <= s.span.start && s.span.end <= defers[outerDefer].end
+                            storedAfter = storedAfter || s.holder == holder && s.span.start >= mSpan.end && same && deferred
+                        }
+                        if !storedAfter {
+                            mAt = TextSpan.fromBounds(deferEnds[outerDefer], until: deferEnds[outerDefer])
+                        }
+                    }
+                    let own = innermostScope(scopes, for: mAt)
+                    var closes = false
+                    var w = -1
+                    var scope = bodies[p]
+                    for candidate in [own, bodies[p]] {
+                        w = -1
+                        for si in 0..stores.length {
+                            let s = stores[si]
+                            continue if s.holder != holder || s.span.start < mAt.end || s.span.start < candidate.start
+                            continue if s.span.end > candidate.end
+                            let home = innermostScope(scopes, for: s.span)
+                            continue if home.start != candidate.start || home.end != candidate.end
+                            if w == -1 || s.span.start < stores[w].span.start {
+                                w = si
+                            }
+                        }
+                        closes = w != -1
+                        // A jump before the mutation in a loop around it inside the scope runs after it on that loop's next turn.
+                        var from = mAt.end
+                        var i64 fromSize = -1
+                        for loop in loops {
+                            let around = loop.start <= mSpan.start && mSpan.end <= loop.end
+                            let inside = candidate.start <= loop.start && loop.end <= candidate.end
+                            if around && inside && loop.length > fromSize {
+                                from = loop.start
+                                fromSize = loop.length
+                            }
+                        }
+                        for ji in 0..jumps.length {
+                            let j = jumps[ji]
+                            continue if !closes || j < from || j >= stores[w].span.end
+                            // A jump to a loop or switch inside the scope resumes inside it.
+                            var inner = false
+                            for ti in 0..targetIds.length {
+                                if targetIds[ti] == jumpTargets[ji] {
+                                    let t = targetSpans[ti]
+                                    inner = candidate.start <= t.start && t.end <= candidate.end
+                                }
+                            }
+                            // So does one after a whole store of the holder in its scope; before the mutation, the store runs after it on the next turn too.
+                            var after = mAt.end
+                            after = from if j < mAt.start
+                            var dominated = false
+                            for s in stores {
+                                if s.holder == holder && s.span.start >= after && s.span.end <= j && j < s.scopeEnd {
+                                    dominated = true
+                                }
+                            }
+                            closes = inner || dominated
+                        }
+                        if closes {
+                            scope = candidate
+                            break
+                        }
+                    }
+                    // Uses from the mutation's outermost loop inside the closing scope, otherwise from the outermost loop
+                    // around this one that the holder outlives.
+                    var lower = mAt.end
+                    var upper = loops[p].end
+                    var i64 size = -1
                     for loop in loops {
                         let around = loop.start <= mSpan.start && mSpan.end <= loop.end
-                        let inside = candidate.start <= loop.start && loop.end <= candidate.end
-                        if around && inside && loop.length > fromSize {
-                            from = loop.start
-                            fromSize = loop.length
+                        let inside = scope.start <= loop.start && loop.end <= scope.end
+                        if closes && around && inside && loop.length > size {
+                            lower = loop.start
+                            size = loop.length
                         }
-                    }
-                    for ji in 0..jumps.length {
-                        let j = jumps[ji]
-                        continue if !closes || j < from || j >= stores[w].span.end
-                        // A jump to a loop or switch inside the scope resumes inside it.
-                        var inner = false
-                        for ti in 0..targetIds.length {
-                            if targetIds[ti] == jumpTargets[ji] {
-                                let t = targetSpans[ti]
-                                inner = candidate.start <= t.start && t.end <= candidate.end
-                            }
-                        }
-                        // So does one after a whole store of the holder in its scope; before the mutation, the store runs after it on the next turn too.
-                        var after = mAt.end
-                        after = from if j < mAt.start
-                        var dominated = false
-                        for s in stores {
-                            if s.holder == holder && s.span.start >= after && s.span.end <= j && j < s.scopeEnd {
-                                dominated = true
-                            }
-                        }
-                        closes = inner || dominated
                     }
                     if closes {
-                        scope = candidate
-                        break
-                    }
-                }
-                // Uses from the mutation's outermost loop inside the closing scope, otherwise from the outermost loop
-                // around this one that the holder outlives.
-                var lower = mAt.end
-                var upper = loops[p].end
-                var i64 size = -1
-                for loop in loops {
-                    let around = loop.start <= mSpan.start && mSpan.end <= loop.end
-                    let inside = scope.start <= loop.start && loop.end <= scope.end
-                    if closes && around && inside && loop.length > size {
-                        lower = loop.start
-                        size = loop.length
-                    }
-                }
-                if closes {
-                    upper = stores[w].span.end
-                } else {
-                    lower = loops[p].start
-                    for loop in loops {
-                        let around = loop.start <= loops[p].start && loops[p].end <= loop.end
-                        if around && !(loop.start <= declared && declared < loop.end) && loop.start < lower {
-                            lower = loop.start
+                        upper = stores[w].span.end
+                    } else {
+                        lower = loops[p].start
+                        for loop in loops {
+                            let around = loop.start <= loops[p].start && loops[p].end <= loop.end
+                            if around && !(loop.start <= declared && declared < loop.end) && loop.start < lower {
+                                lower = loop.start
+                            }
                         }
                     }
-                }
-                end = backEdgeUse(
-                    holder,
-                    at: loops[p],
-                    through: closes,
-                    until: TextSpan.fromBounds(lower, until: upper),
-                    from: useLists[useOf[holder]],
-                    as: stores,
-                    by: defers,
-                    to: deferEnds,
-                    for: mSpan,
-                )
-                // A `while` condition also runs on the last turn, which leaves the loop without the body's store.
-                let header = mSpan.start < bodies[p].start || mSpan.end > bodies[p].end
-                if end == -1
-                        && closes
-                        && header
-                        && whiles[p]
-                        && scope.start == bodies[p].start
-                        && scope.end == bodies[p].end {
                     end = backEdgeUse(
                         holder,
                         at: loops[p],
-                        through: false,
-                        until: TextSpan.fromBounds(loops[p].end, until: loops[p].end),
+                        through: closes,
+                        until: TextSpan.fromBounds(lower, until: upper),
                         from: useLists[useOf[holder]],
                         as: stores,
                         by: defers,
                         to: deferEnds,
                         for: mSpan,
                     )
+                    // A `while` condition also runs on the last turn, which leaves the loop without the body's store.
+                    let header = mSpan.start < bodies[p].start || mSpan.end > bodies[p].end
+                    if end == -1
+                            && closes
+                            && header
+                            && whiles[p]
+                            && scope.start == bodies[p].start
+                            && scope.end == bodies[p].end {
+                        end = backEdgeUse(
+                            holder,
+                            at: loops[p],
+                            through: false,
+                            until: TextSpan.fromBounds(loops[p].end, until: loops[p].end),
+                            from: useLists[useOf[holder]],
+                            as: stores,
+                            by: defers,
+                            to: deferEnds,
+                            for: mSpan,
+                        )
+                    }
+                    continue if end == -1
                 }
-                continue if end == -1
             } else {
                 // Writing an element in place through the loop's own `dyn ref` variable leaves the loop's collection as it is.
                 continue if holder == -1 && through != -1 && (r.declaredAt.tryGet(at: through) ?? -1) == created
@@ -4904,7 +5250,77 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             }
             break
         }
+        // SR-A: a deferred mutation that runs after an escaping borrow (`return`, `fail`, `out`/`ref`, `this`).
+        continue if r.reported.length > beforeMut || mutDefer == -1 || r.mutations[mi].used
+        for ei in 0..r.escapes.length {
+            let esc = r.escapes[ei]
+            continue if esc.owner != target
+            continue if esc.onFail ? !mutRunsFail : !mutRunsNormal
+            continue if !deferredMutationHitsEscape(
+                esc,
+                at: mSpan,
+                for: mutDefer,
+                by: defers,
+                to: deferEnds,
+                with: scopes,
+                as: stores,
+                from: jumps,
+                into: deferMeta,
+            )
+            let targetName = r.mutations[mi].shown.length > 0 ? r.mutations[mi].shown : c.locals[target].name
+            let line = lineOf(ref r, through: ref c, at: esc.span)
+            var label = $"{esc.holder} borrows `{targetName}` on line {line} and outlives this `defer`"
+            if esc.isExit {
+                label = $"{esc.holder} leaves on line {line} before this `defer` runs"
+            }
+            var help = $"finish using {esc.holder} first, or copy what it needs before changing `{targetName}`"
+            if moved {
+                help = $"finish using {esc.holder} first, or copy what it needs before moving `{targetName}`"
+            }
+            let beforeEsc = r.reported.length
+            regionReport(
+                ref r,
+                through: ref c,
+                for: moved ? .movedWhileBorrowed : .modifiedWhileBorrowed,
+                at: mSpan,
+                by: (targetName, esc.holder, "", "", ""),
+                label: label,
+                help: help,
+            )
+            if r.reported.length > beforeEsc && !moved {
+                addRelatedLast(
+                    ref c,
+                    by: Related {
+                        span: TextSpan { start: esc.span.start, length: 0 },
+                        label: $"{esc.holder} borrows `{targetName}` here",
+                        role: "origin",
+                        jsonOnly: true,
+                    },
+                )
+                addRelatedLast(
+                    ref c,
+                    by: Related {
+                        span: TextSpan { start: deferEnds[mutDefer], length: 0 },
+                        label: $"{esc.holder} outlives this `defer`",
+                        role: "use",
+                        jsonOnly: true,
+                    },
+                )
+            }
+            break
+        }
     }
+    checkDeferredReleases(
+        ref r,
+        through: ref c,
+        by: blocks,
+        with: defers,
+        as: stores,
+        from: jumps,
+        into: deferMeta,
+        for: useOf,
+        to: useLists,
+    )
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

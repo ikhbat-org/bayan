@@ -8151,3 +8151,6 @@ run/list-replace	72bee42753	emitter	emitted C of `bynh_replace_*` guards inclusi
 sem/SelfhostPathT4Tests/T41CorpusIsTheCSharps-57	d4ddac231c	semantics	W2-RG-H6 (d4ddac231c) catches use-after-free of temporary Arena() in loop-alloc line 44 with BYN3305; the frozen C# oracle missed it
 sem/SelfhostSemanticsT41Tests/DiagnosticsAreTheCSharps-92	d4ddac231c	semantics	W2-RG-H6 (d4ddac231c) catches use-after-free of temporary Arena() in loop-alloc line 44 with BYN3305; the frozen C# oracle missed it
 diag/lambda-into-ref-this-leaks	5c38408189	semantics	H4 (5c38408189) refuses a view of an aggregate's own storage kept in the same aggregate via BYN3305 on line 54
+sem/SelfhostSemanticsT19Tests/CaseMatches-37	ST-6	semantics	BYN2404 help on `rune` with an integer recommends Bayan conversion `u32(c)` (spec §6.2) instead of the C# cast `(u32)c` emitted by the frozen C# compiler
+cli/SelfhostDriverStage2FormatTests/CorpusFormatsAsCliApp-3	DT-3	driver	`bayan format` now hoists inline `/* */` block comments above their line (DT-3) so `diag/block-comment.byn` formats cleanly instead of failing with `rewriting it made it unparsable`; the frozen C# export predates DT-3
+cli/McpShimTests/HelpIsExperimental	DT-5	driver	`bayan help mcp` now documents `bayan-mcp` beside `bayan` before PATH (Q1328 / decision 037, DT-5); the frozen export predates that help-text update

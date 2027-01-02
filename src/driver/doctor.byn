@@ -51,8 +51,14 @@ string t5Paint(T5Role role, by DStyle style, for string text) uses alloc {
     return $"{prefix}{text}\u{1b}[0m"
 }
 
-/// CliApp.cs:101 `Doctor.Run` (Doctor.cs:19): the checks in order, rendered to stdout; 4 when one fails.
-i32 doctorCommand(by in DCtx d) uses alloc, clock, console, env, fs, process {
+/// CliApp.cs:101 `Doctor.Run` (Doctor.cs:19): the checks in order, rendered to stdout; 4 when one fails, 2 on unexpected arguments.
+i32 doctorCommand(List<string> kept, by in DCtx d) uses alloc, clock, console, env, fs, process {
+    let args = t2Rest(kept)
+    if args.length > 0 {
+        Io.stderr.write($"bayan: unexpected argument `{args[0]}`\n")
+        Io.stderr.write("usage: bayan doctor\n")
+        return exitUsage
+    }
     var checks = List<T5Check>()
     // `Messages.DoctorVersion` without its commit: the driver has none (Q1091), so the row is the version alone (owner 2026-11-27)
     checks.append(T5Check { level: .ok, name: "bayan", detail: $"{version}" })

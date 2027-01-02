@@ -5,7 +5,6 @@ error BYN8003: `@json(expose)` bypasses a safety rule and needs `because "…"`
     │ ^^^^^^^^^^^^^ bypasses a safety rule
     │
   help: explain the bypass in a `because` clause
-bayan: {D}/diag/block-comment.byn: rewriting it made it unparsable, so the rewrite was abandoned and the file left unchanged
 error BYN1815: C-style `for` loops do not exist in Bayan
   --> {D}/diag/c-style-for.byn:2:16
 

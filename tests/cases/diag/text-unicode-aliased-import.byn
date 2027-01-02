@@ -1,0 +1,8 @@
+// BYN2801 for `Text.<unicode member>` with `import std.text as txt` suggests `txt.Unicode`.
+import std.text as txt
+
+void main() uses alloc, console {
+    for g in Text.graphemes("ab") {
+        print(g)
+    }
+}

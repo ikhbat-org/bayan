@@ -286,7 +286,9 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
     var BExpr left = -1
     var BExpr right = -1
     // A string literal facing a `Symbol` binds as one (spec 008 R2), so the other operand goes first.
-    if isUntypedLiteral(in e.left) && !isUntypedLiteral(in e.right)
+    // A shift count never types the left operand (ST-2): `1 << u8` keeps the expected or default type of `1`.
+    if !(e.op is .shl or .shr)
+            && isUntypedLiteral(in e.left) && !isUntypedLiteral(in e.right)
             || !arithmetic && t19IsStringLiteral(in e.left) && !t19IsStringLiteral(in e.right) {
         right = t19Operand(
             ref b,
@@ -315,8 +317,16 @@ BExpr bindBinary(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e, to
             || e.op == .shr ? prim(.i32) : kindOf(lt) == .optional ? c.optionalTypes[typeIndex(lt)] : lt
         right = t19Operand(ref b, through: ref c, for: in e.right, to: hint, arithmetic: arithmetic)
     }
-    left = t33Borrowed(ref c, for: left)
-    right = t33Borrowed(ref c, for: right)
+    let lt0 = exprType(in c, for: left)
+    let rt0 = exprType(in c, for: right)
+    let leftOptText = kindOf(lt0) == .optional && isText(c.optionalTypes[typeIndex(lt0)])
+    let rightOptText = kindOf(rt0) == .optional && isText(c.optionalTypes[typeIndex(rt0)])
+    if !rightOptText {
+        left = t33Borrowed(ref c, for: left)
+    }
+    if !leftOptText {
+        right = t33Borrowed(ref c, for: right)
+    }
     if c.typedLints.length > 0 {
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.left), by: left)
         noteLintOperand(ref c, for: b.file, at: parser.exprSpan(in e.right), by: right)
@@ -880,7 +890,7 @@ bool t19IsEquatable(ref Ctx c, for Type t, by ref List<i64> seen) {
         case .owned: return t19IsEquatable(ref c, for: c.ownedTypes[i], by: ref seen)
         case .untrusted: return t19IsEquatable(ref c, for: c.untrustedTypes[i], by: ref seen)
         case .enumType or .typeParam or .unitType: return true
-        case .builtin: return t == builtinType(.symbol) || t == builtinType(.uptime)
+        case .builtin: return t == builtinType(.symbol) || t == builtinType(.uptime) || isText(t)
         case .errorSet:
             return true if listContains(in seen, by: t)
             seen.append(t)
@@ -944,7 +954,7 @@ BExpr t19BadOperands(ref Binder b, through ref Ctx c, for in parser.BinaryExpr e
         let shown = isWidening(rt, to: prim(.i64)) && isSignedInteger(lt) ? lt : rt
         help = $"convert one side explicitly, e.g. `{typeDisplay(ref c, by: shown)}(…)`; mixed signedness never converts implicitly"
     } else if lt == prim(.char) && isInteger(rt) {
-        help = "use `(u32)c` for its value; a `rune` is a Unicode scalar, not a number"
+        help = "use `u32(c)` for its value; a `rune` is a Unicode scalar, not a number"
     }
     report(
         ref b,

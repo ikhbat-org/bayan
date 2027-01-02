@@ -1,0 +1,38 @@
+// EM-6: temporary fixed-array literals holding owned elements (directly or inside structs/tuples) are
+// released at statement end when every owning element is fresh, and left alone when an element borrows
+// a live local so it is never double-freed.
+
+List<i64> makeList(i64 base) {
+    var xs = List<i64>()
+    for i in 0..16 {
+        xs.append(base + i)
+    }
+    return xs
+}
+
+struct Holder {
+    List<i64>[2] items
+}
+
+struct Pair {
+    (List<i64> first, List<i64> second) two
+    List<i64>[2] items
+}
+
+i64 sumArray(List<i64>[2] items) => items[0].length + items[1].length
+
+i64 sumHolder(Holder h) => h.items[0].length + h.items[1].length
+
+i64 sumPair(Pair p) => p.two.first.length + p.two.second.length + p.items[0].length + p.items[1].length
+
+void main() {
+    var total = 0
+    for i in 0..10 {
+        total += sumArray([makeList(i), makeList(i + 1)])
+        total += sumHolder(Holder { items: [makeList(i), makeList(i + 1)] })
+        total += sumPair(Pair { two: (first: makeList(i), second: makeList(i + 1)), items: [makeList(i + 2), makeList(i + 3)] })
+    }
+    let owned = makeList(99)
+    total += sumArray([move owned, makeList(100)])
+    print($"{total}")
+}

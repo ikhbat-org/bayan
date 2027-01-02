@@ -581,10 +581,7 @@ Expr parseInterpolated(ref Parser p) {
                         arg0: "`}` to end the interpolated expression",
                         arg1: p.describe(p.current()),
                     )
-                    while p.kind() != .interpolationEnd && p.kind() != .interpolatedStringEnd && p.kind() != .endOfFile
-                            && p.kind() != .semicolon {
-                        let _ = p.advance()
-                    }
+                    skipToInterpolationEnd(ref p, stopAtSemicolon: true)
                 }
                 let _ = p.accept(.interpolationEnd)
                 parts.append(InterpolationPart.interpolationHole(Owned(InterpolationHole {
@@ -627,14 +624,29 @@ List<Argument> parseFormatSpecs(ref Parser p) {
     return specs
 }
 
+/// Advances to the matching `}` or outer `"` of an interpolation hole, skipping any nested interpolated strings.
+void skipToInterpolationEnd(ref Parser p, bool stopAtSemicolon) {
+    var i64 nested = 0
+    while !p.atEnd() {
+        let k = p.kind()
+        if k == .interpolatedStringStart {
+            nested += 1
+        } else if k == .interpolatedStringEnd {
+            break if nested == 0
+            nested -= 1
+        } else if nested == 0 && (k == .interpolationEnd || (stopAtSemicolon && k == .semicolon)) {
+            break
+        }
+        let _ = p.advance()
+    }
+}
+
 /// `:hex`, `:binary`, `:octal`, `:iso`, `:debug` or `:.2` after a hole's value: the BYN1843 input
 /// forms of `, as: .hex` and `, digits: 2`, parsed as those specs.
 List<Argument> parseCompactSpec(ref Parser p) {
     let colon = p.advance()
     let first = p.pos
-    while p.kind() != .interpolationEnd && p.kind() != .interpolatedStringEnd && p.kind() != .endOfFile {
-        let _ = p.advance()
-    }
+    skipToInterpolationEnd(ref p, stopAtSemicolon: false)
     if p.pos == first {
         let _ = p.report(.expected, at: spanOf(p.current()), arg0: "a format spec", arg1: p.describe(p.current()))
         return List<Argument>()

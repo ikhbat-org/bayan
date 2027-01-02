@@ -22,6 +22,15 @@ const i64 maxParseDepth = 512
 /// Maximum speculative type-scanner recursion depth.
 const i64 maxScanDepth  = 256
 
+/// Snapshot of parser diagnostic state for speculative parses (`decls.byn`, `exprs.byn`).
+struct DiagMark {
+    i64 diagnostics
+    i64 liveDiagnostics
+    i64 parserMaxFixEnd
+    i64 syntaxErrors
+    i64 lastErrorAt
+}
+
 /// The parser's state over one lexed source. The lexer's diagnostics come first in `lexed.diagnostics`
 /// and the parser appends to them, as C# copies them into its bag.
 public struct Parser {
@@ -385,6 +394,28 @@ public struct Parser {
 
     /// The C# `ErrorCount`: diagnostics still reported, so a tombstone (code `""`, see `unreport`) does not count.
     i64 errorCount(ref this) => liveDiagnostics
+
+    DiagMark saveReports(ref this) => DiagMark {
+        diagnostics: lexed.diagnostics.length,
+        liveDiagnostics: liveDiagnostics,
+        parserMaxFixEnd: parserMaxFixEnd,
+        syntaxErrors: syntaxErrors,
+        lastErrorAt: lastErrorAt,
+    }
+
+    void restoreReports(ref this, from DiagMark mark) {
+        while lexed.diagnostics.length > mark.diagnostics {
+            let _ = lexed.diagnostics.removeLast()
+        }
+        let targetFixLen = mark.diagnostics >= lexerDiagCount ? mark.diagnostics - lexerDiagCount : 0
+        while parserFixMaxEnds.length > targetFixLen {
+            let _ = parserFixMaxEnds.removeLast()
+        }
+        liveDiagnostics = mark.liveDiagnostics
+        parserMaxFixEnd = mark.parserMaxFixEnd
+        syntaxErrors = mark.syntaxErrors
+        lastErrorAt = mark.lastErrorAt
+    }
 
     string describe(ref this, Token token) {
         let kind = token.kind

@@ -186,3 +186,51 @@ test "program t29: --split-c errorSymSuffix disambiguates generic typeArgs on Va
     assert suffixes[0].contains("Box_g1__i64") || suffixes[1].contains("Box_g1__i64")
     assert suffixes[0].contains("Box_g1__str") || suffixes[1].contains("Box_g1__str")
 }
+
+test "program t29: ldReleaseKey and t7OwnKey disambiguate container Result error types, Untrusted, and sharedErrors (EM-4, EM-5)" {
+    var c = pgCompile(
+        """
+        union error E1 {
+            first(List<i64> payload)
+        }
+
+        union error E2 {
+            second(List<i64> payload)
+        }
+
+        struct Box<T> {
+            T item
+        }
+
+        void f1(List<Result<List<i64>, E1>> a) {}
+        void f2(List<Result<List<i64>, E2>> a) {}
+        void f3(List<Result<Untrusted<List<i64>>, E1>> a) {}
+        void f4(Box<Result<List<i64>, E1>> a) {}
+        void f5(Box<Result<List<i64>, E2>> a) {}
+
+        void main() {}
+
+        """,
+        for: "pg.byn",
+        by: false,
+    )
+    assert pgErrors(in c) == ""
+    let t1 = c.locals[c.functions[pgNamed(in c, for: "f1", as: .function)].parameters[0]].type
+    let t2 = c.locals[c.functions[pgNamed(in c, for: "f2", as: .function)].parameters[0]].type
+    let t3 = c.locals[c.functions[pgNamed(in c, for: "f3", as: .function)].parameters[0]].type
+    let t4 = c.locals[c.functions[pgNamed(in c, for: "f4", as: .function)].parameters[0]].type
+    let t5 = c.locals[c.functions[pgNamed(in c, for: "f5", as: .function)].parameters[0]].type
+    let ccWhole = CCtx {}
+    let ccSplit = CCtx { split: true }
+    assert ldReleaseKey(ccWhole, from: ref c, for: t1) != ldReleaseKey(ccWhole, from: ref c, for: t2)
+    assert ldReleaseKey(ccWhole, from: ref c, for: t1) != ldReleaseKey(ccWhole, from: ref c, for: t3)
+    assert ldReleaseKey(ccWhole, from: ref c, for: t4) != ldReleaseKey(ccWhole, from: ref c, for: t5)
+    assert t7OwnKey(ccWhole, from: ref c, for: t1) != t7OwnKey(ccWhole, from: ref c, for: t2)
+    assert ldReleaseKey(ccSplit, from: ref c, for: t1) != ldReleaseKey(ccSplit, from: ref c, for: t2)
+    assert ldReleaseKey(ccSplit, from: ref c, for: t4) != ldReleaseKey(ccSplit, from: ref c, for: t5)
+    let r1 = c.listTypes[i64(t1 & 0xFFFFFFFF)]
+    let before = ldReleaseKey(ccWhole, from: ref c, for: t1)
+    c.sharedErrors[r1] = true
+    let after = ldReleaseKey(ccWhole, from: ref c, for: t1)
+    assert before != after && after.endsWith("_s")
+}

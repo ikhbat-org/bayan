@@ -386,16 +386,91 @@ void collect(ref Ctx c, for BPattern p, as Type type, to ref List<string> covere
             }
         case .notPattern:
             let operand = c.bNotPatterns[i].operand
-            return if boundKind(operand) != .constantPattern
-                || boundKind(c.bConstantPatterns[boundIndex(operand)].value) != .defaultValue
-            return if kindOf(type) != .optional
-            t39Add(ref covered, by: t39Some)
-            if let rest = t39Domain(ref c, for: c.optionalTypes[typeIndex(type)]) {
-                for k in rest {
-                    t39Add(ref covered, by: k)
+            if let keys = t39Domain(ref c, for: type) {
+                let excluded = t39MayMatch(ref c, for: operand, as: type, from: keys)
+                for k in keys {
+                    if !listContainsString(in excluded, by: k) {
+                        t39Add(ref covered, by: k)
+                    }
                 }
             }
         default: {}
+    }
+}
+
+/// Domain keys from `keys` that pattern `p` can match (an over-approximation, so `keys \ mayMatch(p)` is a sound
+/// under-approximation of what `not p` covers: `not .circle(> 0.0)` excludes `.circle` and covers only the other cases).
+List<string> t39MayMatch(ref Ctx c, for BPattern p, as Type type, from List<string> keys) {
+    let i = boundIndex(p)
+    var matched = List<string>()
+    switch boundKind(p) {
+        case .constantPattern:
+            let value = c.bConstantPatterns[i].value
+            let vi = boundIndex(value)
+            switch boundKind(value) {
+                case .defaultValue:
+                    t39Add(ref matched, by: "null")
+                    return matched
+                case .errorVariant:
+                    t39Add(ref matched, by: t39VariantKey(ref c, for: c.bErrorVariants[vi].variant, as: type))
+                    return matched
+                case .enumMember:
+                    t39Add(ref matched, by: $".{c.enumMembers[c.bEnumMembers[vi].member].name}")
+                    return matched
+                default: {}
+            }
+            if let k = exprConstant(in c, for: value) {
+                if k.kind == .flag {
+                    t39Add(ref matched, by: k.flag ? "true" : "false")
+                    return matched
+                }
+            }
+            return copyStrings(in keys)
+        case .unionPattern:
+            t39Add(ref matched, by: $".{c.unionVariants[c.bUnionPatterns[i].variant].name}")
+            return matched
+        case .errorPattern:
+            t39Add(ref matched, by: t39VariantKey(ref c, for: c.bErrorPatterns[i].variant, as: type))
+            return matched
+        case .binaryPattern:
+            let left = t39MayMatch(ref c, for: c.bBinaryPatterns[i].left, as: type, from: keys)
+            let right = t39MayMatch(ref c, for: c.bBinaryPatterns[i].right, as: type, from: keys)
+            if !c.bBinaryPatterns[i].isAnd {
+                for k in left {
+                    t39Add(ref matched, by: k)
+                }
+                for k in right {
+                    t39Add(ref matched, by: k)
+                }
+                return matched
+            }
+            for k in left {
+                if listContainsString(in right, by: k) {
+                    t39Add(ref matched, by: k)
+                }
+            }
+            return matched
+        case .propertyPattern:
+            return copyStrings(in keys) if kindOf(c.bPropertyPatterns[i].inputType) != .optional
+            for k in keys {
+                if k != "null" {
+                    t39Add(ref matched, by: k)
+                }
+            }
+            return matched
+        case .notPattern:
+            let inner = c.bNotPatterns[i].operand
+            return matched if irrefutable(ref c, for: inner)
+            var must = List<string>()
+            collect(ref c, for: inner, as: type, to: ref must)
+            for k in keys {
+                if !listContainsString(in must, by: k) {
+                    t39Add(ref matched, by: k)
+                }
+            }
+            return matched
+        default:
+            return copyStrings(in keys)
     }
 }
 

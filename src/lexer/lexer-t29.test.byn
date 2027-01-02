@@ -228,3 +228,36 @@ test "lexer: question runs ?, ??, ???, ????" {
     assert t29Is("???", as: "Hole 0+3;EndOfFile 3+0;")
     assert t29Is("????", as: "EndOfFile 4+0; BYN1003 0+4 unexpected character `????`;")
 }
+
+test "lexer fe7: numeric suffix enforces NFC normalization" {
+    assert t29Is(
+        "5e\u{0301}",
+        as: "IntegerLiteral 0+1;NumericSuffix 1+3;EndOfFile 4+0; BYN1043 1+3 identifier `e\u{0301}` is not in Unicode normalization form C fix `é`;",
+    )
+    assert t29Is("5é", as: "IntegerLiteral 0+1;NumericSuffix 1+2;EndOfFile 3+0;")
+}
+
+test "lexer fe8: block comment resets doc comment span" {
+    let r = lex(SourceText.create("t.byn", from: t29Bytes("/// a\n/* x */\n/// b\nx")), by: Keywords.build())
+    let doc = r.source.getText(TextSpan { start: r.tokens[0].docStart, length: r.tokens[0].docLength })
+    assert doc == "/// b"
+
+    let s = lex(SourceText.create("t.byn", from: t29Bytes("/// a\n/* x */\nx")), by: Keywords.build())
+    assert s.tokens[0].docLength == 0
+}
+
+test "lexer fe9: bare CR ends line comments and acts as a newline" {
+    let r = lex(SourceText.create("t.byn", from: t29Bytes("// note\r    panic(\"hidden\")\r}\n")), by: Keywords.build())
+    assert r.tokens.length == 6
+        && r.tokens[0].kind == .identifier
+        && r.tokens[0].hasNewlineBefore
+        && r.source.getText(TextSpan { start: r.tokens[0].start, length: r.tokens[0].length }) == "panic"
+        && r.tokens[4].kind == .closeBrace
+        && r.tokens[4].hasNewlineBefore
+
+    let crOnly = lex(SourceText.create("t.byn", from: t29Bytes("let a = 1\r// comment\rlet b = 2\r")), by: Keywords.build())
+    assert crOnly.tokens.length == 9
+        && crOnly.tokens[4].kind == .letKeyword
+        && crOnly.tokens[4].hasNewlineBefore
+        && crOnly.diagnostics.length == 0
+}

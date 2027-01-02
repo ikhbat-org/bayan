@@ -1,0 +1,7 @@
+// BYN2404 on rune with an integer recommends the Bayan conversion form `u32(c)`.
+
+void main() {
+    let rune c = 'a'
+    let i64 n = 97
+    let _ = c == n
+}

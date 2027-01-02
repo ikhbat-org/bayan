@@ -152,3 +152,56 @@ test "region2 t29: a ReadOnlySpan a known conformer of an open interface stores 
     assert t29s0DiagsWith(directText, by: options).contains("BYN3305")
     assert t29s0DiagsWith(cbText, by: options).contains("BYN3305")
 }
+
+test "region2 t29: SR-A deferred mutations against escaping borrows and non-loop vs loop back-edge" {
+    let refText = "ReadOnlySpan<i64> view(ref List<i64> xs) uses alloc {\n    defer xs.append(1)\n    return xs.span\n}\nvoid main() {}\n"
+    let thisText = "struct B {\n    List<i64> xs\n    ReadOnlySpan<i64> view(ref this) uses alloc {\n        defer this.xs.clear()\n        return this.xs.span\n    }\n}\nvoid main() {}\n"
+    let localText = "ReadOnlySpan<i64> view(ref List<i64> xs) uses alloc {\n    defer xs.append(1)\n    let s = xs.span\n    return s\n}\nvoid main() {}\n"
+    let outText = "void stash(ref List<i64> xs, to out ReadOnlySpan<i64> s) uses alloc {\n    defer xs.append(1)\n    s = xs.span\n}\nvoid main() {}\n"
+    let failDeferText = "union error E { bad(ReadOnlySpan<i64> at) }\nvoid f1(ref List<i64> xs) uses alloc fails E {\n    defer xs.append(1)\n    fail E.bad(at: xs.span)\n}\nvoid main() {}\n"
+    let failErrdeferText = "union error E { bad(ReadOnlySpan<i64> at) }\nvoid f2(ref List<i64> xs) uses alloc fails E {\n    defer failing xs.append(1)\n    fail E.bad(at: xs.span)\n}\nvoid main() {}\n"
+    let arenaText = "string make(ref Arena a, by i64 n) uses alloc {\n    defer a.reset()\n    provide allocator: a {\n        return $\"v {n}\"\n    }\n}\nvoid main() {}\n"
+    let outerBlockText = "void f(ref List<i64> xs) uses alloc, console {\n    var ReadOnlySpan<i64> s = []\n    {\n        defer xs.append(1)\n        s = xs.span\n    }\n    print($\"{s[0]}\")\n}\nvoid main() {}\n"
+    let nonLoopSafe = "void f(ref List<i64> xs) uses alloc, console {\n    xs.append(1)\n    let s = xs.span\n    print($\"{s[0]}\")\n}\nvoid main() {}\n"
+    let loopUnsafe = "void f(ref List<i64> xs) uses alloc, console {\n    var ReadOnlySpan<i64> s = []\n    for i in 0..3 {\n        xs.append(i)\n        print($\"{s.length}\")\n        s = xs.span\n    }\n}\nvoid main() {}\n"
+    let safeDeferFailing = "union error E { bad }\nReadOnlySpan<i64> ok(ref List<i64> xs) uses alloc fails E {\n    defer failing xs.append(1)\n    return xs.span\n}\nvoid main() {}\n"
+    assert t29s0Diags(refText).contains("BYN3323")
+    assert t29s0Diags(thisText).contains("BYN3323")
+    assert t29s0Diags(localText).contains("BYN3323")
+    assert t29s0Diags(outText).contains("BYN3323")
+    assert t29s0Diags(failDeferText).contains("BYN3323")
+    assert t29s0Diags(failErrdeferText).contains("BYN3323")
+    assert t29s0Diags(arenaText).contains("BYN3323")
+    assert t29s0Diags(outerBlockText).contains("BYN3323")
+    // Kills removing `continue if p == -1` (non-loop mutation before loan must stay valid).
+    assert t29s0Same(t29s0Diags(nonLoopSafe), as: "")
+    // Kills inverting `continue if p == -1` (loop back-edge mutation before loan must fail with BYN3323).
+    assert t29s0Diags(loopUnsafe).contains("BYN3323")
+    // Control: `defer failing` does not invalidate a normal return.
+    assert t29s0Same(t29s0Diags(safeDeferFailing), as: "")
+}
+
+test "region2 t29: SR-C defer before later-declared owner, outlives depth boundary, and deferEnds" {
+    let listText = "void main() uses alloc, console {\n    var ReadOnlySpan<i64> s = []\n    defer print($\"{s.length > 0 ? s[0] : -1}\")\n    var List<i64> xs = [1, 2, 3]\n    xs.append(4)\n    s = xs.span\n}\n"
+    let loopText = "void main() uses alloc, console {\n    for _ in 0..3 {\n        var ReadOnlySpan<i64> s = []\n        defer print($\"{s.length > 0 ? s[0] : -1}\")\n        var List<i64> xs = [1, 2, 3]\n        xs.append(4)\n        s = xs.span\n    }\n}\n"
+    let usingArenaText = "void main() uses alloc, console {\n    var string keep = \"\"\n    defer print(keep)\n    using let a = Arena()\n    provide allocator: a {\n        let i64 n = 41\n        keep = $\"value {n + 1}\"\n    }\n}\n"
+    let arenaListText = "void main() uses alloc, console {\n    var List<string> keep = []\n    defer print(keep[0])\n    using let a = Arena()\n    provide allocator: a {\n        let i64 n = 41\n        keep.append($\"value {n + 1}\")\n    }\n}\n"
+    let plainArenaText = "void main() uses alloc, console {\n    var string keep = \"\"\n    defer print(keep)\n    let a = Arena()\n    provide allocator: a {\n        let i64 n = 41\n        keep = $\"value {n + 1}\"\n    }\n}\n"
+    // Passing control r9c: also kills mutating `region.depth <= depth` to `<` in `t41CheckOutlives`.
+    let controlSameDepth = "void main() uses alloc, console {\n    var string keep = \"\"\n    using let a = Arena()\n    defer print(keep)\n    provide allocator: a {\n        let i64 n = 41\n        keep = $\"value {n + 1}\"\n    }\n}\n"
+    // Kills mutating `region.depth <= depth` to accept deeper inner blocks in `t41CheckOutlives`.
+    let innerEscape = "void main() uses alloc, console {\n    var string keep = \"\"\n    {\n        using let a = Arena()\n        provide allocator: a {\n            let i64 n = 41\n            keep = $\"value {n + 1}\"\n        }\n    }\n    print(keep)\n}\n"
+    // Kills mutating `deferEnds` to pick outer block instead of smallest enclosing block (`b.length < size`).
+    let innerDeferSafe = "void main() uses alloc, console {\n    var List<i64> xs = [1]\n    let s = xs.span\n    {\n        defer print($\"{s[0]}\")\n    }\n    xs.append(2)\n}\n"
+    // Kills dropping `deferEnds` back to `d.end` (defer runs at block end after inner mutation).
+    let outerDeferUnsafe = "void main() uses alloc, console {\n    var List<i64> xs = [1]\n    let s = xs.span\n    defer print($\"{s[0]}\")\n    {\n        xs.append(2)\n    }\n}\n"
+    assert t29s0Diags(listText).contains("BYN3305")
+    assert t29s0Diags(loopText).contains("BYN3305")
+    assert t29s0Diags(usingArenaText).contains("BYN3305")
+    assert t29s0Diags(arenaListText).contains("BYN3305")
+    assert t29s0Diags(plainArenaText).contains("BYN3305")
+    assert t29s0Same(t29s0Diags(controlSameDepth), as: "")
+    assert t29s0Diags(innerEscape).contains("BYN3305")
+    assert t29s0Same(t29s0Diags(innerDeferSafe), as: "")
+    assert t29s0Diags(outerDeferUnsafe).contains("BYN3323")
+}

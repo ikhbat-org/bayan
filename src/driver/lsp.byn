@@ -12,7 +12,9 @@ import lexer
 import semantics
 import std.json
 
-const i64 lspMaxHeaderBytes = 64 * 1024
+const i64 lspMaxHeaderBytes  = 64 * 1024
+const i64 lspMaxSiblingFiles = 256
+const i64 lspMaxSiblingBytes = 16 * 1024 * 1024
 
 struct LspServer {
     bool shutdown = false
@@ -112,17 +114,53 @@ string lspPublishDiagnostics(string uri, for string text, by bool utf8 = false) 
         using let analysis = Arena()
         provide allocator: analysis {
             let path = lspUriToPath(uri)
-            var bytes = List<u8>()
-            for b in text.bytes {
-                bytes.append(b)
-            }
-            var files = List<lexer.SourceText>()
-            files.append(lexer.SourceText.create(path, from: move bytes))
             let dir = Path.directoryName(path) ?? "."
+            var openBytes = List<u8>()
+            for b in text.bytes {
+                openBytes.append(b)
+            }
+            let isScript = openBytes.length >= 2 && openBytes[0] == 0x23 && openBytes[1] == 0x21
+            var files = List<lexer.SourceText>()
+            files.append(lexer.SourceText.create(path, from: move openBytes))
+            if !isScript && t5DirectoryExists(dir) {
+                let fullTarget = Path.fullPath(path)
+                let realTarget = realPath(path) catch fullTarget
+                var i64 sibFiles = 0
+                var i64 sibBytes = 0
+                for f in t5ModuleFiles(dir, includeTests: true) {
+                    continue if Path.fileName(f) == "package.byn"
+                    let fullF = Path.fullPath(f)
+                    continue if f == path || fullF == fullTarget || (realPath(f) catch fullF) == realTarget
+                    break if sibFiles >= lspMaxSiblingFiles || sibBytes >= lspMaxSiblingBytes
+                    let size = Fs.fileSize(f) catch 0
+                    break if sibBytes + size > lspMaxSiblingBytes
+                    let sibling = Io.readFile(f) catch continue
+                    break if sibBytes + sibling.length > lspMaxSiblingBytes
+                    sibFiles += 1
+                    sibBytes += sibling.length
+                    files.append(lexer.SourceText.create(f, from: move sibling))
+                }
+            }
+            var root = dir
+            if !isScript {
+                if let nearest = semantics.depNearestManifest(dir) {
+                    let pkgDir = Path.directoryName(nearest) ?? dir
+                    let srcDir = Path.combine(pkgDir, "src")
+                    root = t5DirectoryExists(srcDir) && qPathUnder(dir, at: srcDir) ? srcDir : pkgDir
+                }
+            }
             let options = GoldenOptions { includeTests: true, library: true }
-            let compiled = semantics.create(from: move files, at: dir, by: options)
+            let compiled = semantics.create(from: move files, at: root, by: options)
+            var i64 targetFile = -1
+            for i in 0..compiled.files.length {
+                if compiled.files[i].path == path {
+                    targetFile = i
+                    break
+                }
+            }
             var i64 emitted = 0
             for diag in compiled.diagnostics {
+                continue if diag.file != targetFile
                 if emitted > 0 {
                     sb.append(",")
                 }
@@ -213,7 +251,7 @@ List<string> lspHandleMessage(ref LspServer server, for string body) uses alloc,
                 server.utf8 = lspOffersUtf8(in members)
                 let encoding = server.utf8 ? "\"positionEncoding\":\"utf-8\"," : ""
                 replies.append(
-                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":\"0.5.5\"}}}}}}",
+                    $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{{\"capabilities\":{{{encoding}\"textDocumentSync\":1}},\"serverInfo\":{{\"name\":\"bayan-lsp\",\"version\":{t11JsonString(version)}}}}}}}",
                 )
             } else if method == "initialized" {
                 return replies

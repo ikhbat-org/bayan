@@ -1,0 +1,4 @@
+error BYN1305: syntax is nested too deeply
+
+  25 │         .b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b
+     │                       ^

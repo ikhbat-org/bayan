@@ -119,6 +119,7 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
         counts.append(0)
         refused.append(false)
     }
+    var converged = false
     for _ in 0..maxPasses {
         var changed = false
         {
@@ -202,8 +203,13 @@ void fixModule(string dir, for in List<string> files, until i64 maxPasses, throu
             }
         }
         unless changed {
+            converged = true
             break
         }
+    }
+    if !converged {
+        Io.stderr.write($"bayan: {dir}: still changing after {maxPasses} passes\n")
+        exit = exitFailure
     }
     for k in 0..files.length {
         if counts[k] > 0 {

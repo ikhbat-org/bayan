@@ -42,8 +42,11 @@ Expr parseExpression(ref Parser p) {
     let condition = parseBinary(ref p, at: precCoalesce)
     return condition if p.kind() != .question || stopsHere(ref p)
     let _ = p.advance()
+    reportBlankLineContinuation(ref p)
     let whenTrue = parseExpression(ref p)
-    let _ = p.expect(.colon)
+    if p.expect(.colon).length > 0 {
+        reportBlankLineContinuation(ref p)
+    }
     let whenFalse = parseExpression(ref p)
     return Expr.conditionalExpr(Owned(ConditionalExpr {
         span: p.spanFrom(start),
@@ -97,7 +100,10 @@ Expr parseBinary(ref Parser p, at i64 minPrec) {
         let inclusive = p.advance().kind == .dotDotEquals
         var Expr end = .none
         if canStartRangeEnd(ref p) {
+            reportBlankLineContinuation(ref p)
             end = parseBinary(ref p, at: precShift)
+        } else if inclusive {
+            reportBlankLineContinuation(ref p)
         }
         let left = Expr.rangeExpr(
             Owned(RangeExpr { span: p.spanFrom(start), start: .none, end: move end, inclusive: inclusive }),
@@ -111,32 +117,50 @@ Expr parseBinary(ref Parser p, at i64 minPrec) {
 /// The operators after `first`, which started at `start`.
 Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 minPrec) {
     var left = move first
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while true {
         return left if stopsHere(ref p)
         if p.kind() == .isKeyword && minPrec <= precRelational {
+            return left if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let pattern = parsePattern(ref p)
             left = Expr.isExpr(Owned(IsExpr { span: p.spanFrom(start), value: move left, pattern: move pattern }))
             continue
         }
         if p.kind() == .exceptKeyword && minPrec <= precRelational {
+            return left if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let span = p.spanFrom(start)
             let pattern = parseExceptPattern(ref p)
             left = Expr.exceptExpr(Owned(ExceptExpr { span: span, value: move left, pattern: move pattern }))
             continue
         }
         if p.kind() == .inKeyword && minPrec <= precRelational {
+            return left if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let range = parseBinary(ref p, at: precRange)
             left = Expr.inExpr(Owned(InExpr { span: p.spanFrom(start), value: move left, range: move range }))
             continue
         }
         if (p.kind() == .dotDot || p.kind() == .dotDotEquals) && minPrec <= precRange {
+            return left if !p.enterDepth()
+            chainDepth += 1
             let inclusive = p.advance().kind == .dotDotEquals
             var Expr end = .none
             if canStartRangeEnd(ref p) {
+                reportBlankLineContinuation(ref p)
                 end = parseBinary(ref p, at: precShift)
+            } else if inclusive {
+                reportBlankLineContinuation(ref p)
             }
             left = Expr.rangeExpr(
                 Owned(RangeExpr { span: p.spanFrom(start), start: move left, end: move end, inclusive: inclusive }),
@@ -144,24 +168,19 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             continue
         }
         if p.kind() == .catchKeyword && minPrec <= precCoalesce {
+            return left if !p.enterDepth()
+            chainDepth += 1
             left = parseCatch(ref p, from: start, by: move left)
             continue
         }
         let operator = binaryOperator(ref p)
         return left if operator.prec == precNone || operator.prec < minPrec
+        return left if !p.enterDepth()
+        chainDepth += 1
         for _ in 0..operator.width {
             let _ = p.advance()
         }
-        // A line ending in an operator continues (lā), but not across a blank line outside brackets.
-        if breaksLine(ref p, at: p.pos) && hasBlankLineBefore(ref p, at: p.pos) {
-            let _ = p.report(
-                .expectedExpression,
-                at: TextSpan { start: p.prevEnd, length: 0 },
-                arg0: "a blank line",
-                label: "the statement ends here",
-                help: "remove the blank line, or finish the expression on this line",
-            )
-        }
+        reportBlankLineContinuation(ref p)
         // `??` is right-associative; everything else is left-associative.
         let leftSite = p.logical.length - 1
         let right = operator.op == .coalesce ? parseBinary(
@@ -210,9 +229,7 @@ Pattern parseExceptPattern(ref Parser p) {
 Expr reparseConstant(ref Parser p, from i64 start) {
     let after = p.pos
     let afterEnd = p.prevEnd
-    let diagnostics = p.lexed.diagnostics.length
-    let syntaxErrors = p.syntaxErrors
-    let lastErrorAt = p.lastErrorAt
+    let diagMark = p.saveReports()
     var index = after
     while index > 0 && p.lexed.tokens[index - 1].start >= start {
         index -= 1
@@ -222,11 +239,7 @@ Expr reparseConstant(ref Parser p, from i64 start) {
     let saved = p.setNoLambda(value: true)
     let value = parseBinary(ref p, at: precRange)
     p.noLambda = saved
-    while p.lexed.diagnostics.length > diagnostics {
-        let _ = p.lexed.diagnostics.removeLast()
-    }
-    p.syntaxErrors = syntaxErrors
-    p.lastErrorAt = lastErrorAt
+    p.restoreReports(from: diagMark)
     p.pos = after
     p.prevEnd = afterEnd
     return value
@@ -237,8 +250,39 @@ bool canStartRangeEnd(ref Parser p) {
     return canStartExpression(kind) && kind != .openBrace && kind != .dotDot && kind != .dotDotEquals
 }
 
+bool isCatchVariantTarget(Expr e) {
+    switch e {
+        case .nameExpr(let n): return n.value.typeArgs.length == 0
+        case .memberExpr(let m):
+            return !m.value.nullConditional && m.value.typeArgs.length == 0
+                && isCatchVariantTarget(m.value.target)
+        default: return false
+    }
+}
+
+/// Whether `e` has the shape of an error variant selector inside `catch (…)`: `.variant` or `Set.variant`.
+bool isCatchVariantShape(Expr e) {
+    switch e {
+        case .targetMemberExpr(_): return true
+        case .memberExpr(let m):
+            return !m.value.nullConditional && m.value.typeArgs.length == 0
+                && isCatchVariantTarget(m.value.target)
+        default: return false
+    }
+}
+
+/// Whether a catch handler starts on the same line after `catch (Set.variant)`.
+bool canStartCatchHandler(ref Parser p) {
+    return false if breaksLine(ref p, at: p.pos)
+    let kind = p.kind()
+    return true if kind is .switchKeyword or .openBrace
+    return false if (kind is .dot or .openParen or .openBracket) && !p.current().hasTriviaBefore
+    return canStartExpression(kind)
+}
+
 Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     let _ = p.advance()
+    reportBlankLineContinuation(ref p)
     var TextSpan? binding = null
     var Expr variant = .none
     var Expr grouped = .none
@@ -269,13 +313,14 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
         let openStart = p.advance().start
         var inner = parseExpression(ref p)
         let _ = p.expect(.closeParen)
-        // `(Set.variant)` picks what to handle; an operator inside makes it a parenthesized fallback (Q1314).
-        if inner is .binaryExpr(_) {
+        // `(Set.variant)` or `(.variant)` picks what to handle only when a handler follows on the same line;
+        // anything else is a parenthesized fallback expression (Q1314).
+        if isCatchVariantShape(inner) && canStartCatchHandler(ref p) {
+            variant = move inner
+        } else {
             let paren = Expr.parenExpr(Owned(ParenExpr { span: p.spanFrom(openStart), inner: move inner }))
             let postfix = parsePostfix(ref p, by: move paren)
             grouped = parseBinaryRest(ref p, from: openStart, by: move postfix, at: precLogicalOr)
-        } else {
-            variant = move inner
         }
     }
 
@@ -354,11 +399,19 @@ Expr parseUnary(ref Parser p) {
     // `with` binds looser than every prefix operator: `move tx with { … }` is `(move tx) with { … }` (revision 0008).
     let start = p.current().start
     var expr = parsePrefixed(ref p)
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while !breaksLine(ref p, at: p.pos) {
         if p.kind() == .switchKeyword && p.peek(1) == .openBrace {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             expr = parseSwitchArms(ref p, from: start, by: move expr)
         } else if p.kind() == .withKeyword && p.peek(1) == .openBrace {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let fields = parseFieldInits(ref p)
             expr = Expr.withExpr(Owned(WithExpr { span: p.spanFrom(start), target: move expr, fields: move fields }))
@@ -439,7 +492,13 @@ Expr parsePrefixed(ref Parser p) {
         let _ = p.advance()
         let chain = p.current().start
         var covered = parsePrefixed(ref p)
+        var i64 chainDepth = 0
+        defer {
+            p.parseDepth -= chainDepth
+        }
         while p.kind() == .withKeyword && p.peek(1) == .openBrace && !stopsHere(ref p) {
+            break if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let fields = parseFieldInits(ref p)
             covered = Expr.withExpr(
@@ -542,7 +601,13 @@ Expr parsePrefixed(ref Parser p) {
     // `switch` stays tighter than prefix operators: `move x switch { … }` is `move (x switch { … })` (§9.3).
     let primary = parsePrimary(ref p)
     var expr = parsePostfix(ref p, by: move primary)
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while !breaksLine(ref p, at: p.pos) && p.kind() == .switchKeyword && p.peek(1) == .openBrace {
+        return expr if !p.enterDepth()
+        chainDepth += 1
         let _ = p.advance()
         expr = parseSwitchArms(ref p, from: start, by: move expr)
     }
@@ -611,10 +676,16 @@ Expr parseSwitchArms(ref Parser p, from i64 start, by move Expr value) {
 Expr parsePostfix(ref Parser p, by move Expr first) {
     var expr = move first
     let start = exprSpan(in expr).start
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while true {
         return expr if stopsHere(ref p)
         let kind = p.kind()
         if kind == .dot && isName(p.peek(1)) {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let member = spanOf(p.advance())
             var typeArgs = List<TypeSyntax>()
@@ -629,6 +700,8 @@ Expr parsePostfix(ref Parser p, by move Expr first) {
                 typeArgs: move typeArgs,
             }))
         } else if kind == .questionDot {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let span = p.spanFrom(start)
             let member = expectName(ref p, "a member name")
@@ -644,13 +717,19 @@ Expr parsePostfix(ref Parser p, by move Expr first) {
                 typeArgs: move typeArgs,
             }))
         } else if kind == .openParen {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let args = parseArguments(ref p)
             var call = CallExpr { span: p.spanFrom(start), callee: move expr, args: move args }
             reportTrustInput(ref p, for: in call)
-            let construct = $"{p.lexed.source.getText(exprSpan(in call.callee))}()"
-            call.becauseKeyword = parseBecause(ref p, for: construct, at: call.span)
+            if p.kind() == .becauseKeyword && !breaksLine(ref p, at: p.pos) {
+                let construct = $"{p.lexed.source.getText(exprSpan(in call.callee))}()"
+                call.becauseKeyword = parseBecause(ref p, for: construct, at: call.span)
+            }
             expr = Expr.callExpr(Owned(move call))
         } else if kind == .openBracket {
+            return expr if !p.enterDepth()
+            chainDepth += 1
             let _ = p.advance()
             let index = parseExpression(ref p)
             let _ = p.expect(.closeBracket)

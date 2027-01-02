@@ -26,7 +26,13 @@ Pattern parseInnerPattern(ref Parser p) {
 Pattern parseOrPattern(ref Parser p) {
     let start = p.current().start
     var left = parseAndPattern(ref p)
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while p.kind() == .orKeyword {
+        return left if !p.enterDepth()
+        chainDepth += 1
         let _ = p.advance()
         let right = parseAndPattern(ref p)
         left = Pattern.binaryPattern(
@@ -39,7 +45,13 @@ Pattern parseOrPattern(ref Parser p) {
 Pattern parseAndPattern(ref Parser p) {
     let start = p.current().start
     var left = parseNotPattern(ref p)
+    var i64 chainDepth = 0
+    defer {
+        p.parseDepth -= chainDepth
+    }
     while p.kind() == .andKeyword {
+        return left if !p.enterDepth()
+        chainDepth += 1
         let _ = p.advance()
         let right = parseNotPattern(ref p)
         left = Pattern.binaryPattern(

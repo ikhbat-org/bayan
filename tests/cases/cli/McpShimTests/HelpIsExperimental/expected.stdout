@@ -2,7 +2,8 @@ Usage: bayan mcp [--root <dir>] [--allow-write]
 
 Experimental: its tools, arguments and results may change in any release.
 Run the MCP server `bayan-mcp` over stdio (docs/tooling.md): `$BAYAN_MCP`
-when set, else `bayan-mcp` on PATH. Exit code 2 when it is not found.
+when set, else `bayan-mcp` beside `bayan`, else `bayan-mcp` on PATH. Exit
+code 2 when it is not found.
 
 Options:
   --root <dir>         every path argument must lie inside <dir> (default:

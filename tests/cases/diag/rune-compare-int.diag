@@ -1,0 +1,6 @@
+error BYN2404: `==` cannot be applied to `rune` and `i64`
+
+  6 │     let _ = c == n
+    │             ^^^^^^
+    │
+  help: use `u32(c)` for its value; a `rune` is a Unicode scalar, not a number

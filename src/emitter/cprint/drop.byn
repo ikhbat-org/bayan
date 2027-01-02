@@ -214,6 +214,82 @@ void ldRingClose(ref CCtx cc, by in Map<Type, bool> ring, with string name, from
     let _ = helperFill(ref cc, for: name, from: proto, as: wrapper)
 }
 
+/// Helper-name suffix for `t` in release, clear, remove, and debug ownership helpers: matches `key(t)` for types
+/// without `Result`, error, or `Untrusted` values, and carries the error-variant tag (plus `_s` for shared `Result`
+/// errors and `u_` for `Untrusted` when `includeShared`) at any depth, including inside containers and generic type
+/// arguments.
+string ldReleaseKey(CCtx cc, from ref Ctx c, for Type t, bool includeShared = true) uses alloc {
+    let i = i64(t & 0xFFFFFFFF)
+    switch semantics.kindOf(t) {
+        case .result:
+            let val = ldReleaseKey(cc, from: ref c, for: c.resultTypes[i].value, includeShared: includeShared)
+            let err = c.resultTypes[i].error
+            let tag = errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: err))
+            let s = includeShared && c.sharedErrors.contains(t) ? "_s" : ""
+            return $"res_{val}_e{tag}{s}"
+        case .errorSet or .errorUnion:
+            let tag = errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: t))
+            return $"err_e{tag}"
+        case .list:
+            let elem = ldReleaseKey(cc, from: ref c, for: c.listTypes[i], includeShared: includeShared)
+            return $"list_{elem}"
+        case .map:
+            let k = ldReleaseKey(cc, from: ref c, for: c.mapTypes[i].key, includeShared: includeShared)
+            let v = ldReleaseKey(cc, from: ref c, for: c.mapTypes[i].value, includeShared: includeShared)
+            return $"map_{k}_{v}"
+        case .optional:
+            let inner = ldReleaseKey(cc, from: ref c, for: c.optionalTypes[i], includeShared: includeShared)
+            return $"opt_{inner}"
+        case .array:
+            let elem = ldReleaseKey(cc, from: ref c, for: c.arrayTypes[i].element, includeShared: includeShared)
+            return $"arr{c.arrayTypes[i].length}_{elem}"
+        case .owned:
+            let inner = ldReleaseKey(cc, from: ref c, for: c.ownedTypes[i], includeShared: includeShared)
+            return $"own_{inner}"
+        case .untrusted:
+            let inner = ldReleaseKey(cc, from: ref c, for: c.untrustedTypes[i], includeShared: includeShared)
+            return includeShared ? $"u_{inner}" : inner
+        case .state:
+            return ldReleaseKey(
+                cc,
+                from: ref c,
+                for: semantics.makeType(.structType, at: c.stateTypes[i].s),
+                includeShared: includeShared,
+            )
+        case .tuple:
+            var types = List<Type>()
+            for f in c.tupleTypes[i] {
+                types.append(f.type)
+            }
+            var sb = StrBuf()
+            sb.append($"tup{types.length}_")
+            for k in 0..types.length {
+                if k > 0 {
+                    sb.append("_")
+                }
+                sb.append(ldReleaseKey(cc, from: ref c, for: types[k], includeShared: includeShared))
+            }
+            return sb.finish()
+        case .structType:
+            let typeArgs = t2Copy(in c.structs[i].typeArgs)
+            let args = ldReleaseTypeArgs(cc, from: ref c, for: typeArgs, includeShared: includeShared)
+            return $"{c.modules[c.structs[i].module].cName}__{c.structs[i].name}{args}"
+        case .unionType:
+            let typeArgs = t2Copy(in c.unions[i].typeArgs)
+            let args = ldReleaseTypeArgs(cc, from: ref c, for: typeArgs, includeShared: includeShared)
+            return $"{c.modules[c.unions[i].module].cName}__{c.unions[i].name}{args}"
+        default: return key(ref c, for: t)
+    }
+}
+
+string ldReleaseTypeArgs(CCtx cc, from ref Ctx c, for List<Type> args, bool includeShared) uses alloc {
+    var sb = StrBuf()
+    for a in args {
+        sb.append($"__{ldReleaseKey(cc, from: ref c, for: a, includeShared: includeShared)}")
+    }
+    return sb.finish()
+}
+
 /// The name of the helper that frees what a `*p` of `type` owns and clears it, registering it.
 string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
@@ -229,7 +305,7 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     return ldErrorReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) is .errorSet or .errorUnion
     return ldResultReleaseHelper(ref cc, from: ref c, for: type) if semantics.kindOf(type) == .result
     let ct = cType(ref cc, from: ref c, for: type)
-    let name = $"bynh_rel_{key(ref c, for: type)}"
+    let name = $"bynh_rel_{ldReleaseKey(cc, from: ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     let ring = ldRing(ref c, for: type)
@@ -377,7 +453,7 @@ void ldPayloadReleases(
 
 /// The helper that releases the payload of the state a `*p` of the struct `type` is in, for a `become`; its fields stay.
 string ldStateReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
-    let name = $"bynh_relp_{key(ref c, for: type)}"
+    let name = $"bynh_relp_{ldReleaseKey(cc, from: ref c, for: type)}"
     let proto = $"static void {name}({cType(ref cc, from: ref c, for: type)}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()
@@ -390,15 +466,13 @@ string ldStateReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses all
 
 /// Spec 036 R1, R3: the helper that releases a `Result`: the payload of the error it holds, else its value, then
 /// clears it. All `Result`s of one value type share one C struct (`key`), so the name also carries the codes of the
-/// error variants it releases.
+/// error variants it releases (`ldReleaseKey`).
 string ldResultReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
     let i = i64(type & 0xFFFFFFFF)
     let value = c.resultTypes[i].value
     let error = c.resultTypes[i].error
-    let tag = errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: error))
-    let s = c.sharedErrors.contains(type) ? "_s" : ""
     let ct = cType(ref cc, from: ref c, for: type)
-    let name = $"bynh_rel_{key(ref c, for: type)}_e{tag}{s}"
+    let name = $"bynh_rel_{ldReleaseKey(cc, from: ref c, for: type)}"
     let proto = $"static void {name}({ct}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()

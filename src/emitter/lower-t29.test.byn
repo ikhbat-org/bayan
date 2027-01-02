@@ -1179,3 +1179,54 @@ test "emitter t29: an extern constant is declared in C without `const`, bound by
     }
     assert decls.finish() == "extern int byn_main__optind __asm__(BYN_CSYM(\"optind\"));\n"
 }
+
+test "emitter t29: reading this before a later operand mutates this spills the read (EM-1, EM-2, EM-3)" {
+    let emitted = t29Emit(
+        """
+        struct Inner {
+            i64 count = 2
+            i64 bump(ref this) {
+                this.count += 5
+                return this.count
+            }
+        }
+
+        i64 pack(i64 first, i64 second) => first * 100 + second
+
+        struct Counter {
+            i64 count = 1
+            Inner inner = {}
+            List<i64> items = []
+
+            i64 bump(ref this) {
+                this.count += 10
+                return this.count
+            }
+
+            i64 grow(ref this) {
+                this.items.append(1)
+                return 1
+            }
+
+            i64 addFirst(ref this) => this.count + this.bump()
+            i64 callFirst(ref this) => pack(this.count, second: this.bump())
+            i64 compareFirst(ref this) => this.count < this.bump() + 9 ? 1 : 0
+            i64 innerFirst(ref this) => this.inner.count + this.inner.bump()
+            i64 listFirst(ref this) => pack(this.items[0], second: this.grow())
+        }
+
+        void main() {
+            var c = Counter { items: [7] }
+            print($"{c.addFirst()} {c.callFirst()} {c.compareFirst()} {c.innerFirst()} {c.listFirst()}")
+        }
+        """,
+    )
+    assert !emitted.startsWith("errors:")
+    assert emitted.contains("    t0 = (*self).count;\n")
+    assert emitted.contains("return byn_add_i64(t0, byn_main__Counter__bump(&(*self))")
+    assert emitted.contains("return byn_main__pack(t0, byn_main__Counter__bump(&(*self)));")
+    assert emitted.contains("    t0 = (*self).inner.count;\n")
+    assert emitted.contains("return byn_add_i64(t0, byn_main__Inner__bump(&(*self).inner)")
+    assert emitted.contains("    t0 = (*bynh_at_list_i64((*self).items, (int64_t)INT64_C(0)")
+    assert emitted.contains("return byn_main__pack(t0, byn_main__Counter__grow(&(*self)));")
+}

@@ -85,15 +85,10 @@ bool variantsHandOverStorage(Ctx c, for i64 u) uses alloc {
     return false
 }
 
-/// Helper-name suffix for `t`: `key(t)`, plus error variant codes for `Result` and error types whose C structs are shared.
-string t7OwnKey(CCtx cc, from ref Ctx c, for Type t) uses alloc {
-    let kind = semantics.kindOf(t)
-    if kind is .result or .errorSet or .errorUnion {
-        let errType = kind == .result ? c.resultTypes[i64(t & 0xFFFFFFFF)].error : t
-        return $"{key(ref c, for: t)}_e{errorHelperTag(cc, from: c, for: ltree.errorOwningVariants(c, for: errType))}"
-    }
-    return key(ref c, for: t)
-}
+/// Helper-name suffix for `t`: `key(t)`, plus error variant codes for `Result` and error types at any depth whose C
+/// structs are shared.
+string t7OwnKey(CCtx cc, from ref Ctx c, for Type t) uses alloc =>
+    ldReleaseKey(cc, from: ref c, for: t, includeShared: false)
 
 void t7EmitOwnLeaf(
     string storage,
