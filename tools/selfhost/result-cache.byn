@@ -581,7 +581,7 @@ void digestFiles(string dir, for List<string> files, to ref List<string> lines, 
         var i = start
         for hex in digests.finish().parts(by: "\n") {
             continue if hex == ""
-            provide allocator: memo.keep { memo.known[$"{todo[i]}"] = $"{hex}" }
+            memo.known[$"{todo[i]}"] = $"{hex}"
             i += 1
         }
         start = end
