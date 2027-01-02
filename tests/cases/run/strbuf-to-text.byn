@@ -31,15 +31,16 @@ void main() {
     let te = empty.toText()
     print($"empty [{te}] len={te.length}")
 
-    // Viewed StrBuf copies into a fresh Text while preserving the view.
+    // Viewed StrBuf copies into a fresh Text after the view's last use.
     using let arena = Arena()
     provide alloc: arena {
         var viewed = StrBuf()
         viewed.append("keep")
         let v = viewed.view
+        let vLen = v.length
         let tv = viewed.toText()
         viewed.append("-more")
-        print($"viewed v=[{v}] t=[{tv}] sb=[{viewed.view}]")
+        print($"viewed vLen={vLen} t=[{tv}] sb=[{viewed.view}]")
     }
 
     // Borrowed stack buffer copies into an owned Text.
@@ -54,6 +55,6 @@ void main() {
     print($"over [{to}]")
 
     // Returned Text frees cleanly when dropped.
-    let built = build("pre:", 3)
+    let built = build("pre:", n: 3)
     print($"built [{built}]")
 }
