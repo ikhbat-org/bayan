@@ -1,0 +1,5 @@
+opt: true false false true true
+optText: true true false true
+struct: true false true
+union: true false false true
+tuple: true false
