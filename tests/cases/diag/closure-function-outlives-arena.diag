@@ -1,0 +1,34 @@
+error BYN6003: `publicClosure` uses `alloc` but does not declare it
+
+  13 │ public dyn (i64 -> i64) publicClosure() => twice
+     │                                            ^^^^^ uses `alloc`
+     │
+  help: add `alloc` to the `uses` clause, or remove the call
+     │ 13 │ public dyn (i64 -> i64) publicClosure() uses alloc => twice
+     │    │                                        +++++++++++
+
+error BYN3305: arena `arena` does not live as long as `rows`, which borrows it
+
+  20 │             rows.append(Row { scale: twice })
+     │                         ^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `rows`, which borrows it
+
+  21 │             rows.append(Row { scale: makeFromFn() })
+     │                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of its
+     │                                                     block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough
+
+error BYN3305: arena `arena` does not live as long as `rows`, which borrows it
+
+  22 │             rows.append(Row { scale: makeFromLambda(3) })
+     │                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ arena `arena` is freed at the end of
+     │                                                          its block
+     │
+  help: copy the data with `.copy()`, or with `.copy(to: …)` into an allocator that lives long
+        enough

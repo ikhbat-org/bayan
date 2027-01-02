@@ -84,7 +84,6 @@
 2:46 Identifier `y`
 2:48 FloatLiteral `2.5`
 2:51 NumericSuffix `f`
-    doc `/// Doc line one.`
 7:1 EndOfFile
 
 error BYN1013: unterminated string literal

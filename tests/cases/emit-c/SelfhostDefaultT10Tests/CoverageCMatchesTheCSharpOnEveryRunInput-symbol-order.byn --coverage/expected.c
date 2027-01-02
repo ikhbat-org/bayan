@@ -63,6 +63,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[17];
 static char* byn_cov_path;
@@ -75,8 +83,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -101,17 +111,17 @@ byn_sym byn_main__read(byn_str p_text) {
     byn_writer l0_buf = {0};
     byn_sym t1 = {0};
 #line 2 "symbol-order.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 3 "symbol-order.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "symbol-order.byn"
     l0_buf = byn_strbuf_sized(INT64_C(4), byn_context);
 #line 4 "symbol-order.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "symbol-order.byn"
     (void)byn_w_str(&l0_buf, p_text);
 #line 5 "symbol-order.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 5 "symbol-order.byn"
     t1 = byn_sym_intern(byn_strbuf_str(l0_buf));
 #line 3 "symbol-order.byn"
@@ -121,7 +131,7 @@ byn_sym byn_main__read(byn_str p_text) {
 #line 3 "symbol-order.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 125 "main.c"
+#line 135 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_x = {0};
@@ -134,17 +144,17 @@ void byn_main__main(void) {
     byn_sym l7_c = {0};
     byn_str t8 = {0};
 #line 8 "symbol-order.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 10 "symbol-order.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 10 "symbol-order.byn"
     l0_x = ((byn_sym){2});
 #line 11 "symbol-order.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 11 "symbol-order.byn"
     l1_y = ((byn_sym){1});
 #line 12 "symbol-order.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 12 "symbol-order.byn"
     {
         uint8_t wb[256];
@@ -154,7 +164,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 13 "symbol-order.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 13 "symbol-order.byn"
     t2 = byn_sym_text(l0_x);
 #line 13 "symbol-order.byn"
@@ -167,15 +177,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 14 "symbol-order.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 14 "symbol-order.byn"
     l3_rx = byn_main__read(BYN_STR("b", 1));
 #line 15 "symbol-order.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 15 "symbol-order.byn"
     l4_ry = byn_main__read(BYN_STR("a", 1));
 #line 16 "symbol-order.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 16 "symbol-order.byn"
     {
         uint8_t wb[256];
@@ -185,7 +195,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 17 "symbol-order.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 17 "symbol-order.byn"
     t5 = byn_sym_text(l3_rx);
 #line 17 "symbol-order.byn"
@@ -198,15 +208,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 19 "symbol-order.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 19 "symbol-order.byn"
     l6_d = byn_main__read(BYN_STR("d", 1));
 #line 20 "symbol-order.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 20 "symbol-order.byn"
     l7_c = byn_main__read(BYN_STR("c", 1));
 #line 21 "symbol-order.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 21 "symbol-order.byn"
     {
         uint8_t wb[256];
@@ -224,7 +234,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "symbol-order.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 22 "symbol-order.byn"
     t8 = byn_sym_text(l6_d);
 #line 22 "symbol-order.byn"
@@ -237,7 +247,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 241 "main.c"
+#line 251 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

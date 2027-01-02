@@ -53,7 +53,7 @@
 3:70 StringLiteral `"}"`
 3:73 InterpolationEnd `}`
 3:74 InterpolatedStringEnd `"`
-4:4 EndOfFile
+5:3 EndOfFile
 
 error BYN1014: invalid escape sequence `\q`
 
@@ -90,15 +90,15 @@ error BYN1003: unexpected character `$`
 
 error BYN1005: bidirectional control character U+2069 is not allowed outside string literals
 
-  4 │ ���
-    │  ^ invisible character that reorders how the text displays
+  5 │ ��
+    │ ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 4 │ ���
-    │   │  -
+    │ 5 │ ��
+    │   │ -
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ ���
-    │   ^
+  5 │ ��
+    │  ^

@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[36];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -131,19 +141,19 @@ void byn_main__main(void) {
     byn_str l32_hex = {0};
     byn_alloc* ctx0 = byn_context;
 #line 1 "to-hex.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 1 "to-hex.byn"
     l0_zero = INT64_C(0);
 #line 2 "to-hex.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 2 "to-hex.byn"
     l1_small = INT64_C(255);
 #line 3 "to-hex.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "to-hex.byn"
     l2_big = INT64_C(3735928559);
 #line 4 "to-hex.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "to-hex.byn"
     t3 = byn_int_string((int64_t)l0_zero, 64, true, ((byn_builtin_Radix)3), byn_context);
 #line 4 "to-hex.byn"
@@ -161,19 +171,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 6 "to-hex.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "to-hex.byn"
     l5_i8Max = ((int8_t)127);
 #line 7 "to-hex.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "to-hex.byn"
     l6_i8Neg = ((int8_t)-1);
 #line 8 "to-hex.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "to-hex.byn"
     l7_i8Min = ((int8_t)-128);
 #line 9 "to-hex.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "to-hex.byn"
     t8 = byn_int_string((int64_t)l5_i8Max, 8, true, ((byn_builtin_Radix)3), byn_context);
 #line 9 "to-hex.byn"
@@ -192,15 +202,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 10 "to-hex.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "to-hex.byn"
     l10_i16Max = ((int16_t)32767);
 #line 11 "to-hex.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "to-hex.byn"
     l11_i16Neg = ((int16_t)-2);
 #line 12 "to-hex.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 12 "to-hex.byn"
     t12 = byn_int_string((int64_t)l10_i16Max, 16, true, ((byn_builtin_Radix)3), byn_context);
 #line 12 "to-hex.byn"
@@ -215,19 +225,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 13 "to-hex.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 13 "to-hex.byn"
     l13_i32Max = ((int32_t)2147483647);
 #line 14 "to-hex.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 14 "to-hex.byn"
     l14_i32Neg = ((int32_t)-1);
 #line 15 "to-hex.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 15 "to-hex.byn"
     l15_i32Min = ((int32_t)-2147483648);
 #line 16 "to-hex.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 16 "to-hex.byn"
     t16 = byn_int_string((int64_t)l13_i32Max, 32, true, ((byn_builtin_Radix)3), byn_context);
 #line 16 "to-hex.byn"
@@ -246,19 +256,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 17 "to-hex.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 17 "to-hex.byn"
     l18_i64Max = INT64_C(9223372036854775807);
 #line 18 "to-hex.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 18 "to-hex.byn"
     l19_i64Neg = INT64_C(-1);
 #line 19 "to-hex.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 19 "to-hex.byn"
     l20_i64Min = INT64_MIN;
 #line 20 "to-hex.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 20 "to-hex.byn"
     t21 = byn_int_string((int64_t)l18_i64Max, 64, true, ((byn_builtin_Radix)3), byn_context);
 #line 20 "to-hex.byn"
@@ -277,11 +287,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 21 "to-hex.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 21 "to-hex.byn"
     l23_isizeNeg = INT64_C(-16);
 #line 22 "to-hex.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 22 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -292,15 +302,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 24 "to-hex.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 24 "to-hex.byn"
     l24_u8Small = ((uint8_t)10);
 #line 25 "to-hex.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 25 "to-hex.byn"
     l25_u8Max = ((uint8_t)255);
 #line 26 "to-hex.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 26 "to-hex.byn"
     t26 = byn_int_string((int64_t)l24_u8Small, 8, false, ((byn_builtin_Radix)3), byn_context);
 #line 26 "to-hex.byn"
@@ -315,11 +325,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 27 "to-hex.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 27 "to-hex.byn"
     l27_u16Max = ((uint16_t)65535);
 #line 28 "to-hex.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 28 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -330,11 +340,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 29 "to-hex.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 29 "to-hex.byn"
     l28_u32Max = ((uint32_t)4294967295);
 #line 30 "to-hex.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 30 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -345,11 +355,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 31 "to-hex.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 31 "to-hex.byn"
     l29_u64Max = UINT64_C(18446744073709551615);
 #line 32 "to-hex.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 32 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -360,11 +370,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 33 "to-hex.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 33 "to-hex.byn"
     l30_usizeVal = UINT64_C(4096);
 #line 34 "to-hex.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 34 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -375,20 +385,20 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 36 "to-hex.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 36 "to-hex.byn"
     l31_arena = byn_arena_new();
 #line 37 "to-hex.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 37 "to-hex.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l31_arena);
 #line 38 "to-hex.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 38 "to-hex.byn"
     l32_hex = byn_int_string((int64_t)l1_small, 64, true, ((byn_builtin_Radix)3), byn_context);
 #line 39 "to-hex.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 39 "to-hex.byn"
     {
         uint8_t wb[256];
@@ -404,7 +414,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l31_arena);
     l31_arena = NULL;
 }
-#line 408 "main.c"
+#line 418 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[39];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -109,112 +119,112 @@ int64_t byn_main__folds(int64_t p_x) {
     int64_t l8_u = {0};
     int64_t l9_n = {0};
 #line 1 "w.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 2 "w.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "w.byn"
     l0_a = ((int32_t)42);
 #line 3 "w.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "w.byn"
     l1_b = ((int32_t)3);
 #line 4 "w.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "w.byn"
     l2_r = ((int32_t)2);
 #line 5 "w.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "w.byn"
     l3_k = INT64_C(9223372030926249001);
 #line 6 "w.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "w.byn"
     l4_d = ((int32_t)-3);
 #line 7 "w.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "w.byn"
     l5_e = ((int32_t)-1);
 #line 8 "w.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "w.byn"
     l6_z = ((int32_t)0);
 #line 9 "w.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "w.byn"
     l7_o = INT64_C(2305843009213693952);
 #line 10 "w.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 11 "w.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "w.byn"
     l8_u = p_x;
 #line 12 "w.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 12 "w.byn"
     l9_n = INT64_C(0);
 #line 13 "w.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 13 "w.byn"
     for (;;) {
 #line 14 "w.byn"
-        (void)byn_cov[14]++;
+        (void)byn_cov_inc(&byn_cov[14]);
 #line 14 "w.byn"
         l9_n = byn_add_i64(l9_n, INT64_C(1), byn_file_0, 14);
     continue_2:;
 #line 15 "w.byn"
-        if ((!((l9_n < INT64_C(3)) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)))) {
+        if ((!((l9_n < INT64_C(3)) ? (byn_cov_inc(&byn_cov[12]), true) : (byn_cov_inc(&byn_cov[13]), false)))) {
 #line 15 "w.byn"
             goto break_1;
         }
     }
 break_1:;
 #line 16 "w.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 16 "w.byn"
     return byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(byn_add_i64(((int64_t)byn_add_i32(byn_add_i32(l0_a, l1_b, byn_file_0, 16), l2_r, byn_file_0, 16)), l8_u, byn_file_0, 16), l9_n, byn_file_0, 16), byn_neg_i64(p_x, byn_file_0, 16), byn_file_0, 16), ((int64_t)l4_d), byn_file_0, 16), ((int64_t)l5_e), byn_file_0, 16), ((int64_t)l6_z), byn_file_0, 16), byn_div_i64(l3_k, INT64_C(3037000499), byn_file_0, 16), byn_file_0, 16), INT64_C(-5), byn_file_0, 16), byn_div_i64(l7_o, INT64_C(2305843009213693952), byn_file_0, 16), byn_file_0, 16);
 }
-#line 177 "main.c"
+#line 187 "main.c"
 
 double byn_main__half(double p_v) {
 #line 19 "w.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 19 "w.byn"
     return ((p_v / (2.0)) + (1.5));
 }
-#line 185 "main.c"
+#line 195 "main.c"
 
 double byn_main__twice(double p_v) {
 #line 21 "w.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 22 "w.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 22 "w.byn"
     return ((p_v * (2.0)) + (-5.0));
 }
-#line 195 "main.c"
+#line 205 "main.c"
 
 byn_str byn_main__quoted(void) {
 #line 25 "w.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 25 "w.byn"
     return BYN_STR("tab\011here \042q\042 back\134slash", 23);
 }
-#line 203 "main.c"
+#line 213 "main.c"
 
 int64_t byn_main__plusNever(int64_t p_x) {
 #line 27 "w.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 27 "w.byn"
     (void)byn_panic_str(BYN_STR("no", 2), byn_file_0, 27);
 }
-#line 211 "main.c"
+#line 221 "main.c"
 
 bool byn_main__andNever(bool p_a) {
     bool t0 = {0};
 #line 29 "w.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 29 "w.byn"
-    t0 = (p_a ? (byn_cov[17]++, true) : (byn_cov[18]++, false));
+    t0 = (p_a ? (byn_cov_inc(&byn_cov[17]), true) : (byn_cov_inc(&byn_cov[18]), false));
 #line 29 "w.byn"
     if (t0) {
 #line 29 "w.byn"
@@ -223,17 +233,17 @@ bool byn_main__andNever(bool p_a) {
 #line 29 "w.byn"
     return t0;
 }
-#line 227 "main.c"
+#line 237 "main.c"
 
 void byn_main__ifNever(int64_t p_x) {
 #line 31 "w.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 32 "w.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 32 "w.byn"
     (void)byn_panic_str(BYN_STR("no", 2), byn_file_0, 32);
 }
-#line 237 "main.c"
+#line 247 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -241,9 +251,9 @@ void byn_main__main(void) {
     double t2 = {0};
     int64_t t3 = {0};
 #line 35 "w.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 36 "w.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 36 "w.byn"
     t0 = byn_main__folds(INT64_C(2));
 #line 36 "w.byn"
@@ -265,11 +275,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 37 "w.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 37 "w.byn"
-    if (((byn_main__folds(INT64_C(0)) < INT64_C(0)) ? (byn_cov[27]++, true) : (byn_cov[28]++, false))) {
+    if (((byn_main__folds(INT64_C(0)) < INT64_C(0)) ? (byn_cov_inc(&byn_cov[27]), true) : (byn_cov_inc(&byn_cov[28]), false))) {
 #line 38 "w.byn"
-        (void)byn_cov[29]++;
+        (void)byn_cov_inc(&byn_cov[29]);
 #line 38 "w.byn"
         t3 = byn_main__plusNever(INT64_C(1));
 #line 38 "w.byn"
@@ -283,12 +293,12 @@ void byn_main__main(void) {
             byn_w_println(w);
         }
 #line 39 "w.byn"
-        (void)byn_cov[30]++;
+        (void)byn_cov_inc(&byn_cov[30]);
 #line 39 "w.byn"
         (void)byn_main__ifNever(INT64_C(1));
     }
 }
-#line 292 "main.c"
+#line 302 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

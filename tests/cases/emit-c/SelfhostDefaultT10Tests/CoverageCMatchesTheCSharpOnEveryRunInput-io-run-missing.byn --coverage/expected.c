@@ -71,6 +71,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[22];
 static char* byn_cov_path;
@@ -83,8 +91,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -149,13 +159,13 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
     byn_writer t4 = {0};
     byn_str t5 = {0};
 #line 2 "io-run-missing.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 3 "io-run-missing.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "io-run-missing.byn"
     l0_none = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 4 "io-run-missing.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "io-run-missing.byn"
     {
         int64_t detail = 0;
@@ -174,72 +184,72 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)2))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)3))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)4))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)5))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)6))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)7))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)8))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)9))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)10))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)11))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[12]++;
+            (void)byn_cov_inc(&byn_cov[12]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)12))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)13))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
         }
 #line 4 "io-run-missing.byn"
         if ((t2.code == ((uint32_t)14))) {
 #line 4 "io-run-missing.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
         }
 #line 4 "io-run-missing.byn"
         return t2;
@@ -247,7 +257,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
 #line 4 "io-run-missing.byn"
     l1_r = t3;
 #line 5 "io-run-missing.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 5 "io-run-missing.byn"
     t4 = byn_strbuf_temp(byn_context);
 #line 5 "io-run-missing.byn"
@@ -268,7 +278,7 @@ byn_err byn_main__exitOf(byn_str p_program, byn_str* byn_out) {
 #line 3 "io-run-missing.byn"
     bynh_rel_list_str(&l0_none);
 }
-#line 272 "main.c"
+#line 282 "main.c"
 
 byn_str byn_main__describe(byn_str p_program) {
     byn_err t0 = {0};
@@ -276,7 +286,7 @@ byn_str byn_main__describe(byn_str p_program) {
     byn_err t2 = {0};
     byn_str t3 = {0};
 #line 8 "io-run-missing.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 8 "io-run-missing.byn"
     t0 = byn_main__exitOf(p_program, &t1);
 #line 8 "io-run-missing.byn"
@@ -306,21 +316,21 @@ byn_str byn_main__describe(byn_str p_program) {
 #line 8 "io-run-missing.byn"
     return t1;
 }
-#line 310 "main.c"
+#line 320 "main.c"
 
 void byn_main__main(void) {
 #line 13 "io-run-missing.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 14 "io-run-missing.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 14 "io-run-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("bayan-no-such-program", 21)));
 #line 15 "io-run-missing.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 15 "io-run-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("./no-such-dir/program", 21)));
 }
-#line 324 "main.c"
+#line 334 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

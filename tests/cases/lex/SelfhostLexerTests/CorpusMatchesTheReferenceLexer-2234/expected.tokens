@@ -10,11 +10,11 @@
 2:30 Identifier `μετρητής`
 2:39 Identifier `x_1`
 2:43 Identifier `é`
-3:4 Identifier `ạ̇`
-3:8 Identifier `_`
-3:10 IntegerLiteral `0b__`
+4:2 Identifier `ạ̇`
+4:6 Identifier `_`
+4:8 IntegerLiteral `0b__`
     doc `/// `
-4:10 EndOfFile
+5:10 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -35,34 +35,34 @@ error BYN1004: source is not valid UTF-8 (byte 0x89)
 
 error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
-  3 │  � ạ̇ _ 0b__
-    │    ^^^ same letters, different encoding
+  4 │  ạ̇ _ 0b__
+    │  ^^^ same letters, different encoding
     │
   help: use the composed (NFC) form; identifiers that look the same must be byte-identical
-    │ 3 │  � ạ̇ _ 0b__
-    │   │    +
+    │ 4 │  ạ̇ _ 0b__
+    │   │  +
 
 error BYN1033: invalid numeric literal: expected digits after `0b`
 
-  3 │  � ạ̇ _ 0b__
-    │          ^^^^
+  4 │  ạ̇ _ 0b__
+    │        ^^^^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
-  4 │ ���� /// 
+  5 │ ���� /// 
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x90)
 
-  4 │ ���� /// 
+  5 │ ���� /// 
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ ���� /// 
+  5 │ ���� /// 
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ ���� /// 
+  5 │ ���� /// 
     │    ^

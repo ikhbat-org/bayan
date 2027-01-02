@@ -40,13 +40,13 @@
 1:67 InterpolationEnd `}`
 1:68 InterpolatedStringEnd `"`
 2:1 StringLiteral `"`
-3:3 Identifier `b`
-4:2 SwitchKeyword `switch`
-4:9 CaseKeyword `case`
-4:14 DefaultKeyword `default`
-4:22 Identifier `fo`
-5:3 CharLiteral `'\u{110000}'`
-6:1 EndOfFile
+4:2 Identifier `b`
+5:2 SwitchKeyword `switch`
+5:9 CaseKeyword `case`
+5:14 DefaultKeyword `default`
+5:22 Identifier `fo`
+6:3 CharLiteral `'\u{110000}'`
+7:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -69,12 +69,12 @@ error BYN1013: unterminated string literal
 
 error BYN1003: unexpected character `﻿`
 
-  5 │  ﻿'\u{110000}'
+  6 │  ﻿'\u{110000}'
     │  ^
 
 error BYN1015: `\u{110000}` is not a Unicode scalar value
 
-  5 │  ﻿'\u{110000}'
+  6 │  ﻿'\u{110000}'
     │    ^^^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF

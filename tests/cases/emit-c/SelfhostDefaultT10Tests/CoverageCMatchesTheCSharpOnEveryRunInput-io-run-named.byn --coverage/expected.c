@@ -123,6 +123,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[158];
 static char* byn_cov_path;
@@ -135,8 +143,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -278,9 +288,9 @@ byn_err byn_main__main(void) {
     byn_err t34 = {0};
     byn_process t35 = {0};
 #line 4 "io-run-named.byn"
-    (void)byn_cov[157]++;
+    (void)byn_cov_inc(&byn_cov[157]);
 #line 5 "io-run-named.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 5 "io-run-named.byn"
     t0 = (byn_err){ .code = byn_io_create_directory(BYN_STR("sub", 3)) };
 #line 5 "io-run-named.byn"
@@ -288,82 +298,82 @@ byn_err byn_main__main(void) {
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)1))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[1]++;
+            (void)byn_cov_inc(&byn_cov[1]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)2))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)3))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)4))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)5))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)6))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)7))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)8))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)9))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)10))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)11))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)12))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[12]++;
+            (void)byn_cov_inc(&byn_cov[12]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)13))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
         }
 #line 5 "io-run-named.byn"
         if ((t0.code == ((uint32_t)14))) {
 #line 5 "io-run-named.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
         }
 #line 5 "io-run-named.byn"
         return t0;
     }
 #line 6 "io-run-named.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 6 "io-run-named.byn"
     l1_mark = ((bynt_arr1_u8){{((uint8_t)49)}});
 #line 7 "io-run-named.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 7 "io-run-named.byn"
     t2 = (byn_err){ .code = bynh_io_write_file(BYN_STR("sub/in-sub", 10), ((bynt_span_u8){l1_mark.v, 1})) };
 #line 7 "io-run-named.byn"
@@ -371,100 +381,100 @@ byn_err byn_main__main(void) {
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov_inc(&byn_cov[17]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)2))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)3))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)4))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov_inc(&byn_cov[20]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)5))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)6))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov_inc(&byn_cov[22]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)7))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)8))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov_inc(&byn_cov[24]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)9))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov_inc(&byn_cov[25]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)10))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)11))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov_inc(&byn_cov[27]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)12))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov_inc(&byn_cov[28]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)13))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov_inc(&byn_cov[29]);
         }
 #line 7 "io-run-named.byn"
         if ((t2.code == ((uint32_t)14))) {
 #line 7 "io-run-named.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov_inc(&byn_cov[30]);
         }
 #line 7 "io-run-named.byn"
         return t2;
     }
 #line 8 "io-run-named.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 8 "io-run-named.byn"
     l3_script = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("if [ -f in-sub ]; then printf sub; else printf here; fi; printf ':%s:' \042$BAYAN_T5_NAMED\042; cat; echo", 99)}});
 #line 9 "io-run-named.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 9 "io-run-named.byn"
     l4_input = ((bynt_arr2_u8){{((uint8_t)105), ((uint8_t)110)}});
 #line 10 "io-run-named.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 10 "io-run-named.byn"
     l5_env = ((bynt_map_str_opt_str){{.alloc = byn_context}, NULL, NULL});
 #line 11 "io-run-named.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 11 "io-run-named.byn"
     t6 = ((bynt_opt_str){true, BYN_STR("env", 3)});
 #line 11 "io-run-named.byn"
     (*bynh_slot_map_str_opt_str(&l5_env, BYN_STR("BAYAN_T5_NAMED", 14), ((bynt_opt_str){0}))) = t6;
 #line 12 "io-run-named.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 12 "io-run-named.byn"
     l7_none = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 13 "io-run-named.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 13 "io-run-named.byn"
     t8 = ((bynt_span_str){l3_script.v, 2});
 #line 13 "io-run-named.byn"
@@ -487,72 +497,72 @@ byn_err byn_main__main(void) {
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)1))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov_inc(&byn_cov[37]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)2))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov_inc(&byn_cov[38]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)3))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov_inc(&byn_cov[39]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)4))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov_inc(&byn_cov[40]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)5))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov_inc(&byn_cov[41]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)6))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov_inc(&byn_cov[42]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)7))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov_inc(&byn_cov[43]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)8))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov_inc(&byn_cov[44]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)9))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov_inc(&byn_cov[45]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)10))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[46]++;
+            (void)byn_cov_inc(&byn_cov[46]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)11))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov_inc(&byn_cov[47]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)12))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov_inc(&byn_cov[48]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)13))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[49]++;
+            (void)byn_cov_inc(&byn_cov[49]);
         }
 #line 13 "io-run-named.byn"
         if ((t9.code == ((uint32_t)14))) {
 #line 13 "io-run-named.byn"
-            (void)byn_cov[50]++;
+            (void)byn_cov_inc(&byn_cov[50]);
         }
 #line 13 "io-run-named.byn"
         return t9;
@@ -560,7 +570,7 @@ byn_err byn_main__main(void) {
 #line 13 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t10.out);
 #line 14 "io-run-named.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 14 "io-run-named.byn"
     t11 = ((bynt_span_str){l3_script.v, 2});
 #line 14 "io-run-named.byn"
@@ -585,72 +595,72 @@ byn_err byn_main__main(void) {
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)1))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[52]++;
+            (void)byn_cov_inc(&byn_cov[52]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)2))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[53]++;
+            (void)byn_cov_inc(&byn_cov[53]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)3))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[54]++;
+            (void)byn_cov_inc(&byn_cov[54]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)4))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[55]++;
+            (void)byn_cov_inc(&byn_cov[55]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)5))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[56]++;
+            (void)byn_cov_inc(&byn_cov[56]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)6))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[57]++;
+            (void)byn_cov_inc(&byn_cov[57]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)7))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[58]++;
+            (void)byn_cov_inc(&byn_cov[58]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)8))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[59]++;
+            (void)byn_cov_inc(&byn_cov[59]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)9))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[60]++;
+            (void)byn_cov_inc(&byn_cov[60]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)10))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[61]++;
+            (void)byn_cov_inc(&byn_cov[61]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)11))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[62]++;
+            (void)byn_cov_inc(&byn_cov[62]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)12))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[63]++;
+            (void)byn_cov_inc(&byn_cov[63]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)13))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[64]++;
+            (void)byn_cov_inc(&byn_cov[64]);
         }
 #line 14 "io-run-named.byn"
         if ((t13.code == ((uint32_t)14))) {
 #line 14 "io-run-named.byn"
-            (void)byn_cov[65]++;
+            (void)byn_cov_inc(&byn_cov[65]);
         }
 #line 14 "io-run-named.byn"
         return t13;
@@ -658,7 +668,7 @@ byn_err byn_main__main(void) {
 #line 14 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t14.out);
 #line 15 "io-run-named.byn"
-    (void)byn_cov[66]++;
+    (void)byn_cov_inc(&byn_cov[66]);
 #line 15 "io-run-named.byn"
     t15 = ((bynt_span_str){l3_script.v, 2});
 #line 15 "io-run-named.byn"
@@ -681,72 +691,72 @@ byn_err byn_main__main(void) {
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)1))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[67]++;
+            (void)byn_cov_inc(&byn_cov[67]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)2))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[68]++;
+            (void)byn_cov_inc(&byn_cov[68]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)3))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[69]++;
+            (void)byn_cov_inc(&byn_cov[69]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)4))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[70]++;
+            (void)byn_cov_inc(&byn_cov[70]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)5))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[71]++;
+            (void)byn_cov_inc(&byn_cov[71]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)6))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[72]++;
+            (void)byn_cov_inc(&byn_cov[72]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)7))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[73]++;
+            (void)byn_cov_inc(&byn_cov[73]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)8))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[74]++;
+            (void)byn_cov_inc(&byn_cov[74]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)9))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[75]++;
+            (void)byn_cov_inc(&byn_cov[75]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)10))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[76]++;
+            (void)byn_cov_inc(&byn_cov[76]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)11))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[77]++;
+            (void)byn_cov_inc(&byn_cov[77]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)12))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[78]++;
+            (void)byn_cov_inc(&byn_cov[78]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)13))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[79]++;
+            (void)byn_cov_inc(&byn_cov[79]);
         }
 #line 15 "io-run-named.byn"
         if ((t16.code == ((uint32_t)14))) {
 #line 15 "io-run-named.byn"
-            (void)byn_cov[80]++;
+            (void)byn_cov_inc(&byn_cov[80]);
         }
 #line 15 "io-run-named.byn"
         return t16;
@@ -754,7 +764,7 @@ byn_err byn_main__main(void) {
 #line 15 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t17.out);
 #line 16 "io-run-named.byn"
-    (void)byn_cov[81]++;
+    (void)byn_cov_inc(&byn_cov[81]);
 #line 16 "io-run-named.byn"
     t18 = ((bynt_span_str){l3_script.v, 2});
 #line 16 "io-run-named.byn"
@@ -779,72 +789,72 @@ byn_err byn_main__main(void) {
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)1))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[82]++;
+            (void)byn_cov_inc(&byn_cov[82]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)2))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[83]++;
+            (void)byn_cov_inc(&byn_cov[83]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)3))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[84]++;
+            (void)byn_cov_inc(&byn_cov[84]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)4))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[85]++;
+            (void)byn_cov_inc(&byn_cov[85]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)5))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[86]++;
+            (void)byn_cov_inc(&byn_cov[86]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)6))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[87]++;
+            (void)byn_cov_inc(&byn_cov[87]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)7))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[88]++;
+            (void)byn_cov_inc(&byn_cov[88]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)8))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[89]++;
+            (void)byn_cov_inc(&byn_cov[89]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)9))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[90]++;
+            (void)byn_cov_inc(&byn_cov[90]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)10))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[91]++;
+            (void)byn_cov_inc(&byn_cov[91]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)11))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[92]++;
+            (void)byn_cov_inc(&byn_cov[92]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)12))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[93]++;
+            (void)byn_cov_inc(&byn_cov[93]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)13))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[94]++;
+            (void)byn_cov_inc(&byn_cov[94]);
         }
 #line 16 "io-run-named.byn"
         if ((t20.code == ((uint32_t)14))) {
 #line 16 "io-run-named.byn"
-            (void)byn_cov[95]++;
+            (void)byn_cov_inc(&byn_cov[95]);
         }
 #line 16 "io-run-named.byn"
         return t20;
@@ -852,7 +862,7 @@ byn_err byn_main__main(void) {
 #line 16 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t21.out);
 #line 17 "io-run-named.byn"
-    (void)byn_cov[96]++;
+    (void)byn_cov_inc(&byn_cov[96]);
 #line 17 "io-run-named.byn"
     t22 = ((bynt_span_str){l3_script.v, 2});
 #line 17 "io-run-named.byn"
@@ -877,72 +887,72 @@ byn_err byn_main__main(void) {
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)1))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[97]++;
+            (void)byn_cov_inc(&byn_cov[97]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)2))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[98]++;
+            (void)byn_cov_inc(&byn_cov[98]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)3))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[99]++;
+            (void)byn_cov_inc(&byn_cov[99]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)4))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[100]++;
+            (void)byn_cov_inc(&byn_cov[100]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)5))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[101]++;
+            (void)byn_cov_inc(&byn_cov[101]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)6))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[102]++;
+            (void)byn_cov_inc(&byn_cov[102]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)7))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[103]++;
+            (void)byn_cov_inc(&byn_cov[103]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)8))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[104]++;
+            (void)byn_cov_inc(&byn_cov[104]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)9))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[105]++;
+            (void)byn_cov_inc(&byn_cov[105]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)10))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[106]++;
+            (void)byn_cov_inc(&byn_cov[106]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)11))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[107]++;
+            (void)byn_cov_inc(&byn_cov[107]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)12))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[108]++;
+            (void)byn_cov_inc(&byn_cov[108]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)13))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[109]++;
+            (void)byn_cov_inc(&byn_cov[109]);
         }
 #line 17 "io-run-named.byn"
         if ((t24.code == ((uint32_t)14))) {
 #line 17 "io-run-named.byn"
-            (void)byn_cov[110]++;
+            (void)byn_cov_inc(&byn_cov[110]);
         }
 #line 17 "io-run-named.byn"
         return t24;
@@ -950,7 +960,7 @@ byn_err byn_main__main(void) {
 #line 17 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t25.out);
 #line 18 "io-run-named.byn"
-    (void)byn_cov[111]++;
+    (void)byn_cov_inc(&byn_cov[111]);
 #line 18 "io-run-named.byn"
     t26 = ((bynt_span_str){l3_script.v, 2});
 #line 18 "io-run-named.byn"
@@ -977,72 +987,72 @@ byn_err byn_main__main(void) {
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)1))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[112]++;
+            (void)byn_cov_inc(&byn_cov[112]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)2))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[113]++;
+            (void)byn_cov_inc(&byn_cov[113]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)3))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[114]++;
+            (void)byn_cov_inc(&byn_cov[114]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)4))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[115]++;
+            (void)byn_cov_inc(&byn_cov[115]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)5))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[116]++;
+            (void)byn_cov_inc(&byn_cov[116]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)6))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[117]++;
+            (void)byn_cov_inc(&byn_cov[117]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)7))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[118]++;
+            (void)byn_cov_inc(&byn_cov[118]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)8))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[119]++;
+            (void)byn_cov_inc(&byn_cov[119]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)9))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[120]++;
+            (void)byn_cov_inc(&byn_cov[120]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)10))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[121]++;
+            (void)byn_cov_inc(&byn_cov[121]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)11))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[122]++;
+            (void)byn_cov_inc(&byn_cov[122]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)12))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[123]++;
+            (void)byn_cov_inc(&byn_cov[123]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)13))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[124]++;
+            (void)byn_cov_inc(&byn_cov[124]);
         }
 #line 18 "io-run-named.byn"
         if ((t29.code == ((uint32_t)14))) {
 #line 18 "io-run-named.byn"
-            (void)byn_cov[125]++;
+            (void)byn_cov_inc(&byn_cov[125]);
         }
 #line 18 "io-run-named.byn"
         return t29;
@@ -1050,11 +1060,11 @@ byn_err byn_main__main(void) {
 #line 18 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t30.out);
 #line 19 "io-run-named.byn"
-    (void)byn_cov[126]++;
+    (void)byn_cov_inc(&byn_cov[126]);
 #line 19 "io-run-named.byn"
     l31_plain = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("printf '[%s]' \042$BAYAN_T5_NAMED\042", 31)}});
 #line 20 "io-run-named.byn"
-    (void)byn_cov[127]++;
+    (void)byn_cov_inc(&byn_cov[127]);
 #line 20 "io-run-named.byn"
     {
         int64_t detail = 0;
@@ -1075,72 +1085,72 @@ byn_err byn_main__main(void) {
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)1))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[128]++;
+            (void)byn_cov_inc(&byn_cov[128]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)2))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[129]++;
+            (void)byn_cov_inc(&byn_cov[129]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)3))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[130]++;
+            (void)byn_cov_inc(&byn_cov[130]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)4))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[131]++;
+            (void)byn_cov_inc(&byn_cov[131]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)5))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[132]++;
+            (void)byn_cov_inc(&byn_cov[132]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)6))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[133]++;
+            (void)byn_cov_inc(&byn_cov[133]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)7))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[134]++;
+            (void)byn_cov_inc(&byn_cov[134]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)8))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[135]++;
+            (void)byn_cov_inc(&byn_cov[135]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)9))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[136]++;
+            (void)byn_cov_inc(&byn_cov[136]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)10))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[137]++;
+            (void)byn_cov_inc(&byn_cov[137]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)11))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[138]++;
+            (void)byn_cov_inc(&byn_cov[138]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)12))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[139]++;
+            (void)byn_cov_inc(&byn_cov[139]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)13))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[140]++;
+            (void)byn_cov_inc(&byn_cov[140]);
         }
 #line 20 "io-run-named.byn"
         if ((t32.code == ((uint32_t)14))) {
 #line 20 "io-run-named.byn"
-            (void)byn_cov[141]++;
+            (void)byn_cov_inc(&byn_cov[141]);
         }
 #line 20 "io-run-named.byn"
         return t32;
@@ -1148,7 +1158,7 @@ byn_err byn_main__main(void) {
 #line 20 "io-run-named.byn"
     (void)byn_print(((byn_builtin_Stream)0), t33.out);
 #line 21 "io-run-named.byn"
-    (void)byn_cov[142]++;
+    (void)byn_cov_inc(&byn_cov[142]);
 #line 21 "io-run-named.byn"
     {
         int64_t detail = 0;
@@ -1169,72 +1179,72 @@ byn_err byn_main__main(void) {
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)1))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[143]++;
+            (void)byn_cov_inc(&byn_cov[143]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)2))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[144]++;
+            (void)byn_cov_inc(&byn_cov[144]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)3))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[145]++;
+            (void)byn_cov_inc(&byn_cov[145]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)4))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[146]++;
+            (void)byn_cov_inc(&byn_cov[146]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)5))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[147]++;
+            (void)byn_cov_inc(&byn_cov[147]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)6))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[148]++;
+            (void)byn_cov_inc(&byn_cov[148]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)7))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[149]++;
+            (void)byn_cov_inc(&byn_cov[149]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)8))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[150]++;
+            (void)byn_cov_inc(&byn_cov[150]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)9))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[151]++;
+            (void)byn_cov_inc(&byn_cov[151]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)10))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[152]++;
+            (void)byn_cov_inc(&byn_cov[152]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)11))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[153]++;
+            (void)byn_cov_inc(&byn_cov[153]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)12))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[154]++;
+            (void)byn_cov_inc(&byn_cov[154]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)13))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[155]++;
+            (void)byn_cov_inc(&byn_cov[155]);
         }
 #line 21 "io-run-named.byn"
         if ((t34.code == ((uint32_t)14))) {
 #line 21 "io-run-named.byn"
-            (void)byn_cov[156]++;
+            (void)byn_cov_inc(&byn_cov[156]);
         }
 #line 21 "io-run-named.byn"
         return t34;
@@ -1247,7 +1257,7 @@ byn_err byn_main__main(void) {
     bynh_rel_map_str_opt_str(&l5_env);
     return (byn_err){0};
 }
-#line 1251 "main.c"
+#line 1261 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -19,24 +19,24 @@
 2:12 CharLiteral `'é'`
 2:16 CharLiteral `'\\'`
 2:21 CharLiteral `'\0'`
-6:2 Identifier `c`
-6:4 IntegerLiteral `1`
-6:5 DotDot `..`
-6:7 IntegerLiteral `2`
-6:9 IntegerLiteral `1`
-6:10 DotDotEquals `..=`
-6:13 IntegerLiteral `3`
-6:15 IntegerLiteral `5`
-6:16 NumericSuffix `e`
-6:18 Identifier `x`
-6:19 Dot `.`
-6:20 Identifier `y`
-6:22 FloatLiteral `2.5`
-6:25 NumericSuffix `f`
-7:1 Identifier `macro`
-7:7 Identifier `select`
-7:14 BecomeKeyword `become`
-9:1 EndOfFile
+7:2 Identifier `c`
+7:4 IntegerLiteral `1`
+7:5 DotDot `..`
+7:7 IntegerLiteral `2`
+7:9 IntegerLiteral `1`
+7:10 DotDotEquals `..=`
+7:13 IntegerLiteral `3`
+7:15 IntegerLiteral `5`
+7:16 NumericSuffix `e`
+7:18 Identifier `x`
+7:19 Dot `.`
+7:20 Identifier `y`
+7:22 FloatLiteral `2.5`
+7:25 NumericSuffix `f`
+8:1 Identifier `macro`
+8:7 Identifier `select`
+8:14 BecomeKeyword `become`
+10:1 EndOfFile
 
 error BYN1003: unexpected character `\u{5}`
 
@@ -72,7 +72,7 @@ error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
 error BYN1044: `macro` is reserved and cannot be used as an identifier
 
-  7 │ macro select become
+  8 │ macro select become
     │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name

@@ -1,0 +1,13 @@
+error BYN2621: `cfg.port` is not a variant of `Er`
+
+  21 │ i64 badField(Cfg cfg) => f(0) catch (cfg.port) - 1
+     │                                      ^^^^^^^^
+     │
+  help: use an error variant of `Er`, or put parentheses around the whole fallback expression
+
+error BYN2621: `Color.red` is not a variant of `Er`
+
+  23 │ i64 badEnum() => f(0) catch (Color.red) - 1
+     │                              ^^^^^^^^^
+     │
+  help: use an error variant of `Er`, or put parentheses around the whole fallback expression

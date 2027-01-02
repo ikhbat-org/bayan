@@ -14,7 +14,7 @@
 4:19 SetKeyword `set`
 4:23 Identifier `uni`
     doc `/// Doc line two.`
-6:3 EndOfFile
+7:2 EndOfFile
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 

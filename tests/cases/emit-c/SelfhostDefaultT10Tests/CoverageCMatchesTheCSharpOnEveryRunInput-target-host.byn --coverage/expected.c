@@ -80,6 +80,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[16];
 static char* byn_cov_path;
@@ -92,8 +100,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -125,19 +135,19 @@ void byn_main__main(void) {
     int64_t t8 = {0};
     byn_writer t9 = {0};
 #line 2 "target-host.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "target-host.byn"
     l0_oses = ((bynt_arr3_str){{BYN_STR("linux", 5), BYN_STR("macos", 5), BYN_STR("windows", 7)}});
 #line 3 "target-host.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "target-host.byn"
     l1_arches = ((bynt_arr2_str){{BYN_STR("x64", 3), BYN_STR("arm64", 5)}});
 #line 4 "target-host.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "target-host.byn"
     l2_osKnown = false;
 #line 5 "target-host.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "target-host.byn"
     t4 = INT64_C(0);
 #line 5 "target-host.byn"
@@ -150,7 +160,7 @@ void byn_main__main(void) {
 #line 5 "target-host.byn"
         l3_name = l0_oses.v[t4];
 #line 6 "target-host.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "target-host.byn"
         t5 = byn_strbuf_temp(byn_context);
 #line 6 "target-host.byn"
@@ -161,9 +171,9 @@ void byn_main__main(void) {
             byn_w_str(w, byn_builtin_Os_names[((byn_builtin_Os)BYN_HOST_OS)]);
         }
 #line 6 "target-host.byn"
-        if ((byn_str_eq(byn_strbuf_text(t5), l3_name) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
+        if ((byn_str_eq(byn_strbuf_text(t5), l3_name) ? (byn_cov_inc(&byn_cov[5]), true) : (byn_cov_inc(&byn_cov[6]), false))) {
 #line 6 "target-host.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
 #line 6 "target-host.byn"
             l2_osKnown = true;
         }
@@ -175,11 +185,11 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 8 "target-host.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 8 "target-host.byn"
     l6_archKnown = false;
 #line 9 "target-host.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 9 "target-host.byn"
     t8 = INT64_C(0);
 #line 9 "target-host.byn"
@@ -192,7 +202,7 @@ break_1:;
 #line 9 "target-host.byn"
         l7_name = l1_arches.v[t8];
 #line 10 "target-host.byn"
-        (void)byn_cov[10]++;
+        (void)byn_cov_inc(&byn_cov[10]);
 #line 10 "target-host.byn"
         t9 = byn_strbuf_temp(byn_context);
 #line 10 "target-host.byn"
@@ -203,9 +213,9 @@ break_1:;
             byn_w_str(w, byn_builtin_Arch_names[((byn_builtin_Arch)BYN_HOST_ARCH)]);
         }
 #line 10 "target-host.byn"
-        if ((byn_str_eq(byn_strbuf_text(t9), l7_name) ? (byn_cov[11]++, true) : (byn_cov[12]++, false))) {
+        if ((byn_str_eq(byn_strbuf_text(t9), l7_name) ? (byn_cov_inc(&byn_cov[11]), true) : (byn_cov_inc(&byn_cov[12]), false))) {
 #line 10 "target-host.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
 #line 10 "target-host.byn"
             l6_archKnown = true;
         }
@@ -217,7 +227,7 @@ break_1:;
     }
 break_3:;
 #line 12 "target-host.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 12 "target-host.byn"
     {
         uint8_t wb[256];
@@ -228,7 +238,7 @@ break_3:;
         byn_w_println(w);
     }
 #line 13 "target-host.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 13 "target-host.byn"
     {
         uint8_t wb[256];
@@ -239,7 +249,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 243 "main.c"
+#line 253 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

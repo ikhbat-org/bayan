@@ -1,98 +1,98 @@
-3:1 Comma `,`
-3:3 Dot `.`
-3:6 Dot `.`
-3:8 DotDotEquals `..=`
-3:12 Colon `:`
-3:14 Question `?`
-3:16 Identifier `u`
-3:17 QuestionQuestion `??`
-3:20 QuestionQuestionEquals `??=`
-3:24 QuestionDot `?.`
-3:27 FatArrow `=>`
-3:30 Arrow `->`
-3:33 At `@`
-3:35 Hash `#`
-4:1 InterpolatedStringStart `$"`
-4:3 InterpolationStart `{`
-4:4 InterpolatedStringStart `$"`
-4:6 InterpolationStart `{`
-4:7 InterpolatedStringStart `$"`
-4:9 InterpolationStart `{`
-4:10 InterpolatedStringStart `$"`
-4:12 InterpolationStart `{`
-4:13 InterpolatedStringStart `$"`
-4:15 InterpolationStart `{`
-4:16 InterpolatedStringStart `$"`
-4:18 InterpolationStart `{`
-4:19 InterpolatedStringStart `$"`
-4:21 InterpolationStart `{`
-4:22 InterpolatedStringStart `$"`
-4:24 InterpolationStart `{`
-4:25 InterpolatedStringStart `$"`
-4:27 InterpolationStart `{`
-4:28 InterpolatedStringStart `$"`
-4:30 InterpolationStart `{`
-4:31 InterpolatedStringStart `$"`
-4:33 InterpolationStart `{`
-4:34 InterpolatedStringStart `$"`
-4:36 InterpolationStart `{`
-4:37 InterpolatedStringStart `$"`
-4:39 InterpolationStart `{`
-4:40 InterpolatedStringStart `$"`
-4:42 InterpolationStart `{`
-4:43 InterpolatedStringStart `$"`
-4:45 InterpolationStart `{`
-4:46 InterpolatedStringStart `$"`
-4:48 InterpolationStart `{`
-4:49 StringLiteral `$"{x}"`
-4:55 InterpolationEnd `}`
-4:56 InterpolatedStringEnd `"`
-4:57 InterpolationEnd `}`
-4:58 InterpolatedStringEnd `"`
-4:59 InterpolationEnd `}`
-4:60 InterpolatedStringEnd `"`
-4:61 InterpolationEnd `}`
-4:62 InterpolatedStringEnd `"`
-4:63 InterpolationEnd `}`
-4:64 InterpolatedStringEnd `"`
-4:65 InterpolationEnd `}`
-4:66 InterpolatedStringEnd `"`
-4:67 InterpolationEnd `}`
-4:68 InterpolatedStringEnd `"`
-4:69 InterpolationEnd `}`
-4:70 InterpolatedStringEnd `"`
-4:71 InterpolationEnd `}`
-4:72 InterpolatedStringEnd `"`
-4:73 InterpolationEnd `}`
-4:74 InterpolatedStringEnd `"`
-4:75 InterpolationEnd `}`
-4:76 InterpolatedStringEnd `"`
-4:77 InterpolationEnd `}`
-4:78 InterpolatedStringEnd `"`
-4:80 InterpolationEnd `}`
-4:81 InterpolatedStringEnd `"`
-4:82 InterpolationEnd `}`
-4:83 InterpolatedStringEnd `"`
-5:1 EndOfFile
+4:1 Comma `,`
+4:3 Dot `.`
+4:6 Dot `.`
+4:8 DotDotEquals `..=`
+4:12 Colon `:`
+4:14 Question `?`
+4:16 Identifier `u`
+4:17 QuestionQuestion `??`
+4:20 QuestionQuestionEquals `??=`
+4:24 QuestionDot `?.`
+4:27 FatArrow `=>`
+4:30 Arrow `->`
+4:33 At `@`
+4:35 Hash `#`
+5:1 InterpolatedStringStart `$"`
+5:3 InterpolationStart `{`
+5:4 InterpolatedStringStart `$"`
+5:6 InterpolationStart `{`
+5:7 InterpolatedStringStart `$"`
+5:9 InterpolationStart `{`
+5:10 InterpolatedStringStart `$"`
+5:12 InterpolationStart `{`
+5:13 InterpolatedStringStart `$"`
+5:15 InterpolationStart `{`
+5:16 InterpolatedStringStart `$"`
+5:18 InterpolationStart `{`
+5:19 InterpolatedStringStart `$"`
+5:21 InterpolationStart `{`
+5:22 InterpolatedStringStart `$"`
+5:24 InterpolationStart `{`
+5:25 InterpolatedStringStart `$"`
+5:27 InterpolationStart `{`
+5:28 InterpolatedStringStart `$"`
+5:30 InterpolationStart `{`
+5:31 InterpolatedStringStart `$"`
+5:33 InterpolationStart `{`
+5:34 InterpolatedStringStart `$"`
+5:36 InterpolationStart `{`
+5:37 InterpolatedStringStart `$"`
+5:39 InterpolationStart `{`
+5:40 InterpolatedStringStart `$"`
+5:42 InterpolationStart `{`
+5:43 InterpolatedStringStart `$"`
+5:45 InterpolationStart `{`
+5:46 InterpolatedStringStart `$"`
+5:48 InterpolationStart `{`
+5:49 StringLiteral `$"{x}"`
+5:55 InterpolationEnd `}`
+5:56 InterpolatedStringEnd `"`
+5:57 InterpolationEnd `}`
+5:58 InterpolatedStringEnd `"`
+5:59 InterpolationEnd `}`
+5:60 InterpolatedStringEnd `"`
+5:61 InterpolationEnd `}`
+5:62 InterpolatedStringEnd `"`
+5:63 InterpolationEnd `}`
+5:64 InterpolatedStringEnd `"`
+5:65 InterpolationEnd `}`
+5:66 InterpolatedStringEnd `"`
+5:67 InterpolationEnd `}`
+5:68 InterpolatedStringEnd `"`
+5:69 InterpolationEnd `}`
+5:70 InterpolatedStringEnd `"`
+5:71 InterpolationEnd `}`
+5:72 InterpolatedStringEnd `"`
+5:73 InterpolationEnd `}`
+5:74 InterpolatedStringEnd `"`
+5:75 InterpolationEnd `}`
+5:76 InterpolatedStringEnd `"`
+5:77 InterpolationEnd `}`
+5:78 InterpolatedStringEnd `"`
+5:80 InterpolationEnd `}`
+5:81 InterpolatedStringEnd `"`
+5:82 InterpolationEnd `}`
+5:83 InterpolatedStringEnd `"`
+6:1 EndOfFile
 
 error BYN1003: unexpected character `\u{12}`
 
-  3 │ , . �. ..= : ? u?? ??= ?. => -> @ #
+  4 │ , . �. ..= : ? u?? ??= ?. => -> @ #
     │     ^
 
 error BYN1013: unterminated string literal
 
-  4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
+  5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
+  5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
     │                                                 ^^
 
 error BYN1003: unexpected character `\u{1C}`
 
-  4 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
+  5 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"�}"}"
     │                                                                               ^

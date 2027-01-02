@@ -11,19 +11,19 @@
 2:58 DelegateKeyword `delegate`
 2:67 ExtensionKeyword `extension`
 2:77 Identifier `deriva`
-2:84 Identifier `ion`
-2:88 AttributeKeyword `attribute`
-4:6 InterpolatedStringStart `$"`
-4:8 InterpolatedStringText `s�ray } here`
-4:20 InterpolatedStringEnd `"`
-6:1 CharLiteral `''`
-9:2 Identifier `comment`
-9:12 Identifier `hidden`
-10:1 LetKeyword `let`
-10:5 Identifier `x`
-10:8 Equals `=`
-10:10 IntegerLiteral `1`
-11:2 EndOfFile
+3:1 Identifier `ion`
+3:5 AttributeKeyword `attribute`
+5:6 InterpolatedStringStart `$"`
+5:8 InterpolatedStringText `s�ray } here`
+5:20 InterpolatedStringEnd `"`
+7:1 CharLiteral `''`
+10:2 Identifier `comment`
+10:12 Identifier `hidden`
+11:1 LetKeyword `let`
+11:5 Identifier `x`
+11:8 Equals `=`
+11:10 IntegerLiteral `1`
+12:2 EndOfFile
 
 error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
@@ -36,65 +36,65 @@ error BYN1043: identifier `ạ̇` is not in Unicode normalization form C
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x88)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xAA)
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │         ^
 
 error BYN1016: `}` in an interpolated string must be doubled
 
-  4 │ �����$"s�ray } here"
+  5 │ �����$"s�ray } here"
     │              ^
     │
-    │ 4 │ �����$"s�ray }} here"
+    │ 5 │ �����$"s�ray }} here"
     │   │               +
 
 error BYN1023: empty char literal
 
-  6 │ ''
+  7 │ ''
     │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  9 │  comment � hidden
-    │          ^ invisible character that reorders how the text displays
-    │
+  10 │  comment � hidden
+     │          ^ invisible character that reorders how the text displays
+     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 9 │  comment � hidden
-    │   │          -
+     │ 10 │  comment � hidden
+     │    │          -
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  10 │ let x� = 1
+  11 │ let x� = 1
      │      ^ invisible character that reorders how the text displays
      │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-     │ 10 │ let x� = 1
+     │ 11 │ let x� = 1
      │    │      -

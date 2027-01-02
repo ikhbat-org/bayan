@@ -1,104 +1,104 @@
-1:5 FailsKeyword `fails`
-1:11 TryKeyword `try`
-1:15 CatchKeyword `catch`
-1:21 NeverKeyword `never`
-1:27 NoallocKeyword `noalloc`
-1:35 NosuspendKeyword `nosuspend`
-1:45 SuspendsKeyword `suspends`
-1:54 Identifier `a`
-1:56 Identifier `sync`
-1:61 AwaitKeyword `await`
-3:1 CloseBrace `}`
-3:2 StringLiteral `"}"`
-3:5 CloseBrace `}`
-3:6 StringLiteral `"}"`
-3:9 CloseBrace `}`
-3:10 StringLiteral `"}"`
-3:13 CloseBrace `}`
-3:14 StringLiteral `"}"`
-3:17 CloseBrace `}`
-3:18 StringLiteral `"}"`
-3:21 CloseBrace `}`
-3:22 StringLiteral `"}"`
-3:25 CloseBrace `}`
-3:26 StringLiteral `"}"`
-3:29 CloseBrace `}`
-3:30 StringLiteral `"}"`
-3:33 CloseBrace `}`
-3:34 StringLiteral `"�`
-4:1 OpenParen `(`
-4:3 CloseParen `)`
-4:5 OpenBracket `[`
-4:7 CloseBracket `]`
-4:9 OpenBrace `{`
-4:11 CloseBrace `}`
-5:1 InterpolatedStringStart `$"`
-5:3 InterpolationStart `{`
-5:4 Identifier `a`
-6:1 EndOfFile
+2:2 FailsKeyword `fails`
+2:8 TryKeyword `try`
+2:12 CatchKeyword `catch`
+2:18 NeverKeyword `never`
+2:24 NoallocKeyword `noalloc`
+2:32 NosuspendKeyword `nosuspend`
+2:42 SuspendsKeyword `suspends`
+2:51 Identifier `a`
+2:53 Identifier `sync`
+2:58 AwaitKeyword `await`
+4:1 CloseBrace `}`
+4:2 StringLiteral `"}"`
+4:5 CloseBrace `}`
+4:6 StringLiteral `"}"`
+4:9 CloseBrace `}`
+4:10 StringLiteral `"}"`
+4:13 CloseBrace `}`
+4:14 StringLiteral `"}"`
+4:17 CloseBrace `}`
+4:18 StringLiteral `"}"`
+4:21 CloseBrace `}`
+4:22 StringLiteral `"}"`
+4:25 CloseBrace `}`
+4:26 StringLiteral `"}"`
+4:29 CloseBrace `}`
+4:30 StringLiteral `"}"`
+4:33 CloseBrace `}`
+4:34 StringLiteral `"�`
+5:1 OpenParen `(`
+5:3 CloseParen `)`
+5:5 OpenBracket `[`
+5:7 CloseBracket `]`
+5:9 OpenBrace `{`
+5:11 CloseBrace `}`
+6:1 InterpolatedStringStart `$"`
+6:3 InterpolationStart `{`
+6:4 Identifier `a`
+7:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
-  1 │ ��� fails try catch never noalloc nosuspend suspends a�sync await
+  1 │ ��
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  1 │ ��� fails try catch never noalloc nosuspend suspends a�sync await
+  1 │ ��
     │  ^
 
 error BYN1003: unexpected character `\u{1}`
 
-  1 │ ��� fails try catch never noalloc nosuspend suspends a�sync await
-    │                                                       ^
+  2 │  fails try catch never noalloc nosuspend suspends a�sync await
+    │                                                    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
-  2 │  �����
+  3 │  �����
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x90)
 
-  2 │  �����
+  3 │  �����
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │  �����
+  3 │  �����
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │  �����
+  3 │  �����
     │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x92)
 
-  2 │  �����
+  3 │  �����
     │      ^
 
 error BYN1013: unterminated string literal
 
-  3 │ }"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"�
+  4 │ }"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"�
     │                                  ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
 error BYN1004: source is not valid UTF-8 (byte 0xEE)
 
-  3 │ }"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"�
+  4 │ }"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"�
     │                                   ^
 
 error BYN1013: unterminated string literal
 
-  5 │ $"{a/*
+  6 │ $"{a/*
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1006: unterminated block comment
 
-  5 │ $"{a/*
+  6 │ $"{a/*
     │     ^^ comment starts here
     │
   help: close it with `*/`

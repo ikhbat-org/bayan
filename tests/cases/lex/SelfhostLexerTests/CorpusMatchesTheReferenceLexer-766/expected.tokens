@@ -1,35 +1,35 @@
-1:3 Identifier `ετρητής`
-1:11 Identifier `x_1`
-1:15 Identifier `é`
-2:1 LetKeyword `let`
-2:5 Identifier `c`
-2:7 Equals `=`
-2:9 RawStringLiteral `"""never closed\nLi= 1\nlet � = 2\n// ok � in comment\n\n�'a' '\n' '\u{1F600}7' '\'' 'é' '\\' '\0'\n `
-8:2 EndOfFile
+2:2 Identifier `ετρητής`
+2:10 Identifier `x_1`
+2:14 Identifier `é`
+3:1 LetKeyword `let`
+3:5 Identifier `c`
+3:7 Equals `=`
+3:9 RawStringLiteral `"""never closed\nLi= 1\nlet � = 2\n// ok � in comment\n\n�'a' '\n' '\u{1F600}7' '\'' 'é' '\\' '\0'\n `
+9:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xBC)
 
-  1 │ ��ετρητής x_1 é
-    │  ^
+  2 │ �ετρητής x_1 é
+    │ ^
 
 error BYN1013: unterminated string literal
 
-  2 │ let c = """never closed
+  3 │ let c = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  4 │ let � = 2
+  5 │ let � = 2
     │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
-  5 │ // ok � in comment
+  6 │ // ok � in comment
     │       ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  7 │ �'a' '\n' '\u{1F600}7' '\'' 'é' '\\' '\0'
+  8 │ �'a' '\n' '\u{1F600}7' '\'' 'é' '\\' '\0'
     │ ^

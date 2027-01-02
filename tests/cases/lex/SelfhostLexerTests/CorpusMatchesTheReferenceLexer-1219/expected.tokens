@@ -42,3 +42,12 @@ error BYN1004: source is not valid UTF-8 (byte 0xEB)
 
   5 │ �1e5 2.5e-3 6E+2 1.50deạ̇ 
     │ ^
+
+error BYN1043: identifier `deạ̇` is not in Unicode normalization form C
+
+  5 │ �1e5 2.5e-3 6E+2 1.50deạ̇ 
+    │                      ^^^^^ same letters, different encoding
+    │
+  help: use the composed (NFC) form; identifiers that look the same must be byte-identical
+    │ 5 │ �1e5 2.5e-3 6E+2 1.50deạ̇ 
+    │   │                        ++

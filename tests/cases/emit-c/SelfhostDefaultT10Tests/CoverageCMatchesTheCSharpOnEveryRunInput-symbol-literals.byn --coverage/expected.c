@@ -111,6 +111,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[24];
 static char* byn_cov_path;
@@ -123,8 +131,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -201,21 +211,21 @@ static void bynh_rel_list_sym(bynt_list_sym* p) {
 
 byn_sym byn_main__same(byn_sym p_a) {
 #line 7 "symbol-literals.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 7 "symbol-literals.byn"
     return p_a;
 }
-#line 209 "main.c"
+#line 219 "main.c"
 
 byn_sym byn_main__keyword(void) {
 #line 9 "symbol-literals.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 10 "symbol-literals.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 10 "symbol-literals.byn"
     return ((byn_sym){5});
 }
-#line 219 "main.c"
+#line 229 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_typed = {0};
@@ -234,29 +244,29 @@ void byn_main__main(void) {
     byn_sym l13_key = {0};
     int32_t l14_value = {0};
 #line 13 "symbol-literals.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 14 "symbol-literals.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 14 "symbol-literals.byn"
     l0_typed = ((byn_sym){11});
 #line 15 "symbol-literals.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 15 "symbol-literals.byn"
     l1_mutable = ((byn_sym){10});
 #line 16 "symbol-literals.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 16 "symbol-literals.byn"
     l2_optional = ((bynt_opt_sym){true, ((byn_sym){6})});
 #line 17 "symbol-literals.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 17 "symbol-literals.byn"
     l3_entry = ((bynt_main__Entry){((byn_sym){4}), ((int32_t)1)});
 #line 18 "symbol-literals.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 18 "symbol-literals.byn"
     l4_defaulted = ((bynt_main__Entry){((byn_sym){3}), ((int32_t)2)});
 #line 19 "symbol-literals.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 19 "symbol-literals.byn"
     t6 = ((bynt_list_sym){NULL, 0, 0, byn_context});
 #line 19 "symbol-literals.byn"
@@ -266,7 +276,7 @@ void byn_main__main(void) {
 #line 19 "symbol-literals.byn"
     l5_names = t6;
 #line 20 "symbol-literals.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 20 "symbol-literals.byn"
     t8 = ((bynt_map_sym_i32){{.alloc = byn_context}, NULL, NULL});
 #line 20 "symbol-literals.byn"
@@ -276,15 +286,15 @@ void byn_main__main(void) {
 #line 20 "symbol-literals.byn"
     l7_keys = t8;
 #line 21 "symbol-literals.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 21 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(l0_typed));
 #line 22 "symbol-literals.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 22 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(l1_mutable));
 #line 23 "symbol-literals.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 23 "symbol-literals.byn"
     {
         uint8_t wb[256];
@@ -294,23 +304,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 24 "symbol-literals.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 24 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(byn_main__same(((byn_sym){2}))));
 #line 25 "symbol-literals.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 25 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(l3_entry.name));
 #line 26 "symbol-literals.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 26 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(l4_defaulted.name));
 #line 27 "symbol-literals.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 27 "symbol-literals.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_sym_text(byn_main__keyword()));
 #line 28 "symbol-literals.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 28 "symbol-literals.byn"
     t9 = byn_sym_text((*bynh_at_list_sym(l5_names, (int64_t)INT64_C(0), false, byn_file_0, 28)));
 #line 28 "symbol-literals.byn"
@@ -323,7 +333,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 29 "symbol-literals.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 29 "symbol-literals.byn"
     t11 = l7_keys;
 #line 29 "symbol-literals.byn"
@@ -347,7 +357,7 @@ void byn_main__main(void) {
 #line 29 "symbol-literals.byn"
         l14_value = l10__.item2;
 #line 30 "symbol-literals.byn"
-        (void)byn_cov[17]++;
+        (void)byn_cov_inc(&byn_cov[17]);
 #line 30 "symbol-literals.byn"
         {
             uint8_t wb[256];
@@ -364,7 +374,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 32 "symbol-literals.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 32 "symbol-literals.byn"
     {
         uint8_t wb[256];
@@ -384,11 +394,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 33 "symbol-literals.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 33 "symbol-literals.byn"
     l1_mutable = ((byn_sym){9});
 #line 34 "symbol-literals.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 34 "symbol-literals.byn"
     {
         uint8_t wb[256];
@@ -404,7 +414,7 @@ break_1:;
 #line 19 "symbol-literals.byn"
     bynh_rel_list_sym(&l5_names);
 }
-#line 408 "main.c"
+#line 418 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

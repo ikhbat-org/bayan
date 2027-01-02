@@ -2,10 +2,10 @@
 3:4 OpenBrace `{`
 3:6 CloseBrace `}`
 3:7 StringLiteral `"a >> b`
-5:3 StringLiteral `"text"`
-5:10 StringLiteral `"esc \"q\" \\ \n"`
-5:28 RawStringLiteral `"""\ntest assert property fuzz model foreach new g�to\n`
-7:1 EndOfFile
+6:2 StringLiteral `"text"`
+6:9 StringLiteral `"esc \"q\" \\ \n"`
+6:27 RawStringLiteral `"""\ntest assert property fuzz model foreach new g�to\n`
+8:1 EndOfFile
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
@@ -39,12 +39,12 @@ error BYN1013: unterminated string literal
 
 error BYN1013: unterminated string literal
 
-  5 │ � "text" "esc \"q\" \\ \n" """
-    │                            ^^^ raw string starts here
+  6 │  "text" "esc \"q\" \\ \n" """
+    │                           ^^^ raw string starts here
     │
   help: close it with `"""`
 
 error BYN1004: source is not valid UTF-8 (byte 0xEF)
 
-  6 │ test assert property fuzz model foreach new g�to
+  7 │ test assert property fuzz model foreach new g�to
     │                                              ^

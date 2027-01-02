@@ -3,7 +3,7 @@
 1:5 Greater `>`
 1:7 Identifier `b`
 2:1 CharLiteral `'\j'`
-4:2 EndOfFile
+5:2 EndOfFile
 
 error BYN1003: unexpected character `\u{0}`
 

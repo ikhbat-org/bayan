@@ -12,7 +12,7 @@
 1:88 AttributeKeyword `attribute`
 2:2 StringLiteral `"`
 3:1 Identifier `b`
-12:1 EndOfFile
+13:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

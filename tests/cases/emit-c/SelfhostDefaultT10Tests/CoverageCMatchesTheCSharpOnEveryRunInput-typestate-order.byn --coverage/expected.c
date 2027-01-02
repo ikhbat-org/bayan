@@ -73,6 +73,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[35];
 static char* byn_cov_path;
@@ -85,8 +93,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -121,7 +131,7 @@ byn_str byn_main__describe(bynt_main__Order p_o) {
     int64_t l4_tracking = {0};
     byn_writer t5 = {0};
 #line 31 "typestate-order.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 32 "typestate-order.byn"
     if ((p_o.tag == ((int32_t)0))) {
 #line 32 "typestate-order.byn"
@@ -171,15 +181,15 @@ switch_end_1:;
 #line 31 "typestate-order.byn"
     return t0;
 }
-#line 175 "main.c"
+#line 185 "main.c"
 
 int64_t byn_main__plainId(bynt_main__Order p_o) {
 #line 37 "typestate-order.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 37 "typestate-order.byn"
     return p_o.id;
 }
-#line 183 "main.c"
+#line 193 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Order l0_o = {0};
@@ -190,19 +200,19 @@ void byn_main__main(void) {
     bynt_main__Order l5_back = {0};
     bynt_opt_main__Order l6_maybe = {0};
 #line 39 "typestate-order.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 39 "typestate-order.byn"
     l0_o = ((bynt_main__Order){INT64_C(7), .tag = 0});
 #line 40 "typestate-order.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 40 "typestate-order.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(l0_o));
 #line 41 "typestate-order.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 41 "typestate-order.byn"
     (void)byn_main__Order__pay(&l0_o, INT64_C(250));
 #line 42 "typestate-order.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 42 "typestate-order.byn"
     {
         uint8_t wb[256];
@@ -214,15 +224,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 43 "typestate-order.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 43 "typestate-order.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(l0_o));
 #line 44 "typestate-order.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 44 "typestate-order.byn"
     (void)byn_main__Order__ship(&l0_o, INT64_C(42));
 #line 45 "typestate-order.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 45 "typestate-order.byn"
     {
         uint8_t wb[256];
@@ -234,11 +244,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 46 "typestate-order.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 46 "typestate-order.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(l0_o));
 #line 47 "typestate-order.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 47 "typestate-order.byn"
     {
         uint8_t wb[256];
@@ -248,11 +258,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 48 "typestate-order.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 48 "typestate-order.byn"
     l1_paidOne = ((bynt_main__Order){INT64_C(9), .tag = 1, .u.paid = {INT64_C(3)}});
 #line 49 "typestate-order.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 49 "typestate-order.byn"
     t2 = byn_main__Order__paidOnly(&l1_paidOne);
 #line 49 "typestate-order.byn"
@@ -274,15 +284,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 50 "typestate-order.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 50 "typestate-order.byn"
     l5_back = ((bynt_main__Order){INT64_C(8), .tag = 1, .u.paid = {INT64_C(5)}});
 #line 51 "typestate-order.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 51 "typestate-order.byn"
-    if (((l5_back.tag == ((int32_t)1)) ? (byn_cov[13]++, true) : (byn_cov[14]++, false))) {
+    if (((l5_back.tag == ((int32_t)1)) ? (byn_cov_inc(&byn_cov[13]), true) : (byn_cov_inc(&byn_cov[14]), false))) {
 #line 52 "typestate-order.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 52 "typestate-order.byn"
         {
             uint8_t wb[256];
@@ -293,11 +303,11 @@ void byn_main__main(void) {
         }
     }
 #line 54 "typestate-order.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 54 "typestate-order.byn"
     l6_maybe = ((bynt_opt_main__Order){true, l5_back});
 #line 55 "typestate-order.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 55 "typestate-order.byn"
     {
         uint8_t wb[256];
@@ -307,14 +317,14 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 311 "main.c"
+#line 321 "main.c"
 
 void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
     int64_t t0 = {0};
 #line 8 "typestate-order.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 9 "typestate-order.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 9 "typestate-order.byn"
     t0 = p_amount;
 #line 9 "typestate-order.byn"
@@ -322,15 +332,15 @@ void byn_main__Order__pay(bynt_main__Order* self, int64_t p_amount) {
 #line 9 "typestate-order.byn"
     (*self).tag = ((int32_t)1);
 }
-#line 326 "main.c"
+#line 336 "main.c"
 
 void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
     int64_t t0 = {0};
     int64_t t1 = {0};
 #line 11 "typestate-order.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 12 "typestate-order.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 12 "typestate-order.byn"
     t0 = (*self).u.paid.payment;
 #line 12 "typestate-order.byn"
@@ -342,56 +352,56 @@ void byn_main__Order__ship(bynt_main__Order* self, int64_t p_tracking) {
 #line 12 "typestate-order.byn"
     (*self).tag = ((int32_t)2);
 }
-#line 346 "main.c"
+#line 356 "main.c"
 
 int64_t byn_main__Order__amount(bynt_main__Order* self) {
 #line 14 "typestate-order.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 14 "typestate-order.byn"
     return (*self).u.paid.payment;
 }
-#line 354 "main.c"
+#line 364 "main.c"
 
 int64_t byn_main__Order__paidOnly(bynt_main__Order* self) {
 #line 15 "typestate-order.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 16 "typestate-order.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 16 "typestate-order.byn"
-    if ((((*self).tag == ((int32_t)1)) ? (byn_cov[21]++, true) : (byn_cov[22]++, false))) {
+    if ((((*self).tag == ((int32_t)1)) ? (byn_cov_inc(&byn_cov[21]), true) : (byn_cov_inc(&byn_cov[22]), false))) {
 #line 17 "typestate-order.byn"
-        (void)byn_cov[23]++;
+        (void)byn_cov_inc(&byn_cov[23]);
 #line 17 "typestate-order.byn"
         return (*self).u.paid.payment;
     }
 #line 19 "typestate-order.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 19 "typestate-order.byn"
     return INT64_C(0);
 }
-#line 373 "main.c"
+#line 383 "main.c"
 
 int64_t byn_main__Order__trackingNumber(bynt_main__Order* self) {
 #line 21 "typestate-order.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 22 "typestate-order.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 23 "typestate-order.byn"
     if (((*self).tag == ((int32_t)2))) {
 #line 24 "typestate-order.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 24 "typestate-order.byn"
         return (*self).u.shipped.tracking;
 #line 23 "typestate-order.byn"
         goto switch_end_1;
     }
 #line 26 "typestate-order.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 26 "typestate-order.byn"
     return INT64_C(-1);
 switch_end_1:;
 }
-#line 395 "main.c"
+#line 405 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -127,7 +127,7 @@ void byn_main__main(void) {
         byn_w_str(w, BYN_STR("[", 1));
         byn_w_str(w, t4);
         byn_w_str(w, BYN_STR("] ", 2));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 18}; byn_writer* sw = &sv; byn_w_str(sw, byn_sym_text(l0_s)); bynh_w_padded(w, (byn_str){sb, sv.len}, 8, 32u, 0); }
+        bynh_w_padded(w, byn_sym_text(l0_s), 8, 32u, 0);
     }
 #line 18 "symbol-text.byn"
     l2_shown = byn_strbuf_text(t3);

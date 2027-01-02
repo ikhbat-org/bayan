@@ -6,7 +6,7 @@
 3:9 InKeyword `in`
 3:12 Identifier `comment`
 4:6 CharLiteral `'x`
-6:1 EndOfFile
+7:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 

@@ -12,10 +12,10 @@
 3:26 StarBar `*|`
 3:29 PlusPlus `++`
 3:32 MinusMinus `--`
-5:2 StringLiteral `"text"`
-5:9 StringLiteral `"esc \"q\" \\ \n"`
-5:27 RawStringLiteral `"""\nerror set unit distinct type import as public private static �readonly required const let var embed extern unsafe\n\n, . .. .�= : ? ?? ??= ?. => -> @ #\n`
-9:1 EndOfFile
+6:1 StringLiteral `"text"`
+6:8 StringLiteral `"esc \"q\" \\ \n"`
+6:26 RawStringLiteral `"""\nerror set unit distinct type import as public private static �readonly required const let var embed extern unsafe\n\n, . .. .�= : ? ?? ??= ?. => -> @ #\n`
+10:1 EndOfFile
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
@@ -27,17 +27,17 @@ error BYN1033: invalid numeric literal: `_` must sit between digits
 
 error BYN1013: unterminated string literal
 
-  5 │ �"text" "esc \"q\" \\ \n" """
-    │                           ^^^ raw string starts here
+  6 │ "text" "esc \"q\" \\ \n" """
+    │                          ^^^ raw string starts here
     │
   help: close it with `"""`
 
 error BYN1004: source is not valid UTF-8 (byte 0xCE)
 
-  6 │ error set unit distinct type import as public private static �readonly required const let var embed extern unsafe
+  7 │ error set unit distinct type import as public private static �readonly required const let var embed extern unsafe
     │                                                              ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xCA)
 
-  8 │ , . .. .�= : ? ?? ??= ?. => -> @ #
+  9 │ , . .. .�= : ? ?? ??= ?. => -> @ #
     │         ^

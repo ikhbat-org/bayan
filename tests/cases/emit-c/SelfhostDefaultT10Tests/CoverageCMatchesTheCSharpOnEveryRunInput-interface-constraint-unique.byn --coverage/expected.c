@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -103,21 +113,21 @@ void byn_main__main(void) {
     bynt_main__Tile l0_t = {0};
     byn_str t1 = {0};
 #line 22 "interface-constraint-unique.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 23 "interface-constraint-unique.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 23 "interface-constraint-unique.byn"
     l0_t = ((bynt_main__Tile){INT64_C(2)});
 #line 24 "interface-constraint-unique.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 24 "interface-constraint-unique.byn"
     (void)byn_main__enlarge__main__Tile(&l0_t);
 #line 25 "interface-constraint-unique.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 25 "interface-constraint-unique.byn"
     (void)byn_main__enlarge__main__Tile(&l0_t);
 #line 26 "interface-constraint-unique.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 26 "interface-constraint-unique.byn"
     t1 = byn_main__Tile__describe(&l0_t);
 #line 26 "interface-constraint-unique.byn"
@@ -125,30 +135,30 @@ void byn_main__main(void) {
 #line 26 "interface-constraint-unique.byn"
     byn_str_release(&t1);
 }
-#line 129 "main.c"
+#line 139 "main.c"
 
 int64_t byn_main__Tile__area(bynt_main__Tile* self) {
 #line 10 "interface-constraint-unique.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "interface-constraint-unique.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 10);
 }
-#line 137 "main.c"
+#line 147 "main.c"
 
 void byn_main__Tile__grow(bynt_main__Tile* self) {
 #line 12 "interface-constraint-unique.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 13 "interface-constraint-unique.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 13 "interface-constraint-unique.byn"
     (*self).side = byn_add_i64((*self).side, INT64_C(1), byn_file_0, 13);
 }
-#line 147 "main.c"
+#line 157 "main.c"
 
 byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
     byn_writer t0 = {0};
 #line 4 "interface-constraint-unique.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 4 "interface-constraint-unique.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 4 "interface-constraint-unique.byn"
@@ -162,18 +172,18 @@ byn_str byn_main__Tile__describe(bynt_main__Tile* self) {
 #line 4 "interface-constraint-unique.byn"
     return byn_strbuf_text(t0);
 }
-#line 166 "main.c"
+#line 176 "main.c"
 
 void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape) {
     byn_str t0 = {0};
 #line 17 "interface-constraint-unique.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "interface-constraint-unique.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 18 "interface-constraint-unique.byn"
     (void)byn_main__Tile__grow(&(*p_shape));
 #line 19 "interface-constraint-unique.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 19 "interface-constraint-unique.byn"
     t0 = byn_main__Tile__describe(&(*p_shape));
 #line 19 "interface-constraint-unique.byn"
@@ -181,7 +191,7 @@ void byn_main__enlarge__main__Tile(bynt_main__Tile* p_shape) {
 #line 19 "interface-constraint-unique.byn"
     byn_str_release(&t0);
 }
-#line 185 "main.c"
+#line 195 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

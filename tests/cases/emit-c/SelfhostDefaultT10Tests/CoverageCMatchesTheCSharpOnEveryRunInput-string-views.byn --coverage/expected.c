@@ -65,6 +65,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[15];
 static char* byn_cov_path;
@@ -77,8 +85,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -129,13 +139,13 @@ void byn_main__main(void) {
     byn_text_view t19 = {0};
     int64_t t20 = {0};
 #line 2 "string-views.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 3 "string-views.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "string-views.byn"
     l0_s = BYN_STR("a\303\251\360\237\230\200", 7);
 #line 4 "string-views.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "string-views.byn"
     t2 = ((byn_text_view){l0_s, {NULL, 0}, 0, 0});
 #line 4 "string-views.byn"
@@ -150,7 +160,7 @@ void byn_main__main(void) {
 #line 4 "string-views.byn"
         l1_r = byn_str_next(t2.s, &t3);
 #line 5 "string-views.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 5 "string-views.byn"
         {
             uint8_t wb[256];
@@ -163,7 +173,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 7 "string-views.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 7 "string-views.byn"
     t5 = ((byn_text_view){l0_s, {NULL, 0}, 0, 0});
 #line 7 "string-views.byn"
@@ -178,7 +188,7 @@ break_1:;
 #line 7 "string-views.byn"
         l4_u = byn_utf16_next(&t5, &t6);
 #line 8 "string-views.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "string-views.byn"
         {
             uint8_t wb[256];
@@ -191,7 +201,7 @@ break_1:;
     }
 break_3:;
 #line 10 "string-views.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 10 "string-views.byn"
     t7 = bynh_utf16_copy(((byn_text_view){l0_s, {NULL, 0}, 0, 0})).len;
 #line 10 "string-views.byn"
@@ -210,7 +220,7 @@ break_3:;
         byn_w_println(w);
     }
 #line 11 "string-views.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 11 "string-views.byn"
     t10 = ((byn_text_view){BYN_STR("one\015\012two\012\012four\012", 15), {NULL, 0}, 0, 0});
 #line 11 "string-views.byn"
@@ -225,7 +235,7 @@ break_3:;
 #line 11 "string-views.byn"
         l9_line = byn_lines_next(&t10, &t11);
 #line 12 "string-views.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 12 "string-views.byn"
         {
             uint8_t wb[256];
@@ -240,7 +250,7 @@ break_3:;
     }
 break_5:;
 #line 14 "string-views.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 14 "string-views.byn"
     t13 = byn_parts(BYN_STR("a,,b,c", 6), BYN_STR(",", 1), 0, byn_file_0, 14);
 #line 14 "string-views.byn"
@@ -255,7 +265,7 @@ break_5:;
 #line 14 "string-views.byn"
         l12_part = byn_parts_next(&t13, &t14);
 #line 15 "string-views.byn"
-        (void)byn_cov[9]++;
+        (void)byn_cov_inc(&byn_cov[9]);
 #line 15 "string-views.byn"
         {
             uint8_t wb[256];
@@ -270,7 +280,7 @@ break_5:;
     }
 break_7:;
 #line 17 "string-views.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 17 "string-views.byn"
     t16 = byn_parts(BYN_STR("k=v=w", 5), BYN_STR("=", 1), INT64_C(2), byn_file_0, 17);
 #line 17 "string-views.byn"
@@ -285,7 +295,7 @@ break_7:;
 #line 17 "string-views.byn"
         l15_part = byn_parts_next(&t16, &t17);
 #line 18 "string-views.byn"
-        (void)byn_cov[11]++;
+        (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "string-views.byn"
         {
             uint8_t wb[256];
@@ -300,7 +310,7 @@ break_7:;
     }
 break_9:;
 #line 20 "string-views.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 20 "string-views.byn"
     t19 = byn_parts(BYN_STR("", 0), BYN_STR(",", 1), 0, byn_file_0, 20);
 #line 20 "string-views.byn"
@@ -315,7 +325,7 @@ break_9:;
 #line 20 "string-views.byn"
         l18_part = byn_parts_next(&t19, &t20);
 #line 21 "string-views.byn"
-        (void)byn_cov[13]++;
+        (void)byn_cov_inc(&byn_cov[13]);
 #line 21 "string-views.byn"
         {
             uint8_t wb[256];
@@ -330,7 +340,7 @@ break_9:;
     }
 break_11:;
 }
-#line 334 "main.c"
+#line 344 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

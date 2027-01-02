@@ -80,6 +80,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -92,8 +100,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -145,7 +155,7 @@ static void bynh_rel_list_main__S(bynt_list_main__S* p) {
 
 void byn_main__show(byn_dyn_main__IThing p_d) {
 #line 11 "dyn-ref-list-element.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "dyn-ref-list-element.byn"
     {
         uint8_t wb[256];
@@ -155,32 +165,32 @@ void byn_main__show(byn_dyn_main__IThing p_d) {
         byn_w_println(w);
     }
 }
-#line 159 "main.c"
+#line 169 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__S l0_xs = {0};
     byn_dyn_main__IThing l1_d = {0};
     byn_dyn_main__IThing l2_e = {0};
 #line 13 "dyn-ref-list-element.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 14 "dyn-ref-list-element.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 14 "dyn-ref-list-element.byn"
     l0_xs = ((bynt_list_main__S){NULL, 0, 0, byn_context});
 #line 15 "dyn-ref-list-element.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 15 "dyn-ref-list-element.byn"
     (void)bynh_add_list_main__S(&l0_xs, ((bynt_main__S){INT64_C(1)}));
 #line 16 "dyn-ref-list-element.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 16 "dyn-ref-list-element.byn"
     (void)bynh_add_list_main__S(&l0_xs, ((bynt_main__S){INT64_C(2)}));
 #line 17 "dyn-ref-list-element.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 17 "dyn-ref-list-element.byn"
     l1_d = ((byn_dyn_main__IThing){&(*bynh_at_list_main__S(l0_xs, (int64_t)INT64_C(1), false, byn_file_0, 17)), &bynh_vtab_main__S_main__IThing});
 #line 18 "dyn-ref-list-element.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 18 "dyn-ref-list-element.byn"
     {
         uint8_t wb[256];
@@ -190,19 +200,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 19 "dyn-ref-list-element.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 19 "dyn-ref-list-element.byn"
     (void)byn_main__show(((byn_dyn_main__IThing){&(*bynh_at_list_main__S(l0_xs, (int64_t)INT64_C(0), false, byn_file_0, 19)), &bynh_vtab_main__S_main__IThing}));
 #line 20 "dyn-ref-list-element.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 20 "dyn-ref-list-element.byn"
     (void)bynh_add_list_main__S(&l0_xs, ((bynt_main__S){INT64_C(3)}));
 #line 21 "dyn-ref-list-element.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 21 "dyn-ref-list-element.byn"
     l2_e = ((byn_dyn_main__IThing){&(*bynh_at_list_main__S(l0_xs, (int64_t)INT64_C(2), false, byn_file_0, 21)), &bynh_vtab_main__S_main__IThing});
 #line 22 "dyn-ref-list-element.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 22 "dyn-ref-list-element.byn"
     {
         uint8_t wb[256];
@@ -214,15 +224,15 @@ void byn_main__main(void) {
 #line 14 "dyn-ref-list-element.byn"
     bynh_rel_list_main__S(&l0_xs);
 }
-#line 218 "main.c"
+#line 228 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-list-element.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 8 "dyn-ref-list-element.byn"
     return (*self).n;
 }
-#line 226 "main.c"
+#line 236 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

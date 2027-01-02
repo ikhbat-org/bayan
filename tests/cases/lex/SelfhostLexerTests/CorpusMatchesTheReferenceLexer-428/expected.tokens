@@ -64,7 +64,7 @@
 5:13 Identifier `comment`
 6:1 Identifier `b`
 8:1 StringLiteral `"a\u{2067}b\r"`
-8:8 EndOfFile
+9:3 EndOfFile
 
 error BYN1024: unterminated char literal
 

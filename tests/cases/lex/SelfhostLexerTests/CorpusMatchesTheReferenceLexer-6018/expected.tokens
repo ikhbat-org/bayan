@@ -10,12 +10,12 @@
 1:22 Identifier `x`
 1:23 Dot `.`
 1:24 Identifier `y`
-1:27 Dot `.`
-1:28 IntegerLiteral `5`
-1:29 NumericSuffix `f`
-5:1 EndOfFile
+2:1 Dot `.`
+2:2 IntegerLiteral `5`
+2:3 NumericSuffix `f`
+6:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
-  3 │ // ok � in comment
+  4 │ // ok � in comment
     │       ^

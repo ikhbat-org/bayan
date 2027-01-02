@@ -4,7 +4,7 @@
 1:24 StringLiteral `"\u{202E} �allowed in strings"`
 1:48 StringLiteral `""`
 1:51 StringLiteral `"\u{48}i"`
-2:4 EndOfFile
+3:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xD0)
 

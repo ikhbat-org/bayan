@@ -69,6 +69,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[13];
 static char* byn_cov_path;
@@ -81,8 +89,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -155,13 +165,13 @@ static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d)
 
 void byn_main__pass(byn_str p_s, byn_str* p_g) {
 #line 10 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 11 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 11 "region-combo-store-ref-this-map-in-time.byn"
     (*p_g) = p_s;
 }
-#line 165 "main.c"
+#line 175 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -169,37 +179,37 @@ void byn_main__main(void) {
     byn_str l2_kept = {0};
     byn_str l3_name = {0};
 #line 14 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 16 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 16 "region-combo-store-ref-this-map-in-time.byn"
     l0_arena = byn_arena_new();
 #line 17 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "region-combo-store-ref-this-map-in-time.byn"
     l1_b = ((bynt_main__Bag){((bynt_map_i64_str){{.alloc = byn_context}, NULL, NULL})});
 #line 18 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 18 "region-combo-store-ref-this-map-in-time.byn"
     l2_kept = BYN_STR("", 0);
 #line 19 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 19 "region-combo-store-ref-this-map-in-time.byn"
     l3_name = byn_str_copy(BYN_STR("ann", 3), byn_arena_alloc(l0_arena));
 #line 20 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 20 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_main__Bag__put(&l1_b, l3_name);
 #line 21 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 21 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_main__pass(l3_name, &l2_kept);
 #line 22 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 22 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_index_map_i64_str(l1_b.m, INT64_C(1), byn_file_0, 22));
 #line 23 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 23 "region-combo-store-ref-this-map-in-time.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_kept);
 #line 17 "region-combo-store-ref-this-map-in-time.byn"
@@ -208,17 +218,17 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
 #line 5 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 6 "region-combo-store-ref-this-map-in-time.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 6 "region-combo-store-ref-this-map-in-time.byn"
     (*bynh_slot_map_i64_str(&(*self).m, INT64_C(1), ((byn_str){0}))) = p_v;
 }
-#line 222 "main.c"
+#line 232 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -105,6 +105,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[32];
 static char* byn_cov_path;
@@ -117,8 +125,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -183,41 +193,41 @@ int64_t byn_main__search(bynt_span_u32 p_table, uint32_t p_key) {
     int64_t l2_mid = {0};
     int64_t t3 = {0};
 #line 7 "static-arrays.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 8 "static-arrays.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 8 "static-arrays.byn"
     l0_lo = INT64_C(0);
 #line 9 "static-arrays.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 9 "static-arrays.byn"
     l1_hi = p_table.len;
 #line 10 "static-arrays.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 10 "static-arrays.byn"
     for (;;) {
 #line 10 "static-arrays.byn"
-        if ((!((l0_lo < l1_hi) ? (byn_cov[3]++, true) : (byn_cov[4]++, false)))) {
+        if ((!((l0_lo < l1_hi) ? (byn_cov_inc(&byn_cov[3]), true) : (byn_cov_inc(&byn_cov[4]), false)))) {
 #line 10 "static-arrays.byn"
             goto break_1;
         }
 #line 11 "static-arrays.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 11 "static-arrays.byn"
         l2_mid = byn_add_i64(l0_lo, byn_div_i64(byn_sub_i64(l1_hi, l0_lo, byn_file_0, 11), INT64_C(2), byn_file_0, 11), byn_file_0, 11);
 #line 12 "static-arrays.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 12 "static-arrays.byn"
-        if ((((*bynh_at_span_u32(p_table, (int64_t)l2_mid, false, byn_file_0, 12)) < p_key) ? (byn_cov[7]++, true) : (byn_cov[8]++, false))) {
+        if ((((*bynh_at_span_u32(p_table, (int64_t)l2_mid, false, byn_file_0, 12)) < p_key) ? (byn_cov_inc(&byn_cov[7]), true) : (byn_cov_inc(&byn_cov[8]), false))) {
 #line 13 "static-arrays.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
 #line 13 "static-arrays.byn"
             t3 = byn_add_i64(l2_mid, INT64_C(1), byn_file_0, 13);
 #line 13 "static-arrays.byn"
             l0_lo = t3;
         } else {
 #line 15 "static-arrays.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "static-arrays.byn"
             l1_hi = l2_mid;
         }
@@ -225,19 +235,19 @@ int64_t byn_main__search(bynt_span_u32 p_table, uint32_t p_key) {
     }
 break_1:;
 #line 18 "static-arrays.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "static-arrays.byn"
-    return (((((l0_lo < p_table.len) ? (byn_cov[14]++, true) : (byn_cov[15]++, false)) && (((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key) ? (byn_cov[16]++, true) : (byn_cov[17]++, false))) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)) ? l0_lo : INT64_C(-1));
+    return (((((l0_lo < p_table.len) ? (byn_cov_inc(&byn_cov[14]), true) : (byn_cov_inc(&byn_cov[15]), false)) && (((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key) ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false))) ? (byn_cov_inc(&byn_cov[12]), true) : (byn_cov_inc(&byn_cov[13]), false)) ? l0_lo : INT64_C(-1));
 }
-#line 233 "main.c"
+#line 243 "main.c"
 
 bynt_span_u32 byn_main__head(void) {
 #line 21 "static-arrays.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 21 "static-arrays.byn"
     return bynh_slice_arr12_u32(&(*(bynt_arr12_u32*)&byn_main__primes), (int64_t)INT64_C(0), 0, (int64_t)INT64_C(3), 0, false, byn_file_0, 21);
 }
-#line 241 "main.c"
+#line 251 "main.c"
 
 void byn_main__main(void) {
     bynt_arr6_u32 l0_keys = {0};
@@ -253,11 +263,11 @@ void byn_main__main(void) {
     uint64_t t10 = {0};
     uint64_t t11 = {0};
 #line 23 "static-arrays.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 23 "static-arrays.byn"
     l0_keys = ((bynt_arr6_u32){{((uint32_t)2), ((uint32_t)7), ((uint32_t)8), ((uint32_t)29), ((uint32_t)41), ((uint32_t)100)}});
 #line 24 "static-arrays.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 24 "static-arrays.byn"
     t2 = INT64_C(0);
 #line 24 "static-arrays.byn"
@@ -270,7 +280,7 @@ void byn_main__main(void) {
 #line 24 "static-arrays.byn"
         l1_key = l0_keys.v[t2];
 #line 25 "static-arrays.byn"
-        (void)byn_cov[20]++;
+        (void)byn_cov_inc(&byn_cov[20]);
 #line 25 "static-arrays.byn"
         {
             uint8_t wb[256];
@@ -287,7 +297,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 27 "static-arrays.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 27 "static-arrays.byn"
     {
         uint8_t wb[256];
@@ -302,11 +312,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 28 "static-arrays.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 28 "static-arrays.byn"
     l3_middle = bynh_slice_arr12_u32(&(*(bynt_arr12_u32*)&byn_main__primes), (int64_t)INT64_C(4), 0, (int64_t)INT64_C(8), 0, false, byn_file_0, 28);
 #line 29 "static-arrays.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 29 "static-arrays.byn"
     t4 = l3_middle.len;
 #line 29 "static-arrays.byn"
@@ -325,7 +335,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 30 "static-arrays.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 30 "static-arrays.byn"
     t6 = (*bynh_at_span_u32(byn_main__head(), (int64_t)INT64_C(2), false, byn_file_0, 30));
 #line 30 "static-arrays.byn"
@@ -340,7 +350,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 31 "static-arrays.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 31 "static-arrays.byn"
     {
         uint8_t wb[256];
@@ -354,11 +364,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 32 "static-arrays.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 32 "static-arrays.byn"
     l7_sum = UINT64_C(0);
 #line 33 "static-arrays.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 33 "static-arrays.byn"
     t9 = INT64_C(0);
 #line 33 "static-arrays.byn"
@@ -371,7 +381,7 @@ break_1:;
 #line 33 "static-arrays.byn"
         l8_p = (*(bynt_arr12_u32*)&byn_main__primes).v[t9];
 #line 34 "static-arrays.byn"
-        (void)byn_cov[28]++;
+        (void)byn_cov_inc(&byn_cov[28]);
 #line 34 "static-arrays.byn"
         t10 = l7_sum;
 #line 34 "static-arrays.byn"
@@ -384,7 +394,7 @@ break_1:;
     }
 break_3:;
 #line 36 "static-arrays.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 36 "static-arrays.byn"
     {
         uint8_t wb[256];
@@ -395,7 +405,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 399 "main.c"
+#line 409 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

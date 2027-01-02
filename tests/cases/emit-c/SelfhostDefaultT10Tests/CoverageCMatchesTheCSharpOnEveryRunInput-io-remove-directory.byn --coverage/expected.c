@@ -68,6 +68,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[84];
 static char* byn_cov_path;
@@ -80,8 +88,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -117,9 +127,9 @@ byn_err byn_main__main(void) {
     byn_err t7 = {0};
     byn_err t8 = {0};
 #line 2 "io-remove-directory.byn"
-    (void)byn_cov[83]++;
+    (void)byn_cov_inc(&byn_cov[83]);
 #line 3 "io-remove-directory.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "io-remove-directory.byn"
     t0 = (byn_err){ .code = byn_io_create_directory(BYN_STR("io-remove-directory.tmp/inner", 29)) };
 #line 3 "io-remove-directory.byn"
@@ -127,89 +137,89 @@ byn_err byn_main__main(void) {
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)1))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[1]++;
+            (void)byn_cov_inc(&byn_cov[1]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)2))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)3))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)4))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)5))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)6))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)7))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)8))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)9))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)10))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)11))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)12))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[12]++;
+            (void)byn_cov_inc(&byn_cov[12]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)13))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
         }
 #line 3 "io-remove-directory.byn"
         if ((t0.code == ((uint32_t)14))) {
 #line 3 "io-remove-directory.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
         }
 #line 3 "io-remove-directory.byn"
         return t0;
     }
 #line 4 "io-remove-directory.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 4 "io-remove-directory.byn"
     t1 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-remove-directory.tmp", 23)) };
 #line 4 "io-remove-directory.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 4 "io-remove-directory.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 4 "io-remove-directory.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("non-empty: failed", 17));
     }
 #line 5 "io-remove-directory.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 5 "io-remove-directory.byn"
     t2 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-remove-directory.tmp/inner", 29)) };
 #line 5 "io-remove-directory.byn"
@@ -217,78 +227,78 @@ byn_err byn_main__main(void) {
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)2))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)3))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov_inc(&byn_cov[20]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)4))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)5))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov_inc(&byn_cov[22]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)6))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)7))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov_inc(&byn_cov[24]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)8))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov_inc(&byn_cov[25]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)9))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)10))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov_inc(&byn_cov[27]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)11))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov_inc(&byn_cov[28]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)12))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov_inc(&byn_cov[29]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)13))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov_inc(&byn_cov[30]);
         }
 #line 5 "io-remove-directory.byn"
         if ((t2.code == ((uint32_t)14))) {
 #line 5 "io-remove-directory.byn"
-            (void)byn_cov[31]++;
+            (void)byn_cov_inc(&byn_cov[31]);
         }
 #line 5 "io-remove-directory.byn"
         return t2;
     }
 #line 6 "io-remove-directory.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 6 "io-remove-directory.byn"
     t3 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-remove-directory.tmp", 23)) };
 #line 6 "io-remove-directory.byn"
@@ -296,93 +306,93 @@ byn_err byn_main__main(void) {
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)1))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov_inc(&byn_cov[33]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)2))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov_inc(&byn_cov[34]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)3))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov_inc(&byn_cov[35]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)4))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov_inc(&byn_cov[36]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)5))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov_inc(&byn_cov[37]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)6))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov_inc(&byn_cov[38]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)7))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov_inc(&byn_cov[39]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)8))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov_inc(&byn_cov[40]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)9))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov_inc(&byn_cov[41]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)10))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov_inc(&byn_cov[42]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)11))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov_inc(&byn_cov[43]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)12))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov_inc(&byn_cov[44]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)13))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov_inc(&byn_cov[45]);
         }
 #line 6 "io-remove-directory.byn"
         if ((t3.code == ((uint32_t)14))) {
 #line 6 "io-remove-directory.byn"
-            (void)byn_cov[46]++;
+            (void)byn_cov_inc(&byn_cov[46]);
         }
 #line 6 "io-remove-directory.byn"
         return t3;
     }
 #line 7 "io-remove-directory.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 7 "io-remove-directory.byn"
     t4 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-remove-directory.tmp", 23)) };
 #line 7 "io-remove-directory.byn"
     if ((!(t4.code == ((uint32_t)0)))) {
 #line 7 "io-remove-directory.byn"
-        (void)byn_cov[48]++;
+        (void)byn_cov_inc(&byn_cov[48]);
 #line 7 "io-remove-directory.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("missing: failed", 15));
     }
 #line 8 "io-remove-directory.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 8 "io-remove-directory.byn"
     l5_data = ((bynt_arr1_u8){{((uint8_t)65)}});
 #line 9 "io-remove-directory.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 9 "io-remove-directory.byn"
     t6 = (byn_err){ .code = bynh_io_write_file(BYN_STR("io-remove-directory.tmp", 23), ((bynt_span_u8){l5_data.v, 1})) };
 #line 9 "io-remove-directory.byn"
@@ -390,89 +400,89 @@ byn_err byn_main__main(void) {
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)1))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[51]++;
+            (void)byn_cov_inc(&byn_cov[51]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)2))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[52]++;
+            (void)byn_cov_inc(&byn_cov[52]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)3))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[53]++;
+            (void)byn_cov_inc(&byn_cov[53]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)4))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[54]++;
+            (void)byn_cov_inc(&byn_cov[54]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)5))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[55]++;
+            (void)byn_cov_inc(&byn_cov[55]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)6))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[56]++;
+            (void)byn_cov_inc(&byn_cov[56]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)7))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[57]++;
+            (void)byn_cov_inc(&byn_cov[57]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)8))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[58]++;
+            (void)byn_cov_inc(&byn_cov[58]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)9))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[59]++;
+            (void)byn_cov_inc(&byn_cov[59]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)10))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[60]++;
+            (void)byn_cov_inc(&byn_cov[60]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)11))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[61]++;
+            (void)byn_cov_inc(&byn_cov[61]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)12))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[62]++;
+            (void)byn_cov_inc(&byn_cov[62]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)13))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[63]++;
+            (void)byn_cov_inc(&byn_cov[63]);
         }
 #line 9 "io-remove-directory.byn"
         if ((t6.code == ((uint32_t)14))) {
 #line 9 "io-remove-directory.byn"
-            (void)byn_cov[64]++;
+            (void)byn_cov_inc(&byn_cov[64]);
         }
 #line 9 "io-remove-directory.byn"
         return t6;
     }
 #line 10 "io-remove-directory.byn"
-    (void)byn_cov[65]++;
+    (void)byn_cov_inc(&byn_cov[65]);
 #line 10 "io-remove-directory.byn"
     t7 = (byn_err){ .code = byn_io_remove_directory(BYN_STR("io-remove-directory.tmp", 23)) };
 #line 10 "io-remove-directory.byn"
     if ((!(t7.code == ((uint32_t)0)))) {
 #line 10 "io-remove-directory.byn"
-        (void)byn_cov[66]++;
+        (void)byn_cov_inc(&byn_cov[66]);
 #line 10 "io-remove-directory.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("file: failed", 12));
     }
 #line 11 "io-remove-directory.byn"
-    (void)byn_cov[67]++;
+    (void)byn_cov_inc(&byn_cov[67]);
 #line 11 "io-remove-directory.byn"
     t8 = (byn_err){ .code = byn_io_remove(BYN_STR("io-remove-directory.tmp", 23)) };
 #line 11 "io-remove-directory.byn"
@@ -480,83 +490,83 @@ byn_err byn_main__main(void) {
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)1))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[68]++;
+            (void)byn_cov_inc(&byn_cov[68]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)2))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[69]++;
+            (void)byn_cov_inc(&byn_cov[69]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)3))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[70]++;
+            (void)byn_cov_inc(&byn_cov[70]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)4))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[71]++;
+            (void)byn_cov_inc(&byn_cov[71]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)5))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[72]++;
+            (void)byn_cov_inc(&byn_cov[72]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)6))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[73]++;
+            (void)byn_cov_inc(&byn_cov[73]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)7))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[74]++;
+            (void)byn_cov_inc(&byn_cov[74]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)8))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[75]++;
+            (void)byn_cov_inc(&byn_cov[75]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)9))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[76]++;
+            (void)byn_cov_inc(&byn_cov[76]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)10))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[77]++;
+            (void)byn_cov_inc(&byn_cov[77]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)11))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[78]++;
+            (void)byn_cov_inc(&byn_cov[78]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)12))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[79]++;
+            (void)byn_cov_inc(&byn_cov[79]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)13))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[80]++;
+            (void)byn_cov_inc(&byn_cov[80]);
         }
 #line 11 "io-remove-directory.byn"
         if ((t8.code == ((uint32_t)14))) {
 #line 11 "io-remove-directory.byn"
-            (void)byn_cov[81]++;
+            (void)byn_cov_inc(&byn_cov[81]);
         }
 #line 11 "io-remove-directory.byn"
         return t8;
     }
 #line 12 "io-remove-directory.byn"
-    (void)byn_cov[82]++;
+    (void)byn_cov_inc(&byn_cov[82]);
 #line 12 "io-remove-directory.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("done", 4));
     return (byn_err){0};
 }
-#line 560 "main.c"
+#line 570 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

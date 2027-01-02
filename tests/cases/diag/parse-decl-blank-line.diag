@@ -1,0 +1,20 @@
+error BYN1300: expected an expression, found a blank line
+
+  3 │     i64 a =
+    │            ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  7 │     i64 p =>
+    │             ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  12 │ i64 f() =>
+     │           ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line

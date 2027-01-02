@@ -115,6 +115,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[113];
 static char* byn_cov_path;
@@ -127,8 +135,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -202,7 +212,7 @@ static void bynh_rel_list_main__PackItem(bynt_list_main__PackItem* p) {
 bynt_main__BoxSize byn_main__boxSizes(int64_t p_i) {
     bynt_main__BoxSize t0 = {0};
 #line 19 "suq-packing.byn"
-    (void)byn_cov[106]++;
+    (void)byn_cov_inc(&byn_cov[106]);
 #line 20 "suq-packing.byn"
     if ((p_i == INT64_C(0))) {
 #line 20 "suq-packing.byn"
@@ -230,7 +240,7 @@ switch_end_1:;
 #line 19 "suq-packing.byn"
     return t0;
 }
-#line 234 "main.c"
+#line 244 "main.c"
 
 int32_t byn_main__findSmallestBox(int64_t p_grams) {
     int32_t l0_i = {0};
@@ -238,9 +248,9 @@ int32_t byn_main__findSmallestBox(int64_t p_grams) {
     int32_t t2 = {0};
     int64_t t3 = {0};
 #line 31 "suq-packing.byn"
-    (void)byn_cov[107]++;
+    (void)byn_cov_inc(&byn_cov[107]);
 #line 32 "suq-packing.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 32 "suq-packing.byn"
     t1 = ((int32_t)0);
 #line 32 "suq-packing.byn"
@@ -255,11 +265,11 @@ int32_t byn_main__findSmallestBox(int64_t p_grams) {
 #line 32 "suq-packing.byn"
         l0_i = t1;
 #line 33 "suq-packing.byn"
-        (void)byn_cov[1]++;
+        (void)byn_cov_inc(&byn_cov[1]);
 #line 33 "suq-packing.byn"
         t3 = byn_main__boxSizes(((int64_t)l0_i)).capacity;
 #line 33 "suq-packing.byn"
-        if (((byn_sub_i64(t3, byn_main__boxSizes(((int64_t)l0_i)).tare, byn_file_0, 33) >= p_grams) ? (byn_cov[2]++, true) : (byn_cov[3]++, false))) {
+        if (((byn_sub_i64(t3, byn_main__boxSizes(((int64_t)l0_i)).tare, byn_file_0, 33) >= p_grams) ? (byn_cov_inc(&byn_cov[2]), true) : (byn_cov_inc(&byn_cov[3]), false))) {
 #line 33 "suq-packing.byn"
             return l0_i;
         }
@@ -269,11 +279,11 @@ int32_t byn_main__findSmallestBox(int64_t p_grams) {
     }
 break_1:;
 #line 35 "suq-packing.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 35 "suq-packing.byn"
     return ((int32_t)-1);
 }
-#line 277 "main.c"
+#line 287 "main.c"
 
 byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, bynt_span_main__PackedBox p_boxes, int32_t* byn_out) {
     int64_t l0_n = {0};
@@ -304,13 +314,13 @@ byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, 
     int32_t t25 = {0};
     int64_t t26 = {0};
 #line 45 "suq-packing.byn"
-    (void)byn_cov[108]++;
+    (void)byn_cov_inc(&byn_cov[108]);
 #line 46 "suq-packing.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 46 "suq-packing.byn"
     l0_n = p_items.len;
 #line 47 "suq-packing.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 47 "suq-packing.byn"
     t2 = INT64_C(0);
 #line 47 "suq-packing.byn"
@@ -325,7 +335,7 @@ byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, 
 #line 47 "suq-packing.byn"
         l1_i = t2;
 #line 48 "suq-packing.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 48 "suq-packing.byn"
         t4 = byn_cast_i32_i((int64_t)l1_i, byn_file_0, 48);
 #line 48 "suq-packing.byn"
@@ -336,7 +346,7 @@ byn_err byn_main__pack(bynt_span_main__PackItem p_items, bynt_span_i32 p_order, 
     }
 break_1:;
 #line 51 "suq-packing.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 51 "suq-packing.byn"
     t6 = INT64_C(1);
 #line 51 "suq-packing.byn"
@@ -351,30 +361,30 @@ break_1:;
 #line 51 "suq-packing.byn"
         l5_i = t6;
 #line 52 "suq-packing.byn"
-        (void)byn_cov[9]++;
+        (void)byn_cov_inc(&byn_cov[9]);
 #line 52 "suq-packing.byn"
         l8_current = (*bynh_at_span_i32(p_order, (int64_t)l5_i, false, byn_file_0, 52));
 #line 53 "suq-packing.byn"
-        (void)byn_cov[10]++;
+        (void)byn_cov_inc(&byn_cov[10]);
 #line 53 "suq-packing.byn"
         l9_j = l5_i;
 #line 54 "suq-packing.byn"
-        (void)byn_cov[11]++;
+        (void)byn_cov_inc(&byn_cov[11]);
 #line 54 "suq-packing.byn"
         for (;;) {
 #line 54 "suq-packing.byn"
-            if ((!((((l9_j > INT64_C(0)) ? (byn_cov[14]++, true) : (byn_cov[15]++, false)) && (((*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)(*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l9_j, INT64_C(1), byn_file_0, 54), false, byn_file_0, 54))), false, byn_file_0, 54)).grams < (*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)l8_current), false, byn_file_0, 54)).grams) ? (byn_cov[16]++, true) : (byn_cov[17]++, false))) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)))) {
+            if ((!((((l9_j > INT64_C(0)) ? (byn_cov_inc(&byn_cov[14]), true) : (byn_cov_inc(&byn_cov[15]), false)) && (((*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)(*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l9_j, INT64_C(1), byn_file_0, 54), false, byn_file_0, 54))), false, byn_file_0, 54)).grams < (*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)l8_current), false, byn_file_0, 54)).grams) ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false))) ? (byn_cov_inc(&byn_cov[12]), true) : (byn_cov_inc(&byn_cov[13]), false)))) {
 #line 54 "suq-packing.byn"
                 goto break_5;
             }
 #line 55 "suq-packing.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
 #line 55 "suq-packing.byn"
             t10 = (*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l9_j, INT64_C(1), byn_file_0, 55), false, byn_file_0, 55));
 #line 55 "suq-packing.byn"
             (*bynh_at_span_i32(p_order, (int64_t)l9_j, false, byn_file_0, 55)) = t10;
 #line 56 "suq-packing.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
 #line 56 "suq-packing.byn"
             t11 = byn_sub_i64(l9_j, INT64_C(1), byn_file_0, 56);
 #line 56 "suq-packing.byn"
@@ -383,7 +393,7 @@ break_1:;
         }
     break_5:;
 #line 58 "suq-packing.byn"
-        (void)byn_cov[20]++;
+        (void)byn_cov_inc(&byn_cov[20]);
 #line 58 "suq-packing.byn"
         (*bynh_at_span_i32(p_order, (int64_t)l9_j, false, byn_file_0, 58)) = l8_current;
     continue_4:;
@@ -392,11 +402,11 @@ break_1:;
     }
 break_3:;
 #line 61 "suq-packing.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 61 "suq-packing.byn"
     l12_count = ((int32_t)0);
 #line 62 "suq-packing.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 62 "suq-packing.byn"
     t14 = INT64_C(0);
 #line 62 "suq-packing.byn"
@@ -411,37 +421,37 @@ break_3:;
 #line 62 "suq-packing.byn"
         l13_k = t14;
 #line 63 "suq-packing.byn"
-        (void)byn_cov[23]++;
+        (void)byn_cov_inc(&byn_cov[23]);
 #line 63 "suq-packing.byn"
         l16_i = (*bynh_at_span_i32(p_order, (int64_t)l13_k, false, byn_file_0, 63));
 #line 64 "suq-packing.byn"
-        (void)byn_cov[24]++;
+        (void)byn_cov_inc(&byn_cov[24]);
 #line 64 "suq-packing.byn"
         l17_grams = (*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)l16_i), false, byn_file_0, 64)).grams;
 #line 65 "suq-packing.byn"
-        (void)byn_cov[25]++;
+        (void)byn_cov_inc(&byn_cov[25]);
 #line 65 "suq-packing.byn"
         l18_size = byn_main__findSmallestBox(l17_grams);
 #line 66 "suq-packing.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 66 "suq-packing.byn"
-        if (((l18_size < ((int32_t)0)) ? (byn_cov[27]++, true) : (byn_cov[28]++, false))) {
+        if (((l18_size < ((int32_t)0)) ? (byn_cov_inc(&byn_cov[27]), true) : (byn_cov_inc(&byn_cov[28]), false))) {
 #line 66 "suq-packing.byn"
             t19 = ((byn_err){ .code = UINT32_C(20) });
 #line 66 "suq-packing.byn"
             if ((t19.code == ((uint32_t)20))) {
 #line 66 "suq-packing.byn"
-                (void)byn_cov[29]++;
+                (void)byn_cov_inc(&byn_cov[29]);
             }
 #line 66 "suq-packing.byn"
             return t19;
         }
 #line 67 "suq-packing.byn"
-        (void)byn_cov[30]++;
+        (void)byn_cov_inc(&byn_cov[30]);
 #line 67 "suq-packing.byn"
         l20_box = ((int32_t)-1);
 #line 68 "suq-packing.byn"
-        (void)byn_cov[31]++;
+        (void)byn_cov_inc(&byn_cov[31]);
 #line 68 "suq-packing.byn"
         t22 = ((int32_t)0);
 #line 68 "suq-packing.byn"
@@ -456,11 +466,11 @@ break_3:;
 #line 68 "suq-packing.byn"
             l21_b = t22;
 #line 69 "suq-packing.byn"
-            (void)byn_cov[32]++;
+            (void)byn_cov_inc(&byn_cov[32]);
 #line 69 "suq-packing.byn"
-            if (((((l20_box < ((int32_t)0)) ? (byn_cov[35]++, true) : (byn_cov[36]++, false)) && ((byn_add_i64((*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l21_b), false, byn_file_0, 69)).load, l17_grams, byn_file_0, 69) <= byn_main__boxSizes(((int64_t)(*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l21_b), false, byn_file_0, 69)).kind)).capacity) ? (byn_cov[37]++, true) : (byn_cov[38]++, false))) ? (byn_cov[33]++, true) : (byn_cov[34]++, false))) {
+            if (((((l20_box < ((int32_t)0)) ? (byn_cov_inc(&byn_cov[35]), true) : (byn_cov_inc(&byn_cov[36]), false)) && ((byn_add_i64((*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l21_b), false, byn_file_0, 69)).load, l17_grams, byn_file_0, 69) <= byn_main__boxSizes(((int64_t)(*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l21_b), false, byn_file_0, 69)).kind)).capacity) ? (byn_cov_inc(&byn_cov[37]), true) : (byn_cov_inc(&byn_cov[38]), false))) ? (byn_cov_inc(&byn_cov[33]), true) : (byn_cov_inc(&byn_cov[34]), false))) {
 #line 70 "suq-packing.byn"
-                (void)byn_cov[39]++;
+                (void)byn_cov_inc(&byn_cov[39]);
 #line 70 "suq-packing.byn"
                 l20_box = l21_b;
             }
@@ -470,28 +480,28 @@ break_3:;
         }
     break_9:;
 #line 73 "suq-packing.byn"
-        (void)byn_cov[40]++;
+        (void)byn_cov_inc(&byn_cov[40]);
 #line 73 "suq-packing.byn"
-        if (((l20_box < ((int32_t)0)) ? (byn_cov[41]++, true) : (byn_cov[42]++, false))) {
+        if (((l20_box < ((int32_t)0)) ? (byn_cov_inc(&byn_cov[41]), true) : (byn_cov_inc(&byn_cov[42]), false))) {
 #line 74 "suq-packing.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov_inc(&byn_cov[43]);
 #line 74 "suq-packing.byn"
             l20_box = l12_count;
 #line 75 "suq-packing.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov_inc(&byn_cov[44]);
 #line 75 "suq-packing.byn"
             t24 = ((bynt_main__PackedBox){l18_size, byn_main__boxSizes(((int64_t)l18_size)).tare});
 #line 75 "suq-packing.byn"
             (*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l20_box), false, byn_file_0, 75)) = t24;
 #line 76 "suq-packing.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov_inc(&byn_cov[45]);
 #line 76 "suq-packing.byn"
             t25 = byn_add_i32(l12_count, ((int32_t)1), byn_file_0, 76);
 #line 76 "suq-packing.byn"
             l12_count = t25;
         }
 #line 78 "suq-packing.byn"
-        (void)byn_cov[46]++;
+        (void)byn_cov_inc(&byn_cov[46]);
 #line 78 "suq-packing.byn"
         t26 = byn_add_i64((*bynh_at_span_main__PackedBox(p_boxes, (int64_t)((int64_t)l20_box), false, byn_file_0, 78)).load, l17_grams, byn_file_0, 78);
 #line 78 "suq-packing.byn"
@@ -502,12 +512,12 @@ break_3:;
     }
 break_7:;
 #line 80 "suq-packing.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 80 "suq-packing.byn"
     *byn_out = l12_count;
     return (byn_err){0};
 }
-#line 511 "main.c"
+#line 521 "main.c"
 
 void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order) {
     int64_t l0_i = {0};
@@ -522,9 +532,9 @@ void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order
     int32_t t9 = {0};
     int64_t t10 = {0};
 #line 84 "suq-packing.byn"
-    (void)byn_cov[109]++;
+    (void)byn_cov_inc(&byn_cov[109]);
 #line 85 "suq-packing.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 85 "suq-packing.byn"
     t1 = INT64_C(0);
 #line 85 "suq-packing.byn"
@@ -539,7 +549,7 @@ void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order
 #line 85 "suq-packing.byn"
         l0_i = t1;
 #line 86 "suq-packing.byn"
-        (void)byn_cov[49]++;
+        (void)byn_cov_inc(&byn_cov[49]);
 #line 86 "suq-packing.byn"
         t3 = byn_cast_i32_i((int64_t)l0_i, byn_file_0, 86);
 #line 86 "suq-packing.byn"
@@ -550,7 +560,7 @@ void byn_main__sortPicks(bynt_span_main__PackItem p_items, bynt_span_i32 p_order
     }
 break_1:;
 #line 88 "suq-packing.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 88 "suq-packing.byn"
     t5 = INT64_C(1);
 #line 88 "suq-packing.byn"
@@ -565,30 +575,30 @@ break_1:;
 #line 88 "suq-packing.byn"
         l4_i = t5;
 #line 89 "suq-packing.byn"
-        (void)byn_cov[51]++;
+        (void)byn_cov_inc(&byn_cov[51]);
 #line 89 "suq-packing.byn"
         l7_current = (*bynh_at_span_i32(p_order, (int64_t)l4_i, false, byn_file_0, 89));
 #line 90 "suq-packing.byn"
-        (void)byn_cov[52]++;
+        (void)byn_cov_inc(&byn_cov[52]);
 #line 90 "suq-packing.byn"
         l8_j = l4_i;
 #line 91 "suq-packing.byn"
-        (void)byn_cov[53]++;
+        (void)byn_cov_inc(&byn_cov[53]);
 #line 91 "suq-packing.byn"
         for (;;) {
 #line 91 "suq-packing.byn"
-            if ((!((((l8_j > INT64_C(0)) ? (byn_cov[56]++, true) : (byn_cov[57]++, false)) && (byn_main__PackItem__comesAfter(&(*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)(*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l8_j, INT64_C(1), byn_file_0, 91), false, byn_file_0, 91))), false, byn_file_0, 91)), (*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)l7_current), false, byn_file_0, 91))) ? (byn_cov[58]++, true) : (byn_cov[59]++, false))) ? (byn_cov[54]++, true) : (byn_cov[55]++, false)))) {
+            if ((!((((l8_j > INT64_C(0)) ? (byn_cov_inc(&byn_cov[56]), true) : (byn_cov_inc(&byn_cov[57]), false)) && (byn_main__PackItem__comesAfter(&(*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)(*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l8_j, INT64_C(1), byn_file_0, 91), false, byn_file_0, 91))), false, byn_file_0, 91)), (*bynh_at_span_main__PackItem(p_items, (int64_t)((int64_t)l7_current), false, byn_file_0, 91))) ? (byn_cov_inc(&byn_cov[58]), true) : (byn_cov_inc(&byn_cov[59]), false))) ? (byn_cov_inc(&byn_cov[54]), true) : (byn_cov_inc(&byn_cov[55]), false)))) {
 #line 91 "suq-packing.byn"
                 goto break_5;
             }
 #line 92 "suq-packing.byn"
-            (void)byn_cov[60]++;
+            (void)byn_cov_inc(&byn_cov[60]);
 #line 92 "suq-packing.byn"
             t9 = (*bynh_at_span_i32(p_order, (int64_t)byn_sub_i64(l8_j, INT64_C(1), byn_file_0, 92), false, byn_file_0, 92));
 #line 92 "suq-packing.byn"
             (*bynh_at_span_i32(p_order, (int64_t)l8_j, false, byn_file_0, 92)) = t9;
 #line 93 "suq-packing.byn"
-            (void)byn_cov[61]++;
+            (void)byn_cov_inc(&byn_cov[61]);
 #line 93 "suq-packing.byn"
             t10 = byn_sub_i64(l8_j, INT64_C(1), byn_file_0, 93);
 #line 93 "suq-packing.byn"
@@ -597,7 +607,7 @@ break_1:;
         }
     break_5:;
 #line 95 "suq-packing.byn"
-        (void)byn_cov[62]++;
+        (void)byn_cov_inc(&byn_cov[62]);
 #line 95 "suq-packing.byn"
         (*bynh_at_span_i32(p_order, (int64_t)l8_j, false, byn_file_0, 95)) = l7_current;
     continue_4:;
@@ -606,7 +616,7 @@ break_1:;
     }
 break_3:;
 }
-#line 610 "main.c"
+#line 620 "main.c"
 
 uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     uint32_t l0_h = {0};
@@ -615,13 +625,13 @@ uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     int64_t t3 = {0};
     uint32_t t4 = {0};
 #line 100 "suq-packing.byn"
-    (void)byn_cov[110]++;
+    (void)byn_cov_inc(&byn_cov[110]);
 #line 101 "suq-packing.byn"
-    (void)byn_cov[63]++;
+    (void)byn_cov_inc(&byn_cov[63]);
 #line 101 "suq-packing.byn"
     l0_h = ((uint32_t)2166136261);
 #line 102 "suq-packing.byn"
-    (void)byn_cov[64]++;
+    (void)byn_cov_inc(&byn_cov[64]);
 #line 102 "suq-packing.byn"
     t2 = p_text;
 #line 102 "suq-packing.byn"
@@ -636,7 +646,7 @@ uint8_t byn_main__computeCheckDigit(byn_str p_text) {
 #line 102 "suq-packing.byn"
         l1_c = byn_str_next(t2, &t3);
 #line 103 "suq-packing.byn"
-        (void)byn_cov[65]++;
+        (void)byn_cov_inc(&byn_cov[65]);
 #line 103 "suq-packing.byn"
         t4 = byn_mulw_u32(((uint32_t)(l0_h ^ byn_cast_u32_u((uint64_t)l1_c, byn_file_0, 103))), ((uint32_t)16777619));
 #line 103 "suq-packing.byn"
@@ -645,11 +655,11 @@ uint8_t byn_main__computeCheckDigit(byn_str p_text) {
     }
 break_1:;
 #line 105 "suq-packing.byn"
-    (void)byn_cov[66]++;
+    (void)byn_cov_inc(&byn_cov[66]);
 #line 105 "suq-packing.byn"
     return byn_cast_u8_u((uint64_t)byn_rem_u32(l0_h, ((uint32_t)10), byn_file_0, 105), byn_file_0, 105);
 }
-#line 653 "main.c"
+#line 663 "main.c"
 
 void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     bynt_span_i32 l0_order = {0};
@@ -663,27 +673,27 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     int32_t t8 = {0};
     int32_t t9 = {0};
 #line 108 "suq-packing.byn"
-    (void)byn_cov[111]++;
+    (void)byn_cov_inc(&byn_cov[111]);
 #line 109 "suq-packing.byn"
-    (void)byn_cov[67]++;
+    (void)byn_cov_inc(&byn_cov[67]);
 #line 109 "suq-packing.byn"
     t1 = ((bynt_arr64_i32){0});
 #line 109 "suq-packing.byn"
     l0_order = ((bynt_span_i32){t1.v, 64});
 #line 110 "suq-packing.byn"
-    (void)byn_cov[68]++;
+    (void)byn_cov_inc(&byn_cov[68]);
 #line 110 "suq-packing.byn"
     t3 = ((bynt_arr64_main__PackedBox){0});
 #line 110 "suq-packing.byn"
     l2_boxes = ((bynt_span_main__PackedBox){t3.v, 64});
 #line 111 "suq-packing.byn"
-    (void)byn_cov[69]++;
+    (void)byn_cov_inc(&byn_cov[69]);
 #line 111 "suq-packing.byn"
     t5 = byn_main__pack(p_items, l0_order, l2_boxes, &t6);
 #line 111 "suq-packing.byn"
     if ((!(t5.code == ((uint32_t)0)))) {
 #line 112 "suq-packing.byn"
-        (void)byn_cov[70]++;
+        (void)byn_cov_inc(&byn_cov[70]);
 #line 112 "suq-packing.byn"
         {
             uint8_t wb[256];
@@ -694,14 +704,14 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
             byn_w_println(w);
         }
 #line 113 "suq-packing.byn"
-        (void)byn_cov[71]++;
+        (void)byn_cov_inc(&byn_cov[71]);
 #line 113 "suq-packing.byn"
         return;
     }
 #line 111 "suq-packing.byn"
     l4_count = t6;
 #line 115 "suq-packing.byn"
-    (void)byn_cov[72]++;
+    (void)byn_cov_inc(&byn_cov[72]);
 #line 115 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -714,7 +724,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
         byn_w_println(w);
     }
 #line 116 "suq-packing.byn"
-    (void)byn_cov[73]++;
+    (void)byn_cov_inc(&byn_cov[73]);
 #line 116 "suq-packing.byn"
     t8 = ((int32_t)0);
 #line 116 "suq-packing.byn"
@@ -729,7 +739,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
 #line 116 "suq-packing.byn"
         l7_b = t8;
 #line 117 "suq-packing.byn"
-        (void)byn_cov[74]++;
+        (void)byn_cov_inc(&byn_cov[74]);
 #line 117 "suq-packing.byn"
         {
             uint8_t wb[256];
@@ -750,7 +760,7 @@ void byn_main__report(bynt_span_main__PackItem p_items, byn_str p_name) {
     }
 break_1:;
 }
-#line 754 "main.c"
+#line 764 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__PackItem l0_mixed = {0};
@@ -774,7 +784,7 @@ void byn_main__main(void) {
     uint32_t l18_room = {0};
     int64_t l19_signedRoom = {0};
 #line 121 "suq-packing.byn"
-    (void)byn_cov[75]++;
+    (void)byn_cov_inc(&byn_cov[75]);
 #line 121 "suq-packing.byn"
     t1 = ((bynt_list_main__PackItem){NULL, 0, 0, byn_context});
 #line 121 "suq-packing.byn"
@@ -786,7 +796,7 @@ void byn_main__main(void) {
 #line 121 "suq-packing.byn"
     l0_mixed = t1;
 #line 126 "suq-packing.byn"
-    (void)byn_cov[76]++;
+    (void)byn_cov_inc(&byn_cov[76]);
 #line 126 "suq-packing.byn"
     t3 = ((bynt_list_main__PackItem){NULL, 0, 0, byn_context});
 #line 126 "suq-packing.byn"
@@ -794,11 +804,11 @@ void byn_main__main(void) {
 #line 126 "suq-packing.byn"
     l2_bed = t3;
 #line 128 "suq-packing.byn"
-    (void)byn_cov[77]++;
+    (void)byn_cov_inc(&byn_cov[77]);
 #line 128 "suq-packing.byn"
     l4_sample = ((bynt_list_main__PackItem){NULL, 0, 0, byn_context});
 #line 129 "suq-packing.byn"
-    (void)byn_cov[78]++;
+    (void)byn_cov_inc(&byn_cov[78]);
 #line 129 "suq-packing.byn"
     t6 = ((int32_t)0);
 #line 129 "suq-packing.byn"
@@ -813,7 +823,7 @@ void byn_main__main(void) {
 #line 129 "suq-packing.byn"
         l5_i = t6;
 #line 130 "suq-packing.byn"
-        (void)byn_cov[79]++;
+        (void)byn_cov_inc(&byn_cov[79]);
 #line 130 "suq-packing.byn"
         t8 = byn_strbuf_temp(byn_context);
 #line 130 "suq-packing.byn"
@@ -832,33 +842,33 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 133 "suq-packing.byn"
-    (void)byn_cov[80]++;
+    (void)byn_cov_inc(&byn_cov[80]);
 #line 133 "suq-packing.byn"
     (void)byn_main__report(bynh_span_list_main__PackItem(l0_mixed), BYN_STR("mixed", 5));
 #line 134 "suq-packing.byn"
-    (void)byn_cov[81]++;
+    (void)byn_cov_inc(&byn_cov[81]);
 #line 134 "suq-packing.byn"
     (void)byn_main__report(bynh_span_list_main__PackItem(l2_bed), BYN_STR("bed", 3));
 #line 135 "suq-packing.byn"
-    (void)byn_cov[82]++;
+    (void)byn_cov_inc(&byn_cov[82]);
 #line 135 "suq-packing.byn"
     (void)byn_main__report(bynh_span_list_main__PackItem(l4_sample), BYN_STR("sample", 6));
 #line 137 "suq-packing.byn"
-    (void)byn_cov[83]++;
+    (void)byn_cov_inc(&byn_cov[83]);
 #line 137 "suq-packing.byn"
     t10 = ((bynt_arr64_i32){0});
 #line 137 "suq-packing.byn"
     l9_picks = ((bynt_span_i32){t10.v, 64});
 #line 138 "suq-packing.byn"
-    (void)byn_cov[84]++;
+    (void)byn_cov_inc(&byn_cov[84]);
 #line 138 "suq-packing.byn"
     (void)byn_main__sortPicks(bynh_span_list_main__PackItem(l4_sample), l9_picks);
 #line 139 "suq-packing.byn"
-    (void)byn_cov[85]++;
+    (void)byn_cov_inc(&byn_cov[85]);
 #line 139 "suq-packing.byn"
     l11_first = byn_strbuf_grow(byn_context);
 #line 140 "suq-packing.byn"
-    (void)byn_cov[86]++;
+    (void)byn_cov_inc(&byn_cov[86]);
 #line 140 "suq-packing.byn"
     t13 = ((int32_t)0);
 #line 140 "suq-packing.byn"
@@ -873,11 +883,11 @@ break_1:;
 #line 140 "suq-packing.byn"
         l12_k = t13;
 #line 141 "suq-packing.byn"
-        (void)byn_cov[87]++;
+        (void)byn_cov_inc(&byn_cov[87]);
 #line 141 "suq-packing.byn"
         (void)byn_w_str(&l11_first, BYN_STR(" ", 1));
 #line 142 "suq-packing.byn"
-        (void)byn_cov[88]++;
+        (void)byn_cov_inc(&byn_cov[88]);
 #line 142 "suq-packing.byn"
         (void)byn_w_str(&l11_first, (*bynh_at_list_main__PackItem(l4_sample, (int64_t)((int64_t)(*bynh_at_span_i32(l9_picks, (int64_t)((int64_t)l12_k), false, byn_file_0, 142))), false, byn_file_0, 142)).sku);
     continue_4:;
@@ -886,7 +896,7 @@ break_1:;
     }
 break_3:;
 #line 144 "suq-packing.byn"
-    (void)byn_cov[89]++;
+    (void)byn_cov_inc(&byn_cov[89]);
 #line 144 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -897,7 +907,7 @@ break_3:;
         byn_w_println(w);
     }
 #line 146 "suq-packing.byn"
-    (void)byn_cov[90]++;
+    (void)byn_cov_inc(&byn_cov[90]);
 #line 146 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -908,7 +918,7 @@ break_3:;
         byn_w_println(w);
     }
 #line 147 "suq-packing.byn"
-    (void)byn_cov[91]++;
+    (void)byn_cov_inc(&byn_cov[91]);
 #line 147 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -919,23 +929,23 @@ break_3:;
         byn_w_println(w);
     }
 #line 148 "suq-packing.byn"
-    (void)byn_cov[92]++;
+    (void)byn_cov_inc(&byn_cov[92]);
 #line 148 "suq-packing.byn"
     l15_seq = ((uint16_t)65534);
 #line 149 "suq-packing.byn"
-    (void)byn_cov[93]++;
+    (void)byn_cov_inc(&byn_cov[93]);
 #line 149 "suq-packing.byn"
     t16 = byn_addw_u16(l15_seq, ((uint16_t)1));
 #line 149 "suq-packing.byn"
     l15_seq = t16;
 #line 150 "suq-packing.byn"
-    (void)byn_cov[94]++;
+    (void)byn_cov_inc(&byn_cov[94]);
 #line 150 "suq-packing.byn"
     t17 = byn_addw_u16(l15_seq, ((uint16_t)1));
 #line 150 "suq-packing.byn"
     l15_seq = t17;
 #line 151 "suq-packing.byn"
-    (void)byn_cov[95]++;
+    (void)byn_cov_inc(&byn_cov[95]);
 #line 151 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -946,11 +956,11 @@ break_3:;
         byn_w_println(w);
     }
 #line 152 "suq-packing.byn"
-    (void)byn_cov[96]++;
+    (void)byn_cov_inc(&byn_cov[96]);
 #line 152 "suq-packing.byn"
     l18_room = ((uint32_t)100);
 #line 153 "suq-packing.byn"
-    (void)byn_cov[97]++;
+    (void)byn_cov_inc(&byn_cov[97]);
 #line 153 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -961,11 +971,11 @@ break_3:;
         byn_w_println(w);
     }
 #line 154 "suq-packing.byn"
-    (void)byn_cov[98]++;
+    (void)byn_cov_inc(&byn_cov[98]);
 #line 154 "suq-packing.byn"
     l19_signedRoom = INT64_C(100);
 #line 155 "suq-packing.byn"
-    (void)byn_cov[99]++;
+    (void)byn_cov_inc(&byn_cov[99]);
 #line 155 "suq-packing.byn"
     {
         uint8_t wb[256];
@@ -984,15 +994,15 @@ break_3:;
 #line 121 "suq-packing.byn"
     bynh_rel_list_main__PackItem(&l0_mixed);
 }
-#line 988 "main.c"
+#line 998 "main.c"
 
 bool byn_main__PackItem__comesAfter(bynt_main__PackItem* self, bynt_main__PackItem p_other) {
 #line 10 "suq-packing.byn"
-    (void)byn_cov[112]++;
+    (void)byn_cov_inc(&byn_cov[112]);
 #line 10 "suq-packing.byn"
-    return ((((*self).aisle > p_other.aisle) ? (byn_cov[100]++, true) : (byn_cov[101]++, false)) || ((((*self).aisle == p_other.aisle) ? (byn_cov[102]++, true) : (byn_cov[103]++, false)) && (((*self).bay > p_other.bay) ? (byn_cov[104]++, true) : (byn_cov[105]++, false))));
+    return ((((*self).aisle > p_other.aisle) ? (byn_cov_inc(&byn_cov[100]), true) : (byn_cov_inc(&byn_cov[101]), false)) || ((((*self).aisle == p_other.aisle) ? (byn_cov_inc(&byn_cov[102]), true) : (byn_cov_inc(&byn_cov[103]), false)) && (((*self).bay > p_other.bay) ? (byn_cov_inc(&byn_cov[104]), true) : (byn_cov_inc(&byn_cov[105]), false))));
 }
-#line 996 "main.c"
+#line 1006 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

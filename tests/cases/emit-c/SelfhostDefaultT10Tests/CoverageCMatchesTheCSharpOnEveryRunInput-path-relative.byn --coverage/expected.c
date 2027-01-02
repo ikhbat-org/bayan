@@ -68,6 +68,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[4];
 static char* byn_cov_path;
@@ -80,8 +88,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -104,11 +114,11 @@ void byn_main__main(void);
 
 byn_str byn_main__rel(byn_str p_from, byn_str p_target) {
 #line 3 "path-relative.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 3 "path-relative.byn"
     return byn_path_relative(p_from, p_target, byn_context, byn_file_0, 3);
 }
-#line 112 "main.c"
+#line 122 "main.c"
 
 void byn_main__main(void) {
     bynt_arr16_tup2_str_str l0_pairs = {0};
@@ -117,11 +127,11 @@ void byn_main__main(void) {
     byn_str l3_from = {0};
     byn_str l4_to = {0};
 #line 5 "path-relative.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 5 "path-relative.byn"
     l0_pairs = ((bynt_arr16_tup2_str_str){{((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/b/c", 6)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/c", 4)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/x", 2)}), ((bynt_tup2_str_str){BYN_STR("/a/b/", 5), BYN_STR("/a/b", 4)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/b/", 5)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/b", 4)}), ((bynt_tup2_str_str){BYN_STR("/a", 2), BYN_STR("/a/./b/../c", 11)}), ((bynt_tup2_str_str){BYN_STR("/a//b", 5), BYN_STR("/a/b/c", 6)}), ((bynt_tup2_str_str){BYN_STR("/", 1), BYN_STR("/a", 2)}), ((bynt_tup2_str_str){BYN_STR("/a", 2), BYN_STR("/", 1)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/bc", 5)}), ((bynt_tup2_str_str){BYN_STR("/a/bc", 5), BYN_STR("/a/b", 4)}), ((bynt_tup2_str_str){BYN_STR("/a/b", 4), BYN_STR("/a/b/c/", 7)}), ((bynt_tup2_str_str){BYN_STR("/a/b/c", 6), BYN_STR("/a", 2)}), ((bynt_tup2_str_str){BYN_STR("/..", 3), BYN_STR("/a", 2)}), ((bynt_tup2_str_str){BYN_STR("/a/./b", 6), BYN_STR("/a/b/../d", 9)})}});
 #line 8 "path-relative.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 8 "path-relative.byn"
     t2 = INT64_C(0);
 #line 8 "path-relative.byn"
@@ -138,7 +148,7 @@ void byn_main__main(void) {
 #line 8 "path-relative.byn"
         l4_to = l1__.item2;
 #line 9 "path-relative.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 9 "path-relative.byn"
         {
             uint8_t wb[256];
@@ -157,7 +167,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 161 "main.c"
+#line 171 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

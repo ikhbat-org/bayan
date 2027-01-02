@@ -35,70 +35,70 @@
 1:52 StringLiteral `"}"`
 1:55 InterpolationEnd `}`
 1:56 InterpolatedStringText `\r}`
-1:58 InterpolatedStringEnd `"`
-1:59 InterpolationEnd `}`
-1:60 InterpolatedStringEnd `"`
-1:61 InterpolationEnd `}`
-1:62 InterpolatedStringEnd `"`
-1:63 InterpolationEnd `}`
-1:64 InterpolatedStringEnd `"`
-1:65 InterpolationEnd `}`
-1:66 InterpolatedStringEnd `"`
-1:67 InterpolationEnd `}`
-1:68 InterpolatedStringEnd `"`
-1:69 InterpolationEnd `}`
-1:70 InterpolatedStringEnd `"`
-1:71 InterpolationEnd `}`
-1:72 InterpolatedStringEnd `"`
-1:73 InterpolationEnd `}`
-1:74 InterpolatedStringEnd `"`
-1:75 InterpolationEnd `}`
-1:76 InterpolatedStringEnd `"`
-1:77 InterpolationEnd `}`
-1:78 InterpolatedStringText `}`
-1:79 InterpolatedStringEnd `"`
-1:80 InterpolationEnd `}`
-1:81 InterpolatedStringEnd `"`
-1:83 IntegerLiteral `1__`
-4:1 EndOfFile
+2:2 InterpolatedStringEnd `"`
+2:3 InterpolationEnd `}`
+2:4 InterpolatedStringEnd `"`
+2:5 InterpolationEnd `}`
+2:6 InterpolatedStringEnd `"`
+2:7 InterpolationEnd `}`
+2:8 InterpolatedStringEnd `"`
+2:9 InterpolationEnd `}`
+2:10 InterpolatedStringEnd `"`
+2:11 InterpolationEnd `}`
+2:12 InterpolatedStringEnd `"`
+2:13 InterpolationEnd `}`
+2:14 InterpolatedStringEnd `"`
+2:15 InterpolationEnd `}`
+2:16 InterpolatedStringEnd `"`
+2:17 InterpolationEnd `}`
+2:18 InterpolatedStringEnd `"`
+2:19 InterpolationEnd `}`
+2:20 InterpolatedStringEnd `"`
+2:21 InterpolationEnd `}`
+2:22 InterpolatedStringText `}`
+2:23 InterpolatedStringEnd `"`
+2:24 InterpolationEnd `}`
+2:25 InterpolatedStringEnd `"`
+2:27 IntegerLiteral `1__`
+5:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}"}" 1__
+  1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1016: `}` in an interpolated string must be doubled
 
-  1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}"}" 1__
-    │                                                         ^
+  2 │ }"}"}"}"}"}"}"}"}"}"}}"}" 1__
+    │ ^
     │
-    │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}}"}"}"}"}"}"}"}"}"}"}}"}" 1__
-    │   │                                                          +
+    │ 2 │ }}"}"}"}"}"}"}"}"}"}"}}"}" 1__
+    │   │  +
 
 error BYN1016: `}` in an interpolated string must be doubled
 
-  1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}"}" 1__
-    │                                                                              ^
+  2 │ }"}"}"}"}"}"}"}"}"}"}}"}" 1__
+    │                      ^
     │
-    │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}}"}" 1__
-    │   │                                                                               +
+    │ 2 │ }"}"}"}"}"}"}"}"}"}"}}}"}" 1__
+    │   │                       +
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
-  1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}"}" 1__
-    │                                                                                    ^^
+  2 │ }"}"}"}"}"}"}"}"}"}"}}"}" 1__
+    │                            ^^
     │
-    │ 1 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{"{$"{$"{x}"}"}"}�}"}"}"}"}"}"}"}"}"}"}}"}" 1__
-    │   │                                                                                    --
+    │ 2 │ }"}"}"}"}"}"}"}"}"}"}}"}" 1__
+    │   │                            --
 
 error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
-  3 │ ��
+  4 │ ��
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ ��
+  4 │ ��
     │  ^

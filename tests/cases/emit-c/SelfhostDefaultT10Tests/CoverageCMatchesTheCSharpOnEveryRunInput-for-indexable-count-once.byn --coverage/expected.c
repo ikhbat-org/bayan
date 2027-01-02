@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[9];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -100,17 +110,17 @@ int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index);
 
 int64_t byn_main__counted(int64_t p_n) {
 #line 11 "for-indexable-count-once.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 12 "for-indexable-count-once.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 12 "for-indexable-count-once.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("count read", 10));
 #line 13 "for-indexable-count-once.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 13 "for-indexable-count-once.byn"
     return p_n;
 }
-#line 114 "main.c"
+#line 124 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Digits l0_digits = {0};
@@ -118,13 +128,13 @@ void byn_main__main(void) {
     int64_t t2 = {0};
     int64_t t3 = {0};
 #line 16 "for-indexable-count-once.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 17 "for-indexable-count-once.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "for-indexable-count-once.byn"
     l0_digits = ((bynt_main__Digits){INT64_C(3)});
 #line 18 "for-indexable-count-once.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 18 "for-indexable-count-once.byn"
     t2 = byn_main__Digits__get_count(&l0_digits);
 #line 18 "for-indexable-count-once.byn"
@@ -139,7 +149,7 @@ void byn_main__main(void) {
 #line 18 "for-indexable-count-once.byn"
         l1_d = byn_main__Digits__get(&l0_digits, t3);
 #line 19 "for-indexable-count-once.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 19 "for-indexable-count-once.byn"
         {
             uint8_t wb[256];
@@ -155,23 +165,23 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 159 "main.c"
+#line 169 "main.c"
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 6 "for-indexable-count-once.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 6 "for-indexable-count-once.byn"
     return byn_main__counted((*self).size);
 }
-#line 167 "main.c"
+#line 177 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 8 "for-indexable-count-once.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 8 "for-indexable-count-once.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 8);
 }
-#line 175 "main.c"
+#line 185 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

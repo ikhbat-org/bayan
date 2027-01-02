@@ -25,7 +25,7 @@
 3:5 InterpolationStart `{`
 3:7 InterpolatedStringStart `$"`
 3:9 InterpolationStart `{`
-4:11 EndOfFile
+5:10 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -58,40 +58,40 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ � � ������
-    │   ^
+  5 │  � ������
+    │  ^
 
 error BYN1005: bidirectional control character U+2066 is not allowed outside string literals
 
-  4 │ � � ������
-    │     ^ invisible character that reorders how the text displays
+  5 │  � ������
+    │    ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 4 │ � � ������
-    │   │     -
+    │ 5 │  � ������
+    │   │    -
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
-  4 │ � � ������
-    │      ^
+  5 │  � ������
+    │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x88)
 
-  4 │ � � ������
+  5 │  � ������
+    │      ^
+
+error BYN1004: source is not valid UTF-8 (byte 0x80)
+
+  5 │  � ������
     │       ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ � � ������
+  5 │  � ������
     │        ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  4 │ � � ������
+  5 │  � ������
     │         ^
-
-error BYN1004: source is not valid UTF-8 (byte 0x80)
-
-  4 │ � � ������
-    │          ^

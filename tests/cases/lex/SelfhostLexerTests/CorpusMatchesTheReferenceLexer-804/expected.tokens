@@ -12,6 +12,15 @@ error BYN1033: invalid numeric literal: expected digits after `0x`
   1 │ 0xletcafé = 1
     │ ^^
 
+error BYN1043: identifier `letcafé` is not in Unicode normalization form C
+
+  1 │ 0xletcafé = 1
+    │   ^^^^^^^^ same letters, different encoding
+    │
+  help: use the composed (NFC) form; identifiers that look the same must be byte-identical
+    │ 1 │ 0xletcafé = 1
+    │   │         +
+
 error BYN1034: unit suffix `letcafé` is not allowed on a hexadecimal literal
 
   1 │ 0xletcafé = 1

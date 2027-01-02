@@ -73,6 +73,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -85,8 +93,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -126,17 +136,17 @@ void byn_main__main(void) {
     bynt_arr4_u8 t5 = {0};
     byn_str t6 = {0};
 #line 1 "strbuf-over.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 1 "strbuf-over.byn"
     t1 = ((bynt_arr8_u8){0});
 #line 1 "strbuf-over.byn"
     l0_small = bynh_strbuf_over(((bynt_span_u8){t1.v, 8}), byn_file_0, 1);
 #line 2 "strbuf-over.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 2 "strbuf-over.byn"
     (void)byn_w_str(&l0_small, BYN_STR("abc", 3));
 #line 3 "strbuf-over.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "strbuf-over.byn"
     t2 = byn_strbuf_str(l0_small);
 #line 3 "strbuf-over.byn"
@@ -150,15 +160,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 4 "strbuf-over.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "strbuf-over.byn"
     (void)byn_w_str(&l0_small, BYN_STR("defghijkl", 9));
 #line 5 "strbuf-over.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 5 "strbuf-over.byn"
     l3_grown = l0_small.len;
 #line 6 "strbuf-over.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "strbuf-over.byn"
     {
         byn_writer* w = &l0_small;
@@ -168,29 +178,29 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(l3_grown));
     }
 #line 7 "strbuf-over.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "strbuf-over.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_small));
 #line 9 "strbuf-over.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "strbuf-over.byn"
     t5 = ((bynt_arr4_u8){0});
 #line 9 "strbuf-over.byn"
     l4_line = bynh_strbuf_over(((bynt_span_u8){t5.v, 4}), byn_file_0, 9);
 #line 10 "strbuf-over.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "strbuf-over.byn"
     (void)bynh_strbuf_repeat(&l4_line, UINT32_C(61), INT64_C(3), byn_file_0, 10);
 #line 11 "strbuf-over.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "strbuf-over.byn"
     (void)bynh_strbuf_repeat(&l4_line, UINT32_C(233), INT64_C(2), byn_file_0, 11);
 #line 12 "strbuf-over.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 12 "strbuf-over.byn"
     (void)bynh_strbuf_repeat(&l4_line, UINT32_C(120), INT64_C(0), byn_file_0, 12);
 #line 13 "strbuf-over.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 13 "strbuf-over.byn"
     t6 = byn_strbuf_str(l4_line);
 #line 13 "strbuf-over.byn"
@@ -208,7 +218,7 @@ void byn_main__main(void) {
 #line 1 "strbuf-over.byn"
     byn_strbuf_release(&l0_small);
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

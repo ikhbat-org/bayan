@@ -139,7 +139,8 @@ void byn_main__main(void) {
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
     bynt_list_u8 l3_bytes = {0};
-    int64_t t4 = {0};
+    bynt_list_u8 t4 = {0};
+    int64_t t5 = {0};
 #line 3 "io-stdin-bytes-move.byn"
     t1 = (byn_err){ .code = bynh_io_read_all_bytes(&t2) };
 #line 3 "io-stdin-bytes-move.byn"
@@ -150,7 +151,11 @@ void byn_main__main(void) {
 #line 3 "io-stdin-bytes-move.byn"
     l0_input = t2;
 #line 4 "io-stdin-bytes-move.byn"
-    l3_bytes = l0_input;
+    t4 = l0_input;
+#line 4 "io-stdin-bytes-move.byn"
+    l0_input = (bynt_list_u8){0};
+#line 4 "io-stdin-bytes-move.byn"
+    l3_bytes = t4;
 #line 5 "io-stdin-bytes-move.byn"
     if (byn_mutant_is(1)) {
     } else {
@@ -164,13 +169,13 @@ void byn_main__main(void) {
     } else {
         {
 #line 6 "io-stdin-bytes-move.byn"
-            t4 = l3_bytes.len;
+            t5 = l3_bytes.len;
 #line 6 "io-stdin-bytes-move.byn"
             {
                 uint8_t wb[256];
                 byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 6};
                 byn_writer* w = &wv;
-                byn_w_i64(w, (int64_t)(t4));
+                byn_w_i64(w, (int64_t)(t5));
                 byn_w_str(w, BYN_STR(" bytes, last ", 13));
                 byn_w_u64(w, (uint64_t)((*bynh_at_list_u8(l3_bytes, (int64_t)(byn_mutant_is(5) ? byn_add_i64(l3_bytes.len, (byn_mutant_is(6) ? INT64_C(2) : (byn_mutant_is(7) ? INT64_C(0) : INT64_C(1))), byn_file_0, 6) : byn_sub_i64(l3_bytes.len, (byn_mutant_is(6) ? INT64_C(2) : (byn_mutant_is(7) ? INT64_C(0) : INT64_C(1))), byn_file_0, 6)), false, byn_file_0, 6))));
                 byn_w_println(w);
@@ -179,8 +184,10 @@ void byn_main__main(void) {
     }
 #line 4 "io-stdin-bytes-move.byn"
     bynh_rel_list_u8(&l3_bytes);
+#line 3 "io-stdin-bytes-move.byn"
+    bynh_rel_list_u8(&l0_input);
 }
-#line 184 "main.c"
+#line 191 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

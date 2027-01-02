@@ -3,92 +3,92 @@
 1:7 Equals `=`
 1:11 IntegerLiteral `3`
 2:1 CharLiteral `'\u{202E}'`
-2:6 InterpolatedStringStart `$"`
-2:8 InterpolationStart `{`
-2:9 InterpolatedStringStart `$"`
-2:11 InterpolationStart `{`
-2:12 InterpolatedStringStart `$"`
-2:14 InterpolationStart `{`
-2:15 InterpolatedStringStart `$"`
-2:17 InterpolationStart `{`
-2:18 InterpolatedStringStart `$"`
-2:20 InterpolationStart `{`
-2:21 InterpolatedStringStart `$"`
-2:23 InterpolationStart `{`
-2:24 InterpolatedStringStart `$"`
-2:26 InterpolationStart `{`
-2:27 InterpolatedStringStart `$"`
-2:29 InterpolationStart `{`
-2:30 InterpolatedStringStart `$"`
-2:32 InterpolationStart `{`
-2:33 InterpolatedStringStart `$"`
-2:35 InterpolationStart `{`
-2:36 InterpolatedStringStart `$"`
-2:38 InterpolationStart `{`
-2:39 InterpolatedStringStart `$"`
-2:41 InterpolationStart `{`
-2:42 InterpolatedStringStart `$"`
-2:44 InterpolationStart `{`
-2:45 InterpolatedStringStart `$"`
-2:47 InterpolationStart `{`
-2:48 InterpolatedStringStart `$"`
-2:50 InterpolationStart `{`
-2:51 InterpolatedStringStart `$"`
-2:53 InterpolationStart `{`
-2:54 StringLiteral `$"{$"`
-2:59 OpenBrace `{`
-2:60 StringLiteral `$"{$"`
-2:65 OpenBrace `{`
-2:66 Identifier `x`
-2:67 CloseBrace `}`
-2:68 StringLiteral `"}}"`
-2:72 CloseBrace `}`
-2:73 StringLiteral `"}"`
-2:76 InterpolationEnd `}`
-2:77 InterpolatedStringEnd `"`
-2:78 InterpolationEnd `}`
-2:79 InterpolatedStringEnd `"`
-2:80 InterpolationEnd `}`
-2:81 InterpolatedStringEnd `"`
-2:82 InterpolationEnd `}`
-2:83 InterpolatedStringEnd `"`
-2:84 InterpolationEnd `}`
-2:85 InterpolatedStringEnd `"`
-2:86 InterpolationEnd `}`
-2:87 InterpolatedStringEnd `"`
-2:88 InterpolationEnd `}`
-2:89 InterpolatedStringEnd `"`
-2:90 InterpolationEnd `}`
-2:91 InterpolatedStringEnd `"`
-2:92 InterpolationEnd `}`
-2:93 InterpolatedStringEnd `"`
-2:94 InterpolationEnd `}`
-2:95 InterpolatedStringEnd `"`
-2:96 InterpolationEnd `}`
-2:97 InterpolatedStringEnd `"`
-2:98 InterpolationEnd `}`
-2:99 InterpolatedStringEnd `"`
-2:100 InterpolationEnd `}`
-2:101 InterpolatedStringEnd `"`
-2:102 InterpolationEnd `}`
-2:103 InterpolatedStringEnd `"`
-2:104 InterpolationEnd `}`
-2:105 InterpolatedStringEnd `"`
-2:106 InterpolationEnd `}`
-2:107 InterpolatedStringEnd `"`
-2:109 StructKeyword `struct`
-2:116 UniqueKeyword `unique`
-2:123 UnionKeyword `union`
-2:129 EnumKeyword `enum`
-2:134 FlagsKeyword `flags`
-2:140 OpenKeyword `open`
-2:145 ExtensibleKeyword `extensible`
-2:156 InterfaceKeyword `interface`
-2:166 DelegateKeyword `delegate`
-2:175 ExtensionKeyword `extension`
-2:185 DerivationKeyword `derivation`
-2:196 AttributeKeyword `attribute`
-3:2 EndOfFile
+3:2 InterpolatedStringStart `$"`
+3:4 InterpolationStart `{`
+3:5 InterpolatedStringStart `$"`
+3:7 InterpolationStart `{`
+3:8 InterpolatedStringStart `$"`
+3:10 InterpolationStart `{`
+3:11 InterpolatedStringStart `$"`
+3:13 InterpolationStart `{`
+3:14 InterpolatedStringStart `$"`
+3:16 InterpolationStart `{`
+3:17 InterpolatedStringStart `$"`
+3:19 InterpolationStart `{`
+3:20 InterpolatedStringStart `$"`
+3:22 InterpolationStart `{`
+3:23 InterpolatedStringStart `$"`
+3:25 InterpolationStart `{`
+3:26 InterpolatedStringStart `$"`
+3:28 InterpolationStart `{`
+3:29 InterpolatedStringStart `$"`
+3:31 InterpolationStart `{`
+3:32 InterpolatedStringStart `$"`
+3:34 InterpolationStart `{`
+3:35 InterpolatedStringStart `$"`
+3:37 InterpolationStart `{`
+3:38 InterpolatedStringStart `$"`
+3:40 InterpolationStart `{`
+3:41 InterpolatedStringStart `$"`
+3:43 InterpolationStart `{`
+3:44 InterpolatedStringStart `$"`
+3:46 InterpolationStart `{`
+3:47 InterpolatedStringStart `$"`
+3:49 InterpolationStart `{`
+3:50 StringLiteral `$"{$"`
+3:55 OpenBrace `{`
+3:56 StringLiteral `$"{$"`
+3:61 OpenBrace `{`
+3:62 Identifier `x`
+3:63 CloseBrace `}`
+3:64 StringLiteral `"}}"`
+3:68 CloseBrace `}`
+3:69 StringLiteral `"}"`
+3:72 InterpolationEnd `}`
+3:73 InterpolatedStringEnd `"`
+3:74 InterpolationEnd `}`
+3:75 InterpolatedStringEnd `"`
+3:76 InterpolationEnd `}`
+3:77 InterpolatedStringEnd `"`
+3:78 InterpolationEnd `}`
+3:79 InterpolatedStringEnd `"`
+3:80 InterpolationEnd `}`
+3:81 InterpolatedStringEnd `"`
+3:82 InterpolationEnd `}`
+3:83 InterpolatedStringEnd `"`
+3:84 InterpolationEnd `}`
+3:85 InterpolatedStringEnd `"`
+3:86 InterpolationEnd `}`
+3:87 InterpolatedStringEnd `"`
+3:88 InterpolationEnd `}`
+3:89 InterpolatedStringEnd `"`
+3:90 InterpolationEnd `}`
+3:91 InterpolatedStringEnd `"`
+3:92 InterpolationEnd `}`
+3:93 InterpolatedStringEnd `"`
+3:94 InterpolationEnd `}`
+3:95 InterpolatedStringEnd `"`
+3:96 InterpolationEnd `}`
+3:97 InterpolatedStringEnd `"`
+3:98 InterpolationEnd `}`
+3:99 InterpolatedStringEnd `"`
+3:100 InterpolationEnd `}`
+3:101 InterpolatedStringEnd `"`
+3:102 InterpolationEnd `}`
+3:103 InterpolatedStringEnd `"`
+3:105 StructKeyword `struct`
+3:112 UniqueKeyword `unique`
+3:119 UnionKeyword `union`
+3:125 EnumKeyword `enum`
+3:130 FlagsKeyword `flags`
+3:136 OpenKeyword `open`
+3:141 ExtensibleKeyword `extensible`
+3:152 InterfaceKeyword `interface`
+3:162 DelegateKeyword `delegate`
+3:171 ExtensionKeyword `extension`
+3:181 DerivationKeyword `derivation`
+3:192 AttributeKeyword `attribute`
+4:2 EndOfFile
 
 error BYN1003: unexpected character `\u{7}`
 
@@ -97,15 +97,15 @@ error BYN1003: unexpected character `\u{7}`
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  2 │ '�'� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct unique union enum flags open extensible interface delegate extension derivation attribute
+  2 │ '�'
     │  ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 2 │ '�'� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct unique union enum flags open extensible interface delegate extension derivation attribute
+    │ 2 │ '�'
     │   │  -
 
 error BYN1017: interpolated strings are nested too deeply
 
-  2 │ '�'� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct unique union enum flags open extensible interface delegate extension derivation attribute
-    │                                                      ^^
+  3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" struct unique union enum flags open extensible interface delegate extension derivation attribute
+    │                                                  ^^

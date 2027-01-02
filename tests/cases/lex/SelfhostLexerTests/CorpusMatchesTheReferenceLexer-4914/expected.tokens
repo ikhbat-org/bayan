@@ -1,19 +1,19 @@
-1:2 CharLiteral `'�� `
-1:6 EndOfFile
+2:1 CharLiteral `'�� `
+2:5 EndOfFile
 
 error BYN1024: unterminated char literal
 
-  1 │ �'�� 
-    │  ^^^^
+  2 │ '�� 
+    │ ^^^^
     │
   help: close it with `'`
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  1 │ �'�� 
-    │   ^
+  2 │ '�� 
+    │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xAE)
 
-  1 │ �'�� 
-    │    ^
+  2 │ '�� 
+    │   ^

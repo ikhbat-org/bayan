@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[7];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -98,29 +108,29 @@ void byn_main__main(void);
 
 int32_t byn_main__firstDigit(int32_t p_value) {
 #line 1 "requires-block.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 1 "requires-block.byn"
-    if (((!((p_value >= ((int32_t)0)) && (p_value < ((int32_t)10)))) ? (byn_cov[0]++, true) : (byn_cov[1]++, false))) {
+    if (((!((p_value >= ((int32_t)0)) && (p_value < ((int32_t)10)))) ? (byn_cov_inc(&byn_cov[0]), true) : (byn_cov_inc(&byn_cov[1]), false))) {
 #line 1 "requires-block.byn"
         (void)byn_panic_str(BYN_STR("contract violated: value in 0..10", 33), byn_file_0, 1);
     }
 #line 2 "requires-block.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 2 "requires-block.byn"
     return p_value;
 }
-#line 113 "main.c"
+#line 123 "main.c"
 
 void byn_main__main(void) {
     bynt_arr2_i32 l0_digits = {0};
     int32_t l1_d = {0};
     int64_t t2 = {0};
 #line 5 "requires-block.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "requires-block.byn"
     l0_digits = ((bynt_arr2_i32){{((int32_t)3), ((int32_t)12)}});
 #line 6 "requires-block.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "requires-block.byn"
     t2 = INT64_C(0);
 #line 6 "requires-block.byn"
@@ -133,7 +143,7 @@ void byn_main__main(void) {
 #line 6 "requires-block.byn"
         l1_d = l0_digits.v[t2];
 #line 7 "requires-block.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "requires-block.byn"
         {
             uint8_t wb[256];
@@ -148,7 +158,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 152 "main.c"
+#line 162 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

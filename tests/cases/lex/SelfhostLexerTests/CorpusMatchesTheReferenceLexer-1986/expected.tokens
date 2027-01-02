@@ -1,48 +1,48 @@
-1:2 CharLiteral `''`
-2:3 Amp `&`
-2:5 AmpAmp `&&`
-2:8 Bar `|`
-2:10 BarBar `||`
-2:13 Caret `^`
-2:15 Tilde `~`
-2:17 Bang `!`
-2:19 Equals `=`
-2:21 EqualsEquals `==`
-2:24 BangEquals `!=`
-2:27 Less `<`
-2:29 LessEquals `<=`
-2:32 Greater `>`
-2:34 GreaterEquals `>=`
-2:37 LessLess `<<`
-2:40 Greater `>`
-2:41 Greater `>`
-2:43 Greater `>`
-2:44 GreaterEquals `>=`
-7:1 CharLiteral `'\u{D800}'`
-9:1 StringLiteral `"a\u{2067}b"`
-10:1 OpenParen `(`
-10:3 CloseParen `)`
-10:5 OpenBracket `[`
-10:7 CloseBracket `]`
-10:9 OpenBrace `{`
-10:11 CloseBrace `}`
-11:2 EndOfFile
+2:1 CharLiteral `''`
+3:3 Amp `&`
+3:5 AmpAmp `&&`
+3:8 Bar `|`
+3:10 BarBar `||`
+3:13 Caret `^`
+3:15 Tilde `~`
+3:17 Bang `!`
+3:19 Equals `=`
+3:21 EqualsEquals `==`
+3:24 BangEquals `!=`
+3:27 Less `<`
+3:29 LessEquals `<=`
+3:32 Greater `>`
+3:34 GreaterEquals `>=`
+3:37 LessLess `<<`
+3:40 Greater `>`
+3:41 Greater `>`
+3:43 Greater `>`
+3:44 GreaterEquals `>=`
+8:1 CharLiteral `'\u{D800}'`
+10:1 StringLiteral `"a\u{2067}b"`
+11:1 OpenParen `(`
+11:3 CloseParen `)`
+11:5 OpenBracket `[`
+11:7 CloseBracket `]`
+11:9 OpenBrace `{`
+11:11 CloseBrace `}`
+12:2 EndOfFile
 
 error BYN1023: empty char literal
 
-  1 │ �''
-    │  ^^
+  2 │ ''
+    │ ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
 error BYN1004: source is not valid UTF-8 (byte 0xCB)
 
-  2 │ � & && | || ^ ~ ! = == != < <= > >= << >> >>=
+  3 │ � & && | || ^ ~ ! = == != < <= > >= << >> >>=
     │ ^
 
 error BYN1015: `\u{D800}` is not a Unicode scalar value
 
-  7 │ '\u{D800}'
+  8 │ '\u{D800}'
     │  ^^^^^^^^
     │
   help: use a scalar value in U+0000–U+D7FF or U+E000–U+10FFFF

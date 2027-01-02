@@ -5,90 +5,90 @@
 1:27 CharLiteral `'é'`
 1:31 CharLiteral `'\\'`
 1:36 CharLiteral `'\0'`
-2:4 IntegerLiteral `0x`
-4:1 Identifier `ec`
-4:4 IntegerLiteral `1`
-4:5 DotDot `..`
-4:7 IntegerLiteral `2`
-4:9 IntegerLiteral `1`
-4:10 DotDotEquals `..=`
-4:13 IntegerLiteral `3`
-4:15 IntegerLiteral `5`
-4:16 NumericSuffix `e`
-4:18 Identifier `x`
-4:19 Dot `.`
-4:20 Identifier `y`
-4:22 FloatLiteral `2.5`
-4:25 NumericSuffix `f`
-5:2 LetKeyword `let`
-5:6 EffectKeyword `effect`
-5:13 Equals `=`
-5:15 IntegerLiteral `2`
-7:1 InterpolatedStringStart `$"`
-7:3 InterpolationStart `{`
-7:4 InterpolatedStringStart `$"`
-7:6 InterpolationStart `{`
-7:7 InterpolatedStringStart `$"`
-7:9 InterpolationStart `{`
-7:10 InterpolatedStringStart `$"`
-7:12 InterpolationStart `{`
-7:13 InterpolatedStringStart `$"`
-7:15 InterpolationStart `{`
-7:16 InterpolatedStringStart `$"`
-7:18 InterpolationStart `{`
-7:19 InterpolatedStringStart `$"`
-7:21 InterpolationStart `{`
-7:22 InterpolatedStringStart `$"`
-7:24 InterpolationStart `{`
-7:25 InterpolatedStringStart `$"`
-7:27 InterpolatedStringText `�`
-7:28 InterpolationStart `{`
-7:29 InterpolatedStringStart `$"`
-7:31 InterpolationStart `{`
-7:32 InterpolatedStringStart `$"`
-7:34 InterpolationStart `{`
-7:35 InterpolatedStringStart `$"`
-7:37 InterpolationStart `{`
-7:38 InterpolatedStringStart `$"`
-7:40 InterpolationStart `{`
-7:41 InterpolatedStringStart `$"`
-7:43 InterpolationStart `{`
-7:44 InterpolatedStringStart `$"`
-7:46 InterpolationStart `{`
-7:47 InterpolatedStringStart `$"`
-7:49 InterpolationStart `{`
-8:1 StringLiteral `$"{$"`
-8:6 OpenBrace `{`
-8:7 StringLiteral `$"{$"`
-8:12 OpenBrace `{`
-8:13 StringLiteral `$"{x`
-8:17 EndOfFile
+3:2 IntegerLiteral `0x`
+5:1 Identifier `ec`
+5:4 IntegerLiteral `1`
+5:5 DotDot `..`
+5:7 IntegerLiteral `2`
+5:9 IntegerLiteral `1`
+5:10 DotDotEquals `..=`
+5:13 IntegerLiteral `3`
+5:15 IntegerLiteral `5`
+5:16 NumericSuffix `e`
+5:18 Identifier `x`
+5:19 Dot `.`
+5:20 Identifier `y`
+5:22 FloatLiteral `2.5`
+5:25 NumericSuffix `f`
+6:2 LetKeyword `let`
+6:6 EffectKeyword `effect`
+6:13 Equals `=`
+6:15 IntegerLiteral `2`
+8:1 InterpolatedStringStart `$"`
+8:3 InterpolationStart `{`
+8:4 InterpolatedStringStart `$"`
+8:6 InterpolationStart `{`
+8:7 InterpolatedStringStart `$"`
+8:9 InterpolationStart `{`
+8:10 InterpolatedStringStart `$"`
+8:12 InterpolationStart `{`
+8:13 InterpolatedStringStart `$"`
+8:15 InterpolationStart `{`
+8:16 InterpolatedStringStart `$"`
+8:18 InterpolationStart `{`
+8:19 InterpolatedStringStart `$"`
+8:21 InterpolationStart `{`
+8:22 InterpolatedStringStart `$"`
+8:24 InterpolationStart `{`
+8:25 InterpolatedStringStart `$"`
+8:27 InterpolatedStringText `�`
+8:28 InterpolationStart `{`
+8:29 InterpolatedStringStart `$"`
+8:31 InterpolationStart `{`
+8:32 InterpolatedStringStart `$"`
+8:34 InterpolationStart `{`
+8:35 InterpolatedStringStart `$"`
+8:37 InterpolationStart `{`
+8:38 InterpolatedStringStart `$"`
+8:40 InterpolationStart `{`
+8:41 InterpolatedStringStart `$"`
+8:43 InterpolationStart `{`
+8:44 InterpolatedStringStart `$"`
+8:46 InterpolationStart `{`
+8:47 InterpolatedStringStart `$"`
+8:49 InterpolationStart `{`
+9:1 StringLiteral `$"{$"`
+9:6 OpenBrace `{`
+9:7 StringLiteral `$"{$"`
+9:12 OpenBrace `{`
+9:13 StringLiteral `$"{x`
+9:17 EndOfFile
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 
-  2 │  � 0x
-    │    ^^
+  3 │  0x
+    │  ^^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFD)
 
-  7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{
+  8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{
     │                           ^
 
 error BYN1013: unterminated string literal
 
-  7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{
+  8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"�{$"{$"{$"{$"{$"{$"{$"{
     │                                               ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  8 │ $"{$"{$"{$"{$"{x
+  9 │ $"{$"{$"{$"{$"{x
     │ ^^
 
 error BYN1013: unterminated string literal
 
-  8 │ $"{$"{$"{$"{$"{x
+  9 │ $"{$"{$"{$"{$"{x
     │             ^^^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string

@@ -76,6 +76,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[21];
 static char* byn_cov_path;
@@ -88,8 +96,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -142,15 +152,15 @@ void byn_main__main(void) {
     bynt_main__Line l4_line = {0};
     bynt_tup2_str_i32 l5_pair = {0};
 #line 27 "structs.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 27 "structs.byn"
     l0_p = ((bynt_main__Point){INT64_C(1), INT64_C(2)});
 #line 28 "structs.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 28 "structs.byn"
     (void)byn_main__Point__shift(&l0_p, INT64_C(10));
 #line 29 "structs.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 29 "structs.byn"
     {
         uint8_t wb[256];
@@ -164,11 +174,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 30 "structs.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 30 "structs.byn"
     l1_o = byn_main__Point__origin();
 #line 31 "structs.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 31 "structs.byn"
     {
         uint8_t wb[256];
@@ -184,7 +194,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 32 "structs.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 32 "structs.byn"
     t3 = l0_p;
 #line 32 "structs.byn"
@@ -192,7 +202,7 @@ void byn_main__main(void) {
 #line 32 "structs.byn"
     l2_q = t3;
 #line 33 "structs.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 33 "structs.byn"
     {
         uint8_t wb[256];
@@ -206,15 +216,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 34 "structs.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 34 "structs.byn"
     l4_line = ((bynt_main__Line){l0_p, l2_q, BYN_STR("line", 4)});
 #line 35 "structs.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 35 "structs.byn"
     (void)byn_main__Point__shift(&l4_line.to, INT64_C(1));
 #line 36 "structs.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 36 "structs.byn"
     {
         uint8_t wb[256];
@@ -230,7 +240,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 37 "structs.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 37 "structs.byn"
     {
         uint8_t wb[256];
@@ -240,11 +250,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 38 "structs.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 38 "structs.byn"
     l5_pair = ((bynt_tup2_str_i32){BYN_STR("ann", 3), ((int32_t)30)});
 #line 39 "structs.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 39 "structs.byn"
     {
         uint8_t wb[256];
@@ -258,51 +268,51 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 262 "main.c"
+#line 272 "main.c"
 
 int64_t byn_main__Point__get_sum(bynt_main__Point* self) {
 #line 5 "structs.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 5 "structs.byn"
     return byn_add_i64((*self).x, (*self).y, byn_file_0, 5);
 }
-#line 270 "main.c"
+#line 280 "main.c"
 
 void byn_main__Point__shift(bynt_main__Point* self, int64_t p_by) {
 #line 7 "structs.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 8 "structs.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 8 "structs.byn"
     (*self).x = byn_add_i64((*self).x, p_by, byn_file_0, 8);
 #line 9 "structs.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 9 "structs.byn"
     (*self).y = byn_add_i64((*self).y, p_by, byn_file_0, 9);
 }
-#line 284 "main.c"
+#line 294 "main.c"
 
 bynt_main__Point byn_main__Point__origin(void) {
 #line 12 "structs.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 12 "structs.byn"
     return ((bynt_main__Point){INT64_C(0), INT64_C(0)});
 }
-#line 292 "main.c"
+#line 302 "main.c"
 
 int64_t byn_main__Point__dot(bynt_main__Point* self, bynt_main__Point p_other) {
 #line 14 "structs.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 14 "structs.byn"
     return byn_add_i64(byn_mul_i64((*self).x, p_other.x, byn_file_0, 14), byn_mul_i64((*self).y, p_other.y, byn_file_0, 14), byn_file_0, 14);
 }
-#line 300 "main.c"
+#line 310 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
 #line 16 "structs.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 17 "structs.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 17 "structs.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -315,7 +325,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 319 "main.c"
+#line 329 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -14,7 +14,7 @@
 2:19 StringLiteral `"text"`
 2:26 StringLiteral `"esc \"q\" \\ \n"`
 2:44 RawStringLiteral `"""\n let b = ` 2\n\n\r �foo Bar _x came%Case2 بيان μετρητής x_1 é\n\n`
-7:1 EndOfFile
+8:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -25,10 +25,10 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
-  5 │ � �foo Bar _x came%Case2 بيان μετρητής x_1 é
-    │   ^
+  6 │  �foo Bar _x came%Case2 بيان μετρητής x_1 é
+    │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x82)
 
-  5 │ � �foo Bar _x came%Case2 بيان μετρητής x_1 é
-    │    ^
+  6 │  �foo Bar _x came%Case2 بيان μετρητής x_1 é
+    │   ^

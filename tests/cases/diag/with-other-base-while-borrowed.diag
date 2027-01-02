@@ -1,0 +1,27 @@
+error BYN3323: `x` is modified while `s1` still borrows it
+
+  24 │     x = y with { xs: [3] }
+     │     ^^^^^^^^^^^^^^^^^^^^^^ `s1` is used again on line 25
+     │
+  help: finish using `s1` first, or copy what it needs before changing `x`
+
+error BYN3323: `a` is modified while `s2` still borrows it
+
+  29 │     a = a with { xs: [6] }
+     │     ^^^^^^^^^^^^^^^^^^^^^^ `s2` is used again on line 30
+     │
+  help: finish using `s2` first, or copy what it needs before changing `a`
+
+error BYN3323: `w` is modified while `s4` still borrows it
+
+  39 │     w.replaceOther(y)
+     │     ^^^^^^^^^^^^^^^^^ `s4` is used again on line 40
+     │
+  help: finish using `s4` first, or copy what it needs before changing `w`
+
+error BYN3323: `p` is modified while `s5` still borrows it
+
+  44 │     replaceParam(ref p, other: y)
+     │                      ^ `s5` is used again on line 45
+     │
+  help: finish using `s5` first, or copy what it needs before changing `p`

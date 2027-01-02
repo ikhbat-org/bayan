@@ -118,6 +118,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[16];
 static char* byn_cov_path;
@@ -130,8 +138,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -206,9 +216,9 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     bynt_main__Address t4 = {0};
     byn_err t5 = {0};
 #line 14 "validation-error-composed.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 15 "validation-error-composed.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "validation-error-composed.byn"
     t1 = ((bynt_main__Signup){p_name});
 #line 15 "validation-error-composed.byn"
@@ -218,7 +228,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
 #line 15 "validation-error-composed.byn"
         if ((t2.code == ((uint32_t)20))) {
 #line 15 "validation-error-composed.byn"
-            (void)byn_cov[1]++;
+            (void)byn_cov_inc(&byn_cov[1]);
         }
 #line 15 "validation-error-composed.byn"
         return t2;
@@ -226,7 +236,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
 #line 15 "validation-error-composed.byn"
     l0_s = t1;
 #line 16 "validation-error-composed.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 16 "validation-error-composed.byn"
     t4 = ((bynt_main__Address){p_city});
 #line 16 "validation-error-composed.byn"
@@ -236,7 +246,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
 #line 16 "validation-error-composed.byn"
         if ((t5.code == ((uint32_t)21))) {
 #line 16 "validation-error-composed.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 16 "validation-error-composed.byn"
         return t5;
@@ -244,7 +254,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
 #line 16 "validation-error-composed.byn"
     l3_a = t4;
 #line 17 "validation-error-composed.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 17 "validation-error-composed.byn"
     {
         uint8_t wb[256];
@@ -258,7 +268,7 @@ byn_err byn_main__register(byn_str p_name, byn_str p_city) {
     }
     return (byn_err){0};
 }
-#line 262 "main.c"
+#line 272 "main.c"
 
 void byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err t0 = {0};
@@ -266,9 +276,9 @@ void byn_main__attempt(byn_str p_name, byn_str p_city) {
     byn_err l2_e = {0};
     byn_err l3_e = {0};
 #line 20 "validation-error-composed.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 21 "validation-error-composed.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 21 "validation-error-composed.byn"
     t0 = byn_main__register(p_name, p_city);
 #line 21 "validation-error-composed.byn"
@@ -296,25 +306,25 @@ void byn_main__attempt(byn_str p_name, byn_str p_city) {
         bynh_rel_err_20_21(&t1);
     }
 }
-#line 300 "main.c"
+#line 310 "main.c"
 
 void byn_main__main(void) {
 #line 27 "validation-error-composed.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 28 "validation-error-composed.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 28 "validation-error-composed.byn"
     (void)byn_main__attempt(BYN_STR("amira", 5), BYN_STR("Cairo", 5));
 #line 29 "validation-error-composed.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 29 "validation-error-composed.byn"
     (void)byn_main__attempt(BYN_STR("ab", 2), BYN_STR("Cairo", 5));
 #line 30 "validation-error-composed.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 30 "validation-error-composed.byn"
     (void)byn_main__attempt(BYN_STR("amira", 5), BYN_STR("", 0));
 }
-#line 318 "main.c"
+#line 328 "main.c"
 
 byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bool l0_broken_name = {0};
@@ -322,7 +332,7 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bynt_list_builtin__Violation__main__Signup t2 = {0};
     byn_err t3 = {0};
 #line 2 "validation-error-composed.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 2 "validation-error-composed.byn"
     l0_broken_name = false;
 #line 2 "validation-error-composed.byn"
@@ -347,7 +357,7 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
 #line 2 "validation-error-composed.byn"
         if ((t3.code == ((uint32_t)20))) {
 #line 2 "validation-error-composed.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 2 "validation-error-composed.byn"
         return t3;
@@ -356,7 +366,7 @@ byn_err byn_main__Signup__requires(bynt_main__Signup* self) {
     bynh_rel_list_builtin__Violation__main__Signup(&l1_violations);
     return (byn_err){0};
 }
-#line 360 "main.c"
+#line 370 "main.c"
 
 byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bool l0_broken_city = {0};
@@ -364,7 +374,7 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bynt_list_builtin__Violation__main__Address t2 = {0};
     byn_err t3 = {0};
 #line 7 "validation-error-composed.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 7 "validation-error-composed.byn"
     l0_broken_city = false;
 #line 7 "validation-error-composed.byn"
@@ -389,7 +399,7 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
 #line 7 "validation-error-composed.byn"
         if ((t3.code == ((uint32_t)21))) {
 #line 7 "validation-error-composed.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 7 "validation-error-composed.byn"
         return t3;
@@ -398,7 +408,7 @@ byn_err byn_main__Address__requires(bynt_main__Address* self) {
     bynh_rel_list_builtin__Violation__main__Address(&l1_violations);
     return (byn_err){0};
 }
-#line 402 "main.c"
+#line 412 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

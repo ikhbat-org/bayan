@@ -72,15 +72,15 @@
 12:44 WhileKeyword `while`
 12:50 DoKeyword `do`
 12:53 Identifier `br`
-12:56 Identifier `eak`
-12:60 ContinueKeyword `continue`
-12:69 ReturnKeyword `return`
-12:76 YieldKeyword `yield`
-12:82 DeferKeyword `defer`
-12:88 ErrdeferKeyword `errdefer`
-12:97 Identifier `usiUng`
-12:104 ContextKeyword `context`
-13:2 EndOfFile
+13:1 Identifier `eak`
+13:5 ContinueKeyword `continue`
+13:14 ReturnKeyword `return`
+13:21 YieldKeyword `yield`
+13:27 DeferKeyword `defer`
+13:33 ErrdeferKeyword `errdefer`
+13:42 Identifier `usiUng`
+13:49 ContextKeyword `context`
+14:2 EndOfFile
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 

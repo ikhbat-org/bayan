@@ -31,7 +31,7 @@
 7:12 IntegerLiteral `1`
 8:4 Identifier `raK`
 8:8 StringLiteral `"quoted"`
-9:2 EndOfFile
+10:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

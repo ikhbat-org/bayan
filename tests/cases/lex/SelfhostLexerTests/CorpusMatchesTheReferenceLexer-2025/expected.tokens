@@ -16,7 +16,7 @@
 3:5 Identifier `c`
 3:7 Equals `=`
 3:9 RawStringLiteral `"""never closed\n \rab'\n'\q'\n'\du{D800}'\n'\u{1100`
-7:9 EndOfFile
+8:9 EndOfFile
 
 error BYN1003: unexpected character `\`
 

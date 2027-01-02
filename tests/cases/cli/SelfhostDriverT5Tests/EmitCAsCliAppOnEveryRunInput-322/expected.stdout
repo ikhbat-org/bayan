@@ -253,7 +253,7 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -332,6 +332,10 @@ static void bynh_arena_drop(byn_arena* a) {
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_own_release(p->keys);
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
@@ -388,7 +392,7 @@ break_1:;
 #line 14 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 392 "main.c"
+#line 396 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -443,7 +447,7 @@ break_1:;
 #line 20 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 447 "main.c"
+#line 451 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -503,7 +507,7 @@ break_1:;
 #line 27 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 507 "main.c"
+#line 511 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
@@ -528,7 +532,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 532 "main.c"
+#line 536 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -828,6 +832,8 @@ break_7:;
 #line 68 "unique-checker-clean.byn"
         (*bynh_slot_map_str_i64(&(*(byn_own_read(&own_l31_counts, "Map<string, i64>", byn_file_0, 68), &l31_counts)), byn_strbuf_text(t35), ((int64_t){0}))) = t36;
         bynh_chk_claim_map_str_i64(&l31_counts, byn_file_0, 68);
+#line 68 "unique-checker-clean.byn"
+        byn_strbuf_release(&t35);
     continue_10:;
 #line 68 "unique-checker-clean.byn"
         t33 = byn_addw_i32(t33, ((int32_t)1));
@@ -1033,7 +1039,7 @@ break_13:;
 #line 40 "unique-checker-clean.byn"
     bynh_rel_list_list_i64(&l0_batches);
 }
-#line 1037 "main.c"
+#line 1043 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

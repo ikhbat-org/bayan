@@ -1,5 +1,5 @@
 1:1 RawStringLiteral `""" c"text" u16"wide" "\u{202E}�allowed in strings" "" "\u{48}i"\r\n\u{2069}\r 1__�\r\n\r\nb\r\n `
-5:2 EndOfFile
+6:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -15,5 +15,5 @@ error BYN1004: source is not valid UTF-8 (byte 0x9D)
 
 error BYN1004: source is not valid UTF-8 (byte 0xCD)
 
-  2 │ �� 1__�
-    │       ^
+  3 │  1__�
+    │     ^

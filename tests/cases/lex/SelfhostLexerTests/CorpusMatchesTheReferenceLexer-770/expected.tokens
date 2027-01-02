@@ -45,7 +45,7 @@
 9:1 IntegerLiteral `50`
 9:3 NumericSuffix `dec`
 9:7 IntegerLiteral `11__`
-10:4 EndOfFile
+11:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 

@@ -1,5 +1,5 @@
 1:1 CharLiteral `'-{110000}\u{F}`
-3:2 EndOfFile
+4:1 EndOfFile
 
 error BYN1024: unterminated char literal
 

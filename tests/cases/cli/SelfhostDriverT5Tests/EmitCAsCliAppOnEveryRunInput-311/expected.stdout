@@ -154,7 +154,7 @@ static int64_t* bynh_slot_map_str_i64(bynt_map_str_i64* m, byn_str k, int64_t d)
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(int64_t), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -198,7 +198,7 @@ static bynt_list_i64* bynh_slot_map_str_list_i64(bynt_map_str_list_i64* m, byn_s
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_list_i64), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -213,6 +213,7 @@ static bynt_list_i64 bynh_index_map_str_list_i64(bynt_map_str_list_i64 m, byn_st
 static void bynh_rel_map_str_list_i64(bynt_map_str_list_i64* p) {
     for (int64_t k = 0; k < p->h.len; k++) {
         if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
         bynh_rel_list_i64(&p->vals[k]);
     }
     byn_release(p->h.alloc, p->keys);
@@ -240,6 +241,10 @@ static void bynh_rel_list_list_i64(bynt_list_list_i64* p) {
 }
 
 static void bynh_rel_map_str_i64(bynt_map_str_i64* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -290,7 +295,7 @@ break_1:;
 #line 8 "take.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 294 "main.c"
+#line 299 "main.c"
 
 bynt_list_i64 byn_main__drain(bynt_list_i64* p_xs) {
     bynt_list_i64 t0 = {0};
@@ -301,7 +306,7 @@ bynt_list_i64 byn_main__drain(bynt_list_i64* p_xs) {
 #line 14 "take.byn"
     return t0;
 }
-#line 305 "main.c"
+#line 310 "main.c"
 
 int64_t byn_main__pick(void) {
 #line 17 "take.byn"
@@ -309,7 +314,7 @@ int64_t byn_main__pick(void) {
 #line 18 "take.byn"
     return INT64_C(0);
 }
-#line 313 "main.c"
+#line 318 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Ledger l0_ledger = {0};
@@ -706,7 +711,7 @@ void byn_main__main(void) {
 #line 22 "take.byn"
     bynh_rel_main__Ledger(&l0_ledger);
 }
-#line 710 "main.c"
+#line 715 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

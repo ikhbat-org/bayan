@@ -11,7 +11,7 @@
 5:11 Identifier `c`
 5:13 Equals `=`
 5:15 RawStringLiteral `"""never closed\r\n let effect = 2\r\n \r test assert property fuzz model foreach new go�to\r\n\r\n$"{{"`
-9:6 EndOfFile
+10:6 EndOfFile
 
 error BYN1024: unterminated char literal
 
@@ -62,5 +62,5 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0xEE)
 
-  7 │  � test assert property fuzz model foreach new go�to
-    │                                                  ^
+  8 │  test assert property fuzz model foreach new go�to
+    │                                                ^

@@ -82,6 +82,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[22];
 static char* byn_cov_path;
@@ -94,8 +102,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -159,13 +169,13 @@ int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
     int64_t t4 = {0};
     int64_t t5 = {0};
 #line 1 "memory-readonly-span.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 2 "memory-readonly-span.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "memory-readonly-span.byn"
     l0_n = INT64_C(0);
 #line 3 "memory-readonly-span.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "memory-readonly-span.byn"
     t2 = p_data;
 #line 3 "memory-readonly-span.byn"
@@ -180,11 +190,11 @@ int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
 #line 3 "memory-readonly-span.byn"
         l1_b = t2.ptr[t3];
 #line 4 "memory-readonly-span.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "memory-readonly-span.byn"
         t4 = l0_n;
 #line 4 "memory-readonly-span.byn"
-        t5 = (((l1_b == p_target) ? (byn_cov[3]++, true) : (byn_cov[4]++, false)) ? INT64_C(1) : INT64_C(0));
+        t5 = (((l1_b == p_target) ? (byn_cov_inc(&byn_cov[3]), true) : (byn_cov_inc(&byn_cov[4]), false)) ? INT64_C(1) : INT64_C(0));
 #line 4 "memory-readonly-span.byn"
         l0_n = byn_add_i64(t4, t5, byn_file_0, 4);
     continue_2:;
@@ -193,11 +203,11 @@ int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
     }
 break_1:;
 #line 6 "memory-readonly-span.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "memory-readonly-span.byn"
     return l0_n;
 }
-#line 201 "main.c"
+#line 211 "main.c"
 
 int64_t byn_main__sum(bynt_span_i64 p_values) {
     int64_t l0_total = {0};
@@ -205,13 +215,13 @@ int64_t byn_main__sum(bynt_span_i64 p_values) {
     bynt_span_i64 t2 = {0};
     int64_t t3 = {0};
 #line 9 "memory-readonly-span.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 10 "memory-readonly-span.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 10 "memory-readonly-span.byn"
     l0_total = INT64_C(0);
 #line 11 "memory-readonly-span.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 11 "memory-readonly-span.byn"
     t2 = p_values;
 #line 11 "memory-readonly-span.byn"
@@ -226,7 +236,7 @@ int64_t byn_main__sum(bynt_span_i64 p_values) {
 #line 11 "memory-readonly-span.byn"
         l1_v = t2.ptr[t3];
 #line 12 "memory-readonly-span.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 12 "memory-readonly-span.byn"
         l0_total = byn_add_i64(l0_total, l1_v, byn_file_0, 12);
     continue_2:;
@@ -235,11 +245,11 @@ int64_t byn_main__sum(bynt_span_i64 p_values) {
     }
 break_1:;
 #line 14 "memory-readonly-span.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 14 "memory-readonly-span.byn"
     return l0_total;
 }
-#line 243 "main.c"
+#line 253 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_text = {0};
@@ -255,39 +265,39 @@ void byn_main__main(void) {
     int64_t t10 = {0};
     int64_t t11 = {0};
 #line 17 "memory-readonly-span.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 17 "memory-readonly-span.byn"
     l0_text = BYN_STR("banana", 6);
 #line 18 "memory-readonly-span.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "memory-readonly-span.byn"
     l1_bytes = bynh_str_bytes(l0_text);
 #line 19 "memory-readonly-span.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 19 "memory-readonly-span.byn"
     l2_middle = bynh_slice_span_u8(l1_bytes, (int64_t)INT64_C(1), 0, (int64_t)INT64_C(1), 1, false, byn_file_0, 19);
 #line 20 "memory-readonly-span.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 20 "memory-readonly-span.byn"
     l3_numbers = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 21 "memory-readonly-span.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 21 "memory-readonly-span.byn"
     (void)bynh_add_list_i64(&l3_numbers, INT64_C(4));
 #line 22 "memory-readonly-span.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 22 "memory-readonly-span.byn"
     (void)bynh_add_list_i64(&l3_numbers, INT64_C(5));
 #line 23 "memory-readonly-span.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 23 "memory-readonly-span.byn"
     l4_fixed = ((bynt_arr3_i64){{INT64_C(1), INT64_C(2), INT64_C(3)}});
 #line 24 "memory-readonly-span.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 24 "memory-readonly-span.byn"
     l5_view = ((bynt_span_i64){l4_fixed.v, 3});
 #line 25 "memory-readonly-span.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 25 "memory-readonly-span.byn"
     t6 = byn_main__count(((bynt_span_u8){(uint8_t*)l0_text.ptr, l0_text.len}), ((uint8_t)97));
 #line 25 "memory-readonly-span.byn"
@@ -309,7 +319,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 26 "memory-readonly-span.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 26 "memory-readonly-span.byn"
     t9 = byn_main__sum(((bynt_span_i64){l3_numbers.ptr, l3_numbers.len}));
 #line 26 "memory-readonly-span.byn"
@@ -333,7 +343,7 @@ void byn_main__main(void) {
 #line 20 "memory-readonly-span.byn"
     bynh_rel_list_i64(&l3_numbers);
 }
-#line 337 "main.c"
+#line 347 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

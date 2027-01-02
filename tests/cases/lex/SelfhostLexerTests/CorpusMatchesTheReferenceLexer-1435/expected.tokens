@@ -52,51 +52,49 @@
 1:86 InterpolatedStringEnd `"`
 1:87 InterpolationEnd `}`
 1:88 InterpolatedStringEnd `"`
-1:91 Identifier `a`
-7:2 EndOfFile
+2:1 Identifier `a`
+8:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  1 │ $"{$"{$"!{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"i{x}"}"}"}"}"}"}"}"}"}"}" �a /* never closed
+  1 │ $"{$"{$"!{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"i{x}"}"}"}"}"}"}"}"}"}"}" 
     │                             ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  1 │ $"{$"{$"!{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"i{x}"}"}"}"}"}"}"}"}"}"}" �a /* never closed
+  1 │ $"{$"{$"!{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"i{x}"}"}"}"}"}"}"}"}"}"}" 
     │                                                  ^^
 
 error BYN1006: unterminated block comment
 
-  1 │ $"{$"{$"!{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"i{x}"}"}"}"}"}"}"}"}"}"}" �a /* never closed
-    │                                                                                             ^^ comment
-    │                                                                                                starts
-    │                                                                                                here
+  2 │ a /* never closed
+    │   ^^ comment starts here
     │
   help: close it with `*/`
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
-  3 │ ���� test assert property fuzz model foreach new goto
+  4 │ ���� test assert property fuzz model foreach new goto
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x90)
 
-  3 │ ���� test assert property fuzz model foreach new goto
+  4 │ ���� test assert property fuzz model foreach new goto
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ ���� test assert property fuzz model foreach new goto
+  4 │ ���� test assert property fuzz model foreach new goto
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ ���� test assert property fuzz model foreach new goto
+  4 │ ���� test assert property fuzz model foreach new goto
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
-  6 │  // ok � i�n comment
+  7 │  // ok � i�n comment
     │        ^

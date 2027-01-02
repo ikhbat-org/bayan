@@ -77,6 +77,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[13];
 static char* byn_cov_path;
@@ -89,8 +97,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -123,42 +133,42 @@ static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
 
 byn_dyn_main__IThing byn_main__take(bynt_main__Box* p_b) {
 #line 23 "dyn-ref-this-region.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 23 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*p_b).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 131 "main.c"
+#line 141 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
 #line 24 "dyn-ref-this-region.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 25 "dyn-ref-this-region.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 25 "dyn-ref-this-region.byn"
     l0_b = ((bynt_main__Box){((bynt_main__S){INT64_C(2)})});
 #line 26 "dyn-ref-this-region.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 26 "dyn-ref-this-region.byn"
     (void)byn_main__Box__run(&l0_b);
 }
-#line 146 "main.c"
+#line 156 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 5 "dyn-ref-this-region.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 5 "dyn-ref-this-region.byn"
     return (*self).n;
 }
-#line 154 "main.c"
+#line 164 "main.c"
 
 byn_dyn_main__IThing byn_main__Box__pick(bynt_main__Box* self) {
 #line 9 "dyn-ref-this-region.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 9 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*self).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 162 "main.c"
+#line 172 "main.c"
 
 void byn_main__Box__run(bynt_main__Box* self) {
     bynt_main__S l0_other = {0};
@@ -166,23 +176,23 @@ void byn_main__Box__run(bynt_main__Box* self) {
     byn_dyn_main__IThing t2 = {0};
     byn_dyn_main__IThing t3 = {0};
 #line 10 "dyn-ref-this-region.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 11 "dyn-ref-this-region.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 11 "dyn-ref-this-region.byn"
     l0_other = ((bynt_main__S){INT64_C(1)});
 #line 12 "dyn-ref-this-region.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 12 "dyn-ref-this-region.byn"
     l1_late = ((byn_dyn_main__IThing){&l0_other, &bynh_vtab_main__S_main__IThing});
 #line 14 "dyn-ref-this-region.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 14 "dyn-ref-this-region.byn"
     t2 = byn_main__take(&(*self));
 #line 14 "dyn-ref-this-region.byn"
     l1_late = t2;
 #line 16 "dyn-ref-this-region.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 16 "dyn-ref-this-region.byn"
     {
         uint8_t wb[256];
@@ -192,13 +202,13 @@ void byn_main__Box__run(bynt_main__Box* self) {
         byn_w_println(w);
     }
 #line 18 "dyn-ref-this-region.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 18 "dyn-ref-this-region.byn"
     t3 = byn_main__Box__pick(&(*self));
 #line 18 "dyn-ref-this-region.byn"
     l1_late = t3;
 #line 20 "dyn-ref-this-region.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 20 "dyn-ref-this-region.byn"
     {
         uint8_t wb[256];
@@ -208,7 +218,7 @@ void byn_main__Box__run(bynt_main__Box* self) {
         byn_w_println(w);
     }
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

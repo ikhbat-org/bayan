@@ -81,6 +81,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[11];
 static char* byn_cov_path;
@@ -93,8 +101,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -149,17 +159,17 @@ bynt_list_main__S byn_main__make(void) {
     bynt_list_main__S t1 = {0};
     bynt_list_main__S t2 = {0};
 #line 14 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 15 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "for-dyn-ref-temporary.byn"
     l0_xs = ((bynt_list_main__S){NULL, 0, 0, byn_context});
 #line 16 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 16 "for-dyn-ref-temporary.byn"
     (void)bynh_add_list_main__S(&l0_xs, ((bynt_main__S){INT64_C(1)}));
 #line 17 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "for-dyn-ref-temporary.byn"
     t1 = l0_xs;
 #line 17 "for-dyn-ref-temporary.byn"
@@ -173,7 +183,7 @@ bynt_list_main__S byn_main__make(void) {
 #line 15 "for-dyn-ref-temporary.byn"
     bynh_rel_list_main__S(&l0_xs);
 }
-#line 177 "main.c"
+#line 187 "main.c"
 
 void byn_main__main(void) {
     byn_dyn_main__IThing l0_x = {0};
@@ -181,9 +191,9 @@ void byn_main__main(void) {
     bynt_list_main__S t2 = {0};
     int64_t t3 = {0};
 #line 20 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 21 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 21 "for-dyn-ref-temporary.byn"
     t1 = byn_main__make();
 #line 21 "for-dyn-ref-temporary.byn"
@@ -200,11 +210,11 @@ void byn_main__main(void) {
 #line 21 "for-dyn-ref-temporary.byn"
         l0_x = ((byn_dyn_main__IThing){&t2.ptr[t3], &bynh_vtab_main__S_main__IThing});
 #line 22 "for-dyn-ref-temporary.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 22 "for-dyn-ref-temporary.byn"
         (void)l0_x.vt->bump(l0_x.data);
 #line 23 "for-dyn-ref-temporary.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 23 "for-dyn-ref-temporary.byn"
         {
             uint8_t wb[256];
@@ -221,25 +231,25 @@ break_1:;
 #line 21 "for-dyn-ref-temporary.byn"
     bynh_rel_list_main__S(&t1);
 }
-#line 225 "main.c"
+#line 235 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 10 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 10 "for-dyn-ref-temporary.byn"
     return (*self).n;
 }
-#line 233 "main.c"
+#line 243 "main.c"
 
 void byn_main__S__bump(bynt_main__S* self) {
 #line 11 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 11 "for-dyn-ref-temporary.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 11 "for-dyn-ref-temporary.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 11);
 }
-#line 243 "main.c"
+#line 253 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

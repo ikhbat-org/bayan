@@ -21,124 +21,124 @@
 1:34 InterpolatedStringEnd `"`
 1:36 InterpolatedStringStart `$"`
 1:38 InterpolatedStringText `{{\riteral}}`
-1:49 InterpolatedStringEnd `"`
-1:51 InterpolatedStringStart `$"`
-1:53 InterpolationStart `{`
-1:54 Identifier `Point`
-1:60 OpenBrace `{`
-1:62 Identifier `x`
-1:64 Equals `=`
-1:66 IntegerLiteral `1`
-1:68 CloseBrace `}`
-1:69 InterpolationEnd `}`
-1:70 InterpolatedStringText `!`
-1:71 InterpolatedStringEnd `"`
-1:73 InterpolatedStringStart `$"`
-1:75 InterpolatedStringEnd `"`
-2:1 StructKeyword `struct`
-2:8 Identifier `S`
-3:3 Identifier `ạ̇let`
-3:10 Identifier `c`
-3:12 Equals `=`
-3:16 IntegerLiteral `3`
-5:1 IntegerLiteral `1`
-5:2 DotDotEquals `..=`
-5:5 IntegerLiteral `3`
-5:7 IntegerLiteral `5`
-5:8 NumericSuffix `e`
-5:10 Identifier `x`
-5:11 Dot `.`
-5:12 Identifier `y`
-5:14 FloatLiteral `2.5`
-5:17 NumericSuffix `f`
-7:1 InterpolatedStringStart `$"`
-7:3 InterpolationStart `{`
-7:4 InterpolatedStringStart `$"`
-7:6 InterpolationStart `{`
-7:7 InterpolatedStringStart `$"`
-7:9 InterpolationStart `{`
-7:10 InterpolatedStringStart `$"`
-7:12 InterpolationStart `{`
-7:13 InterpolatedStringStart `$"`
-7:15 InterpolationStart `{`
-7:16 InterpolatedStringStart `$"`
-7:18 InterpolationStart `{`
-7:19 InterpolatedStringStart `$"`
-7:21 InterpolationStart `{`
-7:22 InterpolatedStringStart `$"`
-7:24 InterpolationStart `{`
-7:25 InterpolatedStringStart `$"`
-7:27 InterpolationStart `{`
-7:28 InterpolatedStringStart `$"`
-7:30 InterpolationStart `{`
-7:31 InterpolatedStringStart `$"`
-7:33 InterpolationStart `{`
-7:34 InterpolatedStringStart `$"`
-7:36 InterpolationStart `{`
-7:37 InterpolatedStringStart `$"`
-7:39 InterpolationStart `{`
-7:40 InterpolatedStringStart `$"`
-7:42 InterpolationStart `{`
-7:43 InterpolatedStringStart `$"`
-7:45 InterpolationStart `{`
-7:46 InterpolatedStringStart `$"`
-7:48 InterpolationStart `{`
-7:49 StringLiteral `$"{x}"`
-7:55 InterpolationEnd `}`
-7:56 InterpolatedStringEnd `"`
-7:57 InterpolationEnd `}`
-7:58 InterpolatedStringEnd `"`
-7:59 InterpolationEnd `}`
-7:60 InterpolatedStringEnd `"`
-7:61 InterpolationEnd `}`
-7:62 InterpolatedStringEnd `"`
-7:63 InterpolationEnd `}`
-7:64 InterpolatedStringEnd `"`
-7:65 InterpolationEnd `}`
-7:66 InterpolatedStringEnd `"`
-7:67 InterpolationEnd `}`
-7:68 InterpolatedStringEnd `"`
-7:69 InterpolationEnd `}`
-7:70 InterpolatedStringEnd `"`
-7:71 InterpolationEnd `}`
-7:72 InterpolatedStringEnd `"`
-7:73 InterpolationEnd `}`
-7:74 InterpolatedStringEnd `"`
-7:75 InterpolationEnd `}`
-7:76 InterpolatedStringEnd `"`
-7:77 InterpolationEnd `}`
-7:78 InterpolatedStringEnd `"`
-7:79 InterpolationEnd `}`
-7:80 InterpolatedStringEnd `"`
-7:81 EndOfFile
+2:9 InterpolatedStringEnd `"`
+2:11 InterpolatedStringStart `$"`
+2:13 InterpolationStart `{`
+2:14 Identifier `Point`
+2:20 OpenBrace `{`
+2:22 Identifier `x`
+2:24 Equals `=`
+2:26 IntegerLiteral `1`
+2:28 CloseBrace `}`
+2:29 InterpolationEnd `}`
+2:30 InterpolatedStringText `!`
+2:31 InterpolatedStringEnd `"`
+2:33 InterpolatedStringStart `$"`
+2:35 InterpolatedStringEnd `"`
+3:1 StructKeyword `struct`
+3:8 Identifier `S`
+4:3 Identifier `ạ̇let`
+4:10 Identifier `c`
+4:12 Equals `=`
+4:16 IntegerLiteral `3`
+6:1 IntegerLiteral `1`
+6:2 DotDotEquals `..=`
+6:5 IntegerLiteral `3`
+6:7 IntegerLiteral `5`
+6:8 NumericSuffix `e`
+6:10 Identifier `x`
+6:11 Dot `.`
+6:12 Identifier `y`
+6:14 FloatLiteral `2.5`
+6:17 NumericSuffix `f`
+8:1 InterpolatedStringStart `$"`
+8:3 InterpolationStart `{`
+8:4 InterpolatedStringStart `$"`
+8:6 InterpolationStart `{`
+8:7 InterpolatedStringStart `$"`
+8:9 InterpolationStart `{`
+8:10 InterpolatedStringStart `$"`
+8:12 InterpolationStart `{`
+8:13 InterpolatedStringStart `$"`
+8:15 InterpolationStart `{`
+8:16 InterpolatedStringStart `$"`
+8:18 InterpolationStart `{`
+8:19 InterpolatedStringStart `$"`
+8:21 InterpolationStart `{`
+8:22 InterpolatedStringStart `$"`
+8:24 InterpolationStart `{`
+8:25 InterpolatedStringStart `$"`
+8:27 InterpolationStart `{`
+8:28 InterpolatedStringStart `$"`
+8:30 InterpolationStart `{`
+8:31 InterpolatedStringStart `$"`
+8:33 InterpolationStart `{`
+8:34 InterpolatedStringStart `$"`
+8:36 InterpolationStart `{`
+8:37 InterpolatedStringStart `$"`
+8:39 InterpolationStart `{`
+8:40 InterpolatedStringStart `$"`
+8:42 InterpolationStart `{`
+8:43 InterpolatedStringStart `$"`
+8:45 InterpolationStart `{`
+8:46 InterpolatedStringStart `$"`
+8:48 InterpolationStart `{`
+8:49 StringLiteral `$"{x}"`
+8:55 InterpolationEnd `}`
+8:56 InterpolatedStringEnd `"`
+8:57 InterpolationEnd `}`
+8:58 InterpolatedStringEnd `"`
+8:59 InterpolationEnd `}`
+8:60 InterpolatedStringEnd `"`
+8:61 InterpolationEnd `}`
+8:62 InterpolatedStringEnd `"`
+8:63 InterpolationEnd `}`
+8:64 InterpolatedStringEnd `"`
+8:65 InterpolationEnd `}`
+8:66 InterpolatedStringEnd `"`
+8:67 InterpolationEnd `}`
+8:68 InterpolatedStringEnd `"`
+8:69 InterpolationEnd `}`
+8:70 InterpolatedStringEnd `"`
+8:71 InterpolationEnd `}`
+8:72 InterpolatedStringEnd `"`
+8:73 InterpolationEnd `}`
+8:74 InterpolatedStringEnd `"`
+8:75 InterpolationEnd `}`
+8:76 InterpolatedStringEnd `"`
+8:77 InterpolationEnd `}`
+8:78 InterpolatedStringEnd `"`
+8:79 InterpolationEnd `}`
+8:80 InterpolatedStringEnd `"`
+8:81 EndOfFile
 
 error BYN1003: unexpected character `̈́`
 
-  3 │  ̈́ạ̇let c = � 3
+  4 │  ̈́ạ̇let c = � 3
     │  ^
 
 error BYN1043: identifier `ạ̇let` is not in Unicode normalization form C
 
-  3 │  ̈́ạ̇let c = � 3
+  4 │  ̈́ạ̇let c = � 3
     │   ^^^^^^ same letters, different encoding
     │
   help: use the composed (NFC) form; identifiers that look the same must be byte-identical
-    │ 3 │  ̈́ạ̇let c = � 3
+    │ 4 │  ̈́ạ̇let c = � 3
     │   │   ++
 
 error BYN1003: unexpected character `\u{7}`
 
-  3 │  ̈́ạ̇let c = � 3
+  4 │  ̈́ạ̇let c = � 3
     │              ^
 
 error BYN1013: unterminated string literal
 
-  7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+  8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │       ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  7 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+  8 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"
     │                                                 ^^

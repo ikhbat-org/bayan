@@ -97,6 +97,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[71];
 static char* byn_cov_path;
@@ -109,8 +117,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -402,13 +412,13 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
     int64_t t4 = {0};
     byn_own_slot own_p_xs = {0};
 #line 14 "unique-checker-clean.byn"
-    (void)byn_cov[66]++;
+    (void)byn_cov_inc(&byn_cov[66]);
 #line 15 "unique-checker-clean.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "unique-checker-clean.byn"
     l0_total = INT64_C(0);
 #line 16 "unique-checker-clean.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 16 "unique-checker-clean.byn"
     t2 = (*(byn_own_read(&own_p_xs, "List<i64>", byn_file_0, 16), &p_xs));
 #line 16 "unique-checker-clean.byn"
@@ -423,7 +433,7 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
 #line 16 "unique-checker-clean.byn"
         l1_x = t2.ptr[t3];
 #line 16 "unique-checker-clean.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 16 "unique-checker-clean.byn"
         l0_total = byn_add_i64(l0_total, l1_x, byn_file_0, 16);
     continue_2:;
@@ -432,7 +442,7 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
     }
 break_1:;
 #line 17 "unique-checker-clean.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 17 "unique-checker-clean.byn"
     t4 = l0_total;
 #line 14 "unique-checker-clean.byn"
@@ -442,7 +452,7 @@ break_1:;
 #line 14 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 446 "main.c"
+#line 456 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -455,9 +465,9 @@ bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     byn_own_slot own_p_xs = {0};
     byn_own_slot own_l0_ys = {0};
 #line 20 "unique-checker-clean.byn"
-    (void)byn_cov[67]++;
+    (void)byn_cov_inc(&byn_cov[67]);
 #line 21 "unique-checker-clean.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 21 "unique-checker-clean.byn"
     t1 = (*bynh_chk_move_list_i64(&p_xs, &own_p_xs, byn_file_0, 21));
 #line 21 "unique-checker-clean.byn"
@@ -465,7 +475,7 @@ bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
 #line 21 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l0_ys, t1, &own_l0_ys, true, byn_file_0, 21);
 #line 22 "unique-checker-clean.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 22 "unique-checker-clean.byn"
     t3 = INT64_C(0);
 #line 22 "unique-checker-clean.byn"
@@ -480,7 +490,7 @@ bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
 #line 22 "unique-checker-clean.byn"
         l2_i = t3;
 #line 22 "unique-checker-clean.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 22 "unique-checker-clean.byn"
         (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l0_ys, "List<i64>", byn_file_0, 22), &l0_ys)), l2_i), bynh_chk_claim_list_i64(&l0_ys, byn_file_0, 22));
     continue_2:;
@@ -489,7 +499,7 @@ bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     }
 break_1:;
 #line 23 "unique-checker-clean.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 23 "unique-checker-clean.byn"
     t5 = (*bynh_chk_move_list_i64(&l0_ys, &own_l0_ys, byn_file_0, 23));
 #line 23 "unique-checker-clean.byn"
@@ -507,7 +517,7 @@ break_1:;
 #line 20 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 511 "main.c"
+#line 521 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -521,13 +531,13 @@ bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     byn_own_slot own_l0_items = {0};
     byn_own_slot own_l4_bag = {0};
 #line 26 "unique-checker-clean.byn"
-    (void)byn_cov[68]++;
+    (void)byn_cov_inc(&byn_cov[68]);
 #line 27 "unique-checker-clean.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 27 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l0_items, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l0_items, true, byn_file_0, 27);
 #line 28 "unique-checker-clean.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 28 "unique-checker-clean.byn"
     t2 = INT64_C(0);
 #line 28 "unique-checker-clean.byn"
@@ -542,7 +552,7 @@ bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
 #line 28 "unique-checker-clean.byn"
         l1_i = t2;
 #line 28 "unique-checker-clean.byn"
-        (void)byn_cov[10]++;
+        (void)byn_cov_inc(&byn_cov[10]);
 #line 28 "unique-checker-clean.byn"
         (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l0_items, "List<i64>", byn_file_0, 28), &l0_items)), l1_i), bynh_chk_claim_list_i64(&l0_items, byn_file_0, 28));
     continue_2:;
@@ -551,7 +561,7 @@ bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     }
 break_1:;
 #line 29 "unique-checker-clean.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 29 "unique-checker-clean.byn"
     t5 = (*bynh_chk_move_list_i64(&l0_items, &own_l0_items, byn_file_0, 29));
 #line 29 "unique-checker-clean.byn"
@@ -559,11 +569,11 @@ break_1:;
 #line 29 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Bag(&l4_bag, ((bynt_main__Bag){p_name, t5}), &own_l4_bag, true, byn_file_0, 29);
 #line 30 "unique-checker-clean.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 30 "unique-checker-clean.byn"
     (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l4_bag, "Bag", byn_file_0, 30), &l4_bag)).items, INT64_C(100)), bynh_chk_claim_list_i64(&l4_bag.items, byn_file_0, 30));
 #line 31 "unique-checker-clean.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 31 "unique-checker-clean.byn"
     t6 = (*bynh_chk_move_main__Bag(&l4_bag, &own_l4_bag, byn_file_0, 31));
 #line 31 "unique-checker-clean.byn"
@@ -581,13 +591,13 @@ break_1:;
 #line 27 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 585 "main.c"
+#line 595 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
     bynt_list_i64 l1_items = {0};
 #line 34 "unique-checker-clean.byn"
-    (void)byn_cov[69]++;
+    (void)byn_cov_inc(&byn_cov[69]);
 #line 35 "unique-checker-clean.byn"
     if (((p_p.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l1_items, p_p.u.items.items, NULL, false, byn_file_0, 35), true))) {
 #line 35 "unique-checker-clean.byn"
@@ -608,7 +618,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 612 "main.c"
+#line 622 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -692,17 +702,17 @@ void byn_main__main(void) {
     byn_own_slot own_l60_other = {0};
     byn_alloc* ctx0 = byn_context;
 #line 39 "unique-checker-clean.byn"
-    (void)byn_cov[70]++;
+    (void)byn_cov_inc(&byn_cov[70]);
 #line 40 "unique-checker-clean.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 40 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_list_i64(&l0_batches, ((bynt_list_list_i64){NULL, 0, 0, byn_context}), &own_l0_batches, true, byn_file_0, 40);
 #line 41 "unique-checker-clean.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 41 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l1_batch, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l1_batch, true, byn_file_0, 41);
 #line 42 "unique-checker-clean.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 42 "unique-checker-clean.byn"
     t3 = ((int32_t)0);
 #line 42 "unique-checker-clean.byn"
@@ -717,7 +727,7 @@ void byn_main__main(void) {
 #line 42 "unique-checker-clean.byn"
         l2_round = t3;
 #line 43 "unique-checker-clean.byn"
-        (void)byn_cov[17]++;
+        (void)byn_cov_inc(&byn_cov[17]);
 #line 43 "unique-checker-clean.byn"
         t6 = ((int32_t)0);
 #line 43 "unique-checker-clean.byn"
@@ -732,7 +742,7 @@ void byn_main__main(void) {
 #line 43 "unique-checker-clean.byn"
             l5_i = t6;
 #line 43 "unique-checker-clean.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
 #line 43 "unique-checker-clean.byn"
             (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l1_batch, "List<i64>", byn_file_0, 43), &l1_batch)), ((int64_t)byn_add_i32(byn_mul_i32(l2_round, ((int32_t)100), byn_file_0, 43), l5_i, byn_file_0, 43))), bynh_chk_claim_list_i64(&l1_batch, byn_file_0, 43));
         continue_4:;
@@ -741,7 +751,7 @@ void byn_main__main(void) {
         }
     break_3:;
 #line 44 "unique-checker-clean.byn"
-        (void)byn_cov[19]++;
+        (void)byn_cov_inc(&byn_cov[19]);
 #line 44 "unique-checker-clean.byn"
         t8 = (*bynh_chk_move_list_i64(&l1_batch, &own_l1_batch, byn_file_0, 44));
 #line 44 "unique-checker-clean.byn"
@@ -749,7 +759,7 @@ void byn_main__main(void) {
 #line 44 "unique-checker-clean.byn"
         (void)(bynh_add_list_list_i64(&(*(byn_own_read(&own_l0_batches, "List<List<i64>>", byn_file_0, 44), &l0_batches)), t8), bynh_chk_claim_list_list_i64(&l0_batches, byn_file_0, 44));
 #line 45 "unique-checker-clean.byn"
-        (void)byn_cov[20]++;
+        (void)byn_cov_inc(&byn_cov[20]);
 #line 45 "unique-checker-clean.byn"
         t9 = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 45 "unique-checker-clean.byn"
@@ -762,7 +772,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 47 "unique-checker-clean.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 47 "unique-checker-clean.byn"
     t10 = (*(byn_own_read(&own_l0_batches, "List<List<i64>>", byn_file_0, 47), &l0_batches)).len;
 #line 47 "unique-checker-clean.byn"
@@ -781,15 +791,15 @@ break_1:;
         byn_w_println(w);
     }
 #line 49 "unique-checker-clean.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 49 "unique-checker-clean.byn"
     l12_total = INT64_C(0);
 #line 50 "unique-checker-clean.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 50 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l13_xs, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l13_xs, true, byn_file_0, 50);
 #line 51 "unique-checker-clean.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 51 "unique-checker-clean.byn"
     t15 = ((int32_t)0);
 #line 51 "unique-checker-clean.byn"
@@ -804,11 +814,11 @@ break_1:;
 #line 51 "unique-checker-clean.byn"
         l14_round = t15;
 #line 52 "unique-checker-clean.byn"
-        (void)byn_cov[25]++;
+        (void)byn_cov_inc(&byn_cov[25]);
 #line 52 "unique-checker-clean.byn"
         (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l13_xs, "List<i64>", byn_file_0, 52), &l13_xs)), ((int64_t)l14_round)), bynh_chk_claim_list_i64(&l13_xs, byn_file_0, 52));
 #line 53 "unique-checker-clean.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 53 "unique-checker-clean.byn"
         t17 = (*bynh_chk_move_list_i64(&l13_xs, &own_l13_xs, byn_file_0, 53));
 #line 53 "unique-checker-clean.byn"
@@ -820,7 +830,7 @@ break_1:;
 #line 53 "unique-checker-clean.byn"
         (void)bynh_chk_set_list_i64(&l13_xs, t18, &own_l13_xs, true, byn_file_0, 53);
 #line 54 "unique-checker-clean.byn"
-        (void)byn_cov[27]++;
+        (void)byn_cov_inc(&byn_cov[27]);
 #line 54 "unique-checker-clean.byn"
         t19 = l12_total;
 #line 54 "unique-checker-clean.byn"
@@ -833,7 +843,7 @@ break_1:;
     }
 break_5:;
 #line 56 "unique-checker-clean.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 56 "unique-checker-clean.byn"
     t22 = (*(byn_own_read(&own_l13_xs, "List<i64>", byn_file_0, 56), &l13_xs)).len;
 #line 56 "unique-checker-clean.byn"
@@ -854,11 +864,11 @@ break_5:;
         byn_w_println(w);
     }
 #line 58 "unique-checker-clean.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 58 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Bag(&l23_bag, byn_main__pack(BYN_STR("bag", 3), INT64_C(30)), &own_l23_bag, true, byn_file_0, 58);
 #line 59 "unique-checker-clean.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 59 "unique-checker-clean.byn"
     {
         uint8_t wb[256];
@@ -872,11 +882,11 @@ break_5:;
         byn_w_println(w);
     }
 #line 61 "unique-checker-clean.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 61 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Bag(&l24_owner, ((bynt_main__Bag){BYN_STR("owner", 5), ((bynt_list_i64){NULL, 0, 0, byn_context})}), &own_l24_owner, true, byn_file_0, 61);
 #line 62 "unique-checker-clean.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 62 "unique-checker-clean.byn"
     t26 = ((int32_t)0);
 #line 62 "unique-checker-clean.byn"
@@ -891,7 +901,7 @@ break_5:;
 #line 62 "unique-checker-clean.byn"
         l25_i = t26;
 #line 62 "unique-checker-clean.byn"
-        (void)byn_cov[33]++;
+        (void)byn_cov_inc(&byn_cov[33]);
 #line 62 "unique-checker-clean.byn"
         (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l24_owner, "Bag", byn_file_0, 62), &l24_owner)).items, ((int64_t)l25_i)), bynh_chk_claim_list_i64(&l24_owner.items, byn_file_0, 62));
     continue_8:;
@@ -900,7 +910,7 @@ break_5:;
     }
 break_7:;
 #line 63 "unique-checker-clean.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 63 "unique-checker-clean.byn"
     t29 = (*(byn_own_read(&own_l24_owner, "Bag", byn_file_0, 63), &l24_owner)).items;
 #line 63 "unique-checker-clean.byn"
@@ -908,11 +918,11 @@ break_7:;
 #line 63 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l28_taken, t29, &own_l28_taken, true, byn_file_0, 63);
 #line 64 "unique-checker-clean.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 64 "unique-checker-clean.byn"
     (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l24_owner, "Bag", byn_file_0, 64), &l24_owner)).items, INT64_C(7)), bynh_chk_claim_list_i64(&l24_owner.items, byn_file_0, 64));
 #line 65 "unique-checker-clean.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 65 "unique-checker-clean.byn"
     t30 = (*(byn_own_read(&own_l28_taken, "List<i64>", byn_file_0, 65), &l28_taken)).len;
 #line 65 "unique-checker-clean.byn"
@@ -927,11 +937,11 @@ break_7:;
         byn_w_println(w);
     }
 #line 67 "unique-checker-clean.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 67 "unique-checker-clean.byn"
     (void)bynh_chk_set_map_str_i64(&l31_counts, ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL}), &own_l31_counts, true, byn_file_0, 67);
 #line 68 "unique-checker-clean.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 68 "unique-checker-clean.byn"
     t33 = ((int32_t)0);
 #line 68 "unique-checker-clean.byn"
@@ -946,7 +956,7 @@ break_7:;
 #line 68 "unique-checker-clean.byn"
         l32_i = t33;
 #line 68 "unique-checker-clean.byn"
-        (void)byn_cov[39]++;
+        (void)byn_cov_inc(&byn_cov[39]);
 #line 68 "unique-checker-clean.byn"
         t35 = byn_strbuf_temp(byn_context);
 #line 68 "unique-checker-clean.byn"
@@ -970,14 +980,14 @@ break_7:;
     }
 break_9:;
 #line 69 "unique-checker-clean.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 69 "unique-checker-clean.byn"
     t37 = bynh_index_map_str_i64((*(byn_own_read(&own_l31_counts, "Map<string, i64>", byn_file_0, 69), &l31_counts)), BYN_STR("k0", 2), byn_file_0, 69);
 #line 69 "unique-checker-clean.byn"
     (*bynh_slot_map_str_i64(&(*(byn_own_read(&own_l31_counts, "Map<string, i64>", byn_file_0, 69), &l31_counts)), BYN_STR("k0", 2), ((int64_t){0}))) = byn_add_i64(t37, INT64_C(1), byn_file_0, 69);
     bynh_chk_claim_map_str_i64(&l31_counts, byn_file_0, 69);
 #line 70 "unique-checker-clean.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 70 "unique-checker-clean.byn"
     t39 = (*bynh_chk_move_map_str_i64(&l31_counts, &own_l31_counts, byn_file_0, 70));
 #line 70 "unique-checker-clean.byn"
@@ -985,7 +995,7 @@ break_9:;
 #line 70 "unique-checker-clean.byn"
     (void)bynh_chk_set_map_str_i64(&l38_moved, t39, &own_l38_moved, true, byn_file_0, 70);
 #line 71 "unique-checker-clean.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 71 "unique-checker-clean.byn"
     t40 = (*(byn_own_read(&own_l38_moved, "Map<string, i64>", byn_file_0, 71), &l38_moved)).h.live;
 #line 71 "unique-checker-clean.byn"
@@ -1000,11 +1010,11 @@ break_9:;
         byn_w_println(w);
     }
 #line 73 "unique-checker-clean.byn"
-    (void)byn_cov[43]++;
+    (void)byn_cov_inc(&byn_cov[43]);
 #line 73 "unique-checker-clean.byn"
     (void)bynh_chk_set_strbuf(&l41_sb, byn_strbuf_grow(byn_context), &own_l41_sb, true, byn_file_0, 73);
 #line 74 "unique-checker-clean.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 74 "unique-checker-clean.byn"
     t43 = ((int32_t)0);
 #line 74 "unique-checker-clean.byn"
@@ -1019,7 +1029,7 @@ break_9:;
 #line 74 "unique-checker-clean.byn"
         l42_i = t43;
 #line 74 "unique-checker-clean.byn"
-        (void)byn_cov[45]++;
+        (void)byn_cov_inc(&byn_cov[45]);
 #line 74 "unique-checker-clean.byn"
         (void)(byn_w_str(&(*(byn_own_read(&own_l41_sb, "StrBuf", byn_file_0, 74), &l41_sb)), BYN_STR("abc", 3)), bynh_chk_claim_strbuf(&l41_sb, byn_file_0, 74));
     continue_12:;
@@ -1028,7 +1038,7 @@ break_9:;
     }
 break_11:;
 #line 75 "unique-checker-clean.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 75 "unique-checker-clean.byn"
     {
         byn_writer* w = &(*(byn_own_read(&own_l41_sb, "StrBuf", byn_file_0, 75), &l41_sb));
@@ -1038,7 +1048,7 @@ break_11:;
         bynh_chk_claim_strbuf(w, byn_file_0, 75);
     }
 #line 76 "unique-checker-clean.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 76 "unique-checker-clean.byn"
     t46 = (*bynh_chk_move_strbuf(&l41_sb, &own_l41_sb, byn_file_0, 76));
 #line 76 "unique-checker-clean.byn"
@@ -1046,7 +1056,7 @@ break_11:;
 #line 76 "unique-checker-clean.byn"
     (void)bynh_chk_set_strbuf(&l45_text, t46, &own_l45_text, true, byn_file_0, 76);
 #line 77 "unique-checker-clean.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 77 "unique-checker-clean.byn"
     {
         uint8_t wb[256];
@@ -1057,23 +1067,23 @@ break_11:;
         byn_w_println(w);
     }
 #line 79 "unique-checker-clean.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 79 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Payload(&l47_p, ((byn_main_Payload){.tag = 0, .u.items = {((bynt_list_i64){NULL, 0, 0, byn_context})}}), &own_l47_p, true, byn_file_0, 79);
 #line 80 "unique-checker-clean.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 80 "unique-checker-clean.byn"
     (void)bynh_chk_set_list_i64(&l48_inner, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l48_inner, true, byn_file_0, 80);
 #line 81 "unique-checker-clean.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 81 "unique-checker-clean.byn"
     (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l48_inner, "List<i64>", byn_file_0, 81), &l48_inner)), INT64_C(1)), bynh_chk_claim_list_i64(&l48_inner, byn_file_0, 81));
 #line 82 "unique-checker-clean.byn"
-    (void)byn_cov[52]++;
+    (void)byn_cov_inc(&byn_cov[52]);
 #line 82 "unique-checker-clean.byn"
     (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l48_inner, "List<i64>", byn_file_0, 82), &l48_inner)), INT64_C(2)), bynh_chk_claim_list_i64(&l48_inner, byn_file_0, 82));
 #line 83 "unique-checker-clean.byn"
-    (void)byn_cov[53]++;
+    (void)byn_cov_inc(&byn_cov[53]);
 #line 83 "unique-checker-clean.byn"
     t49 = (*bynh_chk_move_list_i64(&l48_inner, &own_l48_inner, byn_file_0, 83));
 #line 83 "unique-checker-clean.byn"
@@ -1085,7 +1095,7 @@ break_11:;
 #line 83 "unique-checker-clean.byn"
     (void)bynh_chk_set_main__Payload(&l47_p, t50, &own_l47_p, true, byn_file_0, 83);
 #line 84 "unique-checker-clean.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov_inc(&byn_cov[54]);
 #line 84 "unique-checker-clean.byn"
     {
         uint8_t wb[256];
@@ -1096,11 +1106,11 @@ break_11:;
         byn_w_println(w);
     }
 #line 86 "unique-checker-clean.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov_inc(&byn_cov[55]);
 #line 86 "unique-checker-clean.byn"
     l51_kept = INT64_C(0);
 #line 87 "unique-checker-clean.byn"
-    (void)byn_cov[56]++;
+    (void)byn_cov_inc(&byn_cov[56]);
 #line 87 "unique-checker-clean.byn"
     t53 = ((int32_t)0);
 #line 87 "unique-checker-clean.byn"
@@ -1115,20 +1125,20 @@ break_11:;
 #line 87 "unique-checker-clean.byn"
         l52_round = t53;
 #line 88 "unique-checker-clean.byn"
-        (void)byn_cov[57]++;
+        (void)byn_cov_inc(&byn_cov[57]);
 #line 88 "unique-checker-clean.byn"
         (void)bynh_chk_set_arena(&l55_arena, byn_arena_new(), &own_l55_arena, true, byn_file_0, 88);
 #line 89 "unique-checker-clean.byn"
-        (void)byn_cov[58]++;
+        (void)byn_cov_inc(&byn_cov[58]);
 #line 89 "unique-checker-clean.byn"
         ctx0 = byn_context;
         byn_context = byn_arena_alloc((*(byn_own_read(&own_l55_arena, "Arena", byn_file_0, 89), &l55_arena)));
 #line 90 "unique-checker-clean.byn"
-        (void)byn_cov[59]++;
+        (void)byn_cov_inc(&byn_cov[59]);
 #line 90 "unique-checker-clean.byn"
         (void)bynh_chk_set_list_i64(&l56_local, ((bynt_list_i64){NULL, 0, 0, byn_context}), &own_l56_local, true, byn_file_0, 90);
 #line 91 "unique-checker-clean.byn"
-        (void)byn_cov[60]++;
+        (void)byn_cov_inc(&byn_cov[60]);
 #line 91 "unique-checker-clean.byn"
         t58 = ((int32_t)0);
 #line 91 "unique-checker-clean.byn"
@@ -1143,7 +1153,7 @@ break_11:;
 #line 91 "unique-checker-clean.byn"
             l57_i = t58;
 #line 91 "unique-checker-clean.byn"
-            (void)byn_cov[61]++;
+            (void)byn_cov_inc(&byn_cov[61]);
 #line 91 "unique-checker-clean.byn"
             (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l56_local, "List<i64>", byn_file_0, 91), &l56_local)), ((int64_t)l57_i)), bynh_chk_claim_list_i64(&l56_local, byn_file_0, 91));
         continue_16:;
@@ -1152,7 +1162,7 @@ break_11:;
         }
     break_15:;
 #line 92 "unique-checker-clean.byn"
-        (void)byn_cov[62]++;
+        (void)byn_cov_inc(&byn_cov[62]);
 #line 92 "unique-checker-clean.byn"
         t61 = (*bynh_chk_move_list_i64(&l56_local, &own_l56_local, byn_file_0, 92));
 #line 92 "unique-checker-clean.byn"
@@ -1160,11 +1170,11 @@ break_11:;
 #line 92 "unique-checker-clean.byn"
         (void)bynh_chk_set_list_i64(&l60_other, t61, &own_l60_other, true, byn_file_0, 92);
 #line 93 "unique-checker-clean.byn"
-        (void)byn_cov[63]++;
+        (void)byn_cov_inc(&byn_cov[63]);
 #line 93 "unique-checker-clean.byn"
         (void)(bynh_add_list_i64(&(*(byn_own_read(&own_l60_other, "List<i64>", byn_file_0, 93), &l60_other)), ((int64_t)l52_round)), bynh_chk_claim_list_i64(&l60_other, byn_file_0, 93));
 #line 94 "unique-checker-clean.byn"
-        (void)byn_cov[64]++;
+        (void)byn_cov_inc(&byn_cov[64]);
 #line 94 "unique-checker-clean.byn"
         t62 = l51_kept;
 #line 94 "unique-checker-clean.byn"
@@ -1186,7 +1196,7 @@ break_11:;
     }
 break_13:;
 #line 97 "unique-checker-clean.byn"
-    (void)byn_cov[65]++;
+    (void)byn_cov_inc(&byn_cov[65]);
 #line 97 "unique-checker-clean.byn"
     {
         uint8_t wb[256];
@@ -1221,7 +1231,7 @@ break_13:;
 #line 40 "unique-checker-clean.byn"
     bynh_rel_list_list_i64(&l0_batches);
 }
-#line 1225 "main.c"
+#line 1235 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

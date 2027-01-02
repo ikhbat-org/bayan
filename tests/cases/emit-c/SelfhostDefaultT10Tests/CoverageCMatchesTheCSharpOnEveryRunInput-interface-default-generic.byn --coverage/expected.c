@@ -69,8 +69,16 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -81,8 +89,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -112,11 +122,11 @@ void byn_main__main(void) {
     bynt_main__Wrapper__str l2_v = {0};
     byn_str t3 = {0};
 #line 13 "interface-default-generic.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 13 "interface-default-generic.byn"
     l0_w = ((bynt_main__Wrapper__i32){((int32_t)1), INT64_C(5)});
 #line 14 "interface-default-generic.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 14 "interface-default-generic.byn"
     t1 = byn_main__Wrapper__i32__describe(&l0_w);
 #line 14 "interface-default-generic.byn"
@@ -124,11 +134,11 @@ void byn_main__main(void) {
 #line 14 "interface-default-generic.byn"
     byn_str_release(&t1);
 #line 15 "interface-default-generic.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 15 "interface-default-generic.byn"
     l2_v = ((bynt_main__Wrapper__str){BYN_STR("x", 1), INT64_C(7)});
 #line 16 "interface-default-generic.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 16 "interface-default-generic.byn"
     t3 = byn_main__Wrapper__str__describe(&l2_v);
 #line 16 "interface-default-generic.byn"
@@ -136,20 +146,20 @@ void byn_main__main(void) {
 #line 16 "interface-default-generic.byn"
     byn_str_release(&t3);
 }
-#line 140 "main.c"
+#line 150 "main.c"
 
 int64_t byn_main__Wrapper__i32__area(bynt_main__Wrapper__i32* self) {
 #line 10 "interface-default-generic.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 148 "main.c"
+#line 158 "main.c"
 
 byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
     byn_writer t0 = {0};
 #line 3 "interface-default-generic.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 3 "interface-default-generic.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
@@ -163,20 +173,20 @@ byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_text(t0);
 }
-#line 167 "main.c"
+#line 177 "main.c"
 
 int64_t byn_main__Wrapper__str__area(bynt_main__Wrapper__str* self) {
 #line 10 "interface-default-generic.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 175 "main.c"
+#line 185 "main.c"
 
 byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
     byn_writer t0 = {0};
 #line 3 "interface-default-generic.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 3 "interface-default-generic.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
@@ -190,7 +200,7 @@ byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_text(t0);
 }
-#line 194 "main.c"
+#line 204 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[9];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -95,43 +105,43 @@ void byn_main__main(void) {
     byn_str l1_name = {0};
     byn_str l2_rel = {0};
 #line 2 "path-outlives-source.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 3 "path-outlives-source.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "path-outlives-source.byn"
     l0_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 4 "path-outlives-source.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "path-outlives-source.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("/a/b.txt", 8));
 #line 5 "path-outlives-source.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 5 "path-outlives-source.byn"
     l1_name = byn_path_file_name(byn_strbuf_str(l0_buf), byn_context);
 #line 6 "path-outlives-source.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 6 "path-outlives-source.byn"
     l2_rel = byn_path_relative(BYN_STR("/a", 2), byn_strbuf_str(l0_buf), byn_context, byn_file_0, 6);
 #line 7 "path-outlives-source.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 7 "path-outlives-source.byn"
     (void)(l0_buf.len = 0);
 #line 8 "path-outlives-source.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 8 "path-outlives-source.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("/other", 6));
 #line 9 "path-outlives-source.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 9 "path-outlives-source.byn"
     (void)byn_print(((byn_builtin_Stream)0), l1_name);
 #line 10 "path-outlives-source.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 10 "path-outlives-source.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_rel);
 #line 3 "path-outlives-source.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 135 "main.c"
+#line 145 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,2 +1,2 @@
 == locals
-main: input t t bytes t
+main: input t t bytes t t

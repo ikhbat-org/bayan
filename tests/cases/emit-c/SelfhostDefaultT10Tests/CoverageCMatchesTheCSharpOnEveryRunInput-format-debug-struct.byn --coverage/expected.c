@@ -87,6 +87,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[6];
 static char* byn_cov_path;
@@ -99,8 +107,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -210,11 +220,11 @@ static void bynh_debug_main__Point(byn_writer* w, bynt_main__Point v) {
 void byn_main__main(void) {
     bynt_main__P l0_p = {0};
 #line 24 "format-debug-struct.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 24 "format-debug-struct.byn"
     l0_p = ((bynt_main__P){INT64_C(1), ((bynt_main__Inner){BYN_STR("a\042b", 3), UINT32_C(122)}), ((bynt_opt_bool){0})});
 #line 25 "format-debug-struct.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 25 "format-debug-struct.byn"
     {
         uint8_t wb[256];
@@ -224,19 +234,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 26 "format-debug-struct.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 26 "format-debug-struct.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 26};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("[", 1));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 26}; byn_writer* sw = &sv; bynh_debug_main__Empty(sw, ((bynt_main__Empty){0})); bynh_w_padded(w, (byn_str){sb, sv.len}, 10, 32u, 0); }
+        { byn_writer sv = byn_strbuf_temp(&byn_general); byn_writer* sw = &sv; bynh_debug_main__Empty(sw, ((bynt_main__Empty){0})); bynh_w_padded(w, byn_strbuf_text(sv), 10, 32u, 0); byn_strbuf_release(&sv); }
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }
 #line 27 "format-debug-struct.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 27 "format-debug-struct.byn"
     {
         uint8_t wb[256];
@@ -248,13 +258,13 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 252 "main.c"
+#line 262 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 19 "format-debug-struct.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 20 "format-debug-struct.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 20 "format-debug-struct.byn"
     {
         byn_writer* w = &(*p_b);
@@ -267,7 +277,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 271 "main.c"
+#line 281 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

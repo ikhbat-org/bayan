@@ -1,45 +1,45 @@
-2:1 InterpolatedStringStart `$"`
-2:3 InterpolatedStringText `�pen `
-2:8 InterpolationStart `{`
-2:9 Identifier `x`
-2:10 StringLiteral `";`
-3:2 IntegerLiteral `0b1`
-3:5 NumericSuffix `m`
-3:7 Identifier `s`
-4:2 EndOfFile
+3:1 InterpolatedStringStart `$"`
+3:3 InterpolatedStringText `�pen `
+3:8 InterpolationStart `{`
+3:9 Identifier `x`
+3:10 StringLiteral `";`
+4:2 IntegerLiteral `0b1`
+4:5 NumericSuffix `m`
+4:7 Identifier `s`
+5:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  2 │ $"�pen {x";
+  3 │ $"�pen {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0xF7)
 
-  2 │ $"�pen {x";
+  3 │ $"�pen {x";
     │   ^
 
 error BYN1013: unterminated string literal
 
-  2 │ $"�pen {x";
+  3 │ $"�pen {x";
     │          ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
 error BYN1004: source is not valid UTF-8 (byte 0x94)
 
-  3 │ �0b1m�s
+  4 │ �0b1m�s
     │ ^
 
 error BYN1034: unit suffix `m` is not allowed on a binary literal
 
-  3 │ �0b1m�s
+  4 │ �0b1m�s
     │     ^
     │
   help: write the value in decimal, or convert it with T(x), where T is the unit type
 
 error BYN1003: unexpected character `\u{16}`
 
-  3 │ �0b1m�s
+  4 │ �0b1m�s
     │      ^

@@ -22,7 +22,7 @@
 4:2 Identifier `oted`
 4:6 StringLiteral `"`
 5:3 RawStringLiteral `""" c"text" u16"wide" "\n\r �"{" `
-6:8 EndOfFile
+7:7 EndOfFile
 
 error BYN1023: empty char literal
 
@@ -57,5 +57,5 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0xE9)
 
-  6 │ � �"{" 
-    │   ^
+  7 │  �"{" 
+    │  ^

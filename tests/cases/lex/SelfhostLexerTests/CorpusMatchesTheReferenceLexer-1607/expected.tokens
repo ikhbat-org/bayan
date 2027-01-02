@@ -87,7 +87,7 @@
 2:87 ErrdeferKeyword `errdefer`
 2:96 UsingKeyword `using`
 2:102 ContextKeyword `context`
-6:1 EndOfFile
+7:1 EndOfFile
 
 error BYN1017: interpolated strings are nested too deeply
 

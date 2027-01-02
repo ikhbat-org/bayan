@@ -18,7 +18,7 @@
 3:1 Identifier `macro`
 3:7 Identifier `select`
 3:14 BecomeKeyword `become`
-6:1 EndOfFile
+7:1 EndOfFile
 
 error BYN1043: identifier `ȧ` is not in Unicode normalization form C
 

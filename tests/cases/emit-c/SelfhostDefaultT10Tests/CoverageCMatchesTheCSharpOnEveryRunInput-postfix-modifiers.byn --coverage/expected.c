@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[20];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -99,16 +109,16 @@ int64_t byn_main__Counter__touch(bynt_main__Counter* self);
 
 void byn_main__check(int64_t p_n) {
 #line 10 "postfix-modifiers.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 11 "postfix-modifiers.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 11 "postfix-modifiers.byn"
-    if (((p_n < INT64_C(0)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_n < INT64_C(0)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 11 "postfix-modifiers.byn"
         return;
     }
 #line 12 "postfix-modifiers.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 12 "postfix-modifiers.byn"
     {
         uint8_t wb[256];
@@ -119,7 +129,7 @@ void byn_main__check(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 123 "main.c"
+#line 133 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Counter l0_counter = {0};
@@ -127,11 +137,11 @@ void byn_main__main(void) {
     int32_t t2 = {0};
     int32_t t3 = {0};
 #line 15 "postfix-modifiers.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 15 "postfix-modifiers.byn"
     l0_counter = ((bynt_main__Counter){INT64_C(0)});
 #line 16 "postfix-modifiers.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 16 "postfix-modifiers.byn"
     if (false) {
 #line 16 "postfix-modifiers.byn"
@@ -145,7 +155,7 @@ void byn_main__main(void) {
         }
     }
 #line 17 "postfix-modifiers.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 17 "postfix-modifiers.byn"
     {
         uint8_t wb[256];
@@ -156,7 +166,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 18 "postfix-modifiers.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 18 "postfix-modifiers.byn"
     if (true) {
 #line 18 "postfix-modifiers.byn"
@@ -170,7 +180,7 @@ void byn_main__main(void) {
         }
     }
 #line 19 "postfix-modifiers.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 19 "postfix-modifiers.byn"
     {
         uint8_t wb[256];
@@ -181,15 +191,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 20 "postfix-modifiers.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 20 "postfix-modifiers.byn"
     (void)byn_main__check(INT64_C(-1));
 #line 21 "postfix-modifiers.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 21 "postfix-modifiers.byn"
     (void)byn_main__check(INT64_C(2));
 #line 22 "postfix-modifiers.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 22 "postfix-modifiers.byn"
     t2 = ((int32_t)0);
 #line 22 "postfix-modifiers.byn"
@@ -204,14 +214,14 @@ void byn_main__main(void) {
 #line 22 "postfix-modifiers.byn"
         l1_i = t2;
 #line 23 "postfix-modifiers.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "postfix-modifiers.byn"
-        if (((l1_i == ((int32_t)3)) ? (byn_cov[13]++, true) : (byn_cov[14]++, false))) {
+        if (((l1_i == ((int32_t)3)) ? (byn_cov_inc(&byn_cov[13]), true) : (byn_cov_inc(&byn_cov[14]), false))) {
 #line 23 "postfix-modifiers.byn"
             goto break_1;
         }
 #line 24 "postfix-modifiers.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 24 "postfix-modifiers.byn"
         {
             uint8_t wb[256];
@@ -227,21 +237,21 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 231 "main.c"
+#line 241 "main.c"
 
 int64_t byn_main__Counter__touch(bynt_main__Counter* self) {
 #line 4 "postfix-modifiers.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 5 "postfix-modifiers.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 5 "postfix-modifiers.byn"
     (*self).calls = byn_add_i64((*self).calls, INT64_C(1), byn_file_0, 5);
 #line 6 "postfix-modifiers.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 6 "postfix-modifiers.byn"
     return (*self).calls;
 }
-#line 245 "main.c"
+#line 255 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

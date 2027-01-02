@@ -28,7 +28,7 @@
 4:7 CloseBracket `]`
 4:9 OpenBrace `{`
 4:11 CloseBrace `}`
-5:4 EndOfFile
+6:2 EndOfFile
 
 error BYN1043: identifier `café` is not in Unicode normalization form C
 

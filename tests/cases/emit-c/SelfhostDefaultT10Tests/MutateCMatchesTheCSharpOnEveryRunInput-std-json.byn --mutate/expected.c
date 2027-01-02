@@ -3097,15 +3097,16 @@ void byn_main__show(byn_str p_text) {
     byn_err l5_e = {0};
     byn_err l6_e = {0};
     byn_std_json_JsonValue l7_v = {0};
-    bynt_list_std_json__JsonMember l8_members = {0};
-    bynt_std_json__JsonMember l9_m = {0};
-    bynt_list_std_json__JsonMember t10 = {0};
-    int64_t t11 = {0};
-    byn_str l12_name = {0};
-    byn_err t13 = {0};
-    byn_str t14 = {0};
-    byn_err t15 = {0};
-    byn_str t16 = {0};
+    byn_std_json_JsonValue t8 = {0};
+    bynt_list_std_json__JsonMember l9_members = {0};
+    bynt_std_json__JsonMember l10_m = {0};
+    bynt_list_std_json__JsonMember t11 = {0};
+    int64_t t12 = {0};
+    byn_str l13_name = {0};
+    byn_err t14 = {0};
+    byn_str t15 = {0};
+    byn_err t16 = {0};
+    byn_str t17 = {0};
 #line 5 "std-json.byn"
     t1 = byn_std_json__Json__parse(p_text, &t2);
 #line 5 "std-json.byn"
@@ -3176,24 +3177,28 @@ void byn_main__show(byn_str p_text) {
 #line 5 "std-json.byn"
     l0_parsed = t2;
 #line 16 "std-json.byn"
-    l7_v = l0_parsed;
+    t8 = l0_parsed;
+#line 16 "std-json.byn"
+    l0_parsed = (byn_std_json_JsonValue){0};
+#line 16 "std-json.byn"
+    l7_v = t8;
 #line 17 "std-json.byn"
-    if (((l7_v.tag == ((int32_t)5)) && ((l8_members = l7_v.u.object.members), true))) {
+    if (((l7_v.tag == ((int32_t)5)) && ((l9_members = l7_v.u.object.members), true))) {
 #line 18 "std-json.byn"
-        t10 = l8_members;
+        t11 = l9_members;
 #line 18 "std-json.byn"
-        t11 = INT64_C(0);
+        t12 = INT64_C(0);
 #line 18 "std-json.byn"
         for (;;) {
 #line 18 "std-json.byn"
-            if ((!(t11 < t10.len))) {
+            if ((!(t12 < t11.len))) {
 #line 18 "std-json.byn"
                 goto break_2;
             }
 #line 18 "std-json.byn"
-            l9_m = t10.ptr[t11];
+            l10_m = t11.ptr[t12];
 #line 19 "std-json.byn"
-            if ((byn_mutant_is(502) ? ((byn_mutant_is(503) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) || ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))) : ((byn_mutant_is(503) ? (!byn_str_eq(l9_m.key, BYN_STR("name", 4))) : byn_str_eq(l9_m.key, BYN_STR("name", 4))) && ((l9_m.value.tag == ((int32_t)3)) && ((l12_name = l9_m.value.u.text.value), true))))) {
+            if ((byn_mutant_is(502) ? ((byn_mutant_is(503) ? (!byn_str_eq(l10_m.key, BYN_STR("name", 4))) : byn_str_eq(l10_m.key, BYN_STR("name", 4))) || ((l10_m.value.tag == ((int32_t)3)) && ((l13_name = l10_m.value.u.text.value), true))) : ((byn_mutant_is(503) ? (!byn_str_eq(l10_m.key, BYN_STR("name", 4))) : byn_str_eq(l10_m.key, BYN_STR("name", 4))) && ((l10_m.value.tag == ((int32_t)3)) && ((l13_name = l10_m.value.u.text.value), true))))) {
 #line 19 "std-json.byn"
                 if (byn_mutant_is(504)) {
                 } else {
@@ -3204,7 +3209,7 @@ void byn_main__show(byn_str p_text) {
                             byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_2, 19};
                             byn_writer* w = &wv;
                             byn_w_str(w, BYN_STR("name: ", 6));
-                            byn_w_str(w, l12_name);
+                            byn_w_str(w, l13_name);
                             byn_w_println(w);
                         }
                     }
@@ -3212,7 +3217,7 @@ void byn_main__show(byn_str p_text) {
             }
         continue_3:;
 #line 18 "std-json.byn"
-            t11 = byn_addw_i64(t11, INT64_C(1));
+            t12 = byn_addw_i64(t12, INT64_C(1));
         }
     break_2:;
     }
@@ -3221,14 +3226,14 @@ void byn_main__show(byn_str p_text) {
     } else {
         {
 #line 22 "std-json.byn"
-            t13 = byn_std_json__Json__encode(l7_v, ((int32_t)0), &t14);
+            t14 = byn_std_json__Json__encode(l7_v, ((int32_t)0), &t15);
 #line 22 "std-json.byn"
-            if ((!(t13.code == ((uint32_t)0)))) {
+            if ((!(t14.code == ((uint32_t)0)))) {
 #line 22 "std-json.byn"
-                t14 = BYN_STR("not encodable", 13);
+                t15 = BYN_STR("not encodable", 13);
             }
 #line 22 "std-json.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t14);
+            (void)byn_print(((byn_builtin_Stream)0), t15);
         }
     }
 #line 23 "std-json.byn"
@@ -3236,20 +3241,22 @@ void byn_main__show(byn_str p_text) {
     } else {
         {
 #line 23 "std-json.byn"
-            t15 = byn_std_json__Json__encode(l7_v, (byn_mutant_is(507) ? ((int32_t)3) : (byn_mutant_is(508) ? ((int32_t)1) : ((int32_t)2))), &t16);
+            t16 = byn_std_json__Json__encode(l7_v, (byn_mutant_is(507) ? ((int32_t)3) : (byn_mutant_is(508) ? ((int32_t)1) : ((int32_t)2))), &t17);
 #line 23 "std-json.byn"
-            if ((!(t15.code == ((uint32_t)0)))) {
+            if ((!(t16.code == ((uint32_t)0)))) {
 #line 23 "std-json.byn"
-                t16 = BYN_STR("not encodable", 13);
+                t17 = BYN_STR("not encodable", 13);
             }
 #line 23 "std-json.byn"
-            (void)byn_print(((byn_builtin_Stream)0), t16);
+            (void)byn_print(((byn_builtin_Stream)0), t17);
         }
     }
 #line 16 "std-json.byn"
     bynh_rel_std_json__JsonValue(&l7_v);
+#line 5 "std-json.byn"
+    bynh_rel_std_json__JsonValue(&l0_parsed);
 }
-#line 3253 "main.c"
+#line 3260 "main.c"
 
 void byn_main__main(void) {
 #line 27 "std-json.byn"
@@ -3277,7 +3284,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 3281 "main.c"
+#line 3288 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

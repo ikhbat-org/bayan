@@ -72,6 +72,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[30];
 static char* byn_cov_path;
@@ -84,8 +92,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -151,13 +161,13 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     int64_t t5 = {0};
     byn_str t6 = {0};
 #line 1 "list-remove-forms.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 2 "list-remove-forms.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "list-remove-forms.byn"
     l0_line = byn_strbuf_grow(byn_context);
 #line 3 "list-remove-forms.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "list-remove-forms.byn"
     t2 = p_xs;
 #line 3 "list-remove-forms.byn"
@@ -172,7 +182,7 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
 #line 3 "list-remove-forms.byn"
         l1_x = t2.ptr[t3];
 #line 3 "list-remove-forms.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "list-remove-forms.byn"
         {
             byn_writer* w = &l0_line;
@@ -187,7 +197,7 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     }
 break_1:;
 #line 4 "list-remove-forms.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "list-remove-forms.byn"
     t4 = byn_strbuf_temp(byn_context);
 #line 4 "list-remove-forms.byn"
@@ -210,7 +220,7 @@ break_1:;
 #line 2 "list-remove-forms.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 214 "main.c"
+#line 224 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -220,13 +230,13 @@ bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
 #line 7 "list-remove-forms.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 8 "list-remove-forms.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "list-remove-forms.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 9 "list-remove-forms.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 9 "list-remove-forms.byn"
     t2 = ((int32_t)0);
 #line 9 "list-remove-forms.byn"
@@ -241,7 +251,7 @@ bynt_list_i64 byn_main__make(void) {
 #line 9 "list-remove-forms.byn"
         l1_i = t2;
 #line 9 "list-remove-forms.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 9 "list-remove-forms.byn"
         (void)bynh_add_list_i64(&l0_xs, ((int64_t)byn_mul_i32(l1_i, ((int32_t)10), byn_file_0, 9)));
     continue_2:;
@@ -250,7 +260,7 @@ bynt_list_i64 byn_main__make(void) {
     }
 break_1:;
 #line 10 "list-remove-forms.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 10 "list-remove-forms.byn"
     t4 = l0_xs;
 #line 10 "list-remove-forms.byn"
@@ -264,7 +274,7 @@ break_1:;
 #line 8 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 268 "main.c"
+#line 278 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_through = {0};
@@ -281,15 +291,15 @@ void byn_main__main(void) {
     bynt_tup3_i64_i64_bool l11_r = {0};
     byn_str t12 = {0};
 #line 13 "list-remove-forms.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 13 "list-remove-forms.byn"
     l0_through = byn_main__make();
 #line 14 "list-remove-forms.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 14 "list-remove-forms.byn"
     (void)bynh_remove_through_list_i64(&l0_through, INT64_C(1), INT64_C(3), 1, byn_file_0, 14);
 #line 15 "list-remove-forms.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "list-remove-forms.byn"
     t1 = byn_main__show(l0_through);
 #line 15 "list-remove-forms.byn"
@@ -304,15 +314,15 @@ void byn_main__main(void) {
 #line 15 "list-remove-forms.byn"
     byn_str_release(&t1);
 #line 17 "list-remove-forms.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 17 "list-remove-forms.byn"
     l2_last = byn_main__make();
 #line 18 "list-remove-forms.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 18 "list-remove-forms.byn"
     (void)bynh_remove_through_list_i64(&l2_last, INT64_C(5), INT64_C(5), 1, byn_file_0, 18);
 #line 19 "list-remove-forms.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 19 "list-remove-forms.byn"
     t3 = byn_main__show(l2_last);
 #line 19 "list-remove-forms.byn"
@@ -327,19 +337,19 @@ void byn_main__main(void) {
 #line 19 "list-remove-forms.byn"
     byn_str_release(&t3);
 #line 21 "list-remove-forms.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 21 "list-remove-forms.byn"
     l4_at = byn_main__make();
 #line 22 "list-remove-forms.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 22 "list-remove-forms.byn"
     (void)bynh_remove_through_list_i64(&l4_at, INT64_C(0), 0, 2, byn_file_0, 22);
 #line 23 "list-remove-forms.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 23 "list-remove-forms.byn"
     (void)bynh_remove_through_list_i64(&l4_at, INT64_C(4), 0, 2, byn_file_0, 23);
 #line 24 "list-remove-forms.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 24 "list-remove-forms.byn"
     t5 = byn_main__show(l4_at);
 #line 24 "list-remove-forms.byn"
@@ -354,15 +364,15 @@ void byn_main__main(void) {
 #line 24 "list-remove-forms.byn"
     byn_str_release(&t5);
 #line 26 "list-remove-forms.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 26 "list-remove-forms.byn"
     l6_exclusive = byn_main__make();
 #line 27 "list-remove-forms.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 27 "list-remove-forms.byn"
     (void)bynh_remove_at_range_list_i64(&l6_exclusive, ((bynt_tup3_i64_i64_bool){INT64_C(1), INT64_C(3), false}), byn_file_0, 27);
 #line 28 "list-remove-forms.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 28 "list-remove-forms.byn"
     t7 = byn_main__show(l6_exclusive);
 #line 28 "list-remove-forms.byn"
@@ -377,15 +387,15 @@ void byn_main__main(void) {
 #line 28 "list-remove-forms.byn"
     byn_str_release(&t7);
 #line 30 "list-remove-forms.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 30 "list-remove-forms.byn"
     l8_inclusive = byn_main__make();
 #line 31 "list-remove-forms.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 31 "list-remove-forms.byn"
     (void)bynh_remove_at_range_list_i64(&l8_inclusive, ((bynt_tup3_i64_i64_bool){INT64_C(1), INT64_C(3), true}), byn_file_0, 31);
 #line 32 "list-remove-forms.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 32 "list-remove-forms.byn"
     t9 = byn_main__show(l8_inclusive);
 #line 32 "list-remove-forms.byn"
@@ -400,19 +410,19 @@ void byn_main__main(void) {
 #line 32 "list-remove-forms.byn"
     byn_str_release(&t9);
 #line 34 "list-remove-forms.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 34 "list-remove-forms.byn"
     l10_held = byn_main__make();
 #line 35 "list-remove-forms.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 35 "list-remove-forms.byn"
     l11_r = ((bynt_tup3_i64_i64_bool){INT64_C(4), l10_held.len, false});
 #line 36 "list-remove-forms.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 36 "list-remove-forms.byn"
     (void)bynh_remove_at_range_list_i64(&l10_held, l11_r, byn_file_0, 36);
 #line 37 "list-remove-forms.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 37 "list-remove-forms.byn"
     t12 = byn_main__show(l10_held);
 #line 37 "list-remove-forms.byn"
@@ -439,7 +449,7 @@ void byn_main__main(void) {
 #line 13 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_through);
 }
-#line 443 "main.c"
+#line 453 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

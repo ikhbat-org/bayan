@@ -7,7 +7,7 @@
 1:10 StringLiteral `" $"`
 1:14 StringLiteral `"`
 2:1 IntegerLiteral `0b102`
-11:6 EndOfFile
+12:6 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -30,10 +30,10 @@ error BYN1006: unterminated block comment
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  11 │  '�' 
+  12 │  '�' 
      │   ^ invisible character that reorders how the text displays
      │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-     │ 11 │  '�' 
+     │ 12 │  '�' 
      │    │   -

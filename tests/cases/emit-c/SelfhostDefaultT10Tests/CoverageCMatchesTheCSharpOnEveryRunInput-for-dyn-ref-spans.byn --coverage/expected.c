@@ -87,6 +87,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -99,8 +107,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -170,25 +180,25 @@ void byn_main__main(void) {
     int64_t t8 = {0};
     bynt_main__C t9 = {0};
 #line 14 "for-dyn-ref-spans.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "for-dyn-ref-spans.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "for-dyn-ref-spans.byn"
     l0_l = ((bynt_list_main__C){NULL, 0, 0, byn_context});
 #line 16 "for-dyn-ref-spans.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 16 "for-dyn-ref-spans.byn"
     (void)bynh_add_list_main__C(&l0_l, ((bynt_main__C){INT64_C(1)}));
 #line 17 "for-dyn-ref-spans.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "for-dyn-ref-spans.byn"
     (void)bynh_add_list_main__C(&l0_l, ((bynt_main__C){INT64_C(2)}));
 #line 18 "for-dyn-ref-spans.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 18 "for-dyn-ref-spans.byn"
     l1_w = bynh_mutable_span_list_main__C(l0_l);
 #line 19 "for-dyn-ref-spans.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 19 "for-dyn-ref-spans.byn"
     t3 = l1_w;
 #line 19 "for-dyn-ref-spans.byn"
@@ -203,7 +213,7 @@ void byn_main__main(void) {
 #line 19 "for-dyn-ref-spans.byn"
         l2_x = ((byn_dyn_main__IC){&t3.ptr[t4], &bynh_vtab_main__C_main__IC});
 #line 20 "for-dyn-ref-spans.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 20 "for-dyn-ref-spans.byn"
         (void)l2_x.vt->bump(l2_x.data);
     continue_2:;
@@ -212,11 +222,11 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 22 "for-dyn-ref-spans.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 22 "for-dyn-ref-spans.byn"
     l5_r = bynh_span_list_main__C(l0_l);
 #line 23 "for-dyn-ref-spans.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 23 "for-dyn-ref-spans.byn"
     t7 = l5_r;
 #line 23 "for-dyn-ref-spans.byn"
@@ -233,7 +243,7 @@ break_1:;
 #line 23 "for-dyn-ref-spans.byn"
         l6_x = ((byn_dyn_main__IC){&t9, &bynh_vtab_main__C_main__IC});
 #line 24 "for-dyn-ref-spans.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 24 "for-dyn-ref-spans.byn"
         {
             uint8_t wb[256];
@@ -250,17 +260,17 @@ break_3:;
 #line 15 "for-dyn-ref-spans.byn"
     bynh_rel_list_main__C(&l0_l);
 }
-#line 254 "main.c"
+#line 264 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 9 "for-dyn-ref-spans.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 10 "for-dyn-ref-spans.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 10 "for-dyn-ref-spans.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 10);
 }
-#line 264 "main.c"
+#line 274 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

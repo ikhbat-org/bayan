@@ -30,8 +30,8 @@
 6:4 Greater `>`
 6:5 GreaterEquals `>=`
 6:8 IntegerLiteral `1`
-8:1 Identifier `b`
-9:1 EndOfFile
+9:1 Identifier `b`
+10:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

@@ -10,12 +10,12 @@
 2:19 Identifier `i64`
 2:22 Greater `>`
 2:23 Greater `>`
-3:3 CharLiteral `'ab'`
-5:1 EndOfFile
+4:2 CharLiteral `'ab'`
+6:1 EndOfFile
 
 error BYN1025: a char literal holds exactly one Unicode scalar
 
-  3 │ � 'ab'
-    │   ^^^^
+  4 │  'ab'
+    │  ^^^^
     │
   help: use a string literal ("…") for text

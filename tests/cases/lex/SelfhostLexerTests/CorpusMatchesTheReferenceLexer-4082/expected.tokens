@@ -11,59 +11,59 @@
 1:35 OpenBrace `{`
 1:37 Identifier `x`
 1:39 Equals `=`
-1:45 LetKeyword `let`
-1:49 EffectKeyword `effect`
-1:56 Equals `=`
-1:58 IntegerLiteral `2`
-3:1 IntegerLiteral `0x_`
-4:1 LetKeyword `let`
-4:5 Identifier `x`
-4:8 Equals `=`
-4:10 IntegerLiteral `1`
-5:2 Identifier `foo`
-5:6 Identifier `Bar`
-5:10 Identifier `_x`
-5:13 Identifier `camelCase2`
-5:24 Identifier `بيان`
-5:29 Identifier `μετρητής`
-5:38 Identifier `x_1`
-5:42 Identifier `é`
-6:1 LetKeyword `let`
-6:5 Identifier `b`
-6:7 Equals `=`
-6:9 StringLiteral `"bad \q escape"`
-7:2 EndOfFile
+2:4 LetKeyword `let`
+2:8 EffectKeyword `effect`
+2:15 Equals `=`
+2:17 IntegerLiteral `2`
+4:1 IntegerLiteral `0x_`
+5:1 LetKeyword `let`
+5:5 Identifier `x`
+5:8 Equals `=`
+5:10 IntegerLiteral `1`
+6:2 Identifier `foo`
+6:6 Identifier `Bar`
+6:10 Identifier `_x`
+6:13 Identifier `camelCase2`
+6:24 Identifier `بيان`
+6:29 Identifier `μετρητής`
+6:38 Identifier `x_1`
+6:42 Identifier `é`
+7:1 LetKeyword `let`
+7:5 Identifier `b`
+7:7 Equals `=`
+7:9 StringLiteral `"bad \q escape"`
+8:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  1 │ {c}")} d" $"{{literal}}" $"{Point { x = � � let effect = 2
+  1 │ {c}")} d" $"{{literal}}" $"{Point { x = 
     │                          ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  1 │ {c}")} d" $"{{literal}}" $"{Point { x = � � let effect = 2
-    │                                           ^
+  2 │  � let effect = 2
+    │  ^
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 
-  3 │ 0x_
+  4 │ 0x_
     │ ^^^
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  4 │ let x� = 1
+  5 │ let x� = 1
     │      ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 4 │ let x� = 1
+    │ 5 │ let x� = 1
     │   │      -
 
 error BYN1014: invalid escape sequence `\q`
 
-  6 │ let b = "bad \q escape"
+  7 │ let b = "bad \q escape"
     │              ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}

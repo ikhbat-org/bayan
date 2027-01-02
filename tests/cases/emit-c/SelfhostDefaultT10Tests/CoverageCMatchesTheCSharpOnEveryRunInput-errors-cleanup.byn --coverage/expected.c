@@ -58,6 +58,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[40];
 static char* byn_cov_path;
@@ -70,8 +78,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -97,43 +107,43 @@ void byn_main__main(void);
 
 void byn_main__note(byn_str p_s) {
 #line 6 "errors-cleanup.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 7 "errors-cleanup.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "errors-cleanup.byn"
     (void)byn_print(((byn_builtin_Stream)0), p_s);
 }
-#line 107 "main.c"
+#line 117 "main.c"
 
 byn_err byn_main__work(bool p_shouldFail, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err l1_e = {0};
 #line 10 "errors-cleanup.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 11 "errors-cleanup.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 11 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("enter", 5));
 #line 12 "errors-cleanup.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 13 "errors-cleanup.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 14 "errors-cleanup.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 15 "errors-cleanup.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 19 "errors-cleanup.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 20 "errors-cleanup.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 20 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("inner body", 10));
 #line 19 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("inner defer", 11));
 #line 22 "errors-cleanup.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 22 "errors-cleanup.byn"
-    if ((p_shouldFail ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+    if ((p_shouldFail ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 22 "errors-cleanup.byn"
         t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 15 "errors-cleanup.byn"
@@ -156,17 +166,17 @@ byn_err byn_main__work(bool p_shouldFail, int64_t* byn_out) {
 #line 22 "errors-cleanup.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 22 "errors-cleanup.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 22 "errors-cleanup.byn"
         return t0;
     }
 #line 23 "errors-cleanup.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("success path", 12));
 #line 24 "errors-cleanup.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 14 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("defer 2", 7));
 #line 12 "errors-cleanup.byn"
@@ -179,16 +189,16 @@ byn_err byn_main__work(bool p_shouldFail, int64_t* byn_out) {
 #line 12 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("defer 1", 7));
 }
-#line 183 "main.c"
+#line 193 "main.c"
 
 void byn_main__loops(void) {
     int32_t l0_i = {0};
     int32_t t1 = {0};
     int32_t t2 = {0};
 #line 27 "errors-cleanup.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 28 "errors-cleanup.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 28 "errors-cleanup.byn"
     t1 = ((int32_t)0);
 #line 28 "errors-cleanup.byn"
@@ -203,11 +213,11 @@ void byn_main__loops(void) {
 #line 28 "errors-cleanup.byn"
         l0_i = t1;
 #line 29 "errors-cleanup.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 30 "errors-cleanup.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 30 "errors-cleanup.byn"
-        if (((l0_i == ((int32_t)0)) ? (byn_cov[17]++, true) : (byn_cov[18]++, false))) {
+        if (((l0_i == ((int32_t)0)) ? (byn_cov_inc(&byn_cov[17]), true) : (byn_cov_inc(&byn_cov[18]), false))) {
 #line 29 "errors-cleanup.byn"
             {
                 uint8_t wb[256];
@@ -221,9 +231,9 @@ void byn_main__loops(void) {
             goto continue_2;
         }
 #line 31 "errors-cleanup.byn"
-        (void)byn_cov[19]++;
+        (void)byn_cov_inc(&byn_cov[19]);
 #line 31 "errors-cleanup.byn"
-        if (((l0_i == ((int32_t)2)) ? (byn_cov[20]++, true) : (byn_cov[21]++, false))) {
+        if (((l0_i == ((int32_t)2)) ? (byn_cov_inc(&byn_cov[20]), true) : (byn_cov_inc(&byn_cov[21]), false))) {
 #line 29 "errors-cleanup.byn"
             {
                 uint8_t wb[256];
@@ -237,7 +247,7 @@ void byn_main__loops(void) {
             goto break_1;
         }
 #line 32 "errors-cleanup.byn"
-        (void)byn_cov[22]++;
+        (void)byn_cov_inc(&byn_cov[22]);
 #line 32 "errors-cleanup.byn"
         {
             uint8_t wb[256];
@@ -262,7 +272,7 @@ void byn_main__loops(void) {
     }
 break_1:;
 }
-#line 266 "main.c"
+#line 276 "main.c"
 
 byn_err byn_main__outer(int64_t* byn_out) {
     int64_t l0_v = {0};
@@ -270,13 +280,13 @@ byn_err byn_main__outer(int64_t* byn_out) {
     int64_t t2 = {0};
     int64_t t3 = {0};
 #line 36 "errors-cleanup.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 37 "errors-cleanup.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 38 "errors-cleanup.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 39 "errors-cleanup.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 39 "errors-cleanup.byn"
     t1 = byn_main__work(true, &t2);
 #line 39 "errors-cleanup.byn"
@@ -288,7 +298,7 @@ byn_err byn_main__outer(int64_t* byn_out) {
 #line 39 "errors-cleanup.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 39 "errors-cleanup.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
         }
 #line 39 "errors-cleanup.byn"
         return t1;
@@ -296,11 +306,11 @@ byn_err byn_main__outer(int64_t* byn_out) {
 #line 39 "errors-cleanup.byn"
     l0_v = t2;
 #line 40 "errors-cleanup.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 40 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("not reached", 11));
 #line 41 "errors-cleanup.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 41 "errors-cleanup.byn"
     t3 = l0_v;
 #line 37 "errors-cleanup.byn"
@@ -311,7 +321,7 @@ byn_err byn_main__outer(int64_t* byn_out) {
 #line 37 "errors-cleanup.byn"
     (void)byn_main__note(BYN_STR("outer defer", 11));
 }
-#line 315 "main.c"
+#line 325 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -321,7 +331,7 @@ void byn_main__main(void) {
     byn_err t4 = {0};
     int64_t t5 = {0};
 #line 44 "errors-cleanup.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 44 "errors-cleanup.byn"
     t0 = byn_main__work(false, &t1);
 #line 44 "errors-cleanup.byn"
@@ -339,11 +349,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 45 "errors-cleanup.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 45 "errors-cleanup.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("---", 3));
 #line 46 "errors-cleanup.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 46 "errors-cleanup.byn"
     t2 = byn_main__work(true, &t3);
 #line 46 "errors-cleanup.byn"
@@ -361,19 +371,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 47 "errors-cleanup.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 47 "errors-cleanup.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("---", 3));
 #line 48 "errors-cleanup.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 48 "errors-cleanup.byn"
     (void)byn_main__loops();
 #line 49 "errors-cleanup.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 49 "errors-cleanup.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("---", 3));
 #line 50 "errors-cleanup.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 50 "errors-cleanup.byn"
     t4 = byn_main__outer(&t5);
 #line 50 "errors-cleanup.byn"
@@ -391,7 +401,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 395 "main.c"
+#line 405 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -9,7 +9,7 @@
 3:9 Equals `=`
 3:11 IntegerLiteral `3`
 4:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n\r\nstruct S\r\n\r\nlet a = "open\r\n\r\n$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"\r\n\r\r\n let a = 1\r\n\r\n`
-14:1 EndOfFile
+15:1 EndOfFile
 
 error BYN1003: unexpected character `$`
 

@@ -3,12 +3,12 @@
 2:1 CharLiteral `'\q'`
 3:1 CharLiteral `'\u{D800}'`
 4:1 CharLiteral `'\u \r   """ c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"`
-5:4 IntegerLiteral `2`
-6:1 LetKeyword `let`
-6:5 Identifier `c`
-6:7 Equals `=`
-6:11 IntegerLiteral `3`
-7:2 EndOfFile
+6:4 IntegerLiteral `2`
+7:1 LetKeyword `let`
+7:5 Identifier `c`
+7:7 Equals `=`
+7:11 IntegerLiteral `3`
+8:2 EndOfFile
 
 error BYN1024: unterminated char literal
 
@@ -33,34 +33,34 @@ error BYN1015: `\u{D800}` is not a Unicode scalar value
 
 error BYN1024: unterminated char literal
 
-  4 │ '\u �   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
-    │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  4 │ '\u 
+    │ ^^^^
     │
   help: close it with `'`
 
 error BYN1014: invalid escape sequence `\u`
 
-  4 │ '\u �   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
+  4 │ '\u 
     │  ^^
     │
   help: use a valid escape: \n \r \t \0 \\ \" \' and \u{…}
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  4 │ '\u �   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
-    │                                ^ invisible character that reorders how the text displays
+  5 │    """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
+    │                           ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 4 │ '\u �   """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
-    │   │                                -
+    │ 5 │    """ c"text" u16"wide" "� allowed in strings" "" "\u{48}i"
+    │   │                           -
 
 error BYN1003: unexpected character `\u{0}`
 
-  5 │ �  2
+  6 │ �  2
     │ ^
 
 error BYN1003: unexpected character `\u{7}`
 
-  6 │ let c = � 3
+  7 │ let c = � 3
     │         ^

@@ -18,12 +18,12 @@
 5:20 Identifier `i64`
 5:23 Greater `>`
 5:24 Greater `>`
-8:1 Identifier `tyfuzz`
-8:8 ModelKeyword `model`
-8:14 ForeachKeyword `foreach`
-8:22 NewKeyword `new`
-8:26 GotoKeyword `goto`
-9:1 EndOfFile
+9:1 Identifier `tyfuzz`
+9:8 ModelKeyword `model`
+9:14 ForeachKeyword `foreach`
+9:22 NewKeyword `new`
+9:26 GotoKeyword `goto`
+10:1 EndOfFile
 
 error BYN1044: `macro` is reserved and cannot be used as an identifier
 

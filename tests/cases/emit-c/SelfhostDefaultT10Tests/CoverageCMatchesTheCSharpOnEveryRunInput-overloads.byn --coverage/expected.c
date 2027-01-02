@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[7];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -101,30 +111,30 @@ bynt_main__Pos byn_main__Pos__plus__o1(bynt_main__Pos* self, int64_t p_a, int64_
 
 int64_t byn_main__shift(int64_t p_x, int64_t p_d) {
 #line 10 "overloads.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 10 "overloads.byn"
     return byn_add_i64(p_x, p_d, byn_file_0, 10);
 }
-#line 109 "main.c"
+#line 119 "main.c"
 
 int64_t byn_main__shift__o1(int64_t p_x, int64_t p_a, int64_t p_b) {
 #line 11 "overloads.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 11 "overloads.byn"
     return byn_add_i64(byn_sub_i64(p_x, p_a, byn_file_0, 11), p_b, byn_file_0, 11);
 }
-#line 117 "main.c"
+#line 127 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Pos l0_p = {0};
     int64_t t1 = {0};
     int64_t t2 = {0};
 #line 13 "overloads.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 13 "overloads.byn"
     l0_p = ((bynt_main__Pos){INT64_C(1)});
 #line 14 "overloads.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 14 "overloads.byn"
     t1 = byn_main__Pos__plus(&l0_p, INT64_C(2)).x;
 #line 14 "overloads.byn"
@@ -138,7 +148,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 15 "overloads.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 15 "overloads.byn"
     t2 = byn_main__shift(INT64_C(1), INT64_C(2));
 #line 15 "overloads.byn"
@@ -152,23 +162,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 156 "main.c"
+#line 166 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus(bynt_main__Pos* self, int64_t p_d) {
 #line 6 "overloads.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "overloads.byn"
     return ((bynt_main__Pos){byn_add_i64((*self).x, p_d, byn_file_0, 6)});
 }
-#line 164 "main.c"
+#line 174 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus__o1(bynt_main__Pos* self, int64_t p_a, int64_t p_b) {
 #line 7 "overloads.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "overloads.byn"
     return ((bynt_main__Pos){byn_add_i64(byn_sub_i64((*self).x, p_a, byn_file_0, 7), p_b, byn_file_0, 7)});
 }
-#line 172 "main.c"
+#line 182 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

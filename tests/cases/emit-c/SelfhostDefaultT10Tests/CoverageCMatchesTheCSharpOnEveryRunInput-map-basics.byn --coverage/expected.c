@@ -136,6 +136,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[56];
 static char* byn_cov_path;
@@ -148,8 +156,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -467,21 +477,21 @@ void byn_main__restock(bynt_main__Inventory* p_inv, byn_str p_item, int64_t p_n)
     bynt_opt_i64 t1 = {0};
     int64_t t2 = {0};
 #line 17 "map-basics.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov_inc(&byn_cov[54]);
 #line 18 "map-basics.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 18 "map-basics.byn"
     t1 = bynh_try_get_map_str_i64((*p_inv).stock, p_item);
 #line 18 "map-basics.byn"
     l0_have = (t1.has ? t1.value : INT64_C(0));
 #line 19 "map-basics.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 19 "map-basics.byn"
     t2 = byn_add_i64(l0_have, p_n, byn_file_0, 19);
 #line 19 "map-basics.byn"
     (*bynh_slot_map_str_i64(&(*p_inv).stock, p_item, ((int64_t){0}))) = t2;
 }
-#line 485 "main.c"
+#line 495 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i64 l0_prices = {0};
@@ -521,27 +531,27 @@ void byn_main__main(void) {
     int64_t t34 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 23 "map-basics.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 23 "map-basics.byn"
     l0_prices = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
 #line 24 "map-basics.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 24 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("tea", 3), ((int64_t){0}))) = INT64_C(3);
 #line 25 "map-basics.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 25 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("cake", 4), ((int64_t){0}))) = INT64_C(5);
 #line 26 "map-basics.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 26 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("jam", 3), ((int64_t){0}))) = INT64_C(2);
 #line 27 "map-basics.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 27 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("tea", 3), ((int64_t){0}))) = INT64_C(4);
 #line 28 "map-basics.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 28 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -553,11 +563,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 29 "map-basics.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 29 "map-basics.byn"
-    if ((bynh_has_map_str_i64(l0_prices, BYN_STR("cake", 4)) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+    if ((bynh_has_map_str_i64(l0_prices, BYN_STR("cake", 4)) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 29 "map-basics.byn"
-        (void)byn_cov[11]++;
+        (void)byn_cov_inc(&byn_cov[11]);
 #line 29 "map-basics.byn"
         {
             uint8_t wb[256];
@@ -569,7 +579,7 @@ void byn_main__main(void) {
         }
     }
 #line 30 "map-basics.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 30 "map-basics.byn"
     t1 = bynh_try_get_map_str_i64(l0_prices, BYN_STR("scone", 5));
 #line 30 "map-basics.byn"
@@ -582,7 +592,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 31 "map-basics.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 31 "map-basics.byn"
     t2 = bynh_has_map_str_i64(l0_prices, BYN_STR("jam", 3));
 #line 31 "map-basics.byn"
@@ -597,7 +607,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 32 "map-basics.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 32 "map-basics.byn"
     t3 = bynh_remove_map_str_i64(&l0_prices, BYN_STR("cake", 4));
 #line 32 "map-basics.byn"
@@ -612,11 +622,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 33 "map-basics.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 33 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("cake", 4), ((int64_t){0}))) = INT64_C(6);
 #line 34 "map-basics.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 34 "map-basics.byn"
     t5 = l0_prices;
 #line 34 "map-basics.byn"
@@ -636,7 +646,7 @@ void byn_main__main(void) {
 #line 34 "map-basics.byn"
         l4_e = ((bynt_tup2_str_i64){t5.keys[t6], t5.vals[t6]});
 #line 34 "map-basics.byn"
-        (void)byn_cov[17]++;
+        (void)byn_cov_inc(&byn_cov[17]);
 #line 34 "map-basics.byn"
         {
             uint8_t wb[256];
@@ -654,15 +664,15 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 37 "map-basics.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 37 "map-basics.byn"
     l7_counts = ((bynt_map_main__Suit_i32){{.alloc = byn_context}, NULL, NULL});
 #line 38 "map-basics.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 38 "map-basics.byn"
     l8_hand = ((bynt_arr6_main__Suit){{((byn_main_Suit)3), ((byn_main_Suit)2), ((byn_main_Suit)3), ((byn_main_Suit)0), ((byn_main_Suit)3), ((byn_main_Suit)2)}});
 #line 39 "map-basics.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 39 "map-basics.byn"
     t10 = INT64_C(0);
 #line 39 "map-basics.byn"
@@ -675,7 +685,7 @@ break_1:;
 #line 39 "map-basics.byn"
         l9_s = l8_hand.v[t10];
 #line 39 "map-basics.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 39 "map-basics.byn"
         t11 = bynh_try_get_map_main__Suit_i32(l7_counts, l9_s);
 #line 39 "map-basics.byn"
@@ -688,7 +698,7 @@ break_1:;
     }
 break_3:;
 #line 40 "map-basics.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 40 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -698,11 +708,11 @@ break_3:;
         byn_w_println(w);
     }
 #line 43 "map-basics.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 43 "map-basics.byn"
     l13_squares = ((bynt_map_i64_i64){{.alloc = byn_context}, NULL, NULL});
 #line 44 "map-basics.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 44 "map-basics.byn"
     t15 = ((int32_t)0);
 #line 44 "map-basics.byn"
@@ -717,7 +727,7 @@ break_3:;
 #line 44 "map-basics.byn"
         l14_i = t15;
 #line 44 "map-basics.byn"
-        (void)byn_cov[25]++;
+        (void)byn_cov_inc(&byn_cov[25]);
 #line 44 "map-basics.byn"
         t17 = ((int64_t)l14_i);
 #line 44 "map-basics.byn"
@@ -728,7 +738,7 @@ break_3:;
     }
 break_5:;
 #line 45 "map-basics.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 45 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -738,11 +748,11 @@ break_5:;
         byn_w_println(w);
     }
 #line 46 "map-basics.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 46 "map-basics.byn"
     l18_letters = ((bynt_map_rune_bool){{.alloc = byn_context}, NULL, NULL});
 #line 47 "map-basics.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 47 "map-basics.byn"
     t20 = BYN_STR("banana", 6);
 #line 47 "map-basics.byn"
@@ -757,14 +767,14 @@ break_5:;
 #line 47 "map-basics.byn"
         l19_c = byn_str_next(t20, &t21);
 #line 47 "map-basics.byn"
-        (void)byn_cov[29]++;
+        (void)byn_cov_inc(&byn_cov[29]);
 #line 47 "map-basics.byn"
         (*bynh_slot_map_rune_bool(&l18_letters, l19_c, ((bool){0}))) = true;
     continue_8:;
     }
 break_7:;
 #line 48 "map-basics.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 48 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -774,19 +784,19 @@ break_7:;
         byn_w_println(w);
     }
 #line 49 "map-basics.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 49 "map-basics.byn"
     l22_answers = ((bynt_map_bool_str){{.alloc = byn_context}, NULL, NULL});
 #line 50 "map-basics.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 50 "map-basics.byn"
     (*bynh_slot_map_bool_str(&l22_answers, true, ((byn_str){0}))) = BYN_STR("yes", 3);
 #line 51 "map-basics.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 51 "map-basics.byn"
     (*bynh_slot_map_bool_str(&l22_answers, false, ((byn_str){0}))) = BYN_STR("no", 2);
 #line 52 "map-basics.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 52 "map-basics.byn"
     t23 = bynh_index_map_bool_str(l22_answers, true, byn_file_0, 52);
 #line 52 "map-basics.byn"
@@ -800,23 +810,23 @@ break_7:;
         byn_w_println(w);
     }
 #line 55 "map-basics.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 55 "map-basics.byn"
     l24_inv = ((bynt_main__Inventory){BYN_STR("ada", 3), ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL})});
 #line 56 "map-basics.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 56 "map-basics.byn"
     (void)byn_main__restock(&l24_inv, BYN_STR("bolts", 5), INT64_C(10));
 #line 57 "map-basics.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 57 "map-basics.byn"
     (void)byn_main__restock(&l24_inv, BYN_STR("nuts", 4), INT64_C(4));
 #line 58 "map-basics.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 58 "map-basics.byn"
     (void)byn_main__restock(&l24_inv, BYN_STR("bolts", 5), INT64_C(5));
 #line 59 "map-basics.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 59 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -826,20 +836,20 @@ break_7:;
         byn_w_println(w);
     }
 #line 63 "map-basics.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 63 "map-basics.byn"
     l25_arena = byn_arena_new();
 #line 64 "map-basics.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 64 "map-basics.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l25_arena);
 #line 65 "map-basics.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 65 "map-basics.byn"
     l26_seen = ((bynt_map_i64_i64){{.alloc = byn_context}, NULL, NULL});
 #line 66 "map-basics.byn"
-    (void)byn_cov[43]++;
+    (void)byn_cov_inc(&byn_cov[43]);
 #line 66 "map-basics.byn"
     t28 = ((int32_t)0);
 #line 66 "map-basics.byn"
@@ -854,7 +864,7 @@ break_7:;
 #line 66 "map-basics.byn"
         l27_i = t28;
 #line 66 "map-basics.byn"
-        (void)byn_cov[44]++;
+        (void)byn_cov_inc(&byn_cov[44]);
 #line 66 "map-basics.byn"
         t30 = ((int64_t)l27_i);
 #line 66 "map-basics.byn"
@@ -865,11 +875,11 @@ break_7:;
     }
 break_9:;
 #line 67 "map-basics.byn"
-    (void)byn_cov[45]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 67 "map-basics.byn"
     l31_total = INT64_C(0);
 #line 68 "map-basics.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 68 "map-basics.byn"
     t33 = l26_seen;
 #line 68 "map-basics.byn"
@@ -889,7 +899,7 @@ break_9:;
 #line 68 "map-basics.byn"
         l32_e = ((bynt_tup2_i64_i64){t33.keys[t34], t33.vals[t34]});
 #line 68 "map-basics.byn"
-        (void)byn_cov[47]++;
+        (void)byn_cov_inc(&byn_cov[47]);
 #line 68 "map-basics.byn"
         l31_total = byn_add_i64(l31_total, l32_e.item2, byn_file_0, 68);
     continue_12:;
@@ -898,7 +908,7 @@ break_9:;
     }
 break_11:;
 #line 69 "map-basics.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 69 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -918,11 +928,11 @@ break_11:;
     bynh_arena_drop(l25_arena);
     l25_arena = NULL;
 #line 73 "map-basics.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 73 "map-basics.byn"
     (void)bynh_clear_map_str_i64(&l0_prices);
 #line 74 "map-basics.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 74 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -935,11 +945,11 @@ break_11:;
         byn_w_println(w);
     }
 #line 75 "map-basics.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 75 "map-basics.byn"
     (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("bread", 5), ((int64_t){0}))) = INT64_C(1);
 #line 76 "map-basics.byn"
-    (void)byn_cov[52]++;
+    (void)byn_cov_inc(&byn_cov[52]);
 #line 76 "map-basics.byn"
     {
         uint8_t wb[256];
@@ -961,13 +971,13 @@ break_11:;
 #line 23 "map-basics.byn"
     bynh_rel_map_str_i64(&l0_prices);
 }
-#line 965 "main.c"
+#line 975 "main.c"
 
 void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_sb) {
 #line 12 "map-basics.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov_inc(&byn_cov[55]);
 #line 13 "map-basics.byn"
-    (void)byn_cov[53]++;
+    (void)byn_cov_inc(&byn_cov[53]);
 #line 13 "map-basics.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -980,7 +990,7 @@ void byn_main__Inventory__formatInto(bynt_main__Inventory* self, byn_writer* p_s
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 984 "main.c"
+#line 994 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

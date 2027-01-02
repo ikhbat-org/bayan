@@ -6,36 +6,36 @@
 2:5 Identifier `a`
 2:7 Equals `=`
 2:11 IntegerLiteral `1`
-6:1 StructKeyword `struct`
-6:8 UniqueKeyword `unique`
-6:15 UnionKeyword `union`
-6:21 EnumKeyword `enum`
-6:26 FlagsKeyword `flags`
-6:32 OpenKeyword `open`
-6:37 ExtensibleKeyword `extensible`
-6:48 InterfaceKeyword `interface`
-6:58 DelegateKeyword `delegate`
-6:67 ExtensionKeyword `extension`
-6:77 DerivationKeyword `derivation`
-6:88 AttributeKeyword `attribute`
-7:2 IsKeyword `is`
-7:5 AndKeyword `and`
-7:9 OrKeyword `or`
-7:12 Identifier `notwith`
-7:20 MoveKeyword `move`
-7:25 RefKeyword `ref`
-7:29 OutKeyword `out`
-7:33 ThisKeyword `this`
-7:38 NullKeyword `null`
-7:43 TrueKeyword `true`
-7:48 FalseKeyword `false`
-7:54 ComptimeKeyword `comptime`
-7:63 CheckedKeyword `checked`
-9:1 Identifier `c`
-9:3 Greater `>`
-9:4 GreaterEquals `>=`
-9:7 IntegerLiteral `1`
-10:2 EndOfFile
+7:1 StructKeyword `struct`
+7:8 UniqueKeyword `unique`
+7:15 UnionKeyword `union`
+7:21 EnumKeyword `enum`
+7:26 FlagsKeyword `flags`
+7:32 OpenKeyword `open`
+7:37 ExtensibleKeyword `extensible`
+7:48 InterfaceKeyword `interface`
+7:58 DelegateKeyword `delegate`
+7:67 ExtensionKeyword `extension`
+7:77 DerivationKeyword `derivation`
+7:88 AttributeKeyword `attribute`
+8:2 IsKeyword `is`
+8:5 AndKeyword `and`
+8:9 OrKeyword `or`
+8:12 Identifier `notwith`
+8:20 MoveKeyword `move`
+8:25 RefKeyword `ref`
+8:29 OutKeyword `out`
+8:33 ThisKeyword `this`
+8:38 NullKeyword `null`
+8:43 TrueKeyword `true`
+8:48 FalseKeyword `false`
+8:54 ComptimeKeyword `comptime`
+8:63 CheckedKeyword `checked`
+10:1 Identifier `c`
+10:3 Greater `>`
+10:4 GreaterEquals `>=`
+10:7 IntegerLiteral `1`
+11:2 EndOfFile
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 

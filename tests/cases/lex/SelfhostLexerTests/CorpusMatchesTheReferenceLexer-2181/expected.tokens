@@ -3,7 +3,7 @@
 1:5 Identifier `c`
 1:7 Equals `=`
 1:9 RawStringLiteral `"""never closed\r\nlet a = $ 1\r\nt<List<i64>>\r\na >> b\r\nc >>= 1\r\n\r\n�� '\u{D800}'\r\n\r\r\n 0x `
-9:5 EndOfFile
+10:5 EndOfFile
 
 error BYN1013: unterminated string literal
 

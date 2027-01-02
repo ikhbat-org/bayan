@@ -8,86 +8,85 @@
 1:19 LessLess `<<`
 1:22 Greater `>`
 1:23 Comma `,`
-1:26 InterpolatedStringStart `$"`
-1:28 InterpolationStart `{`
-1:29 InterpolatedStringStart `$"`
-1:31 InterpolationStart `{`
-1:32 InterpolatedStringStart `$"`
-1:34 InterpolationStart `{`
-1:35 InterpolatedStringStart `$"`
-1:37 InterpolationStart `{`
-1:38 InterpolatedStringStart `$"`
-1:40 InterpolationStart `{`
-1:41 InterpolatedStringStart `$"`
-1:43 InterpolationStart `{`
-1:44 InterpolatedStringStart `$"`
-1:46 InterpolationStart `{`
-1:47 InterpolatedStringStart `$"`
-1:49 InterpolationStart `{`
-1:50 InterpolatedStringStart `$"`
-1:52 InterpolationStart `{`
-1:53 InterpolatedStringStart `$"`
-1:55 InterpolationStart `{`
-1:56 InterpolatedStringStart `$"`
-1:58 InterpolationStart `{`
-1:59 InterpolatedStringStart `$"`
-1:61 InterpolationStart `{`
-1:62 InterpolatedStringStart `$"`
-1:64 InterpolationStart `{`
-1:65 InterpolatedStringStart `$"`
-1:67 InterpolationStart `{`
-1:68 InterpolatedStringStart `$"`
-1:70 InterpolationStart `{`
-1:71 InterpolatedStringStart `$"`
-1:73 InterpolationStart `{`
-1:74 StringLiteral `$"{$"`
-1:79 OpenBrace `{`
-1:80 StringLiteral `$"{$"`
-1:85 OpenBrace `{`
-1:86 Identifier `x`
-1:87 CloseBrace `}`
-1:88 StringLiteral `" $"`
-1:92 OpenBrace `{`
-1:93 StringLiteral `$"{$"`
-1:98 OpenBrace `{`
-1:99 StringLiteral `$"{$"`
-1:104 OpenBrace `{`
-1:105 StringLiteral `$"{$"`
-1:110 OpenBrace `{`
-1:111 StringLiteral `$"{$"`
-1:116 OpenBrace `{`
-1:117 StringLiteral `$"{$"`
-1:122 OpenBrace `{`
-1:124 StringLiteral `"{$"`
-1:128 Identifier `X`
-1:129 OpenBrace `{`
-1:130 StringLiteral `$"{xÅlet c = "`
-1:144 StringLiteral `""`
-1:146 NeverKeyword `never`
-1:152 Identifier `closed`
-2:5 EndOfFile
+2:2 InterpolatedStringStart `$"`
+2:4 InterpolationStart `{`
+2:5 InterpolatedStringStart `$"`
+2:7 InterpolationStart `{`
+2:8 InterpolatedStringStart `$"`
+2:10 InterpolationStart `{`
+2:11 InterpolatedStringStart `$"`
+2:13 InterpolationStart `{`
+2:14 InterpolatedStringStart `$"`
+2:16 InterpolationStart `{`
+2:17 InterpolatedStringStart `$"`
+2:19 InterpolationStart `{`
+2:20 InterpolatedStringStart `$"`
+2:22 InterpolationStart `{`
+2:23 InterpolatedStringStart `$"`
+2:25 InterpolationStart `{`
+2:26 InterpolatedStringStart `$"`
+2:28 InterpolationStart `{`
+2:29 InterpolatedStringStart `$"`
+2:31 InterpolationStart `{`
+2:32 InterpolatedStringStart `$"`
+2:34 InterpolationStart `{`
+2:35 InterpolatedStringStart `$"`
+2:37 InterpolationStart `{`
+2:38 InterpolatedStringStart `$"`
+2:40 InterpolationStart `{`
+2:41 InterpolatedStringStart `$"`
+2:43 InterpolationStart `{`
+2:44 InterpolatedStringStart `$"`
+2:46 InterpolationStart `{`
+2:47 InterpolatedStringStart `$"`
+2:49 InterpolationStart `{`
+2:50 StringLiteral `$"{$"`
+2:55 OpenBrace `{`
+2:56 StringLiteral `$"{$"`
+2:61 OpenBrace `{`
+2:62 Identifier `x`
+2:63 CloseBrace `}`
+2:64 StringLiteral `" $"`
+2:68 OpenBrace `{`
+2:69 StringLiteral `$"{$"`
+2:74 OpenBrace `{`
+2:75 StringLiteral `$"{$"`
+2:80 OpenBrace `{`
+2:81 StringLiteral `$"{$"`
+2:86 OpenBrace `{`
+2:87 StringLiteral `$"{$"`
+2:92 OpenBrace `{`
+2:93 StringLiteral `$"{$"`
+2:98 OpenBrace `{`
+2:100 StringLiteral `"{$"`
+2:104 Identifier `X`
+2:105 OpenBrace `{`
+2:106 StringLiteral `$"{xÅlet c = "`
+2:120 StringLiteral `""`
+2:122 NeverKeyword `never`
+2:128 Identifier `closed`
+3:5 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  1 │ = == != < <= > >= << >,� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
-    │                                                                       ^^ this string never
-    │                                                                          ends
+  2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
+    │                                               ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  1 │ = == != < <= > >= << >,� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
-    │                                                                          ^^
+  2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
+    │                                                  ^^
 
 error BYN1004: source is not valid UTF-8 (byte 0xC2)
 
-  1 │ = == != < <= > >= << >,� $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
-    │                                                                                                                           ^
+  2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}" $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{�"{$"X{$"{xÅlet c = """never closed
+    │                                                                                                   ^
 
 error BYN1006: unterminated block comment
 
-  2 │  /* 
+  3 │  /* 
     │  ^^ comment starts here
     │
   help: close it with `*/`

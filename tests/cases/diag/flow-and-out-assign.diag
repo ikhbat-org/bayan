@@ -1,0 +1,20 @@
+error BYN3004: `b1` is used before it is assigned
+
+  41 │         print($"{b1}")
+     │                  ^^ declared without a value on line 38
+     │
+  help: assign it on every path before this, or give the declaration a value
+
+error BYN3004: `b2` is used before it is assigned
+
+  45 │         print($"{b2}")
+     │                  ^^ declared without a value on line 43
+     │
+  help: assign it on every path before this, or give the declaration a value
+
+error BYN3004: `b3` is used before it is assigned
+
+  49 │     print($"{b3}")
+     │              ^^ declared without a value on line 47
+     │
+  help: assign it on every path before this, or give the declaration a value

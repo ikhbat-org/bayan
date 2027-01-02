@@ -63,6 +63,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[18];
 static char* byn_cov_path;
@@ -75,8 +83,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -106,26 +116,26 @@ static void bynh_arena_drop(byn_arena* a) {
 
 void byn_main__put(byn_str p_s, byn_writer* p_sb) {
 #line 1 "ref-out-copy-only.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 2 "ref-out-copy-only.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "ref-out-copy-only.byn"
     (void)byn_w_str(&(*p_sb), p_s);
 }
-#line 116 "main.c"
+#line 126 "main.c"
 
 void byn_main__keep(byn_str p_s, byn_str* p_g, byn_arena* p_a) {
     byn_str t0 = {0};
 #line 5 "ref-out-copy-only.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 6 "ref-out-copy-only.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 6 "ref-out-copy-only.byn"
     t0 = byn_str_copy(p_s, byn_arena_alloc(p_a));
 #line 6 "ref-out-copy-only.byn"
     (*p_g) = t0;
 }
-#line 129 "main.c"
+#line 139 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_outer = {0};
@@ -135,54 +145,54 @@ void byn_main__main(void) {
     byn_arena* l4_arena = {0};
     byn_str l5_name = {0};
 #line 18 "ref-out-copy-only.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 18 "ref-out-copy-only.byn"
     l0_outer = byn_arena_new();
 #line 19 "ref-out-copy-only.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 19 "ref-out-copy-only.byn"
     l1_sb = byn_strbuf_grow(byn_context);
 #line 20 "ref-out-copy-only.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 20 "ref-out-copy-only.byn"
     l2_kept = BYN_STR("", 0);
 #line 21 "ref-out-copy-only.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 21 "ref-out-copy-only.byn"
     l3_b = ((bynt_main__Box){INT64_C(0), BYN_STR("", 0)});
 #line 23 "ref-out-copy-only.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 23 "ref-out-copy-only.byn"
     l4_arena = byn_arena_new();
 #line 24 "ref-out-copy-only.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 24 "ref-out-copy-only.byn"
     l5_name = byn_str_copy(BYN_STR("ann", 3), byn_arena_alloc(l4_arena));
 #line 25 "ref-out-copy-only.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 25 "ref-out-copy-only.byn"
     (void)byn_main__put(l5_name, &l1_sb);
 #line 26 "ref-out-copy-only.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 26 "ref-out-copy-only.byn"
     (void)byn_main__keep(l5_name, &l2_kept, l0_outer);
 #line 27 "ref-out-copy-only.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 27 "ref-out-copy-only.byn"
     (void)byn_main__Box__put(&l3_b, l5_name);
 #line 23 "ref-out-copy-only.byn"
     bynh_arena_drop(l4_arena);
     l4_arena = NULL;
 #line 29 "ref-out-copy-only.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 29 "ref-out-copy-only.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_sb));
 #line 30 "ref-out-copy-only.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 30 "ref-out-copy-only.byn"
     (void)byn_print(((byn_builtin_Stream)0), l2_kept);
 #line 31 "ref-out-copy-only.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 31 "ref-out-copy-only.byn"
     {
         uint8_t wb[256];
@@ -197,20 +207,20 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_outer);
     l0_outer = NULL;
 }
-#line 201 "main.c"
+#line 211 "main.c"
 
 void byn_main__Box__put(bynt_main__Box* self, byn_str p_v) {
     int64_t t0 = {0};
 #line 13 "ref-out-copy-only.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 14 "ref-out-copy-only.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 14 "ref-out-copy-only.byn"
     t0 = p_v.len;
 #line 14 "ref-out-copy-only.byn"
     (*self).n = t0;
 }
-#line 214 "main.c"
+#line 224 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

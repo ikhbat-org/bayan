@@ -85,6 +85,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[31];
 static char* byn_cov_path;
@@ -97,8 +105,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -202,13 +212,13 @@ bynt_list_i64 byn_main__squares(int64_t p_n) {
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
 #line 6 "memory-arena.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 7 "memory-arena.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "memory-arena.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 8 "memory-arena.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 8 "memory-arena.byn"
     t2 = INT64_C(0);
 #line 8 "memory-arena.byn"
@@ -223,7 +233,7 @@ bynt_list_i64 byn_main__squares(int64_t p_n) {
 #line 8 "memory-arena.byn"
         l1_i = t2;
 #line 9 "memory-arena.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 9 "memory-arena.byn"
         (void)bynh_add_list_i64(&l0_xs, byn_mul_i64(l1_i, l1_i, byn_file_0, 9));
     continue_2:;
@@ -232,7 +242,7 @@ bynt_list_i64 byn_main__squares(int64_t p_n) {
     }
 break_1:;
 #line 11 "memory-arena.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 11 "memory-arena.byn"
     t4 = l0_xs;
 #line 11 "memory-arena.byn"
@@ -246,7 +256,7 @@ break_1:;
 #line 7 "memory-arena.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 250 "main.c"
+#line 260 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -269,22 +279,22 @@ void byn_main__main(void) {
     int32_t t17 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 14 "memory-arena.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 15 "memory-arena.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 15 "memory-arena.byn"
     l0_arena = byn_arena_new();
 #line 16 "memory-arena.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 16 "memory-arena.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l0_arena);
 #line 17 "memory-arena.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 17 "memory-arena.byn"
     l1_xs = byn_main__squares(INT64_C(5));
 #line 18 "memory-arena.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 18 "memory-arena.byn"
     t2 = l1_xs.len;
 #line 18 "memory-arena.byn"
@@ -302,15 +312,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 19 "memory-arena.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 19 "memory-arena.byn"
     (void)bynh_add_list_i64(&l1_xs, INT64_C(100));
 #line 20 "memory-arena.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 20 "memory-arena.byn"
     l4_last = bynh_pop_list_i64(&l1_xs, byn_file_0, 20);
 #line 21 "memory-arena.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 21 "memory-arena.byn"
     {
         uint8_t wb[256];
@@ -322,23 +332,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "memory-arena.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 22 "memory-arena.byn"
     l5_items = ((bynt_list_main__Item){NULL, 0, 0, byn_context});
 #line 23 "memory-arena.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "memory-arena.byn"
     (void)bynh_add_list_main__Item(&l5_items, ((bynt_main__Item){BYN_STR("pen", 3), INT64_C(2)}));
 #line 24 "memory-arena.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 24 "memory-arena.byn"
     (void)bynh_add_list_main__Item(&l5_items, ((bynt_main__Item){BYN_STR("ink", 3), INT64_C(5)}));
 #line 25 "memory-arena.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 25 "memory-arena.byn"
     l6_q = INT64_C(0);
 #line 26 "memory-arena.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 26 "memory-arena.byn"
     t8 = l5_items;
 #line 26 "memory-arena.byn"
@@ -353,7 +363,7 @@ void byn_main__main(void) {
 #line 26 "memory-arena.byn"
         l7_it = t8.ptr[t9];
 #line 27 "memory-arena.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 27 "memory-arena.byn"
         l6_q = byn_add_i64(l6_q, l7_it.qty, byn_file_0, 27);
     continue_2:;
@@ -362,7 +372,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 29 "memory-arena.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 29 "memory-arena.byn"
     {
         uint8_t wb[256];
@@ -376,13 +386,13 @@ break_1:;
         byn_w_println(w);
     }
 #line 30 "memory-arena.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 30 "memory-arena.byn"
     t11 = bynh_span_list_i64(l1_xs);
 #line 30 "memory-arena.byn"
     l10_copy = bynh_copy_span_i64(bynh_slice_span_i64(t11, (int64_t)INT64_C(1), 0, (int64_t)INT64_C(3), 0, false, byn_file_0, 30), byn_arena_alloc(l0_arena));
 #line 31 "memory-arena.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 31 "memory-arena.byn"
     {
         uint8_t wb[256];
@@ -396,11 +406,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 32 "memory-arena.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 32 "memory-arena.byn"
     (void)(l1_xs.len = 0);
 #line 33 "memory-arena.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 33 "memory-arena.byn"
     t12 = l1_xs.len;
 #line 33 "memory-arena.byn"
@@ -414,11 +424,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 34 "memory-arena.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 34 "memory-arena.byn"
     l13_name = byn_str_copy(BYN_STR("temporary", 9), byn_arena_alloc(l0_arena));
 #line 35 "memory-arena.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 35 "memory-arena.byn"
     (void)byn_print(((byn_builtin_Stream)0), l13_name);
 #line 30 "memory-arena.byn"
@@ -430,11 +440,11 @@ break_1:;
 #line 16 "memory-arena.byn"
     byn_context = ctx0;
 #line 37 "memory-arena.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 37 "memory-arena.byn"
     l14_many = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 38 "memory-arena.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 38 "memory-arena.byn"
     t16 = ((int32_t)0);
 #line 38 "memory-arena.byn"
@@ -449,7 +459,7 @@ break_1:;
 #line 38 "memory-arena.byn"
         l15_i = t16;
 #line 39 "memory-arena.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 39 "memory-arena.byn"
         (void)bynh_add_list_i64(&l14_many, ((int64_t)l15_i));
     continue_4:;
@@ -458,7 +468,7 @@ break_1:;
     }
 break_3:;
 #line 41 "memory-arena.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 41 "memory-arena.byn"
     {
         uint8_t wb[256];
@@ -470,7 +480,7 @@ break_3:;
         byn_w_println(w);
     }
 #line 42 "memory-arena.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 42 "memory-arena.byn"
     (void)byn_arena_reset(l0_arena);
 #line 37 "memory-arena.byn"
@@ -479,7 +489,7 @@ break_3:;
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 483 "main.c"
+#line 493 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -1,0 +1,23 @@
+error BYN1300: expected an expression, found a blank line
+
+  7 │ bool orAfter(E x) => x is .a or
+    │                                ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found keyword `or`
+
+  13 │ or .b
+     │ ^^
+
+error BYN1300: expected an expression, found a blank line
+
+  15 │ bool andAfter(i64 x) => x is > 0 and
+     │                                     ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found keyword `and`
+
+  21 │ and < 10
+     │ ^^^

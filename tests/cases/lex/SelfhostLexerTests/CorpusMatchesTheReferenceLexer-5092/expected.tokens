@@ -3,11 +3,11 @@
 2:5 Identifier `c`
 2:7 Equals `=`
 2:11 IntegerLiteral `3`
-3:3 Identifier `b`
-4:2 StringLiteral `"�text"`
-4:10 StringLiteral `"esc \"q\" \\ \n"`
-4:28 RawStringLiteral `"""\n`
-5:1 EndOfFile
+4:1 Identifier `b`
+5:2 StringLiteral `"�text"`
+5:10 StringLiteral `"esc \"q\" \\ \n"`
+5:28 RawStringLiteral `"""\n`
+6:1 EndOfFile
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
@@ -24,12 +24,12 @@ error BYN1003: unexpected character `\u{7}`
 
 error BYN1004: source is not valid UTF-8 (byte 0xD8)
 
-  4 │  "�text" "esc \"q\" \\ \n" """
+  5 │  "�text" "esc \"q\" \\ \n" """
     │   ^
 
 error BYN1013: unterminated string literal
 
-  4 │  "�text" "esc \"q\" \\ \n" """
+  5 │  "�text" "esc \"q\" \\ \n" """
     │                            ^^^ raw string starts here
     │
   help: close it with `"""`

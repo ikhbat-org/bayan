@@ -1,4 +1,3 @@
-    doc `/// ‏foo Bar _x camelCase2 بيان μετρητής x_1 é`
 3:1 EndOfFile
 
 error BYN1006: unterminated block comment

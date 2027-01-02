@@ -65,6 +65,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[6];
 static char* byn_cov_path;
@@ -77,8 +85,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -143,7 +153,7 @@ byn_str byn_main__describe(byn_str p_path) {
     int64_t l6_after = {0};
     byn_writer t7 = {0};
 #line 2 "io-missing-file.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 2 "io-missing-file.byn"
     t0 = (byn_err){ .code = byn_io_read_text(p_path, &t1, byn_context) };
 #line 2 "io-missing-file.byn"
@@ -263,33 +273,33 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 2 "io-missing-file.byn"
     return t1;
 }
-#line 267 "main.c"
+#line 277 "main.c"
 
 void byn_main__main(void) {
     bynt_list_u8 l0_bytes = {0};
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
 #line 17 "io-missing-file.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 18 "io-missing-file.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 18 "io-missing-file.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("no-such-file.txt", 16)));
 #line 19 "io-missing-file.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 19 "io-missing-file.byn"
     t1 = (byn_err){ .code = bynh_io_read_file(BYN_STR("no-such-dir/file.bin", 20), &t2) };
 #line 19 "io-missing-file.byn"
     if ((!(t1.code == ((uint32_t)0)))) {
 #line 19 "io-missing-file.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 19 "io-missing-file.byn"
         return;
     }
 #line 19 "io-missing-file.byn"
     l0_bytes = t2;
 #line 20 "io-missing-file.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 20 "io-missing-file.byn"
     {
         uint8_t wb[256];
@@ -303,7 +313,7 @@ void byn_main__main(void) {
 #line 19 "io-missing-file.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 307 "main.c"
+#line 317 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

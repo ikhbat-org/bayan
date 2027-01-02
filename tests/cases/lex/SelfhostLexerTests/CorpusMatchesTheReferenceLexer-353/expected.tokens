@@ -30,7 +30,7 @@
 4:5 Identifier `a`
 4:7 Equals `=`
 4:11 IntegerLiteral `1`
-5:3 EndOfFile
+6:2 EndOfFile
 
 error BYN1003: unexpected character `$`
 

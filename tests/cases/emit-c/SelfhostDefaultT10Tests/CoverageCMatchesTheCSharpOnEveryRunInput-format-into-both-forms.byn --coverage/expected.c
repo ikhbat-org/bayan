@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[18];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -121,11 +131,11 @@ void byn_main__main(void) {
     bynt_main__B l0_b = {0};
     byn_writer l1_buf = {0};
 #line 19 "format-into-both-forms.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 19 "format-into-both-forms.byn"
     l0_b = ((bynt_main__B){INT64_C(255)});
 #line 20 "format-into-both-forms.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 20 "format-into-both-forms.byn"
     {
         uint8_t wb[256];
@@ -137,7 +147,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 21 "format-into-both-forms.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 21 "format-into-both-forms.byn"
     {
         uint8_t wb[256];
@@ -149,11 +159,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "format-into-both-forms.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 22 "format-into-both-forms.byn"
     l1_buf = byn_strbuf_grow(byn_context);
 #line 23 "format-into-both-forms.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 23 "format-into-both-forms.byn"
     {
         byn_writer* w = &l1_buf;
@@ -162,19 +172,19 @@ void byn_main__main(void) {
         bynh_fmt_main__B(w, l0_b);
     }
 #line 24 "format-into-both-forms.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 24 "format-into-both-forms.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_buf));
 #line 22 "format-into-both-forms.byn"
     byn_strbuf_release(&l1_buf);
 }
-#line 172 "main.c"
+#line 182 "main.c"
 
 void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
 #line 4 "format-into-both-forms.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 5 "format-into-both-forms.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 5 "format-into-both-forms.byn"
     {
         byn_writer* w = &(*p_b);
@@ -185,17 +195,17 @@ void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 189 "main.c"
+#line 199 "main.c"
 
 void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_format_spec p_spec) {
 #line 8 "format-into-both-forms.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 9 "format-into-both-forms.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "format-into-both-forms.byn"
-    if (((p_spec.radix == ((byn_builtin_Radix)3)) ? (byn_cov[8]++, true) : (byn_cov[9]++, false))) {
+    if (((p_spec.radix == ((byn_builtin_Radix)3)) ? (byn_cov_inc(&byn_cov[8]), true) : (byn_cov_inc(&byn_cov[9]), false))) {
 #line 10 "format-into-both-forms.byn"
-        (void)byn_cov[10]++;
+        (void)byn_cov_inc(&byn_cov[10]);
 #line 10 "format-into-both-forms.byn"
         {
             byn_writer* w = &(*p_output);
@@ -207,11 +217,11 @@ void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_f
         }
     } else {
 #line 11 "format-into-both-forms.byn"
-        (void)byn_cov[11]++;
+        (void)byn_cov_inc(&byn_cov[11]);
 #line 11 "format-into-both-forms.byn"
-        if (((p_spec.digits >= INT64_C(0)) ? (byn_cov[12]++, true) : (byn_cov[13]++, false))) {
+        if (((p_spec.digits >= INT64_C(0)) ? (byn_cov_inc(&byn_cov[12]), true) : (byn_cov_inc(&byn_cov[13]), false))) {
 #line 12 "format-into-both-forms.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
 #line 12 "format-into-both-forms.byn"
             {
                 byn_writer* w = &(*p_output);
@@ -225,7 +235,7 @@ void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_f
             }
         } else {
 #line 14 "format-into-both-forms.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
 #line 14 "format-into-both-forms.byn"
             {
                 byn_writer* w = &(*p_output);
@@ -238,7 +248,7 @@ void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_f
         }
     }
 }
-#line 242 "main.c"
+#line 252 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

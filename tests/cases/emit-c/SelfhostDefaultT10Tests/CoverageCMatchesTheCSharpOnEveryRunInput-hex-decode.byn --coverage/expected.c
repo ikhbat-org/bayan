@@ -71,6 +71,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[11];
 static char* byn_cov_path;
@@ -83,8 +91,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -161,9 +171,9 @@ void byn_main__show(byn_str p_text) {
     int64_t l5_at = {0};
     int64_t t6 = {0};
 #line 3 "hex-decode.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 4 "hex-decode.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 4 "hex-decode.byn"
     {
         int64_t detail = 0;
@@ -177,7 +187,7 @@ void byn_main__show(byn_str p_text) {
 #line 5 "hex-decode.byn"
         if (((t3.code == ((uint32_t)16)) && ((l5_at = t3.p.e16.at), true))) {
 #line 6 "hex-decode.byn"
-            (void)byn_cov[1]++;
+            (void)byn_cov_inc(&byn_cov[1]);
 #line 6 "hex-decode.byn"
             {
                 uint8_t wb[256];
@@ -190,7 +200,7 @@ void byn_main__show(byn_str p_text) {
                 byn_w_println(w);
             }
 #line 7 "hex-decode.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
 #line 7 "hex-decode.byn"
             return;
 #line 5 "hex-decode.byn"
@@ -199,7 +209,7 @@ void byn_main__show(byn_str p_text) {
 #line 9 "hex-decode.byn"
         if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(17) }))) {
 #line 9 "hex-decode.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
 #line 9 "hex-decode.byn"
             return;
 #line 9 "hex-decode.byn"
@@ -214,7 +224,7 @@ void byn_main__show(byn_str p_text) {
 #line 4 "hex-decode.byn"
     l0_bytes = t2;
 #line 11 "hex-decode.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 11 "hex-decode.byn"
     t6 = l0_bytes.len;
 #line 11 "hex-decode.byn"
@@ -233,29 +243,29 @@ void byn_main__show(byn_str p_text) {
 #line 4 "hex-decode.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 237 "main.c"
+#line 247 "main.c"
 
 void byn_main__main(void) {
 #line 14 "hex-decode.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "hex-decode.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 15 "hex-decode.byn"
     (void)byn_main__show(BYN_STR("68690aFF", 8));
 #line 16 "hex-decode.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 16 "hex-decode.byn"
     (void)byn_main__show(BYN_STR("", 0));
 #line 17 "hex-decode.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 17 "hex-decode.byn"
     (void)byn_main__show(BYN_STR("6g", 2));
 #line 18 "hex-decode.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 18 "hex-decode.byn"
     (void)byn_main__show(BYN_STR("abc", 3));
 }
-#line 259 "main.c"
+#line 269 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

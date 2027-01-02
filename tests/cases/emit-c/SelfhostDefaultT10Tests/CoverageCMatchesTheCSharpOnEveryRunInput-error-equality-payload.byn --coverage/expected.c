@@ -66,6 +66,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[11];
 static char* byn_cov_path;
@@ -78,8 +86,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -125,20 +135,20 @@ static bool bynh_eq_res_i64(bynt_res_i64 a, bynt_res_i64 b) {
 
 bynt_res_i64 byn_main__held(int64_t p_n) {
 #line 6 "error-equality-payload.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 7 "error-equality-payload.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "error-equality-payload.byn"
-    if (((p_n > INT64_C(0)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_n > INT64_C(0)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 7 "error-equality-payload.byn"
         return ((bynt_res_i64){((byn_err){ .code = UINT32_C(20), .p.e20 = { p_n } })});
     }
 #line 8 "error-equality-payload.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 8 "error-equality-payload.byn"
     return ((bynt_res_i64){{0}, ((int32_t)0)});
 }
-#line 142 "main.c"
+#line 152 "main.c"
 
 void byn_main__main(void) {
     byn_err l0_a = {0};
@@ -150,19 +160,19 @@ void byn_main__main(void) {
     bool t6 = {0};
     bool t7 = {0};
 #line 11 "error-equality-payload.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 11 "error-equality-payload.byn"
     l0_a = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(1) } });
 #line 12 "error-equality-payload.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 12 "error-equality-payload.byn"
     l1_b = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(5) } });
 #line 13 "error-equality-payload.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 13 "error-equality-payload.byn"
     l2_c = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(1) } });
 #line 14 "error-equality-payload.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 14 "error-equality-payload.byn"
     {
         uint8_t wb[256];
@@ -178,7 +188,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 16 "error-equality-payload.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 16 "error-equality-payload.byn"
     {
         uint8_t wb[256];
@@ -190,7 +200,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 17 "error-equality-payload.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 17 "error-equality-payload.byn"
     t3 = byn_main__held(INT64_C(1));
 #line 17 "error-equality-payload.byn"
@@ -214,7 +224,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 218 "main.c"
+#line 228 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

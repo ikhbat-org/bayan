@@ -72,6 +72,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[10];
 static char* byn_cov_path;
@@ -84,8 +92,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -137,7 +147,7 @@ int64_t byn_main__price(byn_main_Discount p_d, int64_t p_base) {
     byn_main_Discount l3_f = {0};
     byn_main_Discount l4_n = {0};
 #line 8 "whole-value-binding.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "whole-value-binding.byn"
     if (((p_d.tag == ((int32_t)0)) && ((l1_p = p_d), true))) {
 #line 9 "whole-value-binding.byn"
@@ -146,7 +156,7 @@ int64_t byn_main__price(byn_main_Discount p_d, int64_t p_base) {
         goto switch_end_1;
     }
 #line 10 "whole-value-binding.byn"
-    if ((((p_d.tag == ((int32_t)1)) && ((l2_f = p_d), true)) && ((l2_f.u.fixed.cents > p_base) ? (byn_cov[0]++, true) : (byn_cov[1]++, false)))) {
+    if ((((p_d.tag == ((int32_t)1)) && ((l2_f = p_d), true)) && ((l2_f.u.fixed.cents > p_base) ? (byn_cov_inc(&byn_cov[0]), true) : (byn_cov_inc(&byn_cov[1]), false)))) {
 #line 10 "whole-value-binding.byn"
         t0 = INT64_C(0);
 #line 10 "whole-value-binding.byn"
@@ -172,18 +182,18 @@ switch_end_1:;
 #line 8 "whole-value-binding.byn"
     return t0;
 }
-#line 176 "main.c"
+#line 186 "main.c"
 
 void byn_main__show(bynt_opt_main__Discount p_d) {
     byn_main_Discount l0_f = {0};
 #line 15 "whole-value-binding.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 16 "whole-value-binding.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "whole-value-binding.byn"
     if (((p_d.has && (p_d.value.tag == ((int32_t)1))) && ((l0_f = p_d.value), true))) {
 #line 18 "whole-value-binding.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 18 "whole-value-binding.byn"
         {
             uint8_t wb[256];
@@ -203,7 +213,7 @@ void byn_main__show(bynt_opt_main__Discount p_d) {
 #line 19 "whole-value-binding.byn"
     if (true) {
 #line 20 "whole-value-binding.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 20 "whole-value-binding.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("other", 5));
 #line 19 "whole-value-binding.byn"
@@ -211,14 +221,14 @@ void byn_main__show(bynt_opt_main__Discount p_d) {
     }
 switch_end_1:;
 }
-#line 215 "main.c"
+#line 225 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
     int64_t t1 = {0};
     int64_t t2 = {0};
 #line 24 "whole-value-binding.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 24 "whole-value-binding.byn"
     t0 = byn_main__price(((byn_main_Discount){.tag = 0, .u.percentOff = {INT64_C(10)}}), INT64_C(200));
 #line 24 "whole-value-binding.byn"
@@ -240,15 +250,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 25 "whole-value-binding.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 25 "whole-value-binding.byn"
     (void)byn_main__show(((bynt_opt_main__Discount){true, ((byn_main_Discount){.tag = 1, .u.fixed = {INT64_C(5), BYN_STR("five", 4)}})}));
 #line 26 "whole-value-binding.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 26 "whole-value-binding.byn"
     (void)byn_main__show(((bynt_opt_main__Discount){0}));
 }
-#line 252 "main.c"
+#line 262 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

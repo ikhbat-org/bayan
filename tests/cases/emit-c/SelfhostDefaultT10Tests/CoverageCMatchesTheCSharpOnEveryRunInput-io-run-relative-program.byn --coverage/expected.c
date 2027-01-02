@@ -110,6 +110,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[48];
 static char* byn_cov_path;
@@ -122,8 +130,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -189,13 +199,13 @@ byn_err byn_main__main(void) {
     byn_err t7 = {0};
     byn_process t8 = {0};
 #line 4 "io-run-relative-program.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 5 "io-run-relative-program.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 5 "io-run-relative-program.byn"
     l0_setup = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("mkdir -p sub && printf '#!/bin/sh\134n[ \042${PWD##*/}\042 = sub ] && echo ours in sub || echo ours here\134n' > tool && printf '#!/bin/sh\134necho theirs\134n' > sub/tool && chmod +x tool sub/tool", 179)}});
 #line 6 "io-run-relative-program.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 6 "io-run-relative-program.byn"
     {
         int64_t detail = 0;
@@ -212,72 +222,72 @@ byn_err byn_main__main(void) {
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)1))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)2))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)3))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)4))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)5))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)6))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)7))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)8))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)9))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)10))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)11))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[12]++;
+            (void)byn_cov_inc(&byn_cov[12]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)12))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)13))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
         }
 #line 6 "io-run-relative-program.byn"
         if ((t2.code == ((uint32_t)14))) {
 #line 6 "io-run-relative-program.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
         }
 #line 6 "io-run-relative-program.byn"
         return t2;
@@ -285,11 +295,11 @@ byn_err byn_main__main(void) {
 #line 6 "io-run-relative-program.byn"
     l1__ = t3;
 #line 7 "io-run-relative-program.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 7 "io-run-relative-program.byn"
     l4_none = ((bynt_arr1_str){{BYN_STR("", 0)}});
 #line 8 "io-run-relative-program.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 8 "io-run-relative-program.byn"
     {
         int64_t detail = 0;
@@ -306,72 +316,72 @@ byn_err byn_main__main(void) {
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)1))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)2))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)3))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov_inc(&byn_cov[20]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)4))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)5))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov_inc(&byn_cov[22]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)6))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)7))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov_inc(&byn_cov[24]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)8))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov_inc(&byn_cov[25]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)9))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)10))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov_inc(&byn_cov[27]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)11))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov_inc(&byn_cov[28]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)12))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov_inc(&byn_cov[29]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)13))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov_inc(&byn_cov[30]);
         }
 #line 8 "io-run-relative-program.byn"
         if ((t5.code == ((uint32_t)14))) {
 #line 8 "io-run-relative-program.byn"
-            (void)byn_cov[31]++;
+            (void)byn_cov_inc(&byn_cov[31]);
         }
 #line 8 "io-run-relative-program.byn"
         return t5;
@@ -379,7 +389,7 @@ byn_err byn_main__main(void) {
 #line 8 "io-run-relative-program.byn"
     (void)byn_print(((byn_builtin_Stream)0), t6.out);
 #line 9 "io-run-relative-program.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 9 "io-run-relative-program.byn"
     {
         int64_t detail = 0;
@@ -396,72 +406,72 @@ byn_err byn_main__main(void) {
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)1))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[33]++;
+            (void)byn_cov_inc(&byn_cov[33]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)2))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov_inc(&byn_cov[34]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)3))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov_inc(&byn_cov[35]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)4))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov_inc(&byn_cov[36]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)5))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov_inc(&byn_cov[37]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)6))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov_inc(&byn_cov[38]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)7))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov_inc(&byn_cov[39]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)8))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov_inc(&byn_cov[40]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)9))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov_inc(&byn_cov[41]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)10))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov_inc(&byn_cov[42]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)11))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov_inc(&byn_cov[43]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)12))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov_inc(&byn_cov[44]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)13))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov_inc(&byn_cov[45]);
         }
 #line 9 "io-run-relative-program.byn"
         if ((t7.code == ((uint32_t)14))) {
 #line 9 "io-run-relative-program.byn"
-            (void)byn_cov[46]++;
+            (void)byn_cov_inc(&byn_cov[46]);
         }
 #line 9 "io-run-relative-program.byn"
         return t7;
@@ -470,7 +480,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), t8.out);
     return (byn_err){0};
 }
-#line 474 "main.c"
+#line 484 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
