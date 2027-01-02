@@ -201,7 +201,10 @@ BExpr convert(
                 )
                 return t17SameSyntax(ref c, for: addErrorExpr(ref c, from: BErrorExpr { span: at }), from: value)
             }
-            var litVal = isFloat(inner) ? Constant { kind: .real, real: bigToF64(k.integer) } : k
+            var litVal = isFloat(inner) ? Constant {
+                kind: .real,
+                real: t6IsSingle(inner) ? bigToF32(k.integer) : bigToF64(k.integer),
+            } : k
             if isDecimal(inner) {
                 let d = t17DecimalFromBig(k.integer)
                 if d is null {
@@ -812,7 +815,10 @@ bool t17ContainsUntrusted(in Ctx c, for Type t) {
 }
 
 Constant t17WidenConstant(in Constant k, to Type target) {
-    return Constant { kind: .real, real: bigToF64(k.integer) } if isFloat(target) && k.kind == .integer
+    return Constant {
+        kind: .real,
+        real: t6IsSingle(target) ? bigToF32(k.integer) : bigToF64(k.integer),
+    } if isFloat(target) && k.kind == .integer
     return k
 }
 
@@ -1419,7 +1425,7 @@ BExpr bindLiteral(
                         ref c,
                         at: l.span,
                         as: prim(.f32),
-                        by: Constant { kind: .real, real: t17LiteralToF64(l.text, negate: negate) },
+                        by: Constant { kind: .real, real: t17LiteralToF64(l.text, negate: negate, single: true) },
                     ),
                     from: in l,
                 ) if sk == .f32
@@ -1453,7 +1459,10 @@ BExpr bindLiteral(
                     ref c,
                     at: l.span,
                     as: target,
-                    by: Constant { kind: .real, real: t17LiteralToF64(l.text, negate: negate) },
+                    by: Constant {
+                        kind: .real,
+                        real: t17LiteralToF64(l.text, negate: negate, single: t6IsSingle(target)),
+                    },
                 ),
                 from: in l,
             ) if target != -1
@@ -2482,7 +2491,8 @@ i64 t17Distance(string a, as string b) {
 
 /// C# `(double)BigInteger` of literal `text` (negated if `negate`), at any size: the top 53 bits, truncated, not
 /// rounded; 2^1024 and above is infinity. `bigToF64` rounds and stops at 2^127-1, so it does not fit here.
-f64 t17LiteralToF64(string text, bool negate) {
+/// With `single: true`, rounds once to `f32` (ties to even, via sticky bit in bit 53 so there is no double rounding).
+f64 t17LiteralToF64(string text, bool negate, bool single = false) {
     let b = text.bytes
     var u64 base = 10
     var i64 i = 0
@@ -2531,9 +2541,25 @@ f64 t17LiteralToF64(string text, bool negate) {
         let idx = k - 1 - p
         m = (m << 1) | ((limbs[idx / 32] >> u64(idx % 32)) & 1)
     }
+    if single && k > 53 {
+        var hasSticky = false
+        for idx in 0..(k - 53) {
+            if ((limbs[idx / 32] >> u64(idx % 32)) & 1) != 0 {
+                hasSticky = true
+                break
+            }
+        }
+        if hasSticky {
+            m = m | 1
+        }
+    }
     var d = f64(m)
     for p in 0..(k - n) {
         d = d * 2.0
+    }
+    if single {
+        let s = f64(f32(d))
+        return negate ? -s : s
     }
     return negate ? -d : d
 }
