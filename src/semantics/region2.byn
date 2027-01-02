@@ -2615,7 +2615,7 @@ void t41StoreBorrow(
             given = given || w.owner == owner && w.path[0] == argPathGiven
         }
         continue if given && holdsWritableView(ref c, for: c.locals[local].type)
-        r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
+        r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0, span: span })
         if !r.summary && t37RefOrOut(c, for: local) {
             r.escapes.append(EscapeLoan {
                 owner: owner,
@@ -3091,7 +3091,7 @@ void storeThrough(
                 let at = lends.tryGet(at: owner) ?? created
                 created = at if span.start <= at && at < created
             }
-            r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0 })
+            r.loans.append(Loan { owner: owner, holder: local, created: created, loopEnd: 0, span: span })
         if !r.summary && t37RefOrOut(c, for: local) {
             r.escapes.append(EscapeLoan {
                 owner: owner,
@@ -4658,9 +4658,94 @@ bool deferredMutationHitsEscape(
     return true
 }
 
+/// The smallest block in `blocks` containing byte position `pos`, or null.
+TextSpan? enclosingBlockAt(List<TextSpan> blocks, at i64 pos) {
+    var TextSpan? best = null
+    for b in blocks {
+        continue if !(b.start <= pos && pos < b.end)
+        if let prev = best {
+            best = b if b.length < prev.length
+        } else {
+            best = b
+        }
+    }
+    return best
+}
+
+/// SR-C: whether `u` inside `defers[ud]` reads `holder` (not a write target and not preceded by a whole store inside `defers[ud]`).
+bool deferUseReadsHolder(LocalId holder, at i64 u, for TextSpan dSpan, by List<WholeStore> stores) {
+    for st in stores {
+        continue if st.holder != holder
+        return false if st.target == u
+        return false if st.span.start >= dSpan.start && st.span.end <= u && u < st.scopeEnd
+    }
+    return true
+}
+
+/// SR-C: block-exit cleanup is LIFO and interleaves defers with local drops, so a `defer` registered before a
+/// later-declared owner in the same block runs after that owner is released. Report BYN3305 when such a `defer`
+/// reads a holder that borrows the later-declared owner.
+void checkDeferredReleases(
+    ref Regions r,
+    through ref Ctx c,
+    by List<TextSpan> blocks,
+    with List<TextSpan> defers,
+    as List<WholeStore> stores,
+    from List<i64> jumps,
+    into DeferMeta meta,
+    for Map<LocalId, i64> useOf,
+    to List<List<i64>> useLists
+) {
+    return if defers.length == 0 || r.loans.length == 0
+    for li in 0..r.loans.length {
+        let holder = r.loans[li].holder
+        let owner = r.loans[li].owner
+        let loanSpan = r.loans[li].span
+        continue if holder == -1 || r.loans[li].share || r.loans[li].viewed.length > 0 || !useOf.contains(holder)
+        let ownerDecl = r.declaredAt.tryGet(at: owner) ?? -1
+        continue if ownerDecl == -1
+        let ownerBlock = enclosingBlockAt(blocks, at: ownerDecl) ?? TextSpan { start: -1, length: 0 }
+        continue if ownerBlock.start == -1
+        let cleared = holderClearedInScope(
+            holder,
+            from: loanSpan.end,
+            until: ownerBlock.end,
+            at: ownerBlock,
+            by: stores,
+            with: meta.exits,
+            as: jumps,
+        )
+        continue if cleared
+        for u in useLists[useOf[holder]] {
+            let ud = outermostDefer(defers, for: TextSpan.fromBounds(u, until: u + 1))
+            continue if ud == -1
+            let dBlock = meta.owners[ud]
+            continue if dBlock.start != ownerBlock.start || dBlock.end != ownerBlock.end
+            continue if defers[ud].start >= ownerDecl
+            continue if !deferUseReadsHolder(holder, at: u, for: defers[ud], by: stores)
+            var ownerLabel = $"`{c.locals[owner].name}`"
+            if c.locals[owner].type == builtinType(.arena) {
+                ownerLabel = $"arena `{c.locals[owner].name}`"
+            }
+            let holderName = c.locals[holder].name
+            let deferLine = lineOf(ref r, through: ref c, at: defers[ud])
+            regionReport(
+                ref r,
+                through: ref c,
+                for: .borrowOutlivesSource,
+                at: loanSpan,
+                by: (ownerLabel, holderName, "", "", ""),
+                label: $"{ownerLabel} is freed before the `defer` on line {deferLine} runs",
+                help: $"declare `{c.locals[owner].name}` before the `defer`, or copy the data with `.copy()`",
+            )
+            break
+        }
+    }
+}
+
 void checkMutations(ref Regions r, through ref Ctx c) {
     addPlaceUses(ref r, with: ref c)
-    return if r.mutations.length == 0 || (r.loans.length == 0 && r.escapes.length == 0)
+    return if (r.mutations.length == 0 && !r.hasDefer) || (r.loans.length == 0 && r.escapes.length == 0)
     var Map<LocalId, i64> useOf = []
     var useLists = List<List<i64>>()
     var loops = List<TextSpan>()
@@ -5225,6 +5310,17 @@ void checkMutations(ref Regions r, through ref Ctx c) {
             break
         }
     }
+    checkDeferredReleases(
+        ref r,
+        through: ref c,
+        by: blocks,
+        with: defers,
+        as: stores,
+        from: jumps,
+        into: deferMeta,
+        for: useOf,
+        to: useLists,
+    )
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
