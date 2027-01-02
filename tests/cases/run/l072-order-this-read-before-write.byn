@@ -1,0 +1,185 @@
+// EM-1, EM-2, EM-3: an operand reading `this` (a list element, aggregate field, fixed-array element,
+// optional field, or scalar) before a later operand mutates `this` evaluates in source order, matching
+// the equivalent `ref` parameter call.
+
+struct Point {
+    i64 x
+    i64 y
+    i64 z
+}
+
+struct Pair {
+    i64 left
+    i64 right
+}
+
+struct Inner {
+    i64 count = 2
+
+    i64 bump(ref this) {
+        this.count += 5
+        return this.count
+    }
+}
+
+i64 packPoint(Point first, i64 second) => first.x * 1000 + second
+
+i64 packPair(Pair first, i64 second) => first.left * 1000 + first.right + second
+
+i64 packOptional(Point? first, i64 second) {
+    if let p = first {
+        return p.x * 1000 + second
+    }
+    return -second
+}
+
+i64 packScalar(i64 first, i64 second) => first * 100 + second
+
+struct Store {
+    List<Point> items
+
+    i64 grow(ref this) {
+        for i in 0..1000 {
+            this.items.append(Point { x: i, y: i, z: i })
+        }
+        return 1
+    }
+
+    i64 readThenGrow(ref this) => packPoint(this.items[0], second: this.grow())
+}
+
+i64 readThenGrowParam(ref Store s) => packPoint(s.items[0], second: s.grow())
+
+i64 applyReset(ref Walker w) {
+    w.pos = Point { x: 500, y: 500, z: 500 }
+    return 1
+}
+
+struct Walker {
+    Point pos
+    Point[2] slots
+    i64 index = 0
+    Pair pair
+    Point? target
+
+    i64 step(ref this) {
+        this.pos = Point { x: 100, y: 200, z: 300 }
+        this.slots[0] = Point { x: 200, y: 200, z: 200 }
+        this.index = 1
+        this.pair = Pair { left: 2, right: 0 }
+        this.target = null
+        return 1
+    }
+
+    i64 next(ref this) {
+        this.pair = Pair { left: 2, right: 0 }
+        return 2
+    }
+
+    i64 readField(ref this) => packPoint(this.pos, second: this.step())
+    i64 readSlotZero(ref this) => packPoint(this.slots[0], second: this.step())
+    i64 readSlotIndex(ref this) => packPoint(this.slots[this.index], second: this.step())
+    i64 readPair(ref this) => packPair(this.pair, second: this.next())
+    i64 readTarget(ref this) => packOptional(this.target, second: this.step())
+    i64 readWithReset(ref this) => packPoint(this.pos, second: applyReset(ref this))
+}
+
+i64 readFieldParam(ref Walker w) => packPoint(w.pos, second: w.step())
+i64 readSlotZeroParam(ref Walker w) => packPoint(w.slots[0], second: w.step())
+i64 readSlotIndexParam(ref Walker w) => packPoint(w.slots[w.index], second: w.step())
+i64 readPairParam(ref Walker w) => packPair(w.pair, second: w.next())
+i64 readTargetParam(ref Walker w) => packOptional(w.target, second: w.step())
+i64 readWithResetParam(ref Walker w) => packPoint(w.pos, second: applyReset(ref w))
+
+struct Counter {
+    i64 count = 1
+    Inner inner = {}
+
+    i64 bump(ref this) {
+        this.count += 10
+        return this.count
+    }
+
+    i64 addBeforeBump(ref this) => this.count + this.bump()
+    i64 callBeforeBump(ref this) => packScalar(this.count, second: this.bump())
+    i64 compareBeforeBump(ref this) => this.count < this.bump() + 9 ? 1 : 0
+    i64 innerBeforeBump(ref this) => this.inner.count + this.inner.bump()
+}
+
+i64 addBeforeBumpParam(ref Counter c) => c.count + c.bump()
+i64 callBeforeBumpParam(ref Counter c) => packScalar(c.count, second: c.bump())
+i64 compareBeforeBumpParam(ref Counter c) => c.count < c.bump() + 9 ? 1 : 0
+i64 innerBeforeBumpParam(ref Counter c) => c.inner.count + c.inner.bump()
+
+Walker freshWalker() => Walker {
+    pos: Point { x: 1, y: 2, z: 3 },
+    slots: [Point { x: 1, y: 0, z: 0 }, Point { x: 9, y: 0, z: 0 }],
+    pair: Pair { left: 1, right: 0 },
+    target: Point { x: 1, y: 0, z: 0 },
+}
+
+void main() {
+    var s1 = Store { items: [Point { x: 7, y: 7, z: 7 }] }
+    var s2 = Store { items: [Point { x: 7, y: 7, z: 7 }] }
+    let listThis = s1.readThenGrow()
+    let listParam = readThenGrowParam(ref s2)
+    assert listThis == listParam
+
+    var w1 = freshWalker()
+    var w2 = freshWalker()
+    let fThis = w1.readField()
+    let fParam = readFieldParam(ref w2)
+    assert fThis == fParam
+
+    var w3 = freshWalker()
+    var w4 = freshWalker()
+    let a0This = w3.readSlotZero()
+    let a0Param = readSlotZeroParam(ref w4)
+    assert a0This == a0Param
+
+    var w5 = freshWalker()
+    var w6 = freshWalker()
+    let akThis = w5.readSlotIndex()
+    let akParam = readSlotIndexParam(ref w6)
+    assert akThis == akParam
+
+    var w7 = freshWalker()
+    var w8 = freshWalker()
+    let pThis = w7.readPair()
+    let pParam = readPairParam(ref w8)
+    assert pThis == pParam
+
+    var w9 = freshWalker()
+    var w10 = freshWalker()
+    let oThis = w9.readTarget()
+    let oParam = readTargetParam(ref w10)
+    assert oThis == oParam
+
+    var w11 = freshWalker()
+    var w12 = freshWalker()
+    let mThis = w11.readWithReset()
+    let mParam = readWithResetParam(ref w12)
+    assert mThis == mParam
+
+    var c1 = Counter {}
+    var c2 = Counter {}
+    let sc1 = c1.addBeforeBump()
+    assert sc1 == addBeforeBumpParam(ref c2)
+
+    var c3 = Counter {}
+    var c4 = Counter {}
+    let sc2 = c3.callBeforeBump()
+    assert sc2 == callBeforeBumpParam(ref c4)
+
+    var c5 = Counter {}
+    var c6 = Counter {}
+    let sc3 = c5.compareBeforeBump()
+    assert sc3 == compareBeforeBumpParam(ref c6)
+
+    var c7 = Counter {}
+    var c8 = Counter {}
+    let sc4 = c7.innerBeforeBump()
+    assert sc4 == innerBeforeBumpParam(ref c8)
+
+    print($"{listThis} {fThis} {a0This} {akThis} {pThis} {oThis} {mThis} {sc1} {sc2} {sc3} {sc4}")
+}

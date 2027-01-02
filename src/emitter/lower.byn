@@ -712,16 +712,21 @@ bool operands(
     // An operand calling with a local or `this` by `ref`/`out`, as its `ref this` receiver or through a writable `dyn ref`,
     // or a builtin changing one (`m.slot(k)`, `xs.take()`), where a later operand reads it, is stored first, so the read sees
     // the change (L072). An addressable operand keeps its address: its operands are stored first instead (`hoistLvalue`).
-    // An operand reading a local a later operand changes (`o[k]` before `inc(ref k)`) reads it first: a plain value is
-    // stored, else its index and key operands are (`hoistLvalue` with `reads`). Not for an assignment (`store`).
+    // An operand reading a local or `this` a later operand changes (`o[k]` before `inc(ref k)`, `items[0]` before
+    // `grow()`) reads it first: a plain value is stored, else its index and key operands are (`hoistLvalue` with
+    // `reads`). Not for an assignment (`store`).
     var movedFirst = List<bool>()
     var readsWritten = List<bool>()
     for i in 0..n {
+        let readsThis = i + 1 < n && anyNode(in c, through: in l, for: values[i], by: .readsThis)
         var written = false
         for j in i + 1..n {
             written = anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(values[j]))
+                || readsThis && anyNode(in c, through: in l, for: values[j], by: .writesThis)
             for s in pres[j] {
-                written = written || anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(s))
+                written = written
+                    || anyNode(in c, through: in l, for: values[i], by: .readsLocalWrittenBy(s))
+                    || readsThis && anyNode(in c, through: in l, for: s, by: .writesThis)
             }
             break if written
         }
