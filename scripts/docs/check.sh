@@ -162,6 +162,7 @@ while IFS= read -r doc; do
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
     docs/diagnostics/*) ;;   # embedded in `bayan explain` and bootstrap/bayan.c; no header until decided (plan 016)
     docs/roadmap/*) ;;   # per-minor-release roadmap breakdowns linked from docs/bayan-roadmap.md
+    docs/manifesto/axiom-to-test.md) ;;   # manifesto axiom-to-test index, checked by manifesto-examples.sh
     *) fail "$doc is not a release, record or snapshot doc; add it to bayan_release_docs (scripts/release/version.sh) or to a kind in check.sh (h)" ;;
   esac
 done < <(cd "$root" && find docs -name '*.md' -type f | LC_ALL=C sort)
