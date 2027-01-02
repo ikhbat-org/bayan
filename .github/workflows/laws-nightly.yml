@@ -361,3 +361,29 @@ jobs:
             tmp/nightly-modes/bound.log
             tmp/bootstrap-build/stage*.log
           if-no-files-found: ignore
+
+  # Opens or comments on the issue `laws-nightly is failing` when any other job failed on a standalone
+  # schedule/dispatch run, so a failing night is seen. Skipped when called by release.yml (github.workflow != 'laws-nightly').
+  alert:
+    name: alert on failure
+    needs: [commit, laws-compiler, nightly-modes, laws-shard, laws-green, golden-bound]
+    if: always() && github.workflow == 'laws-nightly' && contains(needs.*.result, 'failure') && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir src && cd src
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure") | .key' <<< "$NEEDS" | paste -sd ' ' -)
+          bash scripts/ci/nightly-alert.sh "$GITHUB_WORKFLOW" "$RUN_URL" "$failed"
