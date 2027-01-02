@@ -70,7 +70,7 @@ jobs:
   stage1-linux-x64:
     needs: [version-check, gates-reuse]
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || (needs.gates-reuse.result == 'success' && needs.gates-reuse.outputs.artifacts_run == ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -133,7 +133,7 @@ jobs:
   stage1-macos-arm64:
     needs: [version-check, gates-reuse]
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || needs.gates-reuse.result == 'success')
+      !cancelled() && needs.version-check.result == 'success' && (github.event_name != 'push' || (needs.gates-reuse.result == 'success' && needs.gates-reuse.outputs.artifacts_run == ''))
     runs-on: macos-15
     timeout-minutes: 15
     steps:
@@ -221,6 +221,7 @@ jobs:
           key: zig-global-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
           restore-keys: |
             zig-global-release-${{ runner.os }}-${{ runner.arch }}-
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
       # Reuses the exact-commit stage-1 artifact built once above (spec 039 R7); docs needs only this job, not the 5-target matrix.
       - name: Download stage 1
         uses: actions/download-artifact@v8
@@ -309,6 +310,7 @@ jobs:
           key: zig-global-release-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
           restore-keys: |
             zig-global-release-${{ runner.os }}-${{ runner.arch }}-
+            zig-global-compiler-${{ runner.os }}-${{ runner.arch }}-
       # The shipped `bayan` is the self-hosted compiler (spec 017, 019 R25). osx-arm64 reuses the exact-commit
       # stage-1 artifact built once above (spec 039 R7); the other four targets build stage 0+1 natively with cached zig.
       - name: Download stage 1
@@ -567,6 +569,8 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      artifacts_run: ${{ steps.artifacts.outputs.run }}
     permissions:
       actions: read
       contents: read
@@ -584,6 +588,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: bash scripts/ci/release-gates-green-for-tree.sh "$(git rev-parse 'HEAD^{tree}')"
+      # A green workflow_dispatch dry run of this very commit built the same archives and PDFs (package.sh names them from
+      # VERSION): when it still has all of them, the two stage-1 jobs are skipped, and build and docs with them, and the release
+      # job takes its artifacts. A pull request run does not count: it built the merge commit, not its headSha. Anything
+      # missing builds as usual.
+      - name: Find a dry run of this commit to take the artifacts from
+        id: artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          names=""
+          run="$(gh run list --workflow release.yml --event workflow_dispatch --commit "$(git rev-parse HEAD)" --status success --limit 1 --json databaseId --jq '.[0].databaseId // ""')" || run=""
+          [ -z "$run" ] || names="$(gh api "repos/$GH_REPO/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name')" || names=""
+          for a in bayan-linux-x64 bayan-linux-arm64 bayan-osx-arm64 bayan-osx-x64 bayan-win-x64 bayan-win-arm64 docs-pdf; do
+            grep -qx "$a" <<<"$names" || { run=""; break; }
+          done
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "artifacts: dry run ${run:-none, built by this run}"
 
   # Diverse double-compiling from the frozen C# compiler (ddc.yml, also its weekly schedule; spec 019 R27).
   ddc:
@@ -631,11 +654,13 @@ jobs:
     needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]
     # On non-push (dry-run / dispatch) the six verification gates run and gates-reuse is skipped; on a tag push gates-reuse
     # verifies a green dry run for the exact tree and the six verification gates are skipped. `!cancelled()` lets this job
-    # evaluate despite skipped upstream jobs and the condition requires the active branch to succeed.
+    # evaluate despite skipped upstream jobs and the condition requires the active branch to succeed. The builds and docs are
+    # skipped only when gates-reuse names a dry run of this commit to take the artifacts from.
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success' && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
+      !cancelled() && needs.version-check.result == 'success' && ((needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success') || needs.gates-reuse.outputs.artifacts_run != '') && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
     env:
       RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
@@ -652,9 +677,21 @@ jobs:
         shell: bash
         run: bash scripts/release/refuse-draft.sh "$RELEASE_TAG" "$GITHUB_EVENT_NAME"
       - uses: actions/download-artifact@v8
+        if: needs.gates-reuse.outputs.artifacts_run == ''
         with:
           path: dist
           merge-multiple: true
+      - name: Take the artifacts of the dry run
+        if: needs.gates-reuse.outputs.artifacts_run != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ needs.gates-reuse.outputs.artifacts_run }}
+        run: |
+          for a in bayan-linux-x64 bayan-linux-arm64 bayan-osx-arm64 bayan-osx-x64 bayan-win-x64 bayan-win-arm64 docs-pdf; do
+            gh run download "$RUN" --name "$a" --dir dist
+          done
       - name: Draft release
         shell: bash
         env:

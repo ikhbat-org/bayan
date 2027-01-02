@@ -26,7 +26,11 @@ for f in bayan.c bayan-rt.c bayan-rt.h; do
   b="$(git rev-parse -q --verify "$sha:bootstrap/$f")" || { echo "pinned-bayan: $sha ($ref) has no bootstrap/$f" >&2; exit 1; }
   seed="$seed$b "
 done
-key="$(printf %s "${seed}O1" | git hash-object --stdin)"  # the stage-0 -O1 is in the key: an older -O2 build misses
+# A machine with zig only (the wlt1 test host): zig's C compiler, without the checks it adds by default, at -O0 as
+# scripts/stage1-cache.sh's stage0-opt.
+cc=("${CC:-cc}"); opt=-O1
+command -v "${cc[0]}" > /dev/null || ! command -v zig > /dev/null || { cc=(zig cc -fno-sanitize=undefined); opt=-O0; }
+key="$(printf %s "${seed}${opt#-}" | git hash-object --stdin)"  # the stage-0 level is in the key: a build at another level misses
 cache="$pdir/$key"
 exe=bayan; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=bayan.exe ;; esac
 # CACHEDIR.TAG marks the pinned cache as a disposable cache (worktree removal, backups skip it): written under a temporary
@@ -45,9 +49,7 @@ if [ ! -x "$cache/bin/$exe" ]; then
   mkdir -p "$build/src" "$build/bin"
   trap 'rm -rf "$build"; exit 1' INT TERM
   log="$build/build.log"
-  # A machine with zig only (the wlt1 test host): zig's C compiler, without the checks it adds by default.
-  cc=("${CC:-cc}"); command -v "${cc[0]}" > /dev/null || ! command -v zig > /dev/null || cc=(zig cc -fno-sanitize=undefined)
-  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${cc[@]}" -std=c11 -O1 -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
+  if ! { git archive "$sha" bootstrap | tar -x -C "$build/src" && "${cc[@]}" -std=c11 "$opt" -DBYN_NDEBUG -fwrapv -ffp-contract=off "$build/src/bootstrap/bayan.c" "$build/src/bootstrap/bayan-rt.c" -lm -o "$build/bin/$exe"; } > "$log" 2>&1; then
     echo "pinned-bayan: building bayan at $sha ($ref) failed; log: $log" >&2; exit 1
   fi
   rm -rf "$build/src"  # only bin/ is used (the version is stamped at build time); nothing reads the seed copy afterwards

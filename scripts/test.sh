@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The full suite with no dotnet call (spec 019 R15, T23): golden cases, Bayān tests, CLI parity cases, script tests,
 # runtime C tests.
-#   bash scripts/test.sh [--jobs N] [--only <part>[,<part>...]] [--skip <part>]... [--shard i/n] [--coverage] [--no-slow] [--parallel-parts] [--golden-opt debug|safe|fast]
+#   bash scripts/test.sh [--jobs N] [--only <part>[,<part>...]] [--skip <part>]... [--shard i/n] [--golden-case <text>]... [--coverage] [--no-slow] [--parallel-parts] [--golden-opt debug|safe|fast]
 # Parts, in order:
 #   golden   $BAYAN_EXE test tests/cases --jobs N (the self-hosted golden runner, src/driver/golden.byn)
 #   bayan    $BAYAN_EXE test --package src src/<m> for each src/<m> with a test block, then test lib/std/<m> for each module, and tools/fuzz/region-gen.byn
@@ -20,6 +20,8 @@
 # --shard i/n (1 <= i <= n <= 64): the golden part runs shard i of n (BAYAN_TEST_SHARD, src/driver/golden.byn goldenShard; spec 019
 # T30, R17). The variable is set for the golden part only; one from the caller is dropped, since the bayan part's test blocks start the
 # runner.
+# --golden-case <text> (repeatable): the golden part runs only the cases whose <kind>/<case> name contains one of the texts (the
+# runner's --only; ci.yml's macOS shard of a PR into dev). Refused with the result cache, whose key does not hold it.
 # --coverage: the bayan part runs the src/ packages through scripts/quality/coverage.sh (`test --coverage`, then the
 # ratchet against tests/quality-baseline.json, spec 019 R16, T29; report in tmp/quality/bayan-quality.json); the other
 # parts have no coverage build and run as without it.
@@ -46,7 +48,7 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root" || exit 2
 
-jobs=""; only=""; only_list=""; skips=""; shard=""; coverage=0
+jobs=""; only=""; only_list=""; skips=""; shard=""; golden_cases=""; coverage=0
 noslow=${BAYAN_SKIP_SLOW:-0}
 parallel_parts=${BAYAN_PARALLEL_PARTS:-0}
 golden_opt=${BAYAN_GOLDEN_OPT:-}
@@ -58,11 +60,12 @@ while [ $# -gt 0 ]; do
       case "$2" in (golden|bayan|parity|scripts|repo|runtime|docs) ;; (*) echo "test.sh: unknown part '$2' (golden, bayan, parity, scripts, repo, runtime, docs)" >&2; exit 2 ;; esac
       skips="$skips $2"; shift 2 ;;
     (--shard) [ $# -ge 2 ] || { echo "test.sh: --shard expects i/n" >&2; exit 2; }; shard=$2; shift 2 ;;
+    (--golden-case) [ $# -ge 2 ] || { echo "test.sh: --golden-case expects a text" >&2; exit 2; }; golden_cases="$golden_cases --only $2"; shift 2 ;;
     (--coverage) coverage=1; shift ;;
     (--no-slow) noslow=1; shift ;;
     (--parallel-parts) parallel_parts=1; shift ;;
     (--golden-opt) [ $# -ge 2 ] || { echo "test.sh: --golden-opt expects debug, safe or fast" >&2; exit 2; }; golden_opt=$2; shift 2 ;;
-    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only <part>[,<part>...], --skip <part>, --shard i/n, --coverage, --no-slow, --parallel-parts, --golden-opt debug|safe|fast)" >&2; exit 2 ;;
+    (*) echo "test.sh: unexpected argument '$1' (--jobs N, --only <part>[,<part>...], --skip <part>, --shard i/n, --golden-case <text>, --coverage, --no-slow, --parallel-parts, --golden-opt debug|safe|fast)" >&2; exit 2 ;;
   esac
 done
 if [ -n "$only" ]; then
@@ -93,6 +96,7 @@ fi
 case "$jobs" in (""|*[!0-9]*|0) echo "test.sh: --jobs expects a positive whole number, got '$jobs'" >&2; exit 2 ;; esac
 rcache=${BAYAN_RESULT_CACHE:-off}
 case "$rcache" in (off|on|record) ;; (*) echo "test.sh: BAYAN_RESULT_CACHE must be off, on or record, got '$rcache'" >&2; exit 2 ;; esac
+[ -z "$golden_cases" ] || [ "$rcache" = off ] || { echo "test.sh: --golden-case needs BAYAN_RESULT_CACHE=off, got '$rcache'" >&2; exit 2; }
 os=unix; case "$(uname -s)" in (MINGW*|MSYS*|CYGWIN*) os=windows ;; (Linux) os=linux ;; esac
 
 # zig preflight: the golden, bayan and parity parts hold cross-target, doctor and toolchain-cache cases that find zig on PATH
@@ -209,9 +213,9 @@ need_driver() {
 golden_run() {
   local gjobs="${golden_jobs:-$jobs}"
   if [ -n "$golden_opt" ] && [ -z "${BAYAN_GOLDEN_PROGRAM_BUILD:-}" ]; then
-    BAYAN_VERIFY_OWNERSHIP=1 BAYAN_GOLDEN_PROGRAM_BUILD="--mode $golden_opt --split-c" "$driver" test tests/cases --jobs "$gjobs"
+    BAYAN_VERIFY_OWNERSHIP=1 BAYAN_GOLDEN_PROGRAM_BUILD="--mode $golden_opt --split-c" "$driver" test tests/cases --jobs "$gjobs" $golden_cases
   else
-    BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tests/cases --jobs "$gjobs"
+    BAYAN_VERIFY_OWNERSHIP=1 "$driver" test tests/cases --jobs "$gjobs" $golden_cases
   fi
 }
 
@@ -494,6 +498,7 @@ if [ "$parallel_parts" = 1 ] && [ "$rcache" = off ] && asked golden; then
 fi
 
 shard_detail=""; [ -z "$shard" ] || shard_detail=", shard $shard"
+shard_detail="$shard_detail${golden_cases:+,$golden_cases}"
 golden_pid=""; golden_jobs="$jobs"; other_jobs="$jobs"
 if [ "$run_parallel_golden" = 1 ]; then
   if [ "$jobs" -ge 4 ]; then
@@ -510,14 +515,14 @@ if [ "$run_parallel_golden" = 1 ]; then
     logs_unit="$logs/golden.units.tsv"
     unit_row() { printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$logs_unit"; }
     failed=""
-    if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden cases$shard_detail" with_shard "$TEST_SH_GOLDEN" --jobs "$golden_jobs"
+    if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden cases$shard_detail" with_shard "$TEST_SH_GOLDEN" --jobs "$golden_jobs" $golden_cases
     else part golden "" "bayan test tests/cases --jobs $golden_jobs$shard_detail" with_shard golden_run; fi
     [ -z "$failed" ] || printf '%s\n' "$failed" >"$logs/golden.failed"
   ) >"$logs/golden.summary" 2>&1 &
   golden_pid=$!
   jobs="$other_jobs"
 else
-  if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden cases$shard_detail" with_shard "$TEST_SH_GOLDEN" --jobs "$jobs"
+  if [ -n "${TEST_SH_GOLDEN:-}" ]; then part golden "$TEST_SH_GOLDEN" "golden cases$shard_detail" with_shard "$TEST_SH_GOLDEN" --jobs "$jobs" $golden_cases
   else part golden "" "bayan test tests/cases --jobs $jobs$shard_detail" with_shard golden_run; fi
 fi
 

@@ -70,6 +70,12 @@ GIT_DIR="$r/.git" GIT_INDEX_FILE="$r/.git/index" PINNED_BAYAN_REF=hookenv "$scri
 [ "$(xargs sh < "$tmp/out")" = hookenv ] || fail "the build under a hook's environment was not built from its ref"
 git checkout -q feat/x; echo dirty > bootstrap/bayan.c
 
+# With no C compiler but zig, stage 0 is built by zig cc at -O0, under its own key.
+printf '#!/bin/bash\necho "$*" > "$AUX/zig.args"; shift; exec "$AUX/cc" "$@"\n' > "$AUX/zig"; chmod +x "$AUX/zig"
+zbin=$(CC=no-such-cc "$script") || fail "the zig cc build failed"
+[ "$zbin" != "$bin" ] && grep -q '^cc .* -O0 ' "$AUX/zig.args" || fail "zig cc did not build at -O0 under its own key: $(cat "$AUX/zig.args")"
+rm "$AUX/zig"
+
 # PINNED_BAYAN_REF picks another commit.
 [ "$(PINNED_BAYAN_REF=feat/x "$script" | xargs sh)" = two ] || fail "PINNED_BAYAN_REF was not honoured"
 
