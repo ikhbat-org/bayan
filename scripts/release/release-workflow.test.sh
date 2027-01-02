@@ -17,8 +17,8 @@ grep -qF "needs.version-check.result == 'success' && ((needs.build-linux-x64.res
   || fail "release.yml's release job does not require version-check and either build-linux-x64, build and docs or a dry run's artifacts"
 grep -qF "(github.event_name == 'push' && needs.gates-reuse.result == 'success')" <<<"$rel_if" \
   || fail "release.yml's release job does not require gates-reuse on tag push"
-grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success')" <<<"$rel_if" \
-  || fail "release.yml's release job can run on a pull request or dry run, or without all six verification gates"
+grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.coverage.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success')" <<<"$rel_if" \
+  || fail "release.yml's release job can run on a pull request or dry run, or without all seven verification gates"
 grep -qF 'package.sh check-tag "v$(head -n 1 VERSION)"' "$wf" || fail "release.yml does not check VERSION is a release version on a pull request"
 grep -q '^  laws:' "$wf" || fail "release.yml has no laws job"
 grep -qx '    uses: ./.github/workflows/laws-nightly.yml' <<<"$(awk '/^  laws:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")" || fail "release.yml's laws job does not call laws-nightly.yml"
@@ -128,7 +128,7 @@ for dep in gates-reuse ddc; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '    needs: version-check' <<<"$blk" || fail "release.yml's $dep job does not need version-check"
 done
-# Spec 039 R6-R7: exact-commit stage-1 artifacts per shared OS, reused by build, memory-gate, leak-check, filc, editor-gate, laws.
+# Spec 039 R6-R7: exact-commit stage-1 artifacts per shared OS, reused by build, memory-gate, leak-check, filc, editor-gate, coverage, laws.
 grep -qx '  BAYAN_RESULT_CACHE: off' "$wf" || fail "release.yml does not enforce BAYAN_RESULT_CACHE: off (Spec 020 R13)"
 for s1 in stage1-linux-x64 stage1-macos-arm64; do
   s1blk=$(awk -v j="  $s1:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
@@ -137,7 +137,7 @@ for s1 in stage1-linux-x64 stage1-macos-arm64; do
   grep -qx "          name: release-$s1" <<<"$s1blk" || fail "release.yml's $s1 job does not upload release-$s1"
   ! grep -nE -- '--cpu|native|BAYAN_NATIVE' <<<"$s1blk" || fail "release.yml's $s1 job builds stage 1 for native CPU instead of baseline"
 done
-for dep in leak-check filc editor-gate laws; do
+for dep in leak-check filc editor-gate coverage laws; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '    needs: \[version-check, stage1-linux-x64\]' <<<"$blk" || fail "release.yml's $dep job does not need [version-check, stage1-linux-x64]"
 done
@@ -146,7 +146,7 @@ for dep in leak-check filc; do
   grep -qx '          name: release-stage1-linux-x64' <<<"$blk" || fail "release.yml's $dep job does not download release-stage1-linux-x64"
   ! grep -q 'scripts/release/build-driver.sh' <<<"$blk" || fail "release.yml's $dep job still rebuilds driver with build-driver.sh"
 done
-for dep in editor-gate laws; do
+for dep in editor-gate coverage laws; do
   blk=$(awk -v j="  $dep:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qx '      stage1_artifact: release-stage1-linux-x64' <<<"$blk" || fail "release.yml's $dep job does not pass stage1_artifact: release-stage1-linux-x64"
 done
@@ -155,7 +155,7 @@ done
 # GitHub Actions' implicit `success()` does not propagate `gates-reuse: skipped` and silently skip all gates on PR dry runs.
 mg_if="    if: \${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && github.event_name != 'push' }}"
 grep -qxF "$mg_if" <<<"$(awk '/^  memory-gate:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")" || fail "release.yml's memory-gate job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
-for vjob in leak-check filc editor-gate laws; do
+for vjob in leak-check filc editor-gate coverage laws; do
   vblk=$(awk -v j="  $vjob:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
   grep -qxF "    if: \${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push' }}" <<<"$vblk" \
     || fail "release.yml's $vjob job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
