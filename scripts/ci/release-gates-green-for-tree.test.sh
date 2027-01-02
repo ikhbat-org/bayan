@@ -18,7 +18,7 @@ cat > "$t/bin/gh" <<'EOG'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_LOG"
 if [ "${1:-}" = "run" ] && [ "${2:-}" = "view" ]; then
-  default_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"memory-gate (macos-15)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"laws / laws-green","conclusion":"success"},{"name":"ddc / reexport","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
+  default_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"memory-gate (macos-15)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"coverage / coverage","conclusion":"success"},{"name":"laws / laws-green","conclusion":"success"},{"name":"ddc / reexport","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
   printf '%s\n' "${FAKE_JOBS_JSON:-$default_jobs}"
 else
   printf '%s\n' "$FAKE_JSON"
@@ -99,12 +99,12 @@ grep -qF "trusted run #42 (pull_request, sha ${pr_sha:0:10}, https://example/run
   || fail "unexpected success output: $(cat "$t/out")"
 
 # Refuses a green run where a required gate job (e.g. laws) was skipped
-skipped_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"laws / laws-green","conclusion":"skipped"},{"name":"ddc / reexport","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
+skipped_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"coverage / coverage","conclusion":"success"},{"name":"laws / laws-green","conclusion":"skipped"},{"name":"ddc / reexport","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
 run_in "$t/src" FAKE_JSON="$pr_runs" FAKE_JOBS_JSON="$skipped_jobs" bash "$s" "$target_tree"
 [ "$rc" = 1 ] || fail "green run with skipped laws gate exited $rc: $(cat "$t/out")"
 
 # Refuses a green run missing a required gate job (e.g. ddc)
-missing_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"laws / laws-green","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
+missing_jobs='{"jobs":[{"name":"memory-gate (ubuntu-24.04)","conclusion":"success"},{"name":"leak-check","conclusion":"success"},{"name":"filc","conclusion":"success"},{"name":"editor-gate / editor-gate","conclusion":"success"},{"name":"coverage / coverage","conclusion":"success"},{"name":"laws / laws-green","conclusion":"success"},{"name":"docs","conclusion":"success"}]}'
 run_in "$t/src" FAKE_JSON="$pr_runs" FAKE_JOBS_JSON="$missing_jobs" bash "$s" "$target_tree"
 [ "$rc" = 1 ] || fail "green run missing ddc gate exited $rc: $(cat "$t/out")"
 
