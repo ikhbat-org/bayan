@@ -419,6 +419,7 @@ public struct LexResult {
                 }
                 tokenFlags |= triviaBefore
             } else if b == '/' && peek(1) == '*' {
+                docStart = -1
                 let start = pos
                 pos += 2
                 while pos < source.bytes.length && !(source.bytes[pos] == '*' && peek(1) == '/') {

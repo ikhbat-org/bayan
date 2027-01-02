@@ -236,3 +236,12 @@ test "lexer fe7: numeric suffix enforces NFC normalization" {
     )
     assert t29Is("5é", as: "IntegerLiteral 0+1;NumericSuffix 1+2;EndOfFile 3+0;")
 }
+
+test "lexer fe8: block comment resets doc comment span" {
+    let r = lex(SourceText.create("t.byn", from: t29Bytes("/// a\n/* x */\n/// b\nx")), by: Keywords.build())
+    let doc = r.source.getText(TextSpan { start: r.tokens[0].docStart, length: r.tokens[0].docLength })
+    assert doc == "/// b"
+
+    let s = lex(SourceText.create("t.byn", from: t29Bytes("/// a\n/* x */\nx")), by: Keywords.build())
+    assert s.tokens[0].docLength == 0
+}
