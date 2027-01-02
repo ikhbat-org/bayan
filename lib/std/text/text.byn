@@ -19,7 +19,7 @@ enum CaseMapping {
 
 /// Unicode operations on text. `uppercased`, `lowercased`, `caseFolded` and `normalized` return `text` itself, without a
 /// copy, when there is nothing to change, so the result borrows `text`: `copy()` it to keep it longer.
-public struct Text {
+public struct Unicode {
     /// `text` in upper case, with Unicode's full mappings: `ß` gives `SS` and `ﬁ` gives `FI`.
     /// `string.uppercased` maps one character to one character instead.
     public static string uppercased(string text) uses alloc => mapCase(text, as: .upper)
@@ -108,11 +108,11 @@ public struct Text {
     }
 
     /// The grapheme clusters of `text` (UAX #29, extended), what a reader takes for one character: `e` with a combining
-    /// accent, a flag, a family emoji, `\r\n`. `for g in Text.graphemes(text)` gives each as a view of `text`.
+    /// accent, a flag, a family emoji, `\r\n`. `for g in Unicode.graphemes(text)` gives each as a view of `text`.
     public static Graphemes graphemes(string text) => Graphemes { text: text }
 }
 
-/// The grapheme clusters of a text, first to last (`Text.graphemes`).
+/// The grapheme clusters of a text, first to last (`Unicode.graphemes`).
 public struct Graphemes : IEnumerator {
     type Item = string
 

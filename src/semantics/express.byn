@@ -2222,7 +2222,7 @@ BExpr bindName(ref Binder b, through ref Ctx c, for in parser.NameExpr n) {
             at: syntax,
         )
     }
-    // Spec 033: after the imports, so `std.text`'s `Text` comes first.
+    // Spec 033: core owned `Text` type (`std.text` exports `Unicode`).
     return recordSyntaxNode(
         ref c,
         for: addTypeRef(ref c, from: BTypeRef { span: n.span, referenced: builtinType(.text) }),
