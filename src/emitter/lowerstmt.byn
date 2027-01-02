@@ -700,7 +700,10 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
     }
 
     if semantics.kindOf(iterableType) == .map {
-        // Entries in insertion order; removed entries stay as tombstones until the next rehash.
+        // Entries in insertion order; removed entries stay as tombstones until the next rehash. The map owns the text of a
+        // `string` key, so a key the body may keep is a copy (Q1400).
+        let keepsKey = semantics.isString(c.mapTypes[i64(iterableType & 0xFFFFFFFF)].key)
+            && ldKeepsKey(ref c, for: variableLocal, at: forBody, from: c.functions[l.fn].file)
         let map = spill(ref c, through: ref l, for: iterable)
         let slot = newTemp(ref c, through: ref l, for: semantics.prim(.i64))
         let slotTarget = localExpr(ref c, at: span, for: slot)
@@ -743,7 +746,7 @@ void lowerFor(ref Ctx c, through ref LCtx l, for BStmt s) uses alloc {
             ref c,
             from: T3BBuiltinCall {
                 span: span,
-                member: .mapSlotEntry,
+                member: keepsKey ? .mapSlotEntryCopy : .mapSlotEntry,
                 receiver: map,
                 arguments: move entryArguments,
                 type: c.locals[variableLocal].type,

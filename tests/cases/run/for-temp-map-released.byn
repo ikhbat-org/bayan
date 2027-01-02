@@ -1,6 +1,5 @@
 // A `for` over a map a call returns releases the map after the loop, at a `break`, a `return` and a `continue`; what the
-// body keeps of its keys and values stays valid. Text built for a key is not freed (docs/bayan-guarantees.md), so the
-// keys here are numbers and literals.
+// body keeps of its keys and values stays valid: the map frees its `string` keys, so a kept key is a copy (Q1400).
 struct Item {
     string name
     i64    size

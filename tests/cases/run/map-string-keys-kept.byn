@@ -1,0 +1,92 @@
+// mode: debug
+// Q1400 (0.6.1): a map frees the text of its `string` keys, so a key that a `for` body keeps is a copy that outlives the
+// map's drop, `clear` and `remove`. A kept key has no owner and is not freed (spec 033), so this is no leak shape.
+struct Named {
+    string name
+    i64    size
+}
+
+List<string> listed(i64 n) {
+    var m = Map<string, i64>()
+    for i in 0..n {
+        m[$"listed-key-{i}"] = i
+    }
+    var all = List<string>()
+    for (k, _) in m {
+        all.append(k)
+    }
+    return move all
+}
+
+string largest(i64 n) {
+    var string best = ""
+    var i64 most = -1
+    {
+        var m = Map<string, i64>()
+        for i in 0..n {
+            m[$"largest-key-{i}"] = i
+        }
+        for e in m {
+            if e.value > most {
+                most = e.value
+                best = e.key
+            }
+        }
+        m.clear()
+    }
+    return best
+}
+
+string first(i64 n) {
+    var m = Map<string, i64>()
+    m[$"first-key-{n}"] = n
+    for (k, _) in m {
+        return k
+    }
+    return "none"
+}
+
+string same(string s) => s
+
+string passed(i64 n) {
+    var m = Map<string, i64>()
+    m[$"passed-key-{n}"] = n
+    var string kept = ""
+    for (k, _) in m {
+        kept = same(k)
+    }
+    return kept
+}
+
+Named inStruct(i64 n) {
+    var m = Map<string, i64>()
+    m[$"struct-key-{n}"] = n
+    var found = Named { name: "", size: 0 }
+    for (k, v) in m {
+        found = Named { name: k, size: v }
+    }
+    return found
+}
+
+string removed(i64 n) {
+    var m = Map<string, i64>()
+    m[$"removed-key-{n}"] = n
+    var string kept = ""
+    for (k, _) in m {
+        kept = k
+    }
+    let _ = m.remove(kept)
+    m[$"another-key-{n}"] = n
+    return kept
+}
+
+void main() {
+    let all = listed(3)
+    print($"{all[0]} {all[1]} {all[2]}")
+    print(largest(4))
+    print(first(5))
+    print(passed(6))
+    let named = inStruct(7)
+    print($"{named.name} {named.size}")
+    print(removed(8))
+}
