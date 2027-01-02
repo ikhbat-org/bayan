@@ -397,23 +397,26 @@ public struct LexResult {
     void skipTrivia(ref this) {
         while pos < source.bytes.length {
             let b = source.bytes[pos]
-            if b == ' ' || b == '\t' || b == '\r' {
+            if b == ' ' || b == '\t' {
                 pos += 1
                 tokenFlags |= triviaBefore
             } else if b == '\n' {
                 pos += 1
                 tokenFlags |= triviaBefore | newlineBefore
+            } else if b == '\r' {
+                pos += peek(1) == '\n' ? 2 : 1
+                tokenFlags |= triviaBefore | newlineBefore
             } else if b == '/' && peek(1) == '/' {
                 let start = pos
                 let isDoc = peek(2) == '/' && peek(3) != '/'
-                while pos < source.bytes.length && source.bytes[pos] != '\n' {
+                while pos < source.bytes.length && source.bytes[pos] != '\n' && source.bytes[pos] != '\r' {
                     advanceCodePoint(allowBidi: false)
                 }
                 if isDoc {
                     if docStart < 0 {
                         docStart = start
                     }
-                    docEnd = pos > start && source.bytes[pos - 1] == '\r' ? pos - 1 : pos
+                    docEnd = pos
                 } else {
                     docStart = -1
                 }
@@ -423,7 +426,7 @@ public struct LexResult {
                 let start = pos
                 pos += 2
                 while pos < source.bytes.length && !(source.bytes[pos] == '*' && peek(1) == '/') {
-                    if source.bytes[pos] == '\n' {
+                    if source.bytes[pos] == '\n' || source.bytes[pos] == '\r' {
                         tokenFlags |= newlineBefore
                     }
                     advanceCodePoint(allowBidi: false)
@@ -449,14 +452,13 @@ public struct LexResult {
             } else if b == '#' && tokens.length == 0 && (peek(1) == '!' || peek(1) == ':') && isAtLineStart() {
                 // Script shebang and `#:` directives at the top of a file; each directive is recorded for the parser.
                 let start = pos
-                while pos < source.bytes.length && source.bytes[pos] != '\n' {
+                while pos < source.bytes.length && source.bytes[pos] != '\n' && source.bytes[pos] != '\r' {
                     advanceCodePoint(allowBidi: false)
                 }
                 if source.bytes[start + 1] == ':' {
-                    let end = pos > start && source.bytes[pos - 1] == '\r' ? pos - 1 : pos
                     directives.append(Directive {
-                        span: TextSpan.fromBounds(start, until: end),
-                        text: source.getText(TextSpan.fromBounds(start + 2, until: end)),
+                        span: TextSpan.fromBounds(start, until: pos),
+                        text: source.getText(TextSpan.fromBounds(start + 2, until: pos)),
                     })
                 }
                 tokenFlags |= triviaBefore
@@ -527,7 +529,9 @@ public struct LexResult {
         return $"{sb.finish()}"
     }
 
-    bool isAtLineStart() => pos == 0 || source.bytes[pos - 1] == '\n' || (pos == 3 && startsWithByteOrderMark())
+    bool isAtLineStart() =>
+        pos == 0 || source.bytes[pos - 1] == '\n' || source.bytes[pos - 1] == '\r'
+        || (pos == 3 && startsWithByteOrderMark())
 
     bool startsWithByteOrderMark() =>
         source.bytes.length >= 3 && source.bytes[0] == 0xEF && source.bytes[1] == 0xBB && source.bytes[2] == 0xBF

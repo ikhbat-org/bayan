@@ -117,3 +117,21 @@ test "parser fe6: speculative scan depth boundary on parentheses and < chains" {
     assert deepLt.depthExceeded && deepLt.lexed.diagnostics.length == 1
         && deepLt.lexed.diagnostics[0].code == "BYN1305"
 }
+
+test "parser fe9: bare CR ends comments, separates statements, and detects blank lines" {
+    var crOnly = t3ParserOf("void main() {\r// note\r    let a = 1\r    let b = a\r    let _ = b\r}")
+    let _ = parseCompilationUnit(ref crOnly)
+    assert crOnly.syntaxErrors == 0
+
+    var hidden = t3ParserOf("void main() {\n// note\r    panic(\"hidden\")\r}\n}\n")
+    let _ = parseCompilationUnit(ref hidden)
+    assert hidden.syntaxErrors > 0
+
+    var crBlank = t3ParserOf("void f() {\rlet x = 1 +\r\r2\r}")
+    let _ = parseCompilationUnit(ref crBlank)
+    assert crBlank.lexed.diagnostics.length == 1 && crBlank.lexed.diagnostics[0].code == "BYN1300"
+
+    var crlf = t3ParserOf("void f() {\r\nlet x = 1 +\r\n2\r\n}")
+    let _ = parseCompilationUnit(ref crlf)
+    assert crlf.lexed.diagnostics.length == 0
+}

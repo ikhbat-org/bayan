@@ -97,14 +97,20 @@ bool breaksLine(ref Parser p, at i64 index) =>
 bool hasBlankLineBefore(ref Parser p, at i64 index) {
     return false if index <= 0 || index >= p.count
     var lineIsBlank = false
-    for i in p.lexed.tokens[index - 1].end..p.lexed.tokens[index].start {
+    var i = p.lexed.tokens[index - 1].end
+    let end = p.lexed.tokens[index].start
+    while i < end {
         let b = p.lexed.source.bytes[i]
-        if b == '\n' {
+        if b == '\n' || b == '\r' {
             return true if lineIsBlank
             lineIsBlank = true
-        } else if !(b == ' ' || b == '\t' || b == '\r') {
+            if b == '\r' && i + 1 < end && p.lexed.source.bytes[i + 1] == '\n' {
+                i += 1
+            }
+        } else if !(b == ' ' || b == '\t') {
             lineIsBlank = false
         }
+        i += 1
     }
     return false
 }
