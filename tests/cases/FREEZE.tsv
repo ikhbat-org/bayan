@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1684
+cases	diag	1685
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -15717,6 +15717,7 @@ file	e42c49c8dd1812144064088edc4b03abf6c01f55	tests/cases/diag/rt-internal-outsi
 file	464e471c36cbb3bc0226a35821ff9e6ae91982c4	tests/cases/diag/rule-target-not-field.diag
 file	84cbfc100e3ad386766d2180bdf504d628f30ee2	tests/cases/diag/run-batch-untrusted.diag
 file	0944ad1980b781680f7029f380d3c0d92fc45a4a	tests/cases/diag/run-untrusted.diag
+file	277ad9bbde49c7d86be983f333af9f1fa6845a79	tests/cases/diag/rune-compare-int.diag
 file	0f6325bc2b1e1358149b4d684d5e8b7f2d1e1d61	tests/cases/diag/saturating-from-invalid.diag
 file	0615688c28a2c9e92deed514adf002dc85099a8a	tests/cases/diag/scope-cancel-definite-assignment.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/scope-cancel-offset-other-file/main.diag
@@ -56066,7 +56067,7 @@ file	2ceb02046c7ade5ef99172885b7f70c62624c150	tests/cases/sem/SelfhostSemanticsT
 file	1bfb5610940509a07513efeaed592287397934c2	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-34/expected.sections
 file	27286b9ebc2228627a0ccc249c1ea7d1b106b21a	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-35/expected.sections
 file	2f994513f76670b11cc64af075e7808ad641fbd1	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-36/expected.sections
-file	a601a48e49d56691f09334c27a39765c1e2cf4c1	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-37/expected.sections
+file	45a0027b1731880197714a27a2aebdf9e42eb84f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-37/expected.sections
 file	9364f244f261071ce8571f36c63b3af2b40a1e9f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-38/expected.sections
 file	3369a86423011dd664b54ebf09f4fd62254555ca	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-39/expected.sections
 file	6319eeafb7048be7cd601fa2e5360c97c0c7d79f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-4/expected.sections
