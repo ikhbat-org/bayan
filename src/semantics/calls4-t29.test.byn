@@ -439,3 +439,49 @@ test "calls4 t29: compound assignment to a unit (spec 028 T14)" {
         """
     assert t29s2bDiags(in c) == expected
 }
+
+test "calls4 t29: not patterns contribute complement coverage soundly (ST-4)" {
+    let text = """
+        enum Status {
+            draft
+            live
+            archived
+        }
+
+        union Shape {
+            circle(f64 r)
+            sq(f64 s)
+        }
+
+        i64 b1(bool flag) => flag switch {
+            true => 1,
+            not true => 2,
+        }
+
+        i64 b2(bool flag) => flag switch {
+            not false => 1,
+            not true => 2,
+        }
+
+        i64 e1(Status s) => s switch {
+            .draft => 1,
+            not .draft => 2,
+        }
+
+        i64 u1(Shape s) => s switch {
+            .circle(_) => 1,
+            not .circle(_) => 2,
+        }
+
+        i64 uBad(Shape s) => s switch {
+            .circle(1.0) => 1,
+            not .circle(> 0.0) => 2,
+        }
+
+        void main() {
+            print($"{b1(flag: true)} {b2(flag: false)} {e1(.live)} {u1(.sq(2.0))} {uBad(.sq(1.0))}")
+        }
+        """
+    let c = t29s2bCompile(text)
+    assert t29s2bDiags(in c) == "BYN4100 `switch` does not handle every `Shape`\n"
+}
