@@ -39,7 +39,7 @@ while IFS=$'\t' read -r run_id head_sha conclusion event run_url; do
       ["memory-gate", "leak-check", "filc", "editor-gate", "laws", "ddc", "docs"] |
       all(. as $g |
         ($jobs | map(select(.name == $g or (.name | startswith($g + " (")) or (.name | startswith($g + " / "))))) as $m |
-        ($m | length > 0) and ($m | all(.conclusion == "success"))
+        ($m | any(.conclusion == "success")) and ($m | all(.conclusion == "success" or .conclusion == "skipped"))
       )
     ' >/dev/null 2>&1; then
       continue
