@@ -32,15 +32,15 @@
 3:34 CharLiteral `'\0'`
 5:2 Equals `=`
 5:4 IntegerLiteral `2`
-7:2 StructKeyword `struct`
-7:9 Identifier `S`
-8:1 Identifier `e`
-8:3 Identifier `two`
-8:6 Dot `.`
-9:1 StructKeyword `struct`
-9:8 Identifier `S`
-10:1 Slash `/`
-11:1 EndOfFile
+8:1 StructKeyword `struct`
+8:8 Identifier `S`
+9:1 Identifier `e`
+9:3 Identifier `two`
+9:6 Dot `.`
+10:1 StructKeyword `struct`
+10:8 Identifier `S`
+11:1 Slash `/`
+12:1 EndOfFile
 
 error BYN1003: unexpected character `\`
 

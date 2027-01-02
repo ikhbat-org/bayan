@@ -1,0 +1,40 @@
+// Audit SEM-H2: an interface getter whose witness allocates may allocate from `context.allocator` when called
+// through `dyn ref` directly or via a helper, so its result cannot outlive an arena (BYN3305). A closed-world
+// interface getter backed only by a field witness does not allocate and stays allowed.
+interface ILabeled {
+    string label
+}
+
+struct AllocLabel : ILabeled {
+    i64 id
+    public string label => $"item-{id}"
+}
+
+interface INamed {
+    string name
+}
+
+struct PlainNamed : INamed {
+    public string name
+}
+
+string readViaHelper(dyn ref readonly ILabeled x) => x.label
+
+void main() uses alloc, console {
+    let item = AllocLabel { id: 7 }
+    let plain = PlainNamed { name: "ok" }
+    var directOut = ""
+    var helperOut = ""
+    var plainOut = ""
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            let dyn ref readonly ILabeled d = item
+            directOut = d.label
+            helperOut = readViaHelper(d)
+            let dyn ref readonly INamed p = plain
+            plainOut = p.name
+        }
+    }
+    print($"{directOut} {helperOut} {plainOut}")
+}

@@ -29,7 +29,7 @@
 3:1 StringLiteral `"text"`
 3:8 StringLiteral `"esc \"q\" \\ \n"`
 3:26 RawStringLiteral `"""\n\n\r각\t `
-5:7 EndOfFile
+6:6 EndOfFile
 
 error BYN1013: unterminated string literal
 

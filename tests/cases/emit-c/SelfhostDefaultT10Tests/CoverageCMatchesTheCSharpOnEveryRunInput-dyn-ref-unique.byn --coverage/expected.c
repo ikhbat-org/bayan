@@ -82,6 +82,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[16];
 static char* byn_cov_path;
@@ -94,8 +102,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -165,26 +175,26 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
 
 void byn_main__fill(byn_dyn_main__IStack p_s) {
 #line 19 "dyn-ref-unique.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 20 "dyn-ref-unique.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 20 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(1));
 #line 21 "dyn-ref-unique.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 21 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(2));
 #line 22 "dyn-ref-unique.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 22 "dyn-ref-unique.byn"
     (void)p_s.vt->push(p_s.data, INT64_C(3));
 }
-#line 183 "main.c"
+#line 193 "main.c"
 
 void byn_main__report(byn_dyn_main__IStack p_s) {
     int64_t t0 = {0};
 #line 25 "dyn-ref-unique.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 25 "dyn-ref-unique.byn"
     t0 = p_s.vt->get_count(p_s.data);
 #line 25 "dyn-ref-unique.byn"
@@ -198,34 +208,34 @@ void byn_main__report(byn_dyn_main__IStack p_s) {
         byn_w_println(w);
     }
 }
-#line 202 "main.c"
+#line 212 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Stack l0_s = {0};
 #line 27 "dyn-ref-unique.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 28 "dyn-ref-unique.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 28 "dyn-ref-unique.byn"
     l0_s = ((bynt_main__Stack){((bynt_list_i64){NULL, 0, 0, byn_context})});
 #line 29 "dyn-ref-unique.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 29 "dyn-ref-unique.byn"
     (void)byn_main__fill(((byn_dyn_main__IStack){&l0_s, &bynh_vtab_main__Stack_main__IStack}));
 #line 30 "dyn-ref-unique.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 30 "dyn-ref-unique.byn"
     (void)byn_main__report(((byn_dyn_main__IStack){&l0_s, &bynh_vtab_main__Stack_main__IStack}));
 #line 31 "dyn-ref-unique.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 31 "dyn-ref-unique.byn"
     (void)byn_main__fill(((byn_dyn_main__IStack){&l0_s, &bynh_vtab_main__Stack_main__IStack}));
 #line 32 "dyn-ref-unique.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 32 "dyn-ref-unique.byn"
     (void)byn_main__report(((byn_dyn_main__IStack){&l0_s, &bynh_vtab_main__Stack_main__IStack}));
 #line 33 "dyn-ref-unique.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 33 "dyn-ref-unique.byn"
     {
         uint8_t wb[256];
@@ -238,33 +248,33 @@ void byn_main__main(void) {
 #line 28 "dyn-ref-unique.byn"
     bynh_rel_main__Stack(&l0_s);
 }
-#line 242 "main.c"
+#line 252 "main.c"
 
 int64_t byn_main__Stack__get_count(bynt_main__Stack* self) {
 #line 10 "dyn-ref-unique.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 10 "dyn-ref-unique.byn"
     return (*self).items.len;
 }
-#line 250 "main.c"
+#line 260 "main.c"
 
 void byn_main__Stack__push(bynt_main__Stack* self, int64_t p_v) {
 #line 12 "dyn-ref-unique.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 13 "dyn-ref-unique.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 13 "dyn-ref-unique.byn"
     (void)bynh_add_list_i64(&(*self).items, p_v);
 }
-#line 260 "main.c"
+#line 270 "main.c"
 
 int64_t byn_main__Stack__top(bynt_main__Stack* self) {
 #line 16 "dyn-ref-unique.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 16 "dyn-ref-unique.byn"
     return (*bynh_at_list_i64((*self).items, (int64_t)byn_sub_i64((*self).items.len, INT64_C(1), byn_file_0, 16), false, byn_file_0, 16));
 }
-#line 268 "main.c"
+#line 278 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

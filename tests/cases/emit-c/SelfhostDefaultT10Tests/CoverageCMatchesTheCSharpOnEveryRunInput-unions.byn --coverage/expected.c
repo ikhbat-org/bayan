@@ -103,6 +103,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[56];
 static char* byn_cov_path;
@@ -115,8 +123,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -254,7 +264,7 @@ float byn_main__area(byn_main_Shape p_s) {
     float l2_w = {0};
     float l3_h = {0};
 #line 22 "unions.byn"
-    (void)byn_cov[52]++;
+    (void)byn_cov_inc(&byn_cov[52]);
 #line 23 "unions.byn"
     if (((p_s.tag == ((int32_t)0)) && ((l1_r = p_s.u.circle.r), true))) {
 #line 23 "unions.byn"
@@ -282,20 +292,20 @@ switch_end_1:;
 #line 22 "unions.byn"
     return t0;
 }
-#line 286 "main.c"
+#line 296 "main.c"
 
 void byn_main__describe(byn_main_Shape p_s) {
     float l0_r = {0};
     float l1_r = {0};
     float l2_w = {0};
 #line 28 "unions.byn"
-    (void)byn_cov[53]++;
+    (void)byn_cov_inc(&byn_cov[53]);
 #line 29 "unions.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 30 "unions.byn"
-    if ((((p_s.tag == ((int32_t)0)) && ((l0_r = p_s.u.circle.r), true)) && ((l0_r > ((float)10.0)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false)))) {
+    if ((((p_s.tag == ((int32_t)0)) && ((l0_r = p_s.u.circle.r), true)) && ((l0_r > ((float)10.0)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false)))) {
 #line 31 "unions.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 31 "unions.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("big circle", 10));
 #line 30 "unions.byn"
@@ -304,7 +314,7 @@ void byn_main__describe(byn_main_Shape p_s) {
 #line 32 "unions.byn"
     if (((p_s.tag == ((int32_t)0)) && ((l1_r = p_s.u.circle.r), true))) {
 #line 33 "unions.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 33 "unions.byn"
         {
             uint8_t wb[256];
@@ -320,7 +330,7 @@ void byn_main__describe(byn_main_Shape p_s) {
 #line 34 "unions.byn"
     if (((p_s.tag == ((int32_t)1)) && ((l2_w = p_s.u.rect.w), true))) {
 #line 35 "unions.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 35 "unions.byn"
         {
             uint8_t wb[256];
@@ -336,7 +346,7 @@ void byn_main__describe(byn_main_Shape p_s) {
 #line 36 "unions.byn"
     if ((p_s.tag == ((int32_t)2))) {
 #line 37 "unions.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 37 "unions.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("nothing", 7));
 #line 36 "unions.byn"
@@ -344,15 +354,15 @@ void byn_main__describe(byn_main_Shape p_s) {
     }
 switch_end_1:;
 }
-#line 348 "main.c"
+#line 358 "main.c"
 
 byn_main_Shape byn_main__square(float p_side) {
 #line 41 "unions.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov_inc(&byn_cov[54]);
 #line 41 "unions.byn"
     return ((byn_main_Shape){.tag = 1, .u.rect = {p_side, p_side}});
 }
-#line 356 "main.c"
+#line 366 "main.c"
 
 void byn_main__main(void) {
     byn_main_Shape l0_c = {0};
@@ -386,19 +396,19 @@ void byn_main__main(void) {
     byn_str l28_w = {0};
     byn_writer t29 = {0};
 #line 43 "unions.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 43 "unions.byn"
     l0_c = ((byn_main_Shape){.tag = 0, .u.circle = {((float)1.0)}});
 #line 44 "unions.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 44 "unions.byn"
     l1_r = byn_main__square(((float)2.0));
 #line 45 "unions.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 45 "unions.byn"
     l2_n = ((byn_main_Shape){.tag = 2});
 #line 46 "unions.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 46 "unions.byn"
     {
         uint8_t wb[256];
@@ -412,7 +422,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 47 "unions.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 47 "unions.byn"
     {
         uint8_t wb[256];
@@ -422,7 +432,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 48 "unions.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 48 "unions.byn"
     t3 = byn_main__area(l0_c);
 #line 48 "unions.byn"
@@ -440,23 +450,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 49 "unions.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 49 "unions.byn"
     (void)byn_main__describe(l0_c);
 #line 50 "unions.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 50 "unions.byn"
     (void)byn_main__describe(((byn_main_Shape){.tag = 0, .u.circle = {((float)20.0)}}));
 #line 51 "unions.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 51 "unions.byn"
     (void)byn_main__describe(l1_r);
 #line 52 "unions.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 52 "unions.byn"
     (void)byn_main__describe(l2_n);
 #line 54 "unions.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 54 "unions.byn"
     {
         uint8_t wb[256];
@@ -474,11 +484,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 56 "unions.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 56 "unions.byn"
-    if (((((l1_r.tag == ((int32_t)1)) && ((l5_rw = l1_r.u.rect.w), true)) && ((l6_rh = l1_r.u.rect.h), true)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) {
+    if (((((l1_r.tag == ((int32_t)1)) && ((l5_rw = l1_r.u.rect.w), true)) && ((l6_rh = l1_r.u.rect.h), true)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) {
 #line 57 "unions.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 57 "unions.byn"
         {
             uint8_t wb[256];
@@ -492,21 +502,21 @@ void byn_main__main(void) {
         }
     }
 #line 59 "unions.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 59 "unions.byn"
-    if (((l0_c.tag == ((int32_t)1)) ? (byn_cov[23]++, true) : (byn_cov[24]++, false))) {
+    if (((l0_c.tag == ((int32_t)1)) ? (byn_cov_inc(&byn_cov[23]), true) : (byn_cov_inc(&byn_cov[24]), false))) {
 #line 60 "unions.byn"
-        (void)byn_cov[25]++;
+        (void)byn_cov_inc(&byn_cov[25]);
 #line 60 "unions.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
     } else {
 #line 62 "unions.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 62 "unions.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("c is not a rect", 15));
     }
 #line 64 "unions.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 64 "unions.byn"
     {
         uint8_t wb[256];
@@ -518,27 +528,27 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 66 "unions.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 66 "unions.byn"
     l7_shapes = ((bynt_list_main__Shape){NULL, 0, 0, byn_context});
 #line 67 "unions.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 67 "unions.byn"
     (void)bynh_add_list_main__Shape(&l7_shapes, l0_c);
 #line 68 "unions.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 68 "unions.byn"
     (void)bynh_add_list_main__Shape(&l7_shapes, ((byn_main_Shape){.tag = 1, .u.rect = {((float)1.0), ((float)2.0)}}));
 #line 69 "unions.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 69 "unions.byn"
     (void)bynh_add_list_main__Shape(&l7_shapes, ((byn_main_Shape){.tag = 2}));
 #line 70 "unions.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 70 "unions.byn"
     l8_total = ((float)0.0);
 #line 71 "unions.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 71 "unions.byn"
     t10 = l7_shapes;
 #line 71 "unions.byn"
@@ -553,7 +563,7 @@ void byn_main__main(void) {
 #line 71 "unions.byn"
         l9_s = t10.ptr[t11];
 #line 72 "unions.byn"
-        (void)byn_cov[34]++;
+        (void)byn_cov_inc(&byn_cov[34]);
 #line 72 "unions.byn"
         t12 = l8_total;
 #line 72 "unions.byn"
@@ -561,7 +571,7 @@ void byn_main__main(void) {
 #line 72 "unions.byn"
         l8_total = (t12 + t13);
 #line 73 "unions.byn"
-        (void)byn_cov[35]++;
+        (void)byn_cov_inc(&byn_cov[35]);
 #line 73 "unions.byn"
         {
             uint8_t wb[256];
@@ -577,7 +587,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 75 "unions.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 75 "unions.byn"
     {
         uint8_t wb[256];
@@ -588,11 +598,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 77 "unions.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 77 "unions.byn"
     l14_slot = ((bynt_main__Slot){BYN_STR("first", 5), ((byn_main_Shape){.tag = 0, .u.circle = {((float)3.0)}})});
 #line 78 "unions.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 78 "unions.byn"
     {
         uint8_t wb[256];
@@ -602,7 +612,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 79 "unions.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 79 "unions.byn"
     {
         uint8_t wb[256];
@@ -612,15 +622,15 @@ break_1:;
         byn_w_println(w);
     }
 #line 81 "unions.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 81 "unions.byn"
     l15_maybe = ((bynt_opt_main__Shape){true, (*bynh_at_list_main__Shape(l7_shapes, (int64_t)INT64_C(1), false, byn_file_0, 81))});
 #line 82 "unions.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 82 "unions.byn"
     l16_missing = ((bynt_opt_main__Shape){0});
 #line 83 "unions.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 83 "unions.byn"
     {
         uint8_t wb[256];
@@ -632,7 +642,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 84 "unions.byn"
-    (void)byn_cov[43]++;
+    (void)byn_cov_inc(&byn_cov[43]);
 #line 84 "unions.byn"
     if ((!l15_maybe.has)) {
 #line 84 "unions.byn"
@@ -670,23 +680,23 @@ switch_end_3:;
 #line 84 "unions.byn"
     (void)byn_print(((byn_builtin_Stream)0), t17);
 #line 86 "unions.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 86 "unions.byn"
     l20_tokens = ((bynt_list_main__Token){NULL, 0, 0, byn_context});
 #line 87 "unions.byn"
-    (void)byn_cov[45]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 87 "unions.byn"
     (void)bynh_add_list_main__Token(&l20_tokens, ((byn_main_Token){.tag = 0, .u.number = {INT64_C(42)}}));
 #line 88 "unions.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 88 "unions.byn"
     (void)bynh_add_list_main__Token(&l20_tokens, ((byn_main_Token){.tag = 1, .u.word = {BYN_STR("hi", 2)}}));
 #line 89 "unions.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 89 "unions.byn"
     (void)bynh_add_list_main__Token(&l20_tokens, ((byn_main_Token){.tag = 2}));
 #line 90 "unions.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 90 "unions.byn"
     t22 = l20_tokens;
 #line 90 "unions.byn"
@@ -701,7 +711,7 @@ switch_end_3:;
 #line 90 "unions.byn"
         l21_t = t22.ptr[t23];
 #line 91 "unions.byn"
-        (void)byn_cov[49]++;
+        (void)byn_cov_inc(&byn_cov[49]);
 #line 92 "unions.byn"
         if (((l21_t.tag == ((int32_t)0)) && ((l26_v = l21_t.u.number.value), true))) {
 #line 92 "unions.byn"
@@ -749,7 +759,7 @@ switch_end_3:;
 #line 91 "unions.byn"
         l24_text = t25;
 #line 96 "unions.byn"
-        (void)byn_cov[50]++;
+        (void)byn_cov_inc(&byn_cov[50]);
 #line 96 "unions.byn"
         {
             uint8_t wb[256];
@@ -770,13 +780,13 @@ break_4:;
 #line 66 "unions.byn"
     bynh_rel_list_main__Shape(&l7_shapes);
 }
-#line 774 "main.c"
+#line 784 "main.c"
 
 void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
 #line 17 "unions.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov_inc(&byn_cov[55]);
 #line 18 "unions.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 18 "unions.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -789,7 +799,7 @@ void byn_main__Slot__formatInto(bynt_main__Slot* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 793 "main.c"
+#line 803 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

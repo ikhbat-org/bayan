@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[10];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -110,35 +120,35 @@ void byn_main__main(void) {
     byn_str t5 = {0};
     byn_writer t6 = {0};
 #line 2 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "strbuf-loan-safe-members.byn"
     l0_arena = byn_arena_new();
 #line 3 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "strbuf-loan-safe-members.byn"
     l1_sb = byn_strbuf_grow(byn_context);
 #line 4 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("ab", 2));
 #line 5 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "strbuf-loan-safe-members.byn"
     l2_s = byn_strbuf_str(l1_sb);
 #line 6 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "strbuf-loan-safe-members.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("c", 1));
 #line 7 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "strbuf-loan-safe-members.byn"
     (void)bynh_strbuf_repeat(&l1_sb, UINT32_C(100), INT64_C(2), byn_file_0, 7);
 #line 8 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "strbuf-loan-safe-members.byn"
     l3_copy = byn_strbuf_copy(l1_sb, byn_arena_alloc(l0_arena));
 #line 9 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "strbuf-loan-safe-members.byn"
     t4 = l1_sb.len;
 #line 9 "strbuf-loan-safe-members.byn"
@@ -158,7 +168,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 10 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "strbuf-loan-safe-members.byn"
     t6 = byn_strbuf_grow(byn_context);
 #line 10 "strbuf-loan-safe-members.byn"
@@ -166,7 +176,7 @@ void byn_main__main(void) {
 #line 10 "strbuf-loan-safe-members.byn"
     l1_sb = t6;
 #line 11 "strbuf-loan-safe-members.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "strbuf-loan-safe-members.byn"
     {
         uint8_t wb[256];
@@ -185,7 +195,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 189 "main.c"
+#line 199 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

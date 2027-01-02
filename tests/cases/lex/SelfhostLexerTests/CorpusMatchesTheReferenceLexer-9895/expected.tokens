@@ -80,7 +80,7 @@
 4:6 Identifier `b`
 4:8 Equals `=`
 4:10 StringLiteral `"bad \q escape"`
-6:3 EndOfFile
+7:2 EndOfFile
 
 error BYN1017: interpolated strings are nested too deeply
 

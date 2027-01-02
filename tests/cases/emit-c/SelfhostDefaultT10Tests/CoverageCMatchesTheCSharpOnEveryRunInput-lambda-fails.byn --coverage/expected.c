@@ -71,6 +71,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[30];
 static char* byn_cov_path;
@@ -83,8 +91,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -138,48 +148,48 @@ byn_err byn_main__parse(byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
 #line 6 "lambda-fails.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 7 "lambda-fails.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "lambda-fails.byn"
-    if (((p_s.len == 0) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_s.len == 0) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 7 "lambda-fails.byn"
         t0 = ((byn_err){ .code = UINT32_C(21) });
 #line 7 "lambda-fails.byn"
         if ((t0.code == ((uint32_t)21))) {
 #line 7 "lambda-fails.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 7 "lambda-fails.byn"
         return t0;
     }
 #line 8 "lambda-fails.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "lambda-fails.byn"
-    if (((p_s.len > INT64_C(3)) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
+    if (((p_s.len > INT64_C(3)) ? (byn_cov_inc(&byn_cov[5]), true) : (byn_cov_inc(&byn_cov[6]), false))) {
 #line 8 "lambda-fails.byn"
         t1 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { p_s.len, BYN_STR("too long", 8) } });
 #line 8 "lambda-fails.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 8 "lambda-fails.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 8 "lambda-fails.byn"
         return t1;
     }
 #line 9 "lambda-fails.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "lambda-fails.byn"
     *byn_out = p_s.len;
     return (byn_err){0};
 }
-#line 177 "main.c"
+#line 187 "main.c"
 
 byn_err byn_main__check(byn_str p_s, bynt_fn1f_str_i64 p_f, int64_t* byn_out) {
     byn_err t0 = {0};
     int64_t t1 = {0};
 #line 12 "lambda-fails.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 12 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 12 "lambda-fails.byn"
@@ -187,12 +197,12 @@ byn_err byn_main__check(byn_str p_s, bynt_fn1f_str_i64 p_f, int64_t* byn_out) {
 #line 12 "lambda-fails.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 12 "lambda-fails.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 12 "lambda-fails.byn"
         if ((t0.code == ((uint32_t)21))) {
 #line 12 "lambda-fails.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 12 "lambda-fails.byn"
         return t0;
@@ -201,13 +211,13 @@ byn_err byn_main__check(byn_str p_s, bynt_fn1f_str_i64 p_f, int64_t* byn_out) {
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 205 "main.c"
+#line 215 "main.c"
 
 int64_t byn_main__orZero(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     byn_err t0 = {0};
     int64_t t1 = {0};
 #line 14 "lambda-fails.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 14 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 14 "lambda-fails.byn"
@@ -218,7 +228,7 @@ int64_t byn_main__orZero(byn_str p_s, bynt_fn1f_str_i64 p_f) {
 #line 14 "lambda-fails.byn"
     return t1;
 }
-#line 222 "main.c"
+#line 232 "main.c"
 
 int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     byn_err t0 = {0};
@@ -228,7 +238,7 @@ int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     int64_t l4_at = {0};
     byn_str l5_reason = {0};
 #line 16 "lambda-fails.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 16 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 16 "lambda-fails.byn"
@@ -258,7 +268,7 @@ int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
 #line 16 "lambda-fails.byn"
     return t1;
 }
-#line 262 "main.c"
+#line 272 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -276,9 +286,9 @@ void byn_main__main(void) {
     int64_t t12 = {0};
     byn_err l13_e = {0};
 #line 21 "lambda-fails.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 22 "lambda-fails.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 22 "lambda-fails.byn"
     t0 = byn_main__check(BYN_STR("ab", 2), ((bynt_fn1f_str_i64){bynh_fnthunk_byn_main__parse, NULL}), &t1);
 #line 22 "lambda-fails.byn"
@@ -295,17 +305,17 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 23 "lambda-fails.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "lambda-fails.byn"
     l2_limit = ((int32_t)2);
 #line 24 "lambda-fails.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 24 "lambda-fails.byn"
     t4 = ((bynt_tup1_i32){l2_limit});
 #line 24 "lambda-fails.byn"
     l3_strict = ((bynt_fn1f_str_i64){byn_main__main__lambda1, &t4});
 #line 28 "lambda-fails.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 28 "lambda-fails.byn"
     t5 = byn_main__orZero(BYN_STR("abc", 3), l3_strict);
 #line 28 "lambda-fails.byn"
@@ -319,7 +329,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 29 "lambda-fails.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 29 "lambda-fails.byn"
     t6 = byn_main__why(BYN_STR("toolong", 7), ((bynt_fn1f_str_i64){bynh_fnthunk_byn_main__parse, NULL}));
 #line 29 "lambda-fails.byn"
@@ -337,7 +347,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 30 "lambda-fails.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 30 "lambda-fails.byn"
     t9 = byn_main__check(BYN_STR("abcd", 4), l3_strict, &t10);
 #line 30 "lambda-fails.byn"
@@ -367,7 +377,7 @@ void byn_main__main(void) {
 #line 30 "lambda-fails.byn"
     l8_r = t10;
 #line 34 "lambda-fails.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 34 "lambda-fails.byn"
     {
         uint8_t wb[256];
@@ -377,28 +387,28 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 381 "main.c"
+#line 391 "main.c"
 
 byn_err byn_main__main__lambda1(void* env, byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
 #line 25 "lambda-fails.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 25 "lambda-fails.byn"
-    if (((p_s.len > ((int64_t)((bynt_tup1_i32*)env)->item1)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) {
+    if (((p_s.len > ((int64_t)((bynt_tup1_i32*)env)->item1)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) {
 #line 25 "lambda-fails.byn"
         t0 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { ((int64_t)((bynt_tup1_i32*)env)->item1), BYN_STR("strict", 6) } });
 #line 25 "lambda-fails.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 25 "lambda-fails.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
         }
 #line 25 "lambda-fails.byn"
         return t0;
     }
 #line 26 "lambda-fails.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 26 "lambda-fails.byn"
     t1 = byn_main__parse(p_s, &t2);
 #line 26 "lambda-fails.byn"
@@ -406,12 +416,12 @@ byn_err byn_main__main__lambda1(void* env, byn_str p_s, int64_t* byn_out) {
 #line 26 "lambda-fails.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 26 "lambda-fails.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
         }
 #line 26 "lambda-fails.byn"
         if ((t1.code == ((uint32_t)21))) {
 #line 26 "lambda-fails.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov_inc(&byn_cov[24]);
         }
 #line 26 "lambda-fails.byn"
         return t1;
@@ -420,7 +430,7 @@ byn_err byn_main__main__lambda1(void* env, byn_str p_s, int64_t* byn_out) {
     *byn_out = t2;
     return (byn_err){0};
 }
-#line 424 "main.c"
+#line 434 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

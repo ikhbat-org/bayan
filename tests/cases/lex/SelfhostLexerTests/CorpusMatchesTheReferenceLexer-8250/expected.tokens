@@ -1,6 +1,6 @@
 1:1 StringLiteral `"�  1`
-2:2 CloseBrace `}`
-3:1 EndOfFile
+3:1 CloseBrace `}`
+4:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

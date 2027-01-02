@@ -1,51 +1,51 @@
-1:3 CStringLiteral `c"text u16"`
-1:14 Identifier `wide`
-1:18 StringLiteral `" "`
-1:23 Identifier `allowed`
-1:31 InKeyword `in`
-1:34 Identifier `srings`
-1:40 StringLiteral `" "`
-1:43 StringLiteral `" "`
-1:47 Identifier `u`
-1:48 OpenBrace `{`
-1:49 IntegerLiteral `48`
-2:1 InterpolatedStringStart `$"`
-2:3 InterpolatedStringText `open� `
-2:9 InterpolationStart `{`
-2:10 Identifier `x`
-2:11 StringLiteral `";`
-4:1 EndOfFile
+2:2 CStringLiteral `c"text u16"`
+2:13 Identifier `wide`
+2:17 StringLiteral `" "`
+2:22 Identifier `allowed`
+2:30 InKeyword `in`
+2:33 Identifier `srings`
+2:39 StringLiteral `" "`
+2:42 StringLiteral `" "`
+2:46 Identifier `u`
+2:47 OpenBrace `{`
+2:48 IntegerLiteral `48`
+3:1 InterpolatedStringStart `$"`
+3:3 InterpolatedStringText `open� `
+3:9 InterpolationStart `{`
+3:10 Identifier `x`
+3:11 StringLiteral `";`
+5:1 EndOfFile
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  1 │ � c"text u16"wide" "� allowed in srings" "" "\u{48
-    │                     ^ invisible character that reorders how the text displays
+  2 │  c"text u16"wide" "� allowed in srings" "" "\u{48
+    │                    ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 1 │ � c"text u16"wide" "� allowed in srings" "" "\u{48
-    │   │                     -
+    │ 2 │  c"text u16"wide" "� allowed in srings" "" "\u{48
+    │   │                    -
 
 error BYN1003: unexpected character `\`
 
-  1 │ � c"text u16"wide" "� allowed in srings" "" "\u{48
-    │                                              ^
+  2 │  c"text u16"wide" "� allowed in srings" "" "\u{48
+    │                                             ^
 
 error BYN1013: unterminated string literal
 
-  2 │ $"open� {x";
+  3 │ $"open� {x";
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0xE3)
 
-  2 │ $"open� {x";
+  3 │ $"open� {x";
     │       ^
 
 error BYN1013: unterminated string literal
 
-  2 │ $"open� {x";
+  3 │ $"open� {x";
     │           ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string

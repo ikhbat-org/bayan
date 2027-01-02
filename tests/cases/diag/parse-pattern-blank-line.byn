@@ -1,0 +1,31 @@
+// FE-L1: a blank line inside an `or` or `and` pattern is rejected outside brackets and allowed inside.
+enum E {
+    a
+    b
+}
+
+bool orAfter(E x) => x is .a or
+
+.b
+
+bool orBefore(E x) => x is .a
+
+or .b
+
+bool andAfter(i64 x) => x is > 0 and
+
+< 10
+
+bool andBefore(i64 x) => x is > 0
+
+and < 10
+
+bool inParens(E x, i64 n) => (x is .a or
+
+.b) && (x is .a
+
+or .b) && (n is > 0 and
+
+< 10) && (n is > 0
+
+and < 10)

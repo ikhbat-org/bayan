@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[3];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -102,9 +112,9 @@ void byn_main__main(void) {
     byn_str t3 = {0};
     byn_str t4 = {0};
 #line 3 "string-lowercase-unicode.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "string-lowercase-unicode.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 4 "string-lowercase-unicode.byn"
     t1 = ((bynt_arr11_str){{BYN_STR("\303\211T\303\211", 5), BYN_STR("\304\260", 2), BYN_STR("\316\243", 2), BYN_STR("\316\243\316\221\316\243", 6), BYN_STR("HeLLo", 5), BYN_STR("123 !\077", 6), BYN_STR("\304\261", 2), BYN_STR("\310\272", 2), BYN_STR("\360\220\220\200", 4), BYN_STR("\307\205", 2), BYN_STR("\303\237", 2)}});
 #line 4 "string-lowercase-unicode.byn"
@@ -119,7 +129,7 @@ void byn_main__main(void) {
 #line 4 "string-lowercase-unicode.byn"
         l0_s = t1.v[t2];
 #line 5 "string-lowercase-unicode.byn"
-        (void)byn_cov[1]++;
+        (void)byn_cov_inc(&byn_cov[1]);
 #line 5 "string-lowercase-unicode.byn"
         t3 = byn_str_case(l0_s, false, byn_context);
 #line 5 "string-lowercase-unicode.byn"
@@ -144,7 +154,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 148 "main.c"
+#line 158 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

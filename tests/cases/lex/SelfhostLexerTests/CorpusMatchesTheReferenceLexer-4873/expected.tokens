@@ -61,22 +61,22 @@
 2:77 InterpolatedStringEnd `"`
 2:78 CloseBrace `}`
 2:79 StringLiteral `"}"`
-3:2 Plus `+`
-3:4 Minus `-`
-3:6 Star `*`
-3:8 Slash `/`
-3:10 Percent `%`
-3:12 PlusPercent `+%`
-3:15 MinusPercent `-%`
-3:18 StarPercent `*%`
-3:21 PlusBar `+|`
-3:24 MinusBar `-|`
-3:27 StarBar `*|`
-3:30 PlusPlus `++`
-3:33 MinusMinus `--`
-4:2 IntegerLiteral `1`
-6:2 Identifier `Å`
-7:1 EndOfFile
+4:1 Plus `+`
+4:3 Minus `-`
+4:5 Star `*`
+4:7 Slash `/`
+4:9 Percent `%`
+4:11 PlusPercent `+%`
+4:14 MinusPercent `-%`
+4:17 StarPercent `*%`
+4:20 PlusBar `+|`
+4:23 MinusBar `-|`
+4:26 StarBar `*|`
+4:29 PlusPlus `++`
+4:32 MinusMinus `--`
+5:2 IntegerLiteral `1`
+7:2 Identifier `Å`
+8:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
@@ -102,26 +102,26 @@ error BYN1013: unterminated string literal
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  5 │  // �x
+  6 │  // �x
     │     ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 5 │  // �x
+    │ 6 │  // �x
     │   │     -
 
 error BYN1043: identifier `Å` is not in Unicode normalization form C
 
-  6 │  Å/*
+  7 │  Å/*
     │  ^^ same letters, different encoding
     │
   help: use the composed (NFC) form; identifiers that look the same must be byte-identical
-    │ 6 │  Å/*
+    │ 7 │  Å/*
     │   │  +
 
 error BYN1006: unterminated block comment
 
-  6 │  Å/*
+  7 │  Å/*
     │    ^^ comment starts here
     │
   help: close it with `*/`

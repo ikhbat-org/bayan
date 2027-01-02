@@ -2,81 +2,81 @@
 3:2 CharLiteral `' '`
 3:6 IntegerLiteral `0`
 3:7 CharLiteral `'`
-4:3 LetKeyword `let`
-4:7 Identifier `s`
-4:8 Equals `=`
-4:10 InterpolatedStringStart `$"`
-4:12 InterpolationStart `{`
-4:13 InterpolatedStringStart `$"`
-4:15 InterpolationStart `{`
-4:16 InterpolatedStringStart `$"`
-4:18 InterpolationStart `{`
-4:19 InterpolatedStringStart `$"`
-4:21 InterpolationStart `{`
-4:22 InterpolatedStringStart `$"`
-4:24 InterpolationStart `{`
-4:25 InterpolatedStringStart `$"`
-4:27 InterpolationStart `{`
-4:28 InterpolatedStringStart `$"`
-4:30 InterpolationStart `{`
-4:31 InterpolatedStringStart `$"`
-4:33 InterpolationStart `{`
-4:34 InterpolatedStringStart `$"`
-4:36 InterpolationStart `{`
-4:37 InterpolatedStringStart `$"`
-4:39 InterpolationStart `{`
-4:40 InterpolatedStringStart `$"`
-4:42 InterpolationStart `{`
-4:43 InterpolatedStringStart `$"`
-4:45 InterpolationStart `{`
-4:46 InterpolatedStringStart `$"`
-4:48 InterpolationStart `{`
-4:49 InterpolatedStringStart `$"`
-4:51 InterpolationStart `{`
-4:52 InterpolatedStringStart `$"`
-4:54 InterpolationStart `{`
-4:55 InterpolatedStringStart `$"`
-4:57 InterpolationStart `{`
-4:58 StringLiteral `$"{$"`
-4:63 OpenBrace `{`
-4:64 StringLiteral `$"{$"`
-4:69 OpenBrace `{`
-4:70 Identifier `x`
-4:71 CloseBrace `}`
-4:72 StringLiteral `"}"`
-4:75 CloseBrace `}`
-4:76 StringLiteral `"}}"`
-4:80 InterpolationEnd `}`
-4:81 InterpolatedStringEnd `"`
-4:82 InterpolationEnd `}`
-4:83 InterpolatedStringEnd `"`
-4:84 InterpolationEnd `}`
-4:85 InterpolatedStringEnd `"`
-4:86 InterpolationEnd `}`
-4:87 InterpolatedStringEnd `"`
-4:88 InterpolationEnd `}`
-4:89 InterpolatedStringEnd `"`
-4:90 InterpolationEnd `}`
-4:91 InterpolatedStringEnd `"`
-4:92 InterpolationEnd `}`
-4:93 InterpolatedStringEnd `"`
-4:94 InterpolationEnd `}`
-4:95 InterpolatedStringEnd `"`
-4:96 InterpolationEnd `}`
-4:97 InterpolatedStringEnd `"`
-4:98 InterpolationEnd `}`
-4:99 InterpolatedStringEnd `"`
-4:100 InterpolationEnd `}`
-4:101 InterpolatedStringEnd `"`
-4:102 InterpolationEnd `}`
-4:103 InterpolatedStringEnd `"`
-4:104 InterpolationEnd `}`
-4:105 InterpolatedStringEnd `"`
-4:106 InterpolationEnd `}`
-4:107 InterpolatedStringEnd `"`
-4:108 InterpolationEnd `}`
-4:109 InterpolatedStringEnd `"`
-6:1 EndOfFile
+5:2 LetKeyword `let`
+5:6 Identifier `s`
+5:7 Equals `=`
+5:9 InterpolatedStringStart `$"`
+5:11 InterpolationStart `{`
+5:12 InterpolatedStringStart `$"`
+5:14 InterpolationStart `{`
+5:15 InterpolatedStringStart `$"`
+5:17 InterpolationStart `{`
+5:18 InterpolatedStringStart `$"`
+5:20 InterpolationStart `{`
+5:21 InterpolatedStringStart `$"`
+5:23 InterpolationStart `{`
+5:24 InterpolatedStringStart `$"`
+5:26 InterpolationStart `{`
+5:27 InterpolatedStringStart `$"`
+5:29 InterpolationStart `{`
+5:30 InterpolatedStringStart `$"`
+5:32 InterpolationStart `{`
+5:33 InterpolatedStringStart `$"`
+5:35 InterpolationStart `{`
+5:36 InterpolatedStringStart `$"`
+5:38 InterpolationStart `{`
+5:39 InterpolatedStringStart `$"`
+5:41 InterpolationStart `{`
+5:42 InterpolatedStringStart `$"`
+5:44 InterpolationStart `{`
+5:45 InterpolatedStringStart `$"`
+5:47 InterpolationStart `{`
+5:48 InterpolatedStringStart `$"`
+5:50 InterpolationStart `{`
+5:51 InterpolatedStringStart `$"`
+5:53 InterpolationStart `{`
+5:54 InterpolatedStringStart `$"`
+5:56 InterpolationStart `{`
+5:57 StringLiteral `$"{$"`
+5:62 OpenBrace `{`
+5:63 StringLiteral `$"{$"`
+5:68 OpenBrace `{`
+5:69 Identifier `x`
+5:70 CloseBrace `}`
+5:71 StringLiteral `"}"`
+5:74 CloseBrace `}`
+5:75 StringLiteral `"}}"`
+5:79 InterpolationEnd `}`
+5:80 InterpolatedStringEnd `"`
+5:81 InterpolationEnd `}`
+5:82 InterpolatedStringEnd `"`
+5:83 InterpolationEnd `}`
+5:84 InterpolatedStringEnd `"`
+5:85 InterpolationEnd `}`
+5:86 InterpolatedStringEnd `"`
+5:87 InterpolationEnd `}`
+5:88 InterpolatedStringEnd `"`
+5:89 InterpolationEnd `}`
+5:90 InterpolatedStringEnd `"`
+5:91 InterpolationEnd `}`
+5:92 InterpolatedStringEnd `"`
+5:93 InterpolationEnd `}`
+5:94 InterpolatedStringEnd `"`
+5:95 InterpolationEnd `}`
+5:96 InterpolatedStringEnd `"`
+5:97 InterpolationEnd `}`
+5:98 InterpolatedStringEnd `"`
+5:99 InterpolationEnd `}`
+5:100 InterpolatedStringEnd `"`
+5:101 InterpolationEnd `}`
+5:102 InterpolatedStringEnd `"`
+5:103 InterpolationEnd `}`
+5:104 InterpolatedStringEnd `"`
+5:105 InterpolationEnd `}`
+5:106 InterpolatedStringEnd `"`
+5:107 InterpolationEnd `}`
+5:108 InterpolatedStringEnd `"`
+7:1 EndOfFile
 
 error BYN1003: unexpected character `\`
 
@@ -97,17 +97,17 @@ error BYN1024: unterminated char literal
 
 error BYN1013: unterminated string literal
 
-  4 │ � let s= $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
-    │          ^^ this string never ends
+  5 │  let s= $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+    │         ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1017: interpolated strings are nested too deeply
 
-  4 │ � let s= $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
-    │                                                          ^^
+  5 │  let s= $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"
+    │                                                         ^^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  5 │ �
+  6 │ �
     │ ^

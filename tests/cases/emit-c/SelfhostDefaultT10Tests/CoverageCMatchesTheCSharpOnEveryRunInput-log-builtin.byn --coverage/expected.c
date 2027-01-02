@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[8];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -93,21 +103,21 @@ void byn_main__main(void);
 void byn_main__main(void) {
     int32_t l0_n = {0};
 #line 1 "log-builtin.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 2 "log-builtin.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "log-builtin.byn"
     l0_n = ((int32_t)3);
 #line 3 "log-builtin.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "log-builtin.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("before", 6));
 #line 4 "log-builtin.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "log-builtin.byn"
     (void)byn_log(((byn_builtin_LogLevel)1), BYN_STR("starting", 8));
 #line 5 "log-builtin.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "log-builtin.byn"
     {
         uint8_t wb[512];
@@ -119,11 +129,11 @@ void byn_main__main(void) {
         byn_log(((byn_builtin_LogLevel)0), (byn_str){wb, wv.len});
     }
 #line 6 "log-builtin.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "log-builtin.byn"
     (void)byn_log(((byn_builtin_LogLevel)2), BYN_STR("disk almost full", 16));
 #line 7 "log-builtin.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "log-builtin.byn"
     {
         uint8_t wb[512];
@@ -134,11 +144,11 @@ void byn_main__main(void) {
         byn_log(((byn_builtin_LogLevel)3), (byn_str){wb, wv.len});
     }
 #line 8 "log-builtin.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "log-builtin.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("after", 5));
 }
-#line 142 "main.c"
+#line 152 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -8,16 +8,16 @@
 5:9 InterpolationStart `{`
 5:10 InterpolationEnd `}`
 5:11 InterpolatedStringText `\r`
-5:12 InterpolatedStringEnd
-7:4 Identifier `comment`
-7:12 Star `*`
-7:13 Slash `/`
-7:15 Identifier `a`
-8:1 LetKeyword `let`
-8:5 Identifier `c`
-8:7 Equals `=`
-8:9 RawStringLiteral `"""never closed\r\n `
-9:2 EndOfFile
+6:1 InterpolatedStringEnd
+8:4 Identifier `comment`
+8:12 Star `*`
+8:13 Slash `/`
+8:15 Identifier `a`
+9:1 LetKeyword `let`
+9:5 Identifier `c`
+9:7 Equals `=`
+9:9 RawStringLiteral `"""never closed\r\n `
+10:2 EndOfFile
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 
@@ -40,21 +40,21 @@ error BYN1025: a char literal holds exactly one Unicode scalar
 
 error BYN1013: unterminated string literal
 
-  5 │  $"x{ $"{}�
+  5 │  $"x{ $"{}
     │  ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1013: unterminated string literal
 
-  5 │  $"x{ $"{}�
+  5 │  $"x{ $"{}
     │       ^^ this string never ends
     │
   help: close it with `"`
 
 error BYN1013: unterminated string literal
 
-  8 │ let c = """never closed
+  9 │ let c = """never closed
     │         ^^^ raw string starts here
     │
   help: close it with `"""`

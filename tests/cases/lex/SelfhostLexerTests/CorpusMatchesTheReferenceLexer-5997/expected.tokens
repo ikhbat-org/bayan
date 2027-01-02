@@ -4,7 +4,7 @@
 1:9 StringLiteral `"open`
 2:2 IntegerLiteral `1`
 2:3 Dot `.`
-2:7 EndOfFile
+3:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -15,5 +15,5 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0x93)
 
-  2 │ �1. � 
+  2 │ �1. 
     │ ^

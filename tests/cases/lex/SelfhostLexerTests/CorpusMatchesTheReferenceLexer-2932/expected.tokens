@@ -22,7 +22,7 @@
 6:54 NumericSuffix `ul`
 6:57 IntegerLiteral `7`
 6:58 NumericSuffix `l`
-7:3 EndOfFile
+8:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xE2)
 

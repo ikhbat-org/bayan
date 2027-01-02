@@ -76,6 +76,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -88,8 +96,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -139,11 +149,11 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 int64_t byn_main__build(int64_t p_n, bynt_fn1u1_i64_alloc_i64 p_f) {
 #line 1 "lambda-uses-provide.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 1 "lambda-uses-provide.byn"
     return p_f.fn(p_f.env, p_n);
 }
-#line 147 "main.c"
+#line 157 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -152,28 +162,28 @@ void byn_main__main(void) {
     bynt_tup1_i32 t3 = {0};
     byn_alloc* ctx0 = byn_context;
 #line 3 "lambda-uses-provide.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 4 "lambda-uses-provide.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 4 "lambda-uses-provide.byn"
     l0_arena = byn_arena_new();
 #line 5 "lambda-uses-provide.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 5 "lambda-uses-provide.byn"
     l1_extra = ((int32_t)1);
 #line 6 "lambda-uses-provide.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 6 "lambda-uses-provide.byn"
     t3 = ((bynt_tup1_i32){l1_extra});
 #line 6 "lambda-uses-provide.byn"
     l2_fill = ((bynt_fn1u1_i64_alloc_i64){byn_main__main__lambda1, &t3});
 #line 13 "lambda-uses-provide.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 13 "lambda-uses-provide.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l0_arena);
 #line 14 "lambda-uses-provide.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 14 "lambda-uses-provide.byn"
     {
         uint8_t wb[256];
@@ -183,7 +193,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 15 "lambda-uses-provide.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 15 "lambda-uses-provide.byn"
     {
         uint8_t wb[256];
@@ -198,7 +208,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 202 "main.c"
+#line 212 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     bynt_list_i64 l0_xs = {0};
@@ -207,11 +217,11 @@ int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     int64_t t3 = {0};
     int64_t t4 = {0};
 #line 7 "lambda-uses-provide.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "lambda-uses-provide.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 8 "lambda-uses-provide.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "lambda-uses-provide.byn"
     t2 = INT64_C(0);
 #line 8 "lambda-uses-provide.byn"
@@ -226,7 +236,7 @@ int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
 #line 8 "lambda-uses-provide.byn"
         l1_i = t2;
 #line 9 "lambda-uses-provide.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "lambda-uses-provide.byn"
         (void)bynh_add_list_i64(&l0_xs, byn_add_i64(l1_i, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 9));
     continue_2:;
@@ -235,7 +245,7 @@ int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     }
 break_1:;
 #line 11 "lambda-uses-provide.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 11 "lambda-uses-provide.byn"
     t4 = byn_add_i64(l0_xs.len, (*bynh_at_list_i64(l0_xs, (int64_t)INT64_C(0), false, byn_file_0, 11)), byn_file_0, 11);
 #line 7 "lambda-uses-provide.byn"
@@ -245,7 +255,7 @@ break_1:;
 #line 7 "lambda-uses-provide.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 249 "main.c"
+#line 259 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

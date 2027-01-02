@@ -80,6 +80,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[16];
 static char* byn_cov_path;
@@ -92,8 +100,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -169,13 +179,13 @@ void byn_main__show(byn_dyn_main__IShape p_s) {
     byn_str t0 = {0};
     int64_t t1 = {0};
 #line 30 "dyn-ref-dispatch.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 31 "dyn-ref-dispatch.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 31 "dyn-ref-dispatch.byn"
     (void)p_s.vt->describe(p_s.data);
 #line 32 "dyn-ref-dispatch.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 32 "dyn-ref-dispatch.byn"
     t0 = p_s.vt->get_name(p_s.data);
 #line 32 "dyn-ref-dispatch.byn"
@@ -193,83 +203,83 @@ void byn_main__show(byn_dyn_main__IShape p_s) {
         byn_w_println(w);
     }
 }
-#line 197 "main.c"
+#line 207 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Square l0_s = {0};
     bynt_main__Circle l1_c = {0};
 #line 35 "dyn-ref-dispatch.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 36 "dyn-ref-dispatch.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 36 "dyn-ref-dispatch.byn"
     l0_s = ((bynt_main__Square){INT64_C(3)});
 #line 37 "dyn-ref-dispatch.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 37 "dyn-ref-dispatch.byn"
     l1_c = ((bynt_main__Circle){INT64_C(2)});
 #line 38 "dyn-ref-dispatch.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 38 "dyn-ref-dispatch.byn"
     (void)byn_main__show(((byn_dyn_main__IShape){&l0_s, &bynh_vtab_main__Square_main__IShape}));
 #line 39 "dyn-ref-dispatch.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 39 "dyn-ref-dispatch.byn"
     (void)byn_main__show(((byn_dyn_main__IShape){&l1_c, &bynh_vtab_main__Circle_main__IShape}));
 }
-#line 221 "main.c"
+#line 231 "main.c"
 
 int64_t byn_main__Square__area(bynt_main__Square* self) {
 #line 11 "dyn-ref-dispatch.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 11 "dyn-ref-dispatch.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 11);
 }
-#line 229 "main.c"
+#line 239 "main.c"
 
 byn_str byn_main__Square__get_name(bynt_main__Square* self) {
 #line 13 "dyn-ref-dispatch.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 13 "dyn-ref-dispatch.byn"
     return BYN_STR("square", 6);
 }
-#line 237 "main.c"
+#line 247 "main.c"
 
 int64_t byn_main__Square__times(bynt_main__Square* self, int64_t p_by) {
 #line 15 "dyn-ref-dispatch.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "dyn-ref-dispatch.byn"
     return byn_mul_i64(byn_main__Square__area(&(*self)), p_by, byn_file_0, 15);
 }
-#line 245 "main.c"
+#line 255 "main.c"
 
 int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 #line 21 "dyn-ref-dispatch.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 21 "dyn-ref-dispatch.byn"
     return byn_mul_i64(byn_mul_i64(INT64_C(3), (*self).r, byn_file_0, 21), (*self).r, byn_file_0, 21);
 }
-#line 253 "main.c"
+#line 263 "main.c"
 
 byn_str byn_main__Circle__get_name(bynt_main__Circle* self) {
 #line 23 "dyn-ref-dispatch.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "dyn-ref-dispatch.byn"
     return BYN_STR("circle", 6);
 }
-#line 261 "main.c"
+#line 271 "main.c"
 
 int64_t byn_main__Circle__times(bynt_main__Circle* self, int64_t p_by) {
 #line 25 "dyn-ref-dispatch.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 25 "dyn-ref-dispatch.byn"
     return byn_mul_i64(byn_main__Circle__area(&(*self)), p_by, byn_file_0, 25);
 }
-#line 269 "main.c"
+#line 279 "main.c"
 
 void byn_main__Circle__describe(bynt_main__Circle* self) {
 #line 27 "dyn-ref-dispatch.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 27 "dyn-ref-dispatch.byn"
     {
         uint8_t wb[256];
@@ -280,12 +290,12 @@ void byn_main__Circle__describe(bynt_main__Circle* self) {
         byn_w_println(w);
     }
 }
-#line 284 "main.c"
+#line 294 "main.c"
 
 void byn_main__Square__describe(bynt_main__Square* self) {
     byn_str t0 = {0};
 #line 5 "dyn-ref-dispatch.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 5 "dyn-ref-dispatch.byn"
     t0 = byn_main__Square__get_name(&(*self));
 #line 5 "dyn-ref-dispatch.byn"
@@ -299,7 +309,7 @@ void byn_main__Square__describe(bynt_main__Square* self) {
         byn_w_println(w);
     }
 }
-#line 303 "main.c"
+#line 313 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

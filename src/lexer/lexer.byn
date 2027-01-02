@@ -473,7 +473,7 @@ public struct LexResult {
     string lineComments(ref this, i64 start, until i64 end) {
         let text = source.bytes.span
         var lineStart = start
-        while lineStart > 0 && text[lineStart - 1] != '\n' {
+        while lineStart > 0 && text[lineStart - 1] != '\n' && text[lineStart - 1] != '\r' {
             lineStart -= 1
         }
         var indentEnd = lineStart
@@ -485,21 +485,25 @@ public struct LexResult {
         var at = start + 2
         while true {
             var lineEnd = at
-            while lineEnd < end - 2 && text[lineEnd] != '\n' {
+            while lineEnd < end - 2 && text[lineEnd] != '\n' && text[lineEnd] != '\r' {
                 lineEnd += 1
             }
             var a = at
             var b = lineEnd
-            while a < b && (text[a] == ' ' || text[a] == '\t' || text[a] == '\r') {
+            while a < b && (text[a] == ' ' || text[a] == '\t') {
                 a += 1
             }
-            while b > a && (text[b - 1] == ' ' || text[b - 1] == '\t' || text[b - 1] == '\r') {
+            while b > a && (text[b - 1] == ' ' || text[b - 1] == '\t') {
                 b -= 1
             }
             starts.append(a)
             ends.append(b)
             break if lineEnd >= end - 2
-            at = lineEnd + 1
+            if text[lineEnd] == '\r' && lineEnd + 1 < end - 2 && text[lineEnd + 1] == '\n' {
+                at = lineEnd + 2
+            } else {
+                at = lineEnd + 1
+            }
         }
         var i64 first = 0
         var last = starts.length - 1
@@ -519,10 +523,10 @@ public struct LexResult {
             appendUtf8(text[starts[i]..ends[i]], to: ref sb)
         }
         var after = end
-        while after < text.length && (text[after] == ' ' || text[after] == '\t' || text[after] == '\r') {
+        while after < text.length && (text[after] == ' ' || text[after] == '\t') {
             after += 1
         }
-        if after < text.length && text[after] != '\n' {
+        if after < text.length && text[after] != '\n' && text[after] != '\r' {
             sb.append("\n")
             appendUtf8(text[lineStart..indentEnd], to: ref sb)
         }

@@ -63,6 +63,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[26];
 static char* byn_cov_path;
@@ -75,8 +83,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -128,39 +138,39 @@ void byn_main__main(void) {
     byn_writer l2_runes = {0};
     byn_str t3 = {0};
 #line 10 "strbuf-insert.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 10 "strbuf-insert.byn"
     l0_buf = byn_strbuf_sized(INT64_C(4), byn_context);
 #line 11 "strbuf-insert.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 11 "strbuf-insert.byn"
     (void)byn_w_str(&l0_buf, BYN_STR("world", 5));
 #line 12 "strbuf-insert.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 12 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR("hello ", 6), INT64_C(0), byn_file_0, 12);
 #line 13 "strbuf-insert.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 13 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR("!", 1), l0_buf.len, byn_file_0, 13);
 #line 14 "strbuf-insert.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 14 "strbuf-insert.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 15 "strbuf-insert.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 15 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l0_buf, BYN_STR(", dear", 6), INT64_C(5), byn_file_0, 15);
 #line 16 "strbuf-insert.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 16 "strbuf-insert.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l0_buf));
 #line 18 "strbuf-insert.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 18 "strbuf-insert.byn"
     l1_numbers = byn_strbuf_grow(byn_context);
 #line 19 "strbuf-insert.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 19 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -169,7 +179,7 @@ void byn_main__main(void) {
         byn_w_i64(w, (int64_t)(((int32_t)42)));
     }
 #line 20 "strbuf-insert.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 20 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -178,7 +188,7 @@ void byn_main__main(void) {
         byn_w_char(w, UINT32_C(32));
     }
 #line 21 "strbuf-insert.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 21 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -187,7 +197,7 @@ void byn_main__main(void) {
         byn_w_bool(w, true);
     }
 #line 22 "strbuf-insert.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 22 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -196,7 +206,7 @@ void byn_main__main(void) {
         byn_w_char(w, UINT32_C(32));
     }
 #line 23 "strbuf-insert.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 23 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -205,7 +215,7 @@ void byn_main__main(void) {
         byn_w_f64(w, (2.5));
     }
 #line 24 "strbuf-insert.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 24 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -214,7 +224,7 @@ void byn_main__main(void) {
         byn_w_char(w, UINT32_C(32));
     }
 #line 25 "strbuf-insert.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 25 "strbuf-insert.byn"
     {
         byn_writer* w = &l1_numbers;
@@ -223,27 +233,27 @@ void byn_main__main(void) {
         bynh_fmt_main__Point(w, ((bynt_main__Point){INT64_C(1), INT64_C(2)}));
     }
 #line 26 "strbuf-insert.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 26 "strbuf-insert.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l1_numbers));
 #line 28 "strbuf-insert.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 28 "strbuf-insert.byn"
     l2_runes = byn_strbuf_grow(byn_context);
 #line 29 "strbuf-insert.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 29 "strbuf-insert.byn"
     (void)byn_w_str(&l2_runes, BYN_STR("\303\251", 2));
 #line 30 "strbuf-insert.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 30 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l2_runes, BYN_STR("ab", 2), INT64_C(2), byn_file_0, 30);
 #line 31 "strbuf-insert.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 31 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l2_runes, byn_strbuf_str(l2_runes), INT64_C(0), byn_file_0, 31);
 #line 32 "strbuf-insert.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 32 "strbuf-insert.byn"
     t3 = byn_strbuf_str(l2_runes);
 #line 32 "strbuf-insert.byn"
@@ -257,15 +267,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 33 "strbuf-insert.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 33 "strbuf-insert.byn"
     (void)(l2_runes.len = 0);
 #line 34 "strbuf-insert.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 34 "strbuf-insert.byn"
     (void)bynh_strbuf_insert(&l2_runes, BYN_STR("x", 1), INT64_C(0), byn_file_0, 34);
 #line 35 "strbuf-insert.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 35 "strbuf-insert.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l2_runes));
 #line 28 "strbuf-insert.byn"
@@ -275,13 +285,13 @@ void byn_main__main(void) {
 #line 10 "strbuf-insert.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 279 "main.c"
+#line 289 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
 #line 5 "strbuf-insert.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 6 "strbuf-insert.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 6 "strbuf-insert.byn"
     {
         byn_writer* w = &(*p_b);
@@ -294,7 +304,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 298 "main.c"
+#line 308 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

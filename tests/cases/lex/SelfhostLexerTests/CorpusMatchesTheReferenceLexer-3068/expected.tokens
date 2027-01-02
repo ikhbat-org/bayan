@@ -2,7 +2,7 @@
 4:1 Identifier `ạ̇`
 5:1 Identifier `sed`
 6:1 Identifier `b`
-8:2 EndOfFile
+9:2 EndOfFile
 
 error BYN1015: `\u{110000}` is not a Unicode scalar value
 

@@ -58,6 +58,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[13];
 static char* byn_cov_path;
@@ -70,8 +78,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -95,34 +105,34 @@ byn_err byn_main__main(void);
 byn_err byn_main__load(bool p_present) {
     byn_err t0 = {0};
 #line 6 "errors-main-fails.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 7 "errors-main-fails.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "errors-main-fails.byn"
-    if (((!p_present) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((!p_present) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 7 "errors-main-fails.byn"
         t0 = ((byn_err){ .code = UINT32_C(20) });
 #line 7 "errors-main-fails.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 7 "errors-main-fails.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 7 "errors-main-fails.byn"
         return t0;
     }
     return (byn_err){0};
 }
-#line 116 "main.c"
+#line 126 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
     byn_err t1 = {0};
 #line 10 "errors-main-fails.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 11 "errors-main-fails.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 12 "errors-main-fails.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 12 "errors-main-fails.byn"
     t0 = byn_main__load(true);
 #line 12 "errors-main-fails.byn"
@@ -132,17 +142,17 @@ byn_err byn_main__main(void) {
 #line 12 "errors-main-fails.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 12 "errors-main-fails.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 12 "errors-main-fails.byn"
         return t0;
     }
 #line 13 "errors-main-fails.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 13 "errors-main-fails.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("first load ok", 13));
 #line 14 "errors-main-fails.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 14 "errors-main-fails.byn"
     t1 = byn_main__load(false);
 #line 14 "errors-main-fails.byn"
@@ -152,20 +162,20 @@ byn_err byn_main__main(void) {
 #line 14 "errors-main-fails.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 14 "errors-main-fails.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 14 "errors-main-fails.byn"
         return t1;
     }
 #line 15 "errors-main-fails.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 15 "errors-main-fails.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
 #line 11 "errors-main-fails.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("main cleanup", 12));
     return (byn_err){0};
 }
-#line 169 "main.c"
+#line 179 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

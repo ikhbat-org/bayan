@@ -97,6 +97,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[9];
 static char* byn_cov_path;
@@ -109,8 +117,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -161,7 +171,7 @@ byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out) {
     bynt_main__Point t0 = {0};
     byn_err t1 = {0};
 #line 8 "positional-requires.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "positional-requires.byn"
     t0 = ((bynt_main__Point){p_x, p_y});
 #line 8 "positional-requires.byn"
@@ -171,7 +181,7 @@ byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out) {
 #line 8 "positional-requires.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 8 "positional-requires.byn"
-            (void)byn_cov[0]++;
+            (void)byn_cov_inc(&byn_cov[0]);
         }
 #line 8 "positional-requires.byn"
         return t1;
@@ -180,7 +190,7 @@ byn_err byn_main__at(int64_t p_x, int64_t p_y, bynt_main__Point* byn_out) {
     *byn_out = t0;
     return (byn_err){0};
 }
-#line 184 "main.c"
+#line 194 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Point l0_origin = {0};
@@ -191,11 +201,11 @@ void byn_main__main(void) {
     byn_err t5 = {0};
     bynt_main__Point t6 = {0};
 #line 10 "positional-requires.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 10 "positional-requires.byn"
     l0_origin = ((bynt_main__Point){INT64_C(0), INT64_C(0)});
 #line 11 "positional-requires.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 11 "positional-requires.byn"
     t2 = byn_main__at(INT64_C(3), INT64_C(4), &t3);
 #line 11 "positional-requires.byn"
@@ -208,7 +218,7 @@ void byn_main__main(void) {
 #line 11 "positional-requires.byn"
     l1_p = t3;
 #line 12 "positional-requires.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 12 "positional-requires.byn"
     {
         uint8_t wb[256];
@@ -220,7 +230,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 13 "positional-requires.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 13 "positional-requires.byn"
     t5 = byn_main__at(INT64_C(-3), INT64_C(4), &t6);
 #line 13 "positional-requires.byn"
@@ -233,7 +243,7 @@ void byn_main__main(void) {
 #line 13 "positional-requires.byn"
     l4_q = t6;
 #line 14 "positional-requires.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 14 "positional-requires.byn"
     {
         uint8_t wb[256];
@@ -245,14 +255,14 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 249 "main.c"
+#line 259 "main.c"
 
 byn_err byn_main__Point__requires(bynt_main__Point* self) {
     bynt_list_builtin__Violation__main__Point l0_violations = {0};
     bynt_list_builtin__Violation__main__Point t1 = {0};
     byn_err t2 = {0};
 #line 2 "positional-requires.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 1 "positional-requires.byn"
     l0_violations = ((bynt_list_builtin__Violation__main__Point){NULL, 0, 0, byn_context});
 #line 5 "positional-requires.byn"
@@ -273,7 +283,7 @@ byn_err byn_main__Point__requires(bynt_main__Point* self) {
 #line 1 "positional-requires.byn"
         if ((t2.code == ((uint32_t)20))) {
 #line 1 "positional-requires.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 1 "positional-requires.byn"
         return t2;
@@ -282,7 +292,7 @@ byn_err byn_main__Point__requires(bynt_main__Point* self) {
     bynh_rel_list_builtin__Violation__main__Point(&l0_violations);
     return (byn_err){0};
 }
-#line 286 "main.c"
+#line 296 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -30,8 +30,8 @@
 1:52 InterpolatedStringStart `$"`
 1:54 InterpolatedStringEnd `"`
     doc `/// Doc line two.`
-6:1 Identifier `_`
-7:1 EndOfFile
+7:1 Identifier `_`
+8:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

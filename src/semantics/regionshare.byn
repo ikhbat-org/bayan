@@ -383,7 +383,7 @@ T37Changes parameterChanges(ref Ctx c, for i64 key) {
             case .assign:
                 let target = c.bAssigns[i].target
                 if c.bAssigns[i].op is null && t25FreesStorage(c, for: exprType(c, for: target))
-                        && boundKind(t25StripConversions(c, for: c.bAssigns[i].value)) != .withExpr {
+                        && !t25WithKeepsStorage(c, to: target, from: c.bAssigns[i].value) {
                     parameterChanged(ref c, by: ref fields, for: target, from: local)
                 }
             case .moveExpr:

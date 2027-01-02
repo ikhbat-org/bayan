@@ -1,5 +1,5 @@
 == e.byn
-count 143 statements 88 branches 21 errors 10
+count 142 statements 88 branches 21 errors 10
 0 line e.byn 42:5 - - - -
 1 branch e.byn 42:26 - - - true
 2 branch e.byn 42:26 - - - false
@@ -140,6 +140,5 @@ count 143 statements 88 branches 21 errors 10
 137 function e.byn 115:5 total - - -
 138 function e.byn 135:6 main - - -
 139 function e.byn 20:9 Cell.take - - -
-140 function e.byn 20:9 Cell.take - - -
-141 function e.byn 26:3 keep - - -
-142 function e.byn 37:4 opt - - -
+140 function e.byn 26:3 keep - - -
+141 function e.byn 37:4 opt - - -

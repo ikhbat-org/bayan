@@ -4,23 +4,23 @@
 1:8 InterpolationStart `{`
 2:1 IntegerLiteral `0xF`
 2:4 NumericSuffix `js`
-3:3 CharLiteral `''`
-4:1 Identifier `H`
-5:2 EqualsEquals `==`
-5:5 BangEquals `!=`
-5:8 Less `<`
-5:10 LessEquals `<=`
-5:13 Greater `>`
-5:15 GreaterEquals `>=`
-5:18 LessLess `<<`
-5:21 Greater `>`
-5:22 Greater `>`
-5:24 Greater `>`
-5:25 GreaterEquals `>=`
-6:1 PlusEquals `+=`
-6:4 MinusEquals `-=`
-6:7 StarEquals `*=`
-6:12 EndOfFile
+4:2 CharLiteral `''`
+5:1 Identifier `H`
+6:2 EqualsEquals `==`
+6:5 BangEquals `!=`
+6:8 Less `<`
+6:10 LessEquals `<=`
+6:13 Greater `>`
+6:15 GreaterEquals `>=`
+6:18 LessLess `<<`
+6:21 Greater `>`
+6:22 Greater `>`
+6:24 Greater `>`
+6:25 GreaterEquals `>=`
+7:1 PlusEquals `+=`
+7:4 MinusEquals `-=`
+7:7 StarEquals `*=`
+7:12 EndOfFile
 
 error BYN1003: unexpected character `$`
 
@@ -48,17 +48,17 @@ error BYN1034: unit suffix `js` is not allowed on a hexadecimal literal
 
 error BYN1023: empty char literal
 
-  3 │ � ''
-    │   ^^
+  4 │  ''
+    │  ^^
     │
   help: write the character between the quotes, e.g. `' '`
 
 error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
-  6 │ += -= *= ��
+  7 │ += -= *= ��
     │          ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  6 │ += -= *= ��
+  7 │ += -= *= ��
     │           ^

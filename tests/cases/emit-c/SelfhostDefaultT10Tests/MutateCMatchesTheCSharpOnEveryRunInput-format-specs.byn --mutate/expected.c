@@ -210,11 +210,11 @@ void byn_main__main(void) {
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 6};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("[", 1));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 6}; byn_writer* sw = &sv; byn_w_str(sw, BYN_STR("ab", 2)); bynh_w_padded(w, (byn_str){sb, sv.len}, 5, 32u, 0); }
+        bynh_w_padded(w, BYN_STR("ab", 2), 5, 32u, 0);
         byn_w_str(w, BYN_STR("] [", 3));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 6}; byn_writer* sw = &sv; byn_w_str(sw, BYN_STR("ab", 2)); bynh_w_padded(w, (byn_str){sb, sv.len}, 5, 32u, 1); }
+        bynh_w_padded(w, BYN_STR("ab", 2), 5, 32u, 1);
         byn_w_str(w, BYN_STR("] [", 3));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 6}; byn_writer* sw = &sv; byn_w_str(sw, BYN_STR("ab", 2)); bynh_w_padded(w, (byn_str){sb, sv.len}, 6, 42u, 2); }
+        bynh_w_padded(w, BYN_STR("ab", 2), 6, 42u, 2);
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }
@@ -224,9 +224,9 @@ void byn_main__main(void) {
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 7};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("[", 1));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 7}; byn_writer* sw = &sv; byn_w_str(sw, BYN_STR("\303\251", 2)); bynh_w_padded(w, (byn_str){sb, sv.len}, 3, 45u, 0); }
+        bynh_w_padded(w, BYN_STR("\303\251", 2), 3, 45u, 0);
         byn_w_str(w, BYN_STR("] [", 3));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 7}; byn_writer* sw = &sv; byn_w_str(sw, BYN_STR("toolong", 7)); bynh_w_padded(w, (byn_str){sb, sv.len}, 3, 32u, 0); }
+        bynh_w_padded(w, BYN_STR("toolong", 7), 3, 32u, 0);
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }

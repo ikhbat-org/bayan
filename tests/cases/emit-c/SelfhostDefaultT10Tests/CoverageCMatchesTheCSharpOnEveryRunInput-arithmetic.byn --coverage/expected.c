@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[28];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -107,15 +117,15 @@ void byn_main__main(void) {
     double l13_huge = {0};
     double l14_large = {0};
 #line 1 "arithmetic.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 1 "arithmetic.byn"
     l0_a = INT64_C(17);
 #line 2 "arithmetic.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 2 "arithmetic.byn"
     l1_b = INT64_C(5);
 #line 3 "arithmetic.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -133,7 +143,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 4 "arithmetic.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -147,11 +157,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 5 "arithmetic.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 5 "arithmetic.byn"
     l2_x = ((uint8_t)250);
 #line 6 "arithmetic.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -167,11 +177,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 7 "arithmetic.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "arithmetic.byn"
     l3_big = ((int32_t)2147483647);
 #line 8 "arithmetic.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -185,7 +195,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 9 "arithmetic.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -203,11 +213,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 10 "arithmetic.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 10 "arithmetic.byn"
     l4_h = (0.3333333333333333);
 #line 11 "arithmetic.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 11 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -223,11 +233,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "arithmetic.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 12 "arithmetic.byn"
     l5_single = ((float)0.10000000149011612);
 #line 13 "arithmetic.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 13 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -239,7 +249,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 14 "arithmetic.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 14 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -255,11 +265,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 15 "arithmetic.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 15 "arithmetic.byn"
     l6_wide = INT64_C(1000);
 #line 16 "arithmetic.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 16 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -271,11 +281,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 17 "arithmetic.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 17 "arithmetic.byn"
     l7_c = UINT32_C(65);
 #line 18 "arithmetic.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 18 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -291,11 +301,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 19 "arithmetic.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 19 "arithmetic.byn"
     l8_abc = BYN_STR("abc", 3);
 #line 20 "arithmetic.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 20 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -315,15 +325,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 21 "arithmetic.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 21 "arithmetic.byn"
     l9_low = INT64_MIN;
 #line 22 "arithmetic.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 22 "arithmetic.byn"
     l10_high = UINT64_C(18446744073709551615);
 #line 23 "arithmetic.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 23 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -337,23 +347,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 24 "arithmetic.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 24 "arithmetic.byn"
     l11_tiny = (1E-05);
 #line 25 "arithmetic.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 25 "arithmetic.byn"
     l12_small = (0.0001);
 #line 26 "arithmetic.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 26 "arithmetic.byn"
     l13_huge = (1000000000000000.0);
 #line 27 "arithmetic.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 27 "arithmetic.byn"
     l14_large = (100000000000000.0);
 #line 28 "arithmetic.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 28 "arithmetic.byn"
     {
         uint8_t wb[256];
@@ -379,7 +389,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 383 "main.c"
+#line 393 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

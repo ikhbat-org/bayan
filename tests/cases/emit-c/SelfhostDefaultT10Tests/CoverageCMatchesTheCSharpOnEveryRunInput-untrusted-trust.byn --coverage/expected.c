@@ -65,6 +65,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[8];
 static char* byn_cov_path;
@@ -77,8 +85,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -121,19 +131,19 @@ void byn_main__main(void) {
     byn_str l4_s = {0};
     int64_t l5_a = {0};
 #line 1 "untrusted-trust.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 1 "untrusted-trust.byn"
     l0_names = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 2 "untrusted-trust.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 2 "untrusted-trust.byn"
     (void)bynh_add_list_str(&l0_names, BYN_STR("ada", 3));
 #line 3 "untrusted-trust.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "untrusted-trust.byn"
     (void)bynh_add_list_str(&l0_names, BYN_STR("grace", 5));
 #line 4 "untrusted-trust.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "untrusted-trust.byn"
     t2 = l0_names;
 #line 4 "untrusted-trust.byn"
@@ -148,11 +158,11 @@ void byn_main__main(void) {
 #line 4 "untrusted-trust.byn"
         l1_n = t2.ptr[t3];
 #line 5 "untrusted-trust.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 5 "untrusted-trust.byn"
         l4_s = l1_n;
 #line 6 "untrusted-trust.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "untrusted-trust.byn"
         (void)byn_print(((byn_builtin_Stream)0), l4_s);
     continue_2:;
@@ -161,11 +171,11 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 8 "untrusted-trust.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "untrusted-trust.byn"
     l5_a = INT64_C(3);
 #line 9 "untrusted-trust.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "untrusted-trust.byn"
     {
         uint8_t wb[256];
@@ -177,7 +187,7 @@ break_1:;
 #line 1 "untrusted-trust.byn"
     bynh_rel_list_u_str(&l0_names);
 }
-#line 181 "main.c"
+#line 191 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

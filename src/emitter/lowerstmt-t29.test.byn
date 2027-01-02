@@ -195,7 +195,7 @@ test "lowerstmt t29: statements under coverage and mutation" {
     assert text.contains("t3 = byn_main__opt(l0_x);")
     assert text.contains("bynt_main__Countdown l1_enumerator_0 = {0};")
     assert text.contains(
-        "void byn_main__f18(void) {\n#line 135 \"ls.byn\"\n    (void)byn_cov[72]++;\n#line 136 \"ls.byn\"\n    (void)byn_cov[35]++;\n#line 136 \"ls.byn\"\n    (void)byn_panic_str(BYN_STR(\"a\", 1), byn_file_0, 136);\n}\n",
+        "void byn_main__f18(void) {\n#line 135 \"ls.byn\"\n    (void)byn_cov_inc(&byn_cov[72]);\n#line 136 \"ls.byn\"\n    (void)byn_cov_inc(&byn_cov[35]);\n#line 136 \"ls.byn\"\n    (void)byn_panic_str(BYN_STR(\"a\", 1), byn_file_0, 136);\n}\n",
     )
     assert text.contains(
         "#line 148 \"ls.byn\"\n    for (;;) {\n#line 148 \"ls.byn\"\n        (void)byn_panic_str(BYN_STR(\"b\", 1), byn_file_0, 148);\n    continue_2:;\n    }\n",

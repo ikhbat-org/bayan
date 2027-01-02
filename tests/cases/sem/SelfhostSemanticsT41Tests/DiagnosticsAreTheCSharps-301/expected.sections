@@ -7,6 +7,7 @@ returns hex4
 returns literal
 returns newline
 returns next -1
+returns nextToken -1
 returns numberInto
 returns openContainer
 returns over 0
@@ -19,3 +20,7 @@ returns separate
 returns skipSpace
 returns treeOf 0 1
 returns unitInto
+store next -1 -4 2285..2288
+store parse -3 -4 985..1002
+store parse 0 -4 985..1002
+store treeOf 0 -4 2302..2319

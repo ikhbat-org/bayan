@@ -60,6 +60,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[34];
 static char* byn_cov_path;
@@ -72,8 +80,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -117,46 +127,46 @@ byn_err byn_main__quote(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
 #line 9 "errors-except-narrowing.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 10 "errors-except-narrowing.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 10 "errors-except-narrowing.byn"
-    if (((p_n < INT64_C(0)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_n < INT64_C(0)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 10 "errors-except-narrowing.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 10 "errors-except-narrowing.byn"
         t0 = ((byn_err){ .code = UINT32_C(21) });
 #line 10 "errors-except-narrowing.byn"
         if ((t0.code == ((uint32_t)21))) {
 #line 10 "errors-except-narrowing.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 10 "errors-except-narrowing.byn"
         return t0;
     }
 #line 11 "errors-except-narrowing.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 11 "errors-except-narrowing.byn"
-    if (((p_n == INT64_C(0)) ? (byn_cov[6]++, true) : (byn_cov[7]++, false))) {
+    if (((p_n == INT64_C(0)) ? (byn_cov_inc(&byn_cov[6]), true) : (byn_cov_inc(&byn_cov[7]), false))) {
 #line 11 "errors-except-narrowing.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 11 "errors-except-narrowing.byn"
         t1 = ((byn_err){ .code = UINT32_C(20) });
 #line 11 "errors-except-narrowing.byn"
         if ((t1.code == ((uint32_t)20))) {
 #line 11 "errors-except-narrowing.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 11 "errors-except-narrowing.byn"
         return t1;
     }
 #line 12 "errors-except-narrowing.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 12 "errors-except-narrowing.byn"
     *byn_out = byn_mul_i64(p_n, INT64_C(2), byn_file_0, 12);
     return (byn_err){0};
 }
-#line 160 "main.c"
+#line 170 "main.c"
 
 byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     int64_t l0_q = {0};
@@ -164,9 +174,9 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
     int64_t t2 = {0};
     byn_err t3 = {0};
 #line 15 "errors-except-narrowing.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 16 "errors-except-narrowing.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 16 "errors-except-narrowing.byn"
     t1 = byn_main__quote(p_n, &t2);
 #line 16 "errors-except-narrowing.byn"
@@ -176,12 +186,12 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
 #line 16 "errors-except-narrowing.byn"
             if ((t1.code == ((uint32_t)20))) {
 #line 16 "errors-except-narrowing.byn"
-                (void)byn_cov[12]++;
+                (void)byn_cov_inc(&byn_cov[12]);
             }
 #line 16 "errors-except-narrowing.byn"
             if ((t1.code == ((uint32_t)22))) {
 #line 16 "errors-except-narrowing.byn"
-                (void)byn_cov[13]++;
+                (void)byn_cov_inc(&byn_cov[13]);
             }
 #line 16 "errors-except-narrowing.byn"
             return t1;
@@ -192,28 +202,28 @@ byn_err byn_main__retry(int64_t p_n, int64_t* byn_out) {
 #line 16 "errors-except-narrowing.byn"
     l0_q = t2;
 #line 17 "errors-except-narrowing.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 17 "errors-except-narrowing.byn"
-    if (((l0_q > INT64_C(100)) ? (byn_cov[15]++, true) : (byn_cov[16]++, false))) {
+    if (((l0_q > INT64_C(100)) ? (byn_cov_inc(&byn_cov[15]), true) : (byn_cov_inc(&byn_cov[16]), false))) {
 #line 17 "errors-except-narrowing.byn"
-        (void)byn_cov[17]++;
+        (void)byn_cov_inc(&byn_cov[17]);
 #line 17 "errors-except-narrowing.byn"
         t3 = ((byn_err){ .code = UINT32_C(22) });
 #line 17 "errors-except-narrowing.byn"
         if ((t3.code == ((uint32_t)22))) {
 #line 17 "errors-except-narrowing.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
         }
 #line 17 "errors-except-narrowing.byn"
         return t3;
     }
 #line 18 "errors-except-narrowing.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 18 "errors-except-narrowing.byn"
     *byn_out = l0_q;
     return (byn_err){0};
 }
-#line 217 "main.c"
+#line 227 "main.c"
 
 byn_str byn_main__describe(int64_t p_n) {
     int64_t l0_q = {0};
@@ -225,9 +235,9 @@ byn_str byn_main__describe(int64_t p_n) {
     byn_str t6 = {0};
     byn_str t7 = {0};
 #line 21 "errors-except-narrowing.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 22 "errors-except-narrowing.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 22 "errors-except-narrowing.byn"
     t1 = byn_main__retry(p_n, &t2);
 #line 22 "errors-except-narrowing.byn"
@@ -257,14 +267,14 @@ byn_str byn_main__describe(int64_t p_n) {
 #line 22 "errors-except-narrowing.byn"
     l0_q = t2;
 #line 26 "errors-except-narrowing.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 26 "errors-except-narrowing.byn"
-    if (((l0_q == INT64_C(-1)) ? (byn_cov[22]++, true) : (byn_cov[23]++, false))) {
+    if (((l0_q == INT64_C(-1)) ? (byn_cov_inc(&byn_cov[22]), true) : (byn_cov_inc(&byn_cov[23]), false))) {
 #line 26 "errors-except-narrowing.byn"
         t7 = BYN_STR("timeout", 7);
     } else {
 #line 26 "errors-except-narrowing.byn"
-        if (((l0_q == INT64_C(-2)) ? (byn_cov[24]++, true) : (byn_cov[25]++, false))) {
+        if (((l0_q == INT64_C(-2)) ? (byn_cov_inc(&byn_cov[24]), true) : (byn_cov_inc(&byn_cov[25]), false))) {
 #line 26 "errors-except-narrowing.byn"
             t6 = BYN_STR("offline", 7);
         } else {
@@ -286,29 +296,29 @@ byn_str byn_main__describe(int64_t p_n) {
 #line 26 "errors-except-narrowing.byn"
     return t7;
 }
-#line 290 "main.c"
+#line 300 "main.c"
 
 void byn_main__main(void) {
 #line 29 "errors-except-narrowing.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 30 "errors-except-narrowing.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 30 "errors-except-narrowing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(INT64_C(5)));
 #line 31 "errors-except-narrowing.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 31 "errors-except-narrowing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(INT64_C(0)));
 #line 32 "errors-except-narrowing.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 32 "errors-except-narrowing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(INT64_C(-1)));
 #line 33 "errors-except-narrowing.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 33 "errors-except-narrowing.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(INT64_C(60)));
 }
-#line 312 "main.c"
+#line 322 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

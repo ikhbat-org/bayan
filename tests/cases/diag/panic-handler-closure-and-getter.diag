@@ -1,0 +1,41 @@
+error BYN4604: allocation is not allowed in a panic handler
+
+  25 │ void cleanupClosure() {
+     │      ^^^^^^^^^^^^^^
+     │
+  help: `Process.cleanup` runs in a signal handler and past the memory limit; remove the effect
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  26 │     var dyn (i64 -> i64) f = twice
+     │                              ^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  36 │         var dyn (i64 -> i64) f1 = move n => n + k
+     │                                        ^^^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  37 │         var dyn (i64 -> i64) f2 = twice
+     │                                   ^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  39 │         let _ = d.label
+     │                 ^^^^^^^
+     │
+  help: remove it; panic handlers can't recover
+
+error BYN4604: allocation is not allowed in a panic handler
+
+  40 │         let _ = readViaHelper(d)
+     │                 ^^^^^^^^^^^^^^^^
+     │
+  help: remove it; panic handlers can't recover

@@ -1,4 +1,4 @@
-// The 1024-byte cut before padding drops a code point it would split: 1023 `a`, then one fill.
+// RT-H1: width: keeps all 1024 runes (1023 `a` + `é`, 1025 bytes) without truncating at 1024 bytes.
 var s = StrBuf()
 s.appendRepeated('a', by: 1023)
 s.append("é")

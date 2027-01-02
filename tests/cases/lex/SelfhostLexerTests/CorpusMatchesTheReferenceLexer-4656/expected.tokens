@@ -1,33 +1,33 @@
-1:4 Identifier `ab`
-1:6 CharLiteral `'`
-2:2 Identifier `loet`
-2:7 Identifier `x`
-2:12 IntegerLiteral `1`
-3:1 EndOfFile
+2:1 Identifier `ab`
+2:3 CharLiteral `'`
+3:2 Identifier `loet`
+3:7 Identifier `x`
+3:12 IntegerLiteral `1`
+4:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  1 │ � �ab'
+  1 │ � 
     │ ^
 
 error BYN1024: unterminated char literal
 
-  1 │ � �ab'
-    │      ^
+  2 │ ab'
+    │   ^
     │
   help: close it with `'`
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  2 │  loet x� � 1
+  3 │  loet x� � 1
     │        ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 2 │  loet x� � 1
+    │ 3 │  loet x� � 1
     │   │        -
 
 error BYN1003: unexpected character `\u{17}`
 
-  2 │  loet x� � 1
+  3 │  loet x� � 1
     │          ^

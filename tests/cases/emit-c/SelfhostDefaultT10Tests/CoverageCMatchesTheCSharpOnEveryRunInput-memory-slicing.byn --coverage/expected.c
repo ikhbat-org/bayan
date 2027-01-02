@@ -68,6 +68,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[25];
 static char* byn_cov_path;
@@ -80,8 +88,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -140,19 +150,19 @@ void byn_main__main(void) {
     int64_t t15 = {0};
     int32_t l16_bad = {0};
 #line 1 "memory-slicing.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 1 "memory-slicing.byn"
     l0_xs = ((bynt_arr5_i64){{INT64_C(10), INT64_C(20), INT64_C(30), INT64_C(40), INT64_C(50)}});
 #line 2 "memory-slicing.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 2 "memory-slicing.byn"
     l1_s = ((bynt_span_i64){l0_xs.v, 5});
 #line 3 "memory-slicing.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "memory-slicing.byn"
     l2_mid = bynh_slice_span_i64(l1_s, (int64_t)INT64_C(1), 0, (int64_t)INT64_C(1), 1, false, byn_file_0, 3);
 #line 4 "memory-slicing.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -170,15 +180,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 5 "memory-slicing.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 5 "memory-slicing.byn"
     l3_head = bynh_slice_span_i64(l1_s, 0, 2, (int64_t)INT64_C(2), 0, false, byn_file_0, 5);
 #line 6 "memory-slicing.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "memory-slicing.byn"
     l4_tail = bynh_slice_span_i64(l1_s, (int64_t)INT64_C(3), 0, 0, 2, false, byn_file_0, 6);
 #line 7 "memory-slicing.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "memory-slicing.byn"
     t5 = l3_head.len;
 #line 7 "memory-slicing.byn"
@@ -198,11 +208,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 8 "memory-slicing.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "memory-slicing.byn"
     l7_incl = bynh_slice_span_i64(l1_s, (int64_t)INT64_C(1), 0, (int64_t)INT64_C(3), 0, true, byn_file_0, 8);
 #line 9 "memory-slicing.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -214,11 +224,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 10 "memory-slicing.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 10 "memory-slicing.byn"
     l8_all = bynh_slice_span_i64(l1_s, 0, 2, 0, 2, false, byn_file_0, 10);
 #line 11 "memory-slicing.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 11 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -228,11 +238,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "memory-slicing.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 12 "memory-slicing.byn"
     l9_empty = bynh_slice_span_i64(l1_s, (int64_t)INT64_C(2), 0, (int64_t)INT64_C(2), 0, false, byn_file_0, 12);
 #line 13 "memory-slicing.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 13 "memory-slicing.byn"
     t10 = l9_empty.len;
 #line 13 "memory-slicing.byn"
@@ -246,27 +256,27 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 15 "memory-slicing.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 15 "memory-slicing.byn"
     l11_text = BYN_STR("h\303\251llo w\303\266rld", 13);
 #line 16 "memory-slicing.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 16 "memory-slicing.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(l11_text, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(1), 0, false, byn_file_0, 16));
 #line 17 "memory-slicing.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 17 "memory-slicing.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(l11_text, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(3), 0, false, byn_file_0, 17));
 #line 18 "memory-slicing.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 18 "memory-slicing.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(l11_text, (int64_t)INT64_C(7), 0, 0, 2, false, byn_file_0, 18));
 #line 19 "memory-slicing.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 19 "memory-slicing.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(l11_text, (int64_t)INT64_C(3), 1, 0, 2, false, byn_file_0, 19));
 #line 20 "memory-slicing.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 20 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -276,11 +286,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "memory-slicing.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 22 "memory-slicing.byn"
     l12_total = INT64_C(0);
 #line 23 "memory-slicing.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 23 "memory-slicing.byn"
     t14 = bynh_slice_span_i64(l1_s, (int64_t)INT64_C(2), 0, 0, 2, false, byn_file_0, 23);
 #line 23 "memory-slicing.byn"
@@ -295,7 +305,7 @@ void byn_main__main(void) {
 #line 23 "memory-slicing.byn"
         l13_x = t14.ptr[t15];
 #line 24 "memory-slicing.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 24 "memory-slicing.byn"
         l12_total = byn_add_i64(l12_total, l13_x, byn_file_0, 24);
     continue_2:;
@@ -304,7 +314,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 26 "memory-slicing.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 26 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -314,11 +324,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 27 "memory-slicing.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 27 "memory-slicing.byn"
     l16_bad = ((int32_t)4);
 #line 28 "memory-slicing.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 28 "memory-slicing.byn"
     {
         uint8_t wb[256];
@@ -328,7 +338,7 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 332 "main.c"
+#line 342 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

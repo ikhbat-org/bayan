@@ -81,8 +81,8 @@
 4:1 CharLiteral `'x`
 5:4 IntegerLiteral `0b1`
 5:7 NumericSuffix `ms`
-7:2 CloseBrace `}`
-7:3 EndOfFile
+8:1 CloseBrace `}`
+8:2 EndOfFile
 
 error BYN1017: interpolated strings are nested too deeply
 

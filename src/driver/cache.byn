@@ -14,18 +14,27 @@ struct CacheStats {
 }
 
 /// Toolchain.cs:44 `CacheDirectory`: `$BAYAN_CACHE`; else `%LOCALAPPDATA%\bayan\cache` on Windows, `~/Library/Caches/bayan` on macOS, `$XDG_CACHE_HOME/bayan` or `~/.cache/bayan` elsewhere.
+/// Falls back to `<temp>/bayan-cache` when the home environment variable is unset so we never create a cache in cwd.
 string cacheDirectory() uses alloc, env {
     let set = Env.get("BAYAN_CACHE") ?? ""
     return set if set.length > 0
     // coverage-exempt: Q1083 through `let home`
-    return Path.combine(Path.combine(Env.get("LOCALAPPDATA") ?? "", "bayan"), "cache") if Target.os is .windows
+    if Target.os is .windows {
+        let local = Env.get("LOCALAPPDATA") ?? ""
+        return Path.combine(Path.combine(local, "bayan"), "cache") if local.length > 0
+        return Path.combine(t9TempPath(), "bayan-cache")
+    }
     let home = Env.get("HOME") ?? ""
     // coverage-exempt: Q1083
-    return Path.combine(Path.combine(Path.combine(home, "Library"), "Caches"), "bayan") if Target.os is .macos
-    // coverage-exempt: Q1083 through `return Path.combine(Path.combine(home, ".cache"), "bayan")`
+    if Target.os is .macos {
+        return Path.combine(Path.combine(Path.combine(home, "Library"), "Caches"), "bayan") if home.length > 0
+        return Path.combine(t9TempPath(), "bayan-cache")
+    }
+    // coverage-exempt: Q1083 through `return Path.combine(t9TempPath(), "bayan-cache")`
     let xdg = Env.get("XDG_CACHE_HOME") ?? ""
     return Path.combine(xdg, "bayan") if xdg.length > 0 && Path.isRooted(xdg)
-    return Path.combine(Path.combine(home, ".cache"), "bayan")
+    return Path.combine(Path.combine(home, ".cache"), "bayan") if home.length > 0
+    return Path.combine(t9TempPath(), "bayan-cache")
 }
 
 /// Toolchain.cs:60 `CacheData`: `<cache>/v1`.
@@ -110,6 +119,8 @@ i32 cacheCommand(List<string> kept) uses alloc, console, env, fs {
         t3Remove(data, by: data)
         let zig = Path.combine(cacheDirectory(), "zig")
         t3Remove(zig, by: zig)
+        let zigCc = Path.combine(cacheDirectory(), "zig-cc")
+        t3Remove(zigCc, by: zigCc)
         return exitOk
     }
     if kept.length != 2 || kept[1] != "stats" {
@@ -213,6 +224,8 @@ i32 cleanCommand(List<string> kept) uses alloc, console, env, fs {
         t3Remove(data, by: data)
         let zig = Path.combine(cacheDirectory(), "zig")
         t3Remove(zig, by: zig)
+        let zigCc = Path.combine(cacheDirectory(), "zig-cc")
+        t3Remove(zigCc, by: zigCc)
     }
     return exitOk
 }
@@ -428,7 +441,8 @@ string t9Key(
     as string identity,
     through in List<string> flags,
     from string cSource,
-    string cpu = "baseline"
+    string cpu = "baseline",
+    string linkKey = ""
 ) uses alloc {
     var sb = StrBuf()
     sb.append(version)
@@ -445,6 +459,11 @@ string t9Key(
     sb.append("\0")
     sb.append(ccJoin(in flags))
     sb.append("\0")
+    if linkKey.length > 0 {
+        sb.append("link\0")
+        sb.append(linkKey)
+        sb.append("\0")
+    }
     sb.append(runtimeHeader)
     sb.append("\0")
     sb.append(runtimeSource)
@@ -455,19 +474,169 @@ string t9Key(
     return Hex.encode(digest.span)
 }
 
+/// Resolution of `@link(...)` libraries in `cSource` against `-L` flags and `LIBRARY_PATH`.
+struct T9LinkResolution {
+    /// True when every `@link` library resolved to a file on disk (or there were none).
+    /// False when at least one `@link` library could not be resolved; callers skip both caches.
+    bool         cacheable = true
+    /// Resolved library paths (absolute) and their SHA-256 hex digests, in search order.
+    List<string> paths     = []
+    List<string> hashes    = []
+    /// Earlier candidate paths that did not exist before the matched file (must remain absent for outer cache).
+    List<string> absent    = []
+    /// Fingerprint mixed into `t9Key` when non-empty.
+    string       key       = ""
+}
+
+/// Extracts `-L` search directories from `flags` (including `-L<dir>`, `-L <dir>`, `-Wl,-L<dir>`, `-Wl,-L,<dir>`) and `LIBRARY_PATH`.
+List<string> t9LinkSearchDirs(in List<string> flags) uses alloc, env {
+    var dirs = List<string>()
+    var i64 i = 0
+    while i < flags.length {
+        let f = flags[i]
+        if f == "-L" && i + 1 < flags.length {
+            i += 1
+            if flags[i].length > 0 {
+                dirs.append(flags[i])
+            }
+        } else if f.startsWith("-L") && f.length > 2 {
+            dirs.append(f[2..f.length])
+        } else if f.startsWith("-Wl,") {
+            let rest = f[4..f.length]
+            var expectDir = false
+            for part in rest.parts(by: ",") {
+                if expectDir {
+                    if part.length > 0 {
+                        dirs.append(part)
+                    }
+                    expectDir = false
+                } else if part == "-L" {
+                    expectDir = true
+                } else if part.startsWith("-L") && part.length > 2 {
+                    dirs.append(part[2..part.length])
+                }
+            }
+        }
+        i += 1
+    }
+    let lp = Env.get("LIBRARY_PATH") ?? ""
+    if lp.length > 0 {
+        let sep = Target.os is .windows ? ";" : ":"
+        for part in lp.parts(by: sep) {
+            if part.length > 0 {
+                dirs.append(part)
+            }
+        }
+    }
+    return dirs
+}
+
+/// Resolves every `@link(...)` library (`-l<name>`) in `cSource` against `-L` search directories and `LIBRARY_PATH`,
+/// hashing each resolved file. Unresolved `@link` names mark `cacheable = false` so stale external libraries are never cached.
+T9LinkResolution t9ResolveLinkLibs(string cSource, by in List<string> flags, for string? target) uses alloc, env, fs {
+    var res = T9LinkResolution {}
+    var targetOs = $"{Target.os}"
+    if let t = target {
+        targetOs = semantics.hostTargetSplit(t).os
+    }
+    let linkArgs = t9LinkArguments(cSource, for: target)
+    var names = List<string>()
+    var hasFramework = false
+    var i64 i = 0
+    while i < linkArgs.length {
+        let a = linkArgs[i]
+        if a == "-framework" {
+            hasFramework = true
+            i += 2
+            continue
+        }
+        if a.startsWith("-l") && a.length > 2 {
+            names.append(a[2..a.length])
+        }
+        i += 1
+    }
+    // Custom `-F` framework search paths: skip caching when frameworks are linked with explicit `-F`.
+    if hasFramework {
+        for f in flags {
+            if f == "-F" || (f.startsWith("-F") && f.length > 2) {
+                res.cacheable = false
+                return res
+            }
+        }
+    }
+    return res if names.length == 0
+    let dirs = t9LinkSearchDirs(in flags)
+    var sb = StrBuf()
+    for name in names {
+        var candidates = List<string>()
+        if name.startsWith(":") {
+            candidates.append(name[1..name.length])
+        } else if targetOs == "macos" {
+            candidates.append($"lib{name}.dylib")
+            candidates.append($"lib{name}.tbd")
+            candidates.append($"lib{name}.a")
+        } else if targetOs == "windows" {
+            candidates.append($"{name}.lib")
+            candidates.append($"lib{name}.lib")
+            candidates.append($"lib{name}.dll.a")
+            candidates.append($"lib{name}.a")
+        } else {
+            candidates.append($"lib{name}.so")
+            candidates.append($"lib{name}.a")
+        }
+        var found = false
+        for dir in dirs {
+            let absDir = Path.fullPath(dir)
+            for cand in candidates {
+                let p = Path.combine(absDir, cand)
+                if Fs.fileExists(p) {
+                    let hash = t9HashFile(p) catch {
+                        res.cacheable = false
+                        return res
+                    }
+                    res.paths.append(p)
+                    res.hashes.append(hash)
+                    sb.append(name)
+                    sb.append("\0")
+                    sb.append(p)
+                    sb.append("\0")
+                    sb.append(hash)
+                    sb.append("\n")
+                    found = true
+                    break
+                } else {
+                    res.absent.append(p)
+                }
+            }
+            break if found
+        }
+        unless found {
+            res.cacheable = false
+            return res
+        }
+    }
+    res.key = sb.finish()
+    return res
+}
+
 /// Toolchain.cs:258 `Build` and :270 `BuildCached`, without `sanitize` (R3): the program `cSource` builds to in the cache, copied
 /// to `output` when one is given. `target` is `--target`, else `Targets.Host`.
 struct T9Built {
-    NativeBuild result = {}
+    NativeBuild  result        = {}
     /// `ExecutablePath`: `output`, else the cached executable.
-    string      exe    = ""
+    string       exe           = ""
     /// `CacheHit`.
-    bool        hit    = false
+    bool         hit           = false
     /// `Key`, the program's key.
-    string      key    = ""
+    string       key           = ""
     /// `--split-c`: the units compiled and the ones `objects/` held; -1 for a whole-TU build or a program hit.
-    i64         compiledUnits = -1
-    i64         reusedUnits   = -1
+    i64          compiledUnits = -1
+    i64          reusedUnits   = -1
+    /// Resolved `@link` library files and earlier absent search candidates; `linkCacheable` is false if any `@link` could not be resolved.
+    bool         linkCacheable = true
+    List<string> linkPaths     = []
+    List<string> linkHashes    = []
+    List<string> linkAbsent    = []
 }
 
 /// Toolchain.cs:258 `Build`: an IO error of `BuildCached` is the `cannot write the build output or cache` failure. `cpu` is `--cpu`.
@@ -521,13 +690,28 @@ T9Built t9BuildCached(
     let exeName = targetExecutableName("program", for: targetOs)
     let flags = ccFlags(mode, for: ccTriple(target), by: in compiler, cpu: cpu, sanitize: sanitize)
     let identity = t9CompilerIdentity(in compiler, through: ref d)
-    let key = t9Key(mode, for: target, by: in compiler, as: identity, through: in flags, from: cSource, cpu: cpu)
+    let links = t9ResolveLinkLibs(cSource, by: in flags, for: target)
+    var key = ""
+    if links.cacheable {
+        key = t9Key(
+            mode,
+            for: target,
+            by: in compiler,
+            as: identity,
+            through: in flags,
+            from: cSource,
+            cpu: cpu,
+            linkKey: links.key,
+        )
+    } else {
+        key = t9HexSha($"uncached-{t9Unique(ref d)}".bytes)
+    }
     // 037 fix 0: another build sharing the cache may evict the entry this one found, between the lookup and the copy. What vanished
     // is a miss: the build starts again, at most `t9Attempts` times (a runtime object that vanished before the link: `t9Compile`).
     var i64 compiledUnits = -1
     var i64 reusedUnits = -1
     for _ in 1..t9Attempts + 1 {
-        let hit = (try lookup(key, by: exeName, through: ref d)) is not null
+        let hit = links.cacheable && (try lookup(key, by: exeName, through: ref d)) is not null
         if !hit && t9IsSplit(cSource) {
             let runtime = try t9RuntimeObject(in compiler, by: in flags, as: identity, through: ref d)
             unless runtime.result.succeeded {
@@ -582,19 +766,30 @@ T9Built t9BuildCached(
             result: ok,
             exe: exe,
             hit: hit,
-            key: key,
+            key: links.cacheable ? key : "",
             compiledUnits: compiledUnits,
             reusedUnits: reusedUnits,
+            linkCacheable: links.cacheable,
+            linkPaths: t9CopyStrings(links.paths),
+            linkHashes: t9CopyStrings(links.hashes),
+            linkAbsent: t9CopyStrings(links.absent),
         }
         let delivered = try t9Deliver(given, from: exe, through: ref d)
         continue if !delivered
+        if !links.cacheable {
+            discard(Path.combine(t9Programs(), key), at: t9Staging(), through: ref d) catch {}
+        }
         return T9Built {
             result: ok,
             exe: given,
             hit: hit,
-            key: key,
+            key: links.cacheable ? key : "",
             compiledUnits: compiledUnits,
             reusedUnits: reusedUnits,
+            linkCacheable: links.cacheable,
+            linkPaths: t9CopyStrings(links.paths),
+            linkHashes: t9CopyStrings(links.hashes),
+            linkAbsent: t9CopyStrings(links.absent),
         }
     }
     // coverage-exempt: 037 fix 0 an entry evicted by another build after each of the `t9Attempts` builds
@@ -1237,20 +1432,38 @@ Map<string, string?> zigCacheEnv(List<string> compiler) uses alloc, clock, env, 
     return env
 }
 
+/// The env of `bayan cc`: gives `zig cc` its own evicted cache directory `<cacheDirectory()>/zig-cc` so user `.o`/`.obj`
+/// compilations are bounded separately from `<cacheDirectory()>/zig`'s toolchain archives (docs/memory-leaks.md rule 3).
+Map<string, string?> zigCacheEnvCc(List<string> compiler) uses alloc, clock, env, fs {
+    var env = zigCacheEnvFor(
+        compiler,
+        from: Env.get("ZIG_GLOBAL_CACHE_DIR"),
+        at: cacheDirectory(),
+        by: zigCacheEntries,
+        until: zigCacheMinAge,
+        sub: "zig-cc",
+        allEntries: true,
+    )
+    env["BAYAN_MAX_MEMORY"] = null
+    return env
+}
+
 /// `zigCacheEnv` with the driver's `ZIG_GLOBAL_CACHE_DIR` (`set`), its cache directory, the entry limit and the minimum age given.
 Map<string, string?> zigCacheEnvFor(
     List<string> compiler,
     from string? set,
     at string cache,
     by i64 limit,
-    until i64 minAgeNanos
+    until i64 minAgeNanos,
+    string sub = "zig",
+    bool allEntries = false
 )
         uses alloc, clock, fs {
     var Map<string, string?> env = []
     let zig = compiler.length > 1 && compiler[1] == "cc" && ccWithoutExtension(Path.fileName(compiler[0])) == "zig"
     return env if !zig || (set ?? "") != ""
-    let dir = Path.combine(cache, "zig")
-    zigTrim(Path.combine(dir, "o"), by: limit, until: minAgeNanos)
+    let dir = Path.combine(cache, sub)
+    zigTrim(Path.combine(dir, "o"), by: limit, until: minAgeNanos, allEntries: allEntries)
     env["ZIG_GLOBAL_CACHE_DIR"] = dir
     return env
 }
@@ -1259,19 +1472,21 @@ Map<string, string?> zigCacheEnvFor(
 /// left (1500 for 2000), as `t9Evict` trims programs; the slack makes a trim, and its read of `h/`, one per ~`limit / 4` compiles,
 /// not one per compile past the limit. A link is removed and its target kept. An entry written less than `minAgeNanos` ago is kept, as `evictWith` keeps one. An IO
 /// error (`dir` missing, an entry gone in between) ends it.
-void zigTrim(string dir, by i64 limit, until i64 minAgeNanos) uses alloc, clock, fs {
-    zigTrimEntries(dir, by: limit, until: minAgeNanos) catch return
+void zigTrim(string dir, by i64 limit, until i64 minAgeNanos, bool allEntries = false) uses alloc, clock, fs {
+    zigTrimEntries(dir, by: limit, until: minAgeNanos, allEntries: allEntries) catch return
 }
 
 /// The body of `zigTrim`.
-void zigTrimEntries(string dir, by i64 limit, until i64 minAgeNanos) uses alloc, clock, fs fails IoError {
+void zigTrimEntries(string dir, by i64 limit, until i64 minAgeNanos, bool allEntries = false)
+        uses alloc, clock, fs
+        fails IoError {
     let names = try Io.listDir(dir)
     return if names.length <= limit
     var paths = List<string>()
     var used = List<i64>()
     for name in names {
         let path = Path.combine(dir, name)
-        continue if t9DirectoryExists(path) && !zigDriverObject(path)
+        continue if !allEntries && t9DirectoryExists(path) && !zigDriverObject(path)
         paths.append(path)
         used.append((try Fs.modified(path)).nanos)
     }
@@ -1299,24 +1514,28 @@ void zigTrimEntries(string dir, by i64 limit, until i64 minAgeNanos) uses alloc,
     }
     return if gone.length == 0
     // A manifest in `h/` names its inputs, not its `o/` entry, so a hit on one whose entry is gone fails `FileNotFound`; a manifest
-    // gone is only a miss. Only a driver object is trimmed, so the rule is: before any `o/` entry goes, every manifest naming
-    // `main.c` or `bayan-rt.c` goes. The toolchain manifests stay (removing all of `h/` rebuilds compiler_rt, 6.5 s, every trim).
-    // The manifests go first, so a failure there ends the trim with `o/` whole.
-    try zigTrimManifests(Path.combine(Path.directoryName(dir) ?? "", "h"))
+    // gone is only a miss. For `<cache>/zig` only driver objects are trimmed, so every manifest naming `main.c`/`bayan-rt.c`/`unit.c`
+    // goes while toolchain manifests stay. For `<cache>/zig-cc` (`allEntries`), every manifest goes so no evicted user object can
+    // leave a dangling manifest. The manifests go first, so a failure there ends the trim with `o/` whole.
+    try zigTrimManifests(Path.combine(Path.directoryName(dir) ?? "", "h"), allEntries: allEntries)
     for i in gone {
         continue if t3Unlinked(paths[i])
         try t9DeleteTree(paths[i])
     }
 }
 
-/// Removes each file of zig's manifest directory `h` that names a file `main.c` or `bayan-rt.c` (zig 0.17 stores an input's path
-/// as its bytes; a manifest of another file that matches is only a miss). A missing `h` has none.
-void zigTrimManifests(string h) uses alloc, fs fails IoError {
+/// Removes each file of zig's manifest directory `h` that names a file `main.c`, `bayan-rt.c`, or `unit.c` (or every manifest
+/// when `allEntries` is true, for `zig-cc`). A missing `h` has none.
+void zigTrimManifests(string h, bool allEntries = false) uses alloc, fs fails IoError {
     return unless t9DirectoryExists(h)
     let names = try Io.listDir(h)
     for name in names {
         let path = Path.combine(h, name)
         continue if name == "timestamp" || t9DirectoryExists(path)
+        if allEntries {
+            try Io.remove(path)
+            continue
+        }
         let bytes = try Io.readFile(path)
         // `--split-c` units compile as `unit.c` (Neon's finding 1)
         if zigNamesBytes(bytes, as: "main.c") || zigNamesBytes(bytes, as: "bayan-rt.c") || zigNamesBytes(bytes, as: "unit.c") {
@@ -1605,7 +1824,7 @@ string t9TimedOut(i64 limitMs) uses alloc {
     return $"C compiler timed out after {limitMs / 1000} s and was killed (set BAYAN_CC_TIMEOUT_S to allow longer)"
 }
 
-/// Toolchain.cs:532 `SweepStale`: `bayan-coverage-*`, `bayan-mutate-*` and `bayan-asan-*` directories in `tempRoot` older than
+/// Toolchain.cs:532 `SweepStale`: `bayan-coverage-*`, `bayan-mutate-*`, `bayan-asan-*` and `bayan-test-*` directories in `tempRoot` older than
 /// `ageNanos`, and every entry of `Staging` older than the larger of it and the compile timeout plus 10 minutes, are removed.
 /// Errors are ignored.
 void sweepStale(string tempRoot, by i64 ageNanos) uses alloc, clock, env, fs {
@@ -1617,7 +1836,7 @@ void sweepStale(string tempRoot, by i64 ageNanos) uses alloc, clock, env, fs {
     var limits = List<i64>()
     if t9DirectoryExists(tempRoot) {
         let names = t3Entries(tempRoot)
-        for prefix in ["bayan-coverage-", "bayan-mutate-", "bayan-asan-"] {
+        for prefix in ["bayan-coverage-", "bayan-mutate-", "bayan-asan-", "bayan-test-"] {
             for name in names {
                 // Q31 (plan 014): test the name before building a path; `$TMPDIR` can hold 100,000+ entries.
                 continue if !name.startsWith(prefix)
@@ -1766,6 +1985,14 @@ string t9KeyHead(
     let extra = (Env.get("BAYAN_CFLAGS_EXTRA") ?? "").trimmed()
     if extra.length > 0 {
         t9Field(ref sb, as: $"cflags:{extra}")
+        let extraTokens = ccExtraFlags()
+        for dir in t9LinkSearchDirs(in extraTokens) {
+            t9Field(ref sb, as: $"ldir:{Path.fullPath(dir)}")
+        }
+    }
+    let libPath = (Env.get("LIBRARY_PATH") ?? "").trimmed()
+    if libPath.length > 0 {
+        t9Field(ref sb, as: $"libpath:{libPath}")
     }
     if verifyOwnership ?? t5VerifyOwnership() {
         t9Field(ref sb, as: "verify-ownership")

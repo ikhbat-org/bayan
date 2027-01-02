@@ -26,7 +26,7 @@
 5:6 Slash `/`
 5:9 Identifier `line`
 5:14 Identifier `comment`
-6:2 EndOfFile
+7:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

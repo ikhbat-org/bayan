@@ -149,7 +149,7 @@ test "lexer t29: comments, shebangs and block comment fixes" {
     )
     assert t29Is(
         "/*\n a\n\n b\n */ \t\rx",
-        as: "Identifier 16+1;EndOfFile 17+0; BYN1804 0+13 `/* */` is an input form; write `//` lines fix `// a\\n//\\n// b\\n`;",
+        as: "Identifier 16+1;EndOfFile 17+0; BYN1804 0+13 `/* */` is an input form; write `//` lines fix `// a\\n//\\n// b`;",
     )
 }
 
@@ -260,4 +260,38 @@ test "lexer fe9: bare CR ends line comments and acts as a newline" {
         && crOnly.tokens[4].kind == .letKeyword
         && crOnly.tokens[4].hasNewlineBefore
         && crOnly.diagnostics.length == 0
+}
+
+test "lexer fe-h3: block comment lineComments fix splits on bare CR, CRLF and LF" {
+    let bareCr = lex(
+        SourceText.create("t.byn", from: t29Bytes("void f() {\n    /* a\r    Io.println(\"live\") */\n}\n")),
+        by: Keywords.build(),
+    )
+    assert bareCr.diagnostics.length == 1
+        && bareCr.diagnostics[0].code == "BYN1804"
+        && bareCr.diagnostics[0].fixReplacement == "// a\n    // Io.println(\"live\")"
+
+    let crWithAfter = lex(
+        SourceText.create("t.byn", from: t29Bytes("void f() {\r    /* a\r    b */ c()\r}\r")),
+        by: Keywords.build(),
+    )
+    assert crWithAfter.diagnostics.length == 1
+        && crWithAfter.diagnostics[0].code == "BYN1804"
+        && crWithAfter.diagnostics[0].fixReplacement == "// a\n    // b\n    "
+
+    let crAfterOnly = lex(
+        SourceText.create("t.byn", from: t29Bytes("void f() {\r    /* a\r    b */\r    c()\r}\r")),
+        by: Keywords.build(),
+    )
+    assert crAfterOnly.diagnostics.length == 1
+        && crAfterOnly.diagnostics[0].code == "BYN1804"
+        && crAfterOnly.diagnostics[0].fixReplacement == "// a\n    // b"
+
+    let crlf = lex(
+        SourceText.create("t.byn", from: t29Bytes("void f() {\r\n    /* a\r\n    b */\r\n}\r\n")),
+        by: Keywords.build(),
+    )
+    assert crlf.diagnostics.length == 1
+        && crlf.diagnostics[0].code == "BYN1804"
+        && crlf.diagnostics[0].fixReplacement == "// a\n    // b"
 }

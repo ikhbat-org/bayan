@@ -3,7 +3,6 @@
 1:11 NewKeyword `new`
 1:15 GotoKeyword `goto`
 1:19 Caret `^`
-    doc `/// Doc line two.`
 10:1 EndOfFile
 
 error BYN1003: unexpected character `‏`

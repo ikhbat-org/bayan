@@ -63,6 +63,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[7];
 static char* byn_cov_path;
@@ -75,8 +83,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -101,11 +111,11 @@ void byn_main__main(void) {
     bynt_main__Ints l0_e = {0};
     int64_t l1_x = {0};
 #line 13 "for-enumerator-field-current.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 13 "for-enumerator-field-current.byn"
     l0_e = ((bynt_main__Ints){INT64_C(-1), INT64_C(0)});
 #line 14 "for-enumerator-field-current.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 14 "for-enumerator-field-current.byn"
     for (;;) {
 #line 14 "for-enumerator-field-current.byn"
@@ -116,7 +126,7 @@ void byn_main__main(void) {
 #line 14 "for-enumerator-field-current.byn"
         l1_x = l0_e.current;
 #line 15 "for-enumerator-field-current.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 15 "for-enumerator-field-current.byn"
         {
             uint8_t wb[256];
@@ -129,25 +139,25 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 133 "main.c"
+#line 143 "main.c"
 
 bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 6 "for-enumerator-field-current.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 7 "for-enumerator-field-current.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 7 "for-enumerator-field-current.byn"
     (*self).at = byn_add_i64((*self).at, INT64_C(1), byn_file_0, 7);
 #line 8 "for-enumerator-field-current.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "for-enumerator-field-current.byn"
     (*self).current = (*self).at;
 #line 9 "for-enumerator-field-current.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 9 "for-enumerator-field-current.byn"
     return ((*self).at < INT64_C(3));
 }
-#line 151 "main.c"
+#line 161 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

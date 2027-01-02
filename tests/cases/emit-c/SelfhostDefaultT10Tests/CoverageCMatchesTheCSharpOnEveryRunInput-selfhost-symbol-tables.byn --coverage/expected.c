@@ -141,6 +141,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[72];
 static char* byn_cov_path;
@@ -153,8 +161,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -412,53 +422,53 @@ static void bynh_rel_map_sym_main__TokenKind(bynt_map_sym_main__TokenKind* p) {
 
 byn_sym byn_main__readName(byn_str p_src, int64_t p_start, int64_t p_end) {
 #line 14 "selfhost-symbol-tables.byn"
-    (void)byn_cov[69]++;
+    (void)byn_cov_inc(&byn_cov[69]);
 #line 15 "selfhost-symbol-tables.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "selfhost-symbol-tables.byn"
     return byn_sym_intern(bynh_slice_str(p_src, (int64_t)p_start, 0, (int64_t)p_end, 0, false, byn_file_0, 15));
 }
-#line 422 "main.c"
+#line 432 "main.c"
 
 int32_t byn_main__resolve(byn_sym p_name, bynt_list_map_sym_i32 p_scopes) {
     int64_t l0_i = {0};
 #line 18 "selfhost-symbol-tables.byn"
-    (void)byn_cov[70]++;
+    (void)byn_cov_inc(&byn_cov[70]);
 #line 19 "selfhost-symbol-tables.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 19 "selfhost-symbol-tables.byn"
     l0_i = byn_sub_i64(p_scopes.len, INT64_C(1), byn_file_0, 19);
 #line 20 "selfhost-symbol-tables.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 20 "selfhost-symbol-tables.byn"
     for (;;) {
 #line 20 "selfhost-symbol-tables.byn"
-        if ((!((l0_i >= INT64_C(0)) ? (byn_cov[3]++, true) : (byn_cov[4]++, false)))) {
+        if ((!((l0_i >= INT64_C(0)) ? (byn_cov_inc(&byn_cov[3]), true) : (byn_cov_inc(&byn_cov[4]), false)))) {
 #line 20 "selfhost-symbol-tables.byn"
             goto break_1;
         }
 #line 21 "selfhost-symbol-tables.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 21 "selfhost-symbol-tables.byn"
-        if ((bynh_has_map_sym_i32((*bynh_at_list_map_sym_i32(p_scopes, (int64_t)l0_i, false, byn_file_0, 21)), p_name) ? (byn_cov[6]++, true) : (byn_cov[7]++, false))) {
+        if ((bynh_has_map_sym_i32((*bynh_at_list_map_sym_i32(p_scopes, (int64_t)l0_i, false, byn_file_0, 21)), p_name) ? (byn_cov_inc(&byn_cov[6]), true) : (byn_cov_inc(&byn_cov[7]), false))) {
 #line 21 "selfhost-symbol-tables.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
 #line 21 "selfhost-symbol-tables.byn"
             return bynh_index_map_sym_i32((*bynh_at_list_map_sym_i32(p_scopes, (int64_t)l0_i, false, byn_file_0, 21)), p_name, byn_file_0, 21);
         }
 #line 22 "selfhost-symbol-tables.byn"
-        (void)byn_cov[9]++;
+        (void)byn_cov_inc(&byn_cov[9]);
 #line 22 "selfhost-symbol-tables.byn"
         l0_i = byn_sub_i64(l0_i, INT64_C(1), byn_file_0, 22);
     continue_2:;
     }
 break_1:;
 #line 24 "selfhost-symbol-tables.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 24 "selfhost-symbol-tables.byn"
     return ((int32_t)-1);
 }
-#line 462 "main.c"
+#line 472 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_main__TokenKind l0_keywords = {0};
@@ -497,9 +507,9 @@ void byn_main__main(void) {
     bynt_list_sym t33 = {0};
     int64_t t34 = {0};
 #line 27 "selfhost-symbol-tables.byn"
-    (void)byn_cov[71]++;
+    (void)byn_cov_inc(&byn_cov[71]);
 #line 28 "selfhost-symbol-tables.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 28 "selfhost-symbol-tables.byn"
     t1 = ((bynt_map_sym_main__TokenKind){{.alloc = byn_context}, NULL, NULL});
 #line 28 "selfhost-symbol-tables.byn"
@@ -511,19 +521,19 @@ void byn_main__main(void) {
 #line 28 "selfhost-symbol-tables.byn"
     l0_keywords = t1;
 #line 29 "selfhost-symbol-tables.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 29 "selfhost-symbol-tables.byn"
     l2_src = BYN_STR("func area let width var height let width func inner let height let depth", 72);
 #line 32 "selfhost-symbol-tables.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 32 "selfhost-symbol-tables.byn"
     l3_words = ((bynt_list_sym){NULL, 0, 0, byn_context});
 #line 33 "selfhost-symbol-tables.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 33 "selfhost-symbol-tables.byn"
     l4_start = INT64_C(0);
 #line 34 "selfhost-symbol-tables.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 34 "selfhost-symbol-tables.byn"
     t6 = INT64_C(0);
 #line 34 "selfhost-symbol-tables.byn"
@@ -538,20 +548,20 @@ void byn_main__main(void) {
 #line 34 "selfhost-symbol-tables.byn"
         l5_i = t6;
 #line 35 "selfhost-symbol-tables.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 35 "selfhost-symbol-tables.byn"
-        if (((((l5_i == l2_src.len) ? (byn_cov[19]++, true) : (byn_cov[20]++, false)) || (byn_str_eq(bynh_slice_str(l2_src, (int64_t)l5_i, 0, (int64_t)byn_add_i64(l5_i, INT64_C(1), byn_file_0, 35), 0, false, byn_file_0, 35), BYN_STR(" ", 1)) ? (byn_cov[21]++, true) : (byn_cov[22]++, false))) ? (byn_cov[17]++, true) : (byn_cov[18]++, false))) {
+        if (((((l5_i == l2_src.len) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false)) || (byn_str_eq(bynh_slice_str(l2_src, (int64_t)l5_i, 0, (int64_t)byn_add_i64(l5_i, INT64_C(1), byn_file_0, 35), 0, false, byn_file_0, 35), BYN_STR(" ", 1)) ? (byn_cov_inc(&byn_cov[21]), true) : (byn_cov_inc(&byn_cov[22]), false))) ? (byn_cov_inc(&byn_cov[17]), true) : (byn_cov_inc(&byn_cov[18]), false))) {
 #line 36 "selfhost-symbol-tables.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
 #line 36 "selfhost-symbol-tables.byn"
-            if (((l5_i > l4_start) ? (byn_cov[24]++, true) : (byn_cov[25]++, false))) {
+            if (((l5_i > l4_start) ? (byn_cov_inc(&byn_cov[24]), true) : (byn_cov_inc(&byn_cov[25]), false))) {
 #line 36 "selfhost-symbol-tables.byn"
-                (void)byn_cov[26]++;
+                (void)byn_cov_inc(&byn_cov[26]);
 #line 36 "selfhost-symbol-tables.byn"
                 (void)bynh_add_list_sym(&l3_words, byn_main__readName(l2_src, l4_start, l5_i));
             }
 #line 37 "selfhost-symbol-tables.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov_inc(&byn_cov[27]);
 #line 37 "selfhost-symbol-tables.byn"
             t8 = byn_add_i64(l5_i, INT64_C(1), byn_file_0, 37);
 #line 37 "selfhost-symbol-tables.byn"
@@ -563,31 +573,31 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 42 "selfhost-symbol-tables.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 42 "selfhost-symbol-tables.byn"
     l9_scopes = ((bynt_list_map_sym_i32){NULL, 0, 0, byn_context});
 #line 43 "selfhost-symbol-tables.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 43 "selfhost-symbol-tables.byn"
     (void)bynh_add_list_map_sym_i32(&l9_scopes, ((bynt_map_sym_i32){{.alloc = byn_context}, NULL, NULL}));
 #line 44 "selfhost-symbol-tables.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 44 "selfhost-symbol-tables.byn"
     l10_declared = ((bynt_map_tup2_i32_sym_i32){{.alloc = byn_context}, NULL, NULL});
 #line 45 "selfhost-symbol-tables.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 45 "selfhost-symbol-tables.byn"
     l11_members = ((bynt_map_main__MemberKey_main__TokenKind){{.alloc = byn_context}, NULL, NULL});
 #line 46 "selfhost-symbol-tables.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 46 "selfhost-symbol-tables.byn"
     l12_order = ((bynt_list_sym){NULL, 0, 0, byn_context});
 #line 47 "selfhost-symbol-tables.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 47 "selfhost-symbol-tables.byn"
     l13_next = ((int32_t)0);
 #line 48 "selfhost-symbol-tables.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 48 "selfhost-symbol-tables.byn"
     t15 = INT64_C(0);
 #line 48 "selfhost-symbol-tables.byn"
@@ -602,45 +612,45 @@ break_1:;
 #line 48 "selfhost-symbol-tables.byn"
         l14_w = t15;
 #line 49 "selfhost-symbol-tables.byn"
-        (void)byn_cov[35]++;
+        (void)byn_cov_inc(&byn_cov[35]);
 #line 49 "selfhost-symbol-tables.byn"
-        l17_kind = ((bynh_has_map_sym_main__TokenKind(l0_keywords, (*bynh_at_list_sym(l3_words, (int64_t)l14_w, false, byn_file_0, 49))) ? (byn_cov[36]++, true) : (byn_cov[37]++, false)) ? bynh_index_map_sym_main__TokenKind(l0_keywords, (*bynh_at_list_sym(l3_words, (int64_t)l14_w, false, byn_file_0, 49)), byn_file_0, 49) : ((byn_main_TokenKind)3));
+        l17_kind = ((bynh_has_map_sym_main__TokenKind(l0_keywords, (*bynh_at_list_sym(l3_words, (int64_t)l14_w, false, byn_file_0, 49))) ? (byn_cov_inc(&byn_cov[36]), true) : (byn_cov_inc(&byn_cov[37]), false)) ? bynh_index_map_sym_main__TokenKind(l0_keywords, (*bynh_at_list_sym(l3_words, (int64_t)l14_w, false, byn_file_0, 49)), byn_file_0, 49) : ((byn_main_TokenKind)3));
 #line 50 "selfhost-symbol-tables.byn"
-        (void)byn_cov[38]++;
+        (void)byn_cov_inc(&byn_cov[38]);
 #line 50 "selfhost-symbol-tables.byn"
-        if (((l17_kind == ((byn_main_TokenKind)3)) ? (byn_cov[39]++, true) : (byn_cov[40]++, false))) {
+        if (((l17_kind == ((byn_main_TokenKind)3)) ? (byn_cov_inc(&byn_cov[39]), true) : (byn_cov_inc(&byn_cov[40]), false))) {
 #line 50 "selfhost-symbol-tables.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov_inc(&byn_cov[41]);
 #line 50 "selfhost-symbol-tables.byn"
             goto continue_4;
         }
 #line 51 "selfhost-symbol-tables.byn"
-        (void)byn_cov[42]++;
+        (void)byn_cov_inc(&byn_cov[42]);
 #line 51 "selfhost-symbol-tables.byn"
         l18_name = (*bynh_at_list_sym(l3_words, (int64_t)byn_add_i64(l14_w, INT64_C(1), byn_file_0, 51), false, byn_file_0, 51));
 #line 52 "selfhost-symbol-tables.byn"
-        (void)byn_cov[43]++;
+        (void)byn_cov_inc(&byn_cov[43]);
 #line 52 "selfhost-symbol-tables.byn"
         l19_scope = byn_cast_i32_i((int64_t)byn_sub_i64(l9_scopes.len, INT64_C(1), byn_file_0, 52), byn_file_0, 52);
 #line 53 "selfhost-symbol-tables.byn"
-        (void)byn_cov[44]++;
+        (void)byn_cov_inc(&byn_cov[44]);
 #line 53 "selfhost-symbol-tables.byn"
-        if (((l17_kind == ((byn_main_TokenKind)2)) ? (byn_cov[45]++, true) : (byn_cov[46]++, false))) {
+        if (((l17_kind == ((byn_main_TokenKind)2)) ? (byn_cov_inc(&byn_cov[45]), true) : (byn_cov_inc(&byn_cov[46]), false))) {
 #line 54 "selfhost-symbol-tables.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov_inc(&byn_cov[47]);
 #line 54 "selfhost-symbol-tables.byn"
             (*bynh_slot_map_sym_i32(&(*bynh_at_list_map_sym_i32(l9_scopes, (int64_t)((int64_t)l19_scope), false, byn_file_0, 54)), l18_name, ((int32_t){0}))) = l13_next;
 #line 55 "selfhost-symbol-tables.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov_inc(&byn_cov[48]);
 #line 55 "selfhost-symbol-tables.byn"
             (void)bynh_add_list_map_sym_i32(&l9_scopes, ((bynt_map_sym_i32){{.alloc = byn_context}, NULL, NULL}));
         } else {
 #line 57 "selfhost-symbol-tables.byn"
-            (void)byn_cov[49]++;
+            (void)byn_cov_inc(&byn_cov[49]);
 #line 57 "selfhost-symbol-tables.byn"
-            if ((bynh_has_map_tup2_i32_sym_i32(l10_declared, ((bynt_tup2_i32_sym){l19_scope, l18_name})) ? (byn_cov[50]++, true) : (byn_cov[51]++, false))) {
+            if ((bynh_has_map_tup2_i32_sym_i32(l10_declared, ((bynt_tup2_i32_sym){l19_scope, l18_name})) ? (byn_cov_inc(&byn_cov[50]), true) : (byn_cov_inc(&byn_cov[51]), false))) {
 #line 58 "selfhost-symbol-tables.byn"
-                (void)byn_cov[52]++;
+                (void)byn_cov_inc(&byn_cov[52]);
 #line 58 "selfhost-symbol-tables.byn"
                 t20 = byn_sym_text(l18_name);
 #line 58 "selfhost-symbol-tables.byn"
@@ -656,29 +666,29 @@ break_1:;
                     byn_w_println(w);
                 }
 #line 59 "selfhost-symbol-tables.byn"
-                (void)byn_cov[53]++;
+                (void)byn_cov_inc(&byn_cov[53]);
 #line 59 "selfhost-symbol-tables.byn"
                 goto continue_4;
             }
 #line 61 "selfhost-symbol-tables.byn"
-            (void)byn_cov[54]++;
+            (void)byn_cov_inc(&byn_cov[54]);
 #line 61 "selfhost-symbol-tables.byn"
             (*bynh_slot_map_sym_i32(&(*bynh_at_list_map_sym_i32(l9_scopes, (int64_t)((int64_t)l19_scope), false, byn_file_0, 61)), l18_name, ((int32_t){0}))) = l13_next;
         }
 #line 63 "selfhost-symbol-tables.byn"
-        (void)byn_cov[55]++;
+        (void)byn_cov_inc(&byn_cov[55]);
 #line 63 "selfhost-symbol-tables.byn"
         (*bynh_slot_map_tup2_i32_sym_i32(&l10_declared, ((bynt_tup2_i32_sym){l19_scope, l18_name}), ((int32_t){0}))) = l13_next;
 #line 64 "selfhost-symbol-tables.byn"
-        (void)byn_cov[56]++;
+        (void)byn_cov_inc(&byn_cov[56]);
 #line 64 "selfhost-symbol-tables.byn"
         (*bynh_slot_map_main__MemberKey_main__TokenKind(&l11_members, ((bynt_main__MemberKey){l19_scope, l18_name}), ((byn_main_TokenKind){0}))) = l17_kind;
 #line 65 "selfhost-symbol-tables.byn"
-        (void)byn_cov[57]++;
+        (void)byn_cov_inc(&byn_cov[57]);
 #line 65 "selfhost-symbol-tables.byn"
         (void)bynh_add_list_sym(&l12_order, l18_name);
 #line 66 "selfhost-symbol-tables.byn"
-        (void)byn_cov[58]++;
+        (void)byn_cov_inc(&byn_cov[58]);
 #line 66 "selfhost-symbol-tables.byn"
         l13_next = byn_add_i32(l13_next, ((int32_t)1), byn_file_0, 66);
     continue_4:;
@@ -687,7 +697,7 @@ break_1:;
     }
 break_3:;
 #line 70 "selfhost-symbol-tables.byn"
-    (void)byn_cov[59]++;
+    (void)byn_cov_inc(&byn_cov[59]);
 #line 70 "selfhost-symbol-tables.byn"
     t22 = ((bynt_arr6_str){{BYN_STR("width", 5), BYN_STR("height", 6), BYN_STR("area", 4), BYN_STR("inner", 5), BYN_STR("depth", 5), BYN_STR("radius", 6)}});
 #line 70 "selfhost-symbol-tables.byn"
@@ -702,7 +712,7 @@ break_3:;
 #line 70 "selfhost-symbol-tables.byn"
         l21_text = t22.v[t23];
 #line 71 "selfhost-symbol-tables.byn"
-        (void)byn_cov[60]++;
+        (void)byn_cov_inc(&byn_cov[60]);
 #line 71 "selfhost-symbol-tables.byn"
         {
             uint8_t wb[256];
@@ -719,7 +729,7 @@ break_3:;
     }
 break_5:;
 #line 73 "selfhost-symbol-tables.byn"
-    (void)byn_cov[61]++;
+    (void)byn_cov_inc(&byn_cov[61]);
 #line 73 "selfhost-symbol-tables.byn"
     t24 = bynh_has_map_sym_main__TokenKind(l0_keywords, (*bynh_at_list_sym(l3_words, (int64_t)INT64_C(2), false, byn_file_0, 73)));
 #line 73 "selfhost-symbol-tables.byn"
@@ -734,7 +744,7 @@ break_5:;
         byn_w_println(w);
     }
 #line 74 "selfhost-symbol-tables.byn"
-    (void)byn_cov[62]++;
+    (void)byn_cov_inc(&byn_cov[62]);
 #line 74 "selfhost-symbol-tables.byn"
     {
         uint8_t wb[256];
@@ -745,7 +755,7 @@ break_5:;
         byn_w_println(w);
     }
 #line 77 "selfhost-symbol-tables.byn"
-    (void)byn_cov[63]++;
+    (void)byn_cov_inc(&byn_cov[63]);
 #line 77 "selfhost-symbol-tables.byn"
     t26 = l10_declared;
 #line 77 "selfhost-symbol-tables.byn"
@@ -769,7 +779,7 @@ break_5:;
 #line 77 "selfhost-symbol-tables.byn"
         l29_value = l25__.item2;
 #line 78 "selfhost-symbol-tables.byn"
-        (void)byn_cov[64]++;
+        (void)byn_cov_inc(&byn_cov[64]);
 #line 78 "selfhost-symbol-tables.byn"
         t30 = byn_sym_text(l28_key.item2);
 #line 78 "selfhost-symbol-tables.byn"
@@ -792,11 +802,11 @@ break_5:;
     }
 break_7:;
 #line 80 "selfhost-symbol-tables.byn"
-    (void)byn_cov[65]++;
+    (void)byn_cov_inc(&byn_cov[65]);
 #line 80 "selfhost-symbol-tables.byn"
     l31_line = byn_strbuf_grow(byn_context);
 #line 81 "selfhost-symbol-tables.byn"
-    (void)byn_cov[66]++;
+    (void)byn_cov_inc(&byn_cov[66]);
 #line 81 "selfhost-symbol-tables.byn"
     t33 = l12_order;
 #line 81 "selfhost-symbol-tables.byn"
@@ -811,7 +821,7 @@ break_7:;
 #line 81 "selfhost-symbol-tables.byn"
         l32_name = t33.ptr[t34];
 #line 81 "selfhost-symbol-tables.byn"
-        (void)byn_cov[67]++;
+        (void)byn_cov_inc(&byn_cov[67]);
 #line 81 "selfhost-symbol-tables.byn"
         {
             byn_writer* w = &l31_line;
@@ -826,7 +836,7 @@ break_7:;
     }
 break_9:;
 #line 82 "selfhost-symbol-tables.byn"
-    (void)byn_cov[68]++;
+    (void)byn_cov_inc(&byn_cov[68]);
 #line 82 "selfhost-symbol-tables.byn"
     {
         uint8_t wb[256];
@@ -851,7 +861,7 @@ break_9:;
 #line 28 "selfhost-symbol-tables.byn"
     bynh_rel_map_sym_main__TokenKind(&l0_keywords);
 }
-#line 855 "main.c"
+#line 865 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

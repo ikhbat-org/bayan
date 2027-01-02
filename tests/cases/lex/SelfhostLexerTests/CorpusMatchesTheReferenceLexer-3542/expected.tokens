@@ -1,36 +1,36 @@
-3:1 IntegerLiteral `0x_`
-5:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n\r\n"""`
-8:1 CharLiteral `'ab'`
-10:1 EndOfFile
+4:1 IntegerLiteral `0x_`
+6:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\r\n\r\n"""`
+9:1 CharLiteral `'ab'`
+11:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
-  1 │ ���
+  1 │ ��
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  1 │ ���
+  1 │ ��
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xC0)
 
-  2 │  ��
+  3 │  ��
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │  ��
+  3 │  ��
     │   ^
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 
-  3 │ 0x_
+  4 │ 0x_
     │ ^^^
 
 error BYN1025: a char literal holds exactly one Unicode scalar
 
-  8 │ 'ab'
+  9 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text

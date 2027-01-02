@@ -160,9 +160,9 @@ test "cprint t29: Io.run with a lowered option argument calls the helper with op
     c.bCalls[run & 0xFFFFFFFF].arguments[3] = count
     let ran = call(ref cc, for: ref f, from: ref c, through: t, at: run, to: null)
     assert ran.startsWith("bynh_io_run_with(BYN_STR(\"sh\", 2), ((bynt_span_str){a.v, 1}), ((bynt_opt_str){0}), ")
-    assert ran.contains(", byn_cov[7]++, ")
+    assert ran.contains(", byn_cov_inc(&byn_cov[7]), ")
     assert ran.endsWith(", NULL, NULL)")
-    assert ran.length == 162
+    assert ran.length == 174
     assert cc.helpers.contains("bynh_io_run_with")
 }
 

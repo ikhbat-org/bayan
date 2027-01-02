@@ -12,7 +12,7 @@ listList: length isEmpty copy span mutableSpan clear removeFirst removeLast tryG
 listStrBuf: length isEmpty copy span mutableSpan clear removeFirst removeLast tryGet remove append take
 map: length copy contains clear tryGet slot remove take
 array: length span mutableSpan
-strBuf: length copy clear append appendRepeated insert finish view take
+strBuf: length copy clear append appendRepeated insert finish toText view take
 symbol:
 processResult: exitCode stdout stderr
 formatSpec: radix debug width fill align digits

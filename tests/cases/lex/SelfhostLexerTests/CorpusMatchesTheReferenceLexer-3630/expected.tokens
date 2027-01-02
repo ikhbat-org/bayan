@@ -1,49 +1,49 @@
 1:2 Equals `=`
 1:4 IntegerLiteral `1`
 2:1 Identifier `a`
-3:1 Identifier `x́́`
-3:4 EndOfFile
+4:1 Identifier `x́́`
+4:4 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xA3)
 
-  2 │ a��̇��� /* � */
-    │   ^
+  3 │ �̇��� /* � */
+    │ ^
 
 error BYN1003: unexpected character `̇`
 
-  2 │ a��̇��� /* � */
-    │    ^
+  3 │ �̇��� /* � */
+    │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xED)
 
-  2 │ a��̇��� /* � */
-    │     ^
+  3 │ �̇��� /* � */
+    │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xA0)
 
-  2 │ a��̇��� /* � */
-    │      ^
+  3 │ �̇��� /* � */
+    │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │ a��̇��� /* � */
-    │       ^
+  3 │ �̇��� /* � */
+    │     ^
 
 error BYN1804: `/* */` is an input form; write `//` lines
 
-  2 │ a��̇��� /* � */
-    │         ^^^^^^^ block comment
+  3 │ �̇��� /* � */
+    │       ^^^^^^^ block comment
     │
   help: write each line with `//`
-    │ 2 │ a��̇��� // �
-    │   │          +++
+    │ 3 │ �̇��� // �
+    │   │        +++
 
 error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
-  2 │ a��̇��� /* � */
-    │            ^ invisible character that reorders how the text displays
+  3 │ �̇��� /* � */
+    │          ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 2 │ a��̇��� /* � */
-    │   │            -
+    │ 3 │ �̇��� /* � */
+    │   │          -

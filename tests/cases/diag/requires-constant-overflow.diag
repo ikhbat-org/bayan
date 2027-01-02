@@ -1,0 +1,33 @@
+error BYN7104: `SumI8 { a: -50, b: 10 }` violates `requires a + b > 0` of `SumI8`
+
+  17 │     let _ = SumI8 { a: -50, b: 10 }
+     │             ^^^^^^^^^^^^^^^^^^^^^^^ fails the contract
+     │
+  help: pass a value that meets `requires a + b > 0`
+
+error BYN7107: a literal of `SumI8` can fail its `requires`; write `try SumI8 { … }`
+
+  18 │     let _ = SumI8 { a: 100, b: 100 }
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: add `try` before the literal and handle the `ValidationError<SumI8>`
+     │ 18 │     let _ = try SumI8 { a: 100, b: 100 }
+     │    │             ++++
+
+error BYN7107: a literal of `SumI8` can fail its `requires`; write `try SumI8 { … }`
+
+  19 │     let _ = SumI8 { a: -100, b: -100 }
+     │             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     │
+  help: add `try` before the literal and handle the `ValidationError<SumI8>`
+     │ 19 │     let _ = try SumI8 { a: -100, b: -100 }
+     │    │             ++++
+
+error BYN7107: a literal of `NegI8` can fail its `requires`; write `try NegI8 { … }`
+
+  20 │     let _ = NegI8 { a: -128 }
+     │             ^^^^^^^^^^^^^^^^^
+     │
+  help: add `try` before the literal and handle the `ValidationError<NegI8>`
+     │ 20 │     let _ = try NegI8 { a: -128 }
+     │    │             ++++

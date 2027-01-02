@@ -25,93 +25,93 @@
 10:13 Question `?`
 10:15 QuestionQuestion `??`
 10:18 Question `?`
-10:20 Question `?`
-10:21 Equals `=`
-10:23 QuestionDot `?.`
-10:26 FatArrow `=>`
-10:29 Arrow `->`
-10:32 At `@`
-10:34 Hash `#`
-11:2 InterpolatedStringStart `$"`
-11:4 InterpolationStart `{`
-11:5 InterpolatedStringStart `$"`
-11:7 InterpolationStart `{`
-11:8 InterpolatedStringStart `$"`
-11:10 InterpolationStart `{`
-11:11 InterpolatedStringStart `$"`
-11:13 InterpolationStart `{`
-11:14 InterpolatedStringStart `$"`
-11:16 InterpolationStart `{`
-11:17 InterpolatedStringStart `$"`
-11:19 InterpolationStart `{`
-11:20 InterpolatedStringStart `$"`
-11:22 InterpolationStart `{`
-11:23 InterpolatedStringStart `$"`
-11:25 InterpolationStart `{`
-11:26 InterpolatedStringStart `$"`
-11:28 InterpolationStart `{`
-11:29 InterpolatedStringStart `$"`
-11:31 InterpolationStart `{`
-11:32 InterpolatedStringStart `$"`
-11:34 InterpolationStart `{`
-11:35 InterpolatedStringStart `$"`
-11:37 InterpolationStart `{`
-11:38 InterpolatedStringStart `$"`
-11:40 InterpolationStart `{`
-11:41 InterpolatedStringStart `$"`
-11:43 InterpolationStart `{`
-11:44 InterpolatedStringStart `$"`
-11:46 InterpolationStart `{`
-11:47 InterpolatedStringStart `$"`
-11:49 InterpolationStart `{`
-11:50 StringLiteral `$"{$"`
-11:55 OpenBrace `{`
-11:56 StringLiteral `$"{$"`
-11:61 OpenBrace `{`
-11:62 StringLiteral `$"{x}"`
-11:68 CloseBrace `}`
-11:69 StringLiteral `"}"`
-11:72 CloseBrace `}`
-11:73 StringLiteral `"}"`
-11:76 InterpolationEnd `}`
-11:77 InterpolatedStringEnd `"`
-11:78 InterpolationEnd `}`
-11:79 InterpolatedStringEnd `"`
-11:80 InterpolationEnd `}`
-11:81 InterpolatedStringEnd `"`
-11:82 InterpolationEnd `}`
-11:83 InterpolatedStringEnd `"`
-11:84 InterpolationEnd `}`
-11:85 InterpolatedStringEnd `"`
-11:86 InterpolationEnd `}`
-11:87 InterpolatedStringEnd `"`
-11:88 InterpolationEnd `}`
-11:89 InterpolatedStringEnd `"`
-11:90 InterpolationEnd `}`
-11:91 InterpolatedStringEnd `"`
-11:92 InterpolationEnd `}`
-11:93 InterpolatedStringEnd `"`
-11:94 InterpolationEnd `}`
-11:95 InterpolatedStringEnd `"`
-11:96 InterpolationEnd `}`
-11:97 InterpolatedStringEnd `"`
-11:98 InterpolationEnd `}`
-11:99 InterpolatedStringEnd `"`
-11:100 InterpolationEnd `}`
-11:101 InterpolatedStringEnd `"`
-11:102 InterpolationEnd `}`
-11:103 InterpolatedStringEnd `"`
-11:104 InterpolationEnd `}`
-11:105 InterpolatedStringEnd `"`
-11:106 InterpolationEnd `}`
-11:107 InterpolatedStringEnd `"`
-11:109 Equals `=`
-11:113 IntegerLiteral `1`
-12:1 LetKeyword `let`
-12:5 Identifier `b`
-12:7 Equals `=`
-12:11 IntegerLiteral `2`
-13:2 EndOfFile
+11:1 Question `?`
+11:2 Equals `=`
+11:4 QuestionDot `?.`
+11:7 FatArrow `=>`
+11:10 Arrow `->`
+11:13 At `@`
+11:15 Hash `#`
+12:2 InterpolatedStringStart `$"`
+12:4 InterpolationStart `{`
+12:5 InterpolatedStringStart `$"`
+12:7 InterpolationStart `{`
+12:8 InterpolatedStringStart `$"`
+12:10 InterpolationStart `{`
+12:11 InterpolatedStringStart `$"`
+12:13 InterpolationStart `{`
+12:14 InterpolatedStringStart `$"`
+12:16 InterpolationStart `{`
+12:17 InterpolatedStringStart `$"`
+12:19 InterpolationStart `{`
+12:20 InterpolatedStringStart `$"`
+12:22 InterpolationStart `{`
+12:23 InterpolatedStringStart `$"`
+12:25 InterpolationStart `{`
+12:26 InterpolatedStringStart `$"`
+12:28 InterpolationStart `{`
+12:29 InterpolatedStringStart `$"`
+12:31 InterpolationStart `{`
+12:32 InterpolatedStringStart `$"`
+12:34 InterpolationStart `{`
+12:35 InterpolatedStringStart `$"`
+12:37 InterpolationStart `{`
+12:38 InterpolatedStringStart `$"`
+12:40 InterpolationStart `{`
+12:41 InterpolatedStringStart `$"`
+12:43 InterpolationStart `{`
+12:44 InterpolatedStringStart `$"`
+12:46 InterpolationStart `{`
+12:47 InterpolatedStringStart `$"`
+12:49 InterpolationStart `{`
+12:50 StringLiteral `$"{$"`
+12:55 OpenBrace `{`
+12:56 StringLiteral `$"{$"`
+12:61 OpenBrace `{`
+12:62 StringLiteral `$"{x}"`
+12:68 CloseBrace `}`
+12:69 StringLiteral `"}"`
+12:72 CloseBrace `}`
+12:73 StringLiteral `"}"`
+12:76 InterpolationEnd `}`
+12:77 InterpolatedStringEnd `"`
+12:78 InterpolationEnd `}`
+12:79 InterpolatedStringEnd `"`
+12:80 InterpolationEnd `}`
+12:81 InterpolatedStringEnd `"`
+12:82 InterpolationEnd `}`
+12:83 InterpolatedStringEnd `"`
+12:84 InterpolationEnd `}`
+12:85 InterpolatedStringEnd `"`
+12:86 InterpolationEnd `}`
+12:87 InterpolatedStringEnd `"`
+12:88 InterpolationEnd `}`
+12:89 InterpolatedStringEnd `"`
+12:90 InterpolationEnd `}`
+12:91 InterpolatedStringEnd `"`
+12:92 InterpolationEnd `}`
+12:93 InterpolatedStringEnd `"`
+12:94 InterpolationEnd `}`
+12:95 InterpolatedStringEnd `"`
+12:96 InterpolationEnd `}`
+12:97 InterpolatedStringEnd `"`
+12:98 InterpolationEnd `}`
+12:99 InterpolatedStringEnd `"`
+12:100 InterpolationEnd `}`
+12:101 InterpolatedStringEnd `"`
+12:102 InterpolationEnd `}`
+12:103 InterpolatedStringEnd `"`
+12:104 InterpolationEnd `}`
+12:105 InterpolatedStringEnd `"`
+12:106 InterpolationEnd `}`
+12:107 InterpolatedStringEnd `"`
+12:109 Equals `=`
+12:113 IntegerLiteral `1`
+13:1 LetKeyword `let`
+13:5 Identifier `b`
+13:7 Equals `=`
+13:11 IntegerLiteral `2`
+14:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -144,15 +144,15 @@ error BYN1013: unterminated string literal
 
 error BYN1017: interpolated strings are nested too deeply
 
-  11 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" = $ 1
+  12 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" = $ 1
      │                                                  ^^
 
 error BYN1003: unexpected character `$`
 
-  11 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" = $ 1
+  12 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}"}" = $ 1
      │                                                                                                               ^
 
 error BYN1003: unexpected character ```
 
-  12 │ let b = ` 2
+  13 │ let b = ` 2
      │         ^

@@ -1,46 +1,46 @@
-2:3 Identifier `x`
-3:1 OpenBrace `{`
-3:2 Identifier `x`
-3:3 StringLiteral `";`
-4:2 CloseBrace `}`
-5:1 IntegerLiteral `0b__`
-7:2 Identifier `block`
-8:4 Identifier `comment`
-8:12 Star `*`
-8:13 Slash `/`
-8:15 Identifier `a`
-9:1 Slash `/`
-9:2 Identifier `B`
-9:9 EndOfFile
+3:3 Identifier `x`
+4:1 OpenBrace `{`
+4:2 Identifier `x`
+4:3 StringLiteral `";`
+5:2 CloseBrace `}`
+6:1 IntegerLiteral `0b__`
+8:2 Identifier `block`
+9:4 Identifier `comment`
+9:12 Star `*`
+9:13 Slash `/`
+9:15 Identifier `a`
+10:1 Slash `/`
+10:2 Identifier `B`
+10:9 EndOfFile
 
 error BYN1003: unexpected character `\u{0}`
 
-  2 │ � x��́
+  3 │ � x��́
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
-  2 │ � x��́
+  3 │ � x��́
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF7)
 
-  2 │ � x��́
+  3 │ � x��́
     │     ^
 
 error BYN1003: unexpected character `́`
 
-  2 │ � x��́
+  3 │ � x��́
     │      ^
 
 error BYN1013: unterminated string literal
 
-  3 │ {x";
+  4 │ {x";
     │   ^^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string
 
 error BYN1033: invalid numeric literal: expected digits after `0b`
 
-  5 │ 0b__
+  6 │ 0b__
     │ ^^^^

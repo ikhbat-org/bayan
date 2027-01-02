@@ -13,33 +13,33 @@
 1:23 InterpolatedStringText `b `
 1:25 InterpolationStart `{`
 1:26 Identifier `c`
-1:28 StringLiteral `")} d"`
-1:35 InterpolatedStringStart `$"`
-1:37 InterpolatedStringText `{{lYiteral}}`
-1:49 InterpolatedStringEnd `"`
-1:51 InterpolatedStringStart `$"`
-1:53 InterpolationStart `{`
-1:54 Identifier `Poin`
-1:60 OpenBrace `{`
-1:62 Identifier `x`
-1:64 Equals `=`
-1:66 IntegerLiteral `1`
-1:68 CloseBrace `}`
-1:69 InterpolationEnd `}`
-1:70 InterpolatedStringText `!`
-1:71 InterpolatedStringEnd `"`
-1:73 InterpolatedStringStart `$"`
-1:75 InterpolatedStringEnd `"`
-3:1 EndOfFile
+2:1 StringLiteral `")} d"`
+2:8 InterpolatedStringStart `$"`
+2:10 InterpolatedStringText `{{lYiteral}}`
+2:22 InterpolatedStringEnd `"`
+2:24 InterpolatedStringStart `$"`
+2:26 InterpolationStart `{`
+2:27 Identifier `Poin`
+2:33 OpenBrace `{`
+2:35 Identifier `x`
+2:37 Equals `=`
+2:39 IntegerLiteral `1`
+2:41 CloseBrace `}`
+2:42 InterpolationEnd `}`
+2:43 InterpolatedStringText `!`
+2:44 InterpolatedStringEnd `"`
+2:46 InterpolatedStringStart `$"`
+2:48 InterpolatedStringEnd `"`
+4:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
-  1 │ $"total {x}" $"a {f($"b {c�")} d" $"{{lYiteral}}" $"{Poin� { x = 1 }}!" $""
+  1 │ $"total {x}" $"a {f($"b {c
     │                     ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0x84)
 
-  1 │ $"total {x}" $"a {f($"b {c�")} d" $"{{lYiteral}}" $"{Poin� { x = 1 }}!" $""
-    │                                                          ^
+  2 │ ")} d" $"{{lYiteral}}" $"{Poin� { x = 1 }}!" $""
+    │                               ^

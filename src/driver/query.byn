@@ -2770,7 +2770,17 @@ void qWalkDir(string root, to ref List<string> files, by ref i64 dirCount, as re
         }
         let entries = Fs.entries(cur) catch continue
         for e in entries {
-            continue if e.kind is .symlink
+            if e.kind is .symlink {
+                continue if e.hidden || e.name.startsWith(".")
+                continue if e.name == "node_modules"
+                continue if cur == root && (e.name is "tmp" or "out" or "dist" or "build")
+                // Do not cache when a symlinked source file or source directory is present: the compiler reads its target.
+                if e.name.endsWith(".byn") || e.name == "bayan.lock" || t5DirectoryExists(Path.combine(cur, e.name)) {
+                    exceeded = true
+                    return
+                }
+                continue
+            }
             if e.kind is .directory {
                 continue if e.hidden || e.name.startsWith(".")
                 continue if e.name == "node_modules"
@@ -2818,6 +2828,7 @@ string? qWorkspaceFingerprint(string full, by bool isDir) uses alloc, env, fs {
             } else if dir != pkgDir && !qPathUnder(dir, at: Path.combine(pkgDir, "src")) {
                 let entries = Fs.entries(dir) catch return null
                 for e in entries {
+                    return null if e.kind is .symlink && e.name.endsWith(".byn")
                     continue if !(e.kind is .file) || !e.name.endsWith(".byn")
                     return null if files.length >= qWalkMaxFiles
                     files.append(Path.combine(dir, e.name))
@@ -2828,7 +2839,7 @@ string? qWorkspaceFingerprint(string full, by bool isDir) uses alloc, env, fs {
         } else {
             let entries = Fs.entries(dir) catch return null
             for e in entries {
-                continue if e.kind is .symlink
+                return null if e.kind is .symlink && e.name.endsWith(".byn")
                 if e.kind is .file && e.name.endsWith(".byn") {
                     files.append(Path.combine(dir, e.name))
                 }

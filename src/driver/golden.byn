@@ -5598,7 +5598,8 @@ test "a run case is built in its // mode:, the C of its build arguments matching
     // switch-move-guard is `// mode: debug`, whose C differs from the default safe mode's
     goldenRunCopy(root, for: "switch-move-guard")
     let input = Path.combine(root, "run/switch-move-guard.byn")
-    var args = goldenBuildArgs(input, as: Path.combine(root, "program"), from: input)
+    let outPath = Path.combine(root, "program")
+    var args = goldenBuildArgs(input, as: outPath, from: input)
     args.append("--emit-c")
     let o = goldenChild(
         exe,
@@ -5607,10 +5608,11 @@ test "a run case is built in its // mode:, the C of its build arguments matching
         from: in List<u8>(),
         through: ref failure,
     )
+    let emitted = Io.readText(outPath) catch ""
     deleteWorkDir(root)
     assert(failure == "" && o.exitCode == 0)
     let frozen = Io.readText(Path.fullPath("tests/cases/emit/run-c.sha256")) catch ""
-    assert(frozen.contains($"{t9Hash(o.stdout)}  run/switch-move-guard.byn\n"))
+    assert(frozen.contains($"{t9Hash(emitted)}  run/switch-move-guard.byn\n"))
 }
 
 // `@cases` rows (spec 019 T7, R7): each case of a test is one reported test that `--only` can select by its title; a non-constant value is

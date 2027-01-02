@@ -1434,7 +1434,7 @@ void lowerAddEach(
             from: BAssign { span: span, target: localExpr(ref c, at: span, for: index), value: next, op: null },
         ),
     )
-    var body = captureEnd(ref l)
+    let body = captureEnd(ref l)
     emit(
         ref l,
         for: ltree.addLLoop(ref l.tree, from: T4LLoop { span: span, body: block(ref c, at: span, for: move body) }),

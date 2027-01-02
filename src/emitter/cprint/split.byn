@@ -106,19 +106,23 @@ public string splitSymName(string text) uses alloc => $"byn_sym_{splitHash16(tex
 /// Path-hashed file symbol identifier in `--split-c` mode.
 public string splitFileName(string relative) uses alloc => $"byn_file_{splitHash16(relative)}"
 
-/// C-identifier-safe projection of a name segment.
+/// C-identifier-safe injective projection of a name segment: ASCII `[0-9A-Za-z_]` segments pass through unchanged;
+/// any segment with another byte keeps its ASCII bytes and appends `_u<sha256-16>`.
 string splitIdent(string text) uses alloc {
     var sb = StrBuf()
     let bytes = text.bytes
+    var plain = true
     for i in 0..bytes.length {
         let b = i64(bytes[i])
         let ok = (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
         if ok {
             sb.append(text[i..i + 1])
         } else {
-            sb.append("_")
+            plain = false
         }
     }
+    return sb.finish() if plain
+    sb.append($"_u{splitHash16(text)}")
     return sb.finish()
 }
 
@@ -303,9 +307,10 @@ struct SplitDecl {
     List<SplitWord> words
 }
 
-bool splitIdentByte(i64 b) => (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+bool splitIdentByte(i64 b) =>
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b >= 128
 
-/// The distinct identifiers of `text` outside string literals, as first seen.
+/// The distinct identifiers of `text` outside string/character literals and block comments, as first seen.
 List<SplitWord> splitWords(string text) uses alloc {
     var words = List<SplitWord>()
     var at = Map<string, i64>()
@@ -314,12 +319,19 @@ List<SplitWord> splitWords(string text) uses alloc {
     var i = 0
     while i < bytes.length {
         let b = i64(bytes[i])
-        if b == 34 {
+        if b == 34 || b == 39 {
+            let quote = b
             i += 1
-            while i < bytes.length && i64(bytes[i]) != 34 {
+            while i < bytes.length && i64(bytes[i]) != quote {
                 i += i64(bytes[i]) == 92 ? 2 : 1
             }
             i += 1
+        } else if b == 47 && i + 1 < bytes.length && i64(bytes[i + 1]) == 42 {
+            i += 2
+            while i + 1 < bytes.length && !(i64(bytes[i]) == 42 && i64(bytes[i + 1]) == 47) {
+                i += 1
+            }
+            i += 2
         } else if splitIdentByte(b) {
             let start = i
             while i < bytes.length && splitIdentByte(i64(bytes[i])) {
@@ -388,19 +400,25 @@ List<SplitDecl> splitDecls(string text) uses alloc {
     var decls = List<SplitDecl>()
     let bytes = text.bytes
     var depth = 0
-    var quoted = false
+    var i64 quote = 0
     var start = 0
     var i = 0
     while i < bytes.length {
         let b = i64(bytes[i])
-        if quoted {
+        if quote != 0 {
             if b == 92 {
                 i += 1
-            } else if b == 34 {
-                quoted = false
+            } else if b == quote {
+                quote = 0
             }
-        } else if b == 34 {
-            quoted = true
+        } else if b == 47 && i + 1 < bytes.length && i64(bytes[i + 1]) == 42 {
+            i += 2
+            while i + 1 < bytes.length && !(i64(bytes[i]) == 42 && i64(bytes[i + 1]) == 47) {
+                i += 1
+            }
+            i += 1
+        } else if b == 34 || b == 39 {
+            quote = b
         } else if b == 123 {
             depth += 1
         } else if b == 125 {

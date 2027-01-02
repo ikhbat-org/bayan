@@ -1,0 +1,23 @@
+// EM-M3: equal-length non-ASCII error variants with payloads produce distinct C symbols in --split-c.
+union error Err {
+    باب(i64 x)
+    بيت(string s)
+}
+
+i64 pick(i64 which) fails Err {
+    fail .باب(7) if which == 0
+    fail .بيت("ok") if which == 1
+    return 42
+}
+
+string show(i64 which) uses alloc {
+    let v = pick(which) catch switch {
+        .باب(let x) => return $"door:{x}",
+        .بيت(let s) => return $"house:{s}",
+    }
+    return $"{v}"
+}
+
+void main() uses alloc {
+    print($"{show(0)} {show(1)} {show(2)}")
+}

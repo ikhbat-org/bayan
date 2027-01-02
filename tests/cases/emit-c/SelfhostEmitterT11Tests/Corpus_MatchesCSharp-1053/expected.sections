@@ -208,7 +208,7 @@
 216 ((int64_t)p_indent)
 217 byn_strbuf_str(l0_sb)
 220 byn_panic_str(BYN_STR("parse fails only syntax or tooDeep", 34), byn_file_2, 14)
-222 byn_str_eq(l9_m.key, BYN_STR("name", 4))
+222 byn_str_eq(l10_m.key, BYN_STR("name", 4))
 223 byn_str_repeated(BYN_STR("[", 1), INT64_C(200), byn_context, byn_file_2, 29)
 224 byn_view_more(t1, t2, 0)
 225 byn_str_next(t1.s, &t2)

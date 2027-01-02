@@ -1,4 +1,3 @@
-    doc `///   comment */ a`
 8:2 EndOfFile
 
 error BYN1006: unterminated block comment

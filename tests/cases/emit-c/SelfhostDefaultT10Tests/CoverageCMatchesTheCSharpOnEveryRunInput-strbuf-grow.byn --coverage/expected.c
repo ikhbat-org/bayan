@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[24];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -109,13 +119,13 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
     int64_t t2 = {0};
     int64_t t3 = {0};
 #line 1 "strbuf-grow.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 2 "strbuf-grow.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "strbuf-grow.byn"
     l0_sum = INT64_C(0);
 #line 3 "strbuf-grow.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "strbuf-grow.byn"
     t2 = INT64_C(0);
 #line 3 "strbuf-grow.byn"
@@ -130,20 +140,20 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
 #line 3 "strbuf-grow.byn"
         l1_i = t2;
 #line 4 "strbuf-grow.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "strbuf-grow.byn"
-        if (((byn_rem_i64(l1_i, INT64_C(4), byn_file_0, 4) == INT64_C(0)) ? (byn_cov[3]++, true) : (byn_cov[4]++, false))) {
+        if (((byn_rem_i64(l1_i, INT64_C(4), byn_file_0, 4) == INT64_C(0)) ? (byn_cov_inc(&byn_cov[3]), true) : (byn_cov_inc(&byn_cov[4]), false))) {
 #line 5 "strbuf-grow.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
 #line 5 "strbuf-grow.byn"
             (void)byn_w_str(&(*p_sb), BYN_STR("abc", 3));
 #line 6 "strbuf-grow.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
 #line 6 "strbuf-grow.byn"
             l0_sum = byn_add_i64(l0_sum, INT64_C(3), byn_file_0, 6);
         } else {
 #line 8 "strbuf-grow.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "strbuf-grow.byn"
             {
                 byn_writer* w = &(*p_sb);
@@ -152,7 +162,7 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
                 byn_w_i64(w, (int64_t)(byn_rem_i64(l1_i, INT64_C(10), byn_file_0, 8)));
             }
 #line 9 "strbuf-grow.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "strbuf-grow.byn"
             l0_sum = byn_add_i64(l0_sum, INT64_C(1), byn_file_0, 9);
         }
@@ -162,11 +172,11 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
     }
 break_1:;
 #line 12 "strbuf-grow.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 12 "strbuf-grow.byn"
     return l0_sum;
 }
-#line 170 "main.c"
+#line 180 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -179,26 +189,26 @@ void byn_main__main(void) {
     int64_t l7_sum = {0};
     byn_alloc* ctx0 = byn_context;
 #line 15 "strbuf-grow.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 17 "strbuf-grow.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 17 "strbuf-grow.byn"
     l0_arena = byn_arena_new();
 #line 18 "strbuf-grow.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "strbuf-grow.byn"
     ctx0 = byn_context;
     byn_context = byn_arena_alloc(l0_arena);
 #line 19 "strbuf-grow.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 19 "strbuf-grow.byn"
     l1_sb = byn_strbuf_grow(byn_context);
 #line 20 "strbuf-grow.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 20 "strbuf-grow.byn"
     l2_sum = byn_main__fill(&l1_sb, INT64_C(100000));
 #line 21 "strbuf-grow.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 21 "strbuf-grow.byn"
     t3 = l1_sb.len;
 #line 21 "strbuf-grow.byn"
@@ -214,21 +224,21 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "strbuf-grow.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 22 "strbuf-grow.byn"
     t4 = byn_strbuf_str(l1_sb);
 #line 22 "strbuf-grow.byn"
     (void)byn_print(((byn_builtin_Stream)0), bynh_slice_str(t4, (int64_t)INT64_C(0), 0, (int64_t)INT64_C(12), 0, false, byn_file_0, 22));
 #line 23 "strbuf-grow.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 23 "strbuf-grow.byn"
     (void)(l1_sb.len = 0);
 #line 24 "strbuf-grow.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 24 "strbuf-grow.byn"
     (void)byn_w_str(&l1_sb, BYN_STR("again", 5));
 #line 25 "strbuf-grow.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 25 "strbuf-grow.byn"
     t5 = byn_strbuf_str(l1_sb);
 #line 25 "strbuf-grow.byn"
@@ -249,15 +259,15 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 #line 28 "strbuf-grow.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 28 "strbuf-grow.byn"
     l6_general = byn_strbuf_grow(byn_context);
 #line 29 "strbuf-grow.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 29 "strbuf-grow.byn"
     l7_sum = byn_main__fill(&l6_general, INT64_C(1000));
 #line 30 "strbuf-grow.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 30 "strbuf-grow.byn"
     {
         uint8_t wb[256];
@@ -271,7 +281,7 @@ void byn_main__main(void) {
 #line 28 "strbuf-grow.byn"
     byn_strbuf_release(&l6_general);
 }
-#line 275 "main.c"
+#line 285 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

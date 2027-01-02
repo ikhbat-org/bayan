@@ -7,7 +7,7 @@
 3:7 Equals `=`
 3:9 IntegerLiteral `1`
 4:4 RawStringLiteral `""" c"text" u16"ide" "\u{202E} allowed in strings" "" "\u{48}i"\n/\t ok � in comment\n\n\r`
-7:2 EndOfFile
+8:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

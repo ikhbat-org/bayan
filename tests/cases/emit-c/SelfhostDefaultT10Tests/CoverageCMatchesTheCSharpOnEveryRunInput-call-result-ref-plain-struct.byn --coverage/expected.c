@@ -76,6 +76,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -88,8 +96,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -139,46 +149,46 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 bynt_span_i64 byn_main__pick(bynt_main__C* p_c, bynt_span_i64 p_xs) {
 #line 8 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 9 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 9 "call-result-ref-plain-struct.byn"
     (*p_c).n = byn_add_i64((*p_c).n, INT64_C(1), byn_file_0, 9);
 #line 10 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 10 "call-result-ref-plain-struct.byn"
     return p_xs;
 }
-#line 153 "main.c"
+#line 163 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_main__C l1_c = {0};
     bynt_span_i64 l2_s = {0};
 #line 13 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 14 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 14 "call-result-ref-plain-struct.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 15 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 15 "call-result-ref-plain-struct.byn"
     (void)bynh_add_list_i64(&l0_xs, INT64_C(1));
 #line 16 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 16 "call-result-ref-plain-struct.byn"
     l1_c = ((bynt_main__C){INT64_C(0)});
 #line 17 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 17 "call-result-ref-plain-struct.byn"
     l2_s = byn_main__pick(&l1_c, bynh_span_list_i64(l0_xs));
 #line 18 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 18 "call-result-ref-plain-struct.byn"
     (void)byn_main__C__bump(&l1_c);
 #line 19 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 19 "call-result-ref-plain-struct.byn"
     {
         uint8_t wb[256];
@@ -192,17 +202,17 @@ void byn_main__main(void) {
 #line 14 "call-result-ref-plain-struct.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 196 "main.c"
+#line 206 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
 #line 5 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 5 "call-result-ref-plain-struct.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 5 "call-result-ref-plain-struct.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 5);
 }
-#line 206 "main.c"
+#line 216 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

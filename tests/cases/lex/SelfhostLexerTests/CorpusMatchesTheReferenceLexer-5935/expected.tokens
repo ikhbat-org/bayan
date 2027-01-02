@@ -17,7 +17,7 @@
 3:24 LessLessEquals `<<=`
 4:1 Identifier `x_1`
 4:5 Identifier `é`
-7:1 EndOfFile
+8:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xCB)
 
@@ -26,20 +26,20 @@ error BYN1004: source is not valid UTF-8 (byte 0xCB)
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
-  6 │ ����
+  7 │ ����
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x90)
 
-  6 │ ����
+  7 │ ����
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  6 │ ����
+  7 │ ����
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  6 │ ����
+  7 │ ����
     │    ^

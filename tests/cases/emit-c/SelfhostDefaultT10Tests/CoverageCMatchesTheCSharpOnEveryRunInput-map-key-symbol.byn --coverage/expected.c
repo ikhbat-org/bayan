@@ -79,6 +79,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[20];
 static char* byn_cov_path;
@@ -91,8 +99,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -184,13 +194,13 @@ static void bynh_arena_drop(byn_arena* a) {
 
 void byn_main__bump(int32_t* p_n) {
 #line 2 "map-key-symbol.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 3 "map-key-symbol.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "map-key-symbol.byn"
     (*p_n) = byn_add_i32((*p_n), ((int32_t)10), byn_file_0, 3);
 }
-#line 194 "main.c"
+#line 204 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_i32 l0_m = {0};
@@ -207,9 +217,9 @@ void byn_main__main(void) {
     byn_arena* l11_arena = {0};
     bynt_map_sym_i32 l12_copied = {0};
 #line 6 "map-key-symbol.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 7 "map-key-symbol.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 7 "map-key-symbol.byn"
     t1 = ((bynt_map_sym_i32){{.alloc = byn_context}, NULL, NULL});
 #line 7 "map-key-symbol.byn"
@@ -221,7 +231,7 @@ void byn_main__main(void) {
 #line 7 "map-key-symbol.byn"
     l0_m = t1;
 #line 8 "map-key-symbol.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 8 "map-key-symbol.byn"
     t3 = l0_m;
 #line 8 "map-key-symbol.byn"
@@ -245,7 +255,7 @@ void byn_main__main(void) {
 #line 8 "map-key-symbol.byn"
         l6_value = l2__.item2;
 #line 9 "map-key-symbol.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 9 "map-key-symbol.byn"
         {
             uint8_t wb[256];
@@ -262,23 +272,23 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 11 "map-key-symbol.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 11 "map-key-symbol.byn"
     l7_buf = byn_strbuf_sized(INT64_C(16), byn_context);
 #line 12 "map-key-symbol.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 12 "map-key-symbol.byn"
     (void)byn_w_str(&l7_buf, BYN_STR("al", 2));
 #line 13 "map-key-symbol.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 13 "map-key-symbol.byn"
     (void)byn_w_str(&l7_buf, BYN_STR("pha", 3));
 #line 14 "map-key-symbol.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 14 "map-key-symbol.byn"
     l8_alpha = byn_sym_intern(byn_strbuf_str(l7_buf));
 #line 15 "map-key-symbol.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 15 "map-key-symbol.byn"
     t9 = bynh_has_map_sym_i32(l0_m, l8_alpha);
 #line 15 "map-key-symbol.byn"
@@ -293,7 +303,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 16 "map-key-symbol.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 16 "map-key-symbol.byn"
     t10 = bynh_remove_map_sym_i32(&l0_m, ((byn_sym){5}));
 #line 16 "map-key-symbol.byn"
@@ -308,15 +318,15 @@ break_1:;
         byn_w_println(w);
     }
 #line 17 "map-key-symbol.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 17 "map-key-symbol.byn"
     (void)byn_main__bump(&(*bynh_slot_map_sym_i32(&l0_m, l8_alpha, ((int32_t){0}))));
 #line 18 "map-key-symbol.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 18 "map-key-symbol.byn"
     (void)byn_main__bump(&(*bynh_slot_map_sym_i32(&l0_m, ((byn_sym){4}), ((int32_t){0}))));
 #line 19 "map-key-symbol.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 19 "map-key-symbol.byn"
     {
         uint8_t wb[256];
@@ -326,19 +336,19 @@ break_1:;
         byn_w_println(w);
     }
 #line 20 "map-key-symbol.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 20 "map-key-symbol.byn"
     l11_arena = byn_arena_new();
 #line 21 "map-key-symbol.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 21 "map-key-symbol.byn"
     l12_copied = bynh_copy_map_sym_i32(l0_m, byn_arena_alloc(l11_arena));
 #line 22 "map-key-symbol.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 22 "map-key-symbol.byn"
     (*bynh_slot_map_sym_i32(&l0_m, ((byn_sym){3}), ((int32_t){0}))) = ((int32_t)30);
 #line 23 "map-key-symbol.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 23 "map-key-symbol.byn"
     {
         uint8_t wb[256];
@@ -350,7 +360,7 @@ break_1:;
         byn_w_println(w);
     }
 #line 24 "map-key-symbol.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 24 "map-key-symbol.byn"
     {
         uint8_t wb[256];
@@ -369,7 +379,7 @@ break_1:;
 #line 7 "map-key-symbol.byn"
     bynh_rel_map_sym_i32(&l0_m);
 }
-#line 373 "main.c"
+#line 383 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

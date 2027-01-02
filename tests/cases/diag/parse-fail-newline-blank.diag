@@ -1,0 +1,38 @@
+error BYN1803: `fail` takes its value on the same line
+
+  7 │ Er.port
+    │ ^^ on the next line
+    │
+  help: move the value to the line of `fail`
+    │ 6 │ i64 exprNewline(i64? a) fails Er => a ?? fail Er.port
+    │   │                                              +
+
+error BYN1300: expected an expression, found a blank line
+
+  9 │ i64 exprBlank(i64? a) fails Er => a ?? fail
+    │                                            ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1203: this expression does nothing as a statement
+
+  11 │ Er.port
+     │ ^^^^^^^ the value is computed and discarded
+     │
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone
+
+error BYN1300: expected an expression, found a blank line
+
+  14 │     fail
+     │         ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1203: this expression does nothing as a statement
+
+  16 │     Er.port
+     │     ^^^^^^^ the value is computed and discarded
+     │
+  help: write `let _ = f()` to discard a call's result; only calls, assignments and `++`/`--` can
+        stand alone

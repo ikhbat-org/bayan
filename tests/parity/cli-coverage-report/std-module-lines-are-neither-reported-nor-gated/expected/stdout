@@ -13,8 +13,8 @@ created app `local/tally` in `tally`
 running 1 test in 1 module
 
 ◆ 1 passed · #s
-coverage: lines 1/1 (100%), branches 0/0 (100%), error paths 0/4 (0%)
-  src/app/main.byn: lines 1/1, branches 0/0, error paths 0/4
+coverage: lines 1/1 (100%), branches 0/0 (100%), functions 1/1 (100%), error paths 0/4 (0%)
+  src/app/main.byn: lines 1/1, branches 0/0, functions 1/1, error paths 0/4
 uncovered error path: src/app/main.byn: one JsonError.syntax
 uncovered error path: src/app/main.byn: one JsonError.tooDeep
 uncovered error path: src/app/main.byn: one JsonError.nonFinite
@@ -40,6 +40,12 @@ uncovered error path: src/app/main.byn: one JsonError.nestedTooDeep
       "branches": {
         "covered": 0,
         "total": 0,
+        "missed": [],
+        "unknown": []
+      },
+      "functions": {
+        "covered": 1,
+        "total": 1,
         "missed": [],
         "unknown": []
       },
@@ -79,6 +85,10 @@ uncovered error path: src/app/main.byn: one JsonError.nestedTooDeep
     "branches": {
       "covered": 0,
       "total": 0
+    },
+    "functions": {
+      "covered": 1,
+      "total": 1
     },
     "errorPaths": {
       "covered": 0,

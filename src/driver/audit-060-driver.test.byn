@@ -1,0 +1,289 @@
+// Regression tests for the 2027-01-02 post-0.6.0 Driver & Tools audit findings (DR-H1..DR-L5).
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-H1: t9ResolveLinkLibs hashes @link libs in -L dirs and marks unresolved names uncacheable" {
+    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-h1")
+    deleteWorkDir(dir)
+    Io.createDirectory(dir) catch { panic("mkdir") }
+    let libName = Target.os is .windows ? "foo.lib" : "libfoo.a"
+    let libPath = Path.combine(dir, libName)
+    Io.writeFile(libPath, "v1-archive-bytes".bytes) catch { panic("write v1") }
+
+    let cSource = "/* generated */\n/* bayan-link: foo */\nint main(void) { return 0; }\n"
+    let List<string> flags = [$"-L{dir}"]
+    let r1 = t9ResolveLinkLibs(cSource, by: in flags, for: null)
+    assert(r1.cacheable && r1.paths.length == 1 && r1.paths[0] == libPath && r1.key.length > 0)
+
+    let List<string> cc = ["cc"]
+    let k1 = t9Key("safe", for: null, by: in cc, as: "id", through: in flags, from: cSource, linkKey: r1.key)
+
+    // Rebuilding the library changes both the resolved hash and t9Key.
+    Io.writeFile(libPath, "v2-archive-bytes-updated".bytes) catch { panic("write v2") }
+    let r2 = t9ResolveLinkLibs(cSource, by: in flags, for: null)
+    assert(r2.cacheable && r2.hashes[0] != r1.hashes[0] && r2.key != r1.key)
+    let k2 = t9Key("safe", for: null, by: in cc, as: "id", through: in flags, from: cSource, linkKey: r2.key)
+    assert(k1 != k2)
+
+    // An unresolved @link library marks cacheable = false so both caches are skipped.
+    let List<string> noFlags = []
+    let rUnresolved = t9ResolveLinkLibs(cSource, by: in noFlags, for: null)
+    assert(!rUnresolved.cacheable)
+
+    // A source with no @link libraries remains cacheable with empty linkKey (preserving existing key).
+    let plain = "/* generated */\nint main(void) { return 0; }\n"
+    let rPlain = t9ResolveLinkLibs(plain, by: in noFlags, for: null)
+    assert(rPlain.cacheable && rPlain.paths.length == 0 && rPlain.key == "")
+    deleteWorkDir(dir)
+}
+
+test "audit DR-H2: ccUtf8CompleteEnd preserves complete runes and defers split trailing sequences" {
+    let ascii = "hello".bytes
+    assert(ccUtf8CompleteEnd(ascii) == 5)
+    // Complete 2-byte UTF-8 sequence 'é' (C3 A9)
+    let List<u8> twoComplete = [0x61, 0xC3, 0xA9]
+    assert(ccUtf8CompleteEnd(twoComplete.span) == 3)
+    // Incomplete 2-byte lead byte at end
+    let List<u8> twoSplit = [0x61, 0xC3]
+    assert(ccUtf8CompleteEnd(twoSplit.span) == 1)
+    // Incomplete 3-byte sequence (E2 80) at end
+    let List<u8> threeSplit = [0x61, 0xE2, 0x80]
+    assert(ccUtf8CompleteEnd(threeSplit.span) == 1)
+    // Complete 3-byte sequence '…' (E2 80 A6)
+    let List<u8> threeComplete = [0x61, 0xE2, 0x80, 0xA6]
+    assert(ccUtf8CompleteEnd(threeComplete.span) == 4)
+    // Incomplete 4-byte sequence (F0 9F 98) at end
+    let List<u8> fourSplit = [0x61, 0xF0, 0x9F, 0x98]
+    assert(ccUtf8CompleteEnd(fourSplit.span) == 1)
+    // Complete 4-byte sequence (F0 9F 98 80)
+    let List<u8> fourComplete = [0x61, 0xF0, 0x9F, 0x98, 0x80]
+    assert(ccUtf8CompleteEnd(fourComplete.span) == 5)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M1: t5DepHasHiddenEntry streams >128 KiB git ls-files -v without false positive and catches assume-unchanged in middle" {
+    if Target.os is .windows {
+        return
+    }
+    let git = ccFindOnPath("git", for: $"{Target.os}") ?? return
+    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m1")
+    deleteWorkDir(dir)
+    let srcDir = Path.combine(dir, "src")
+    Io.createDirectory(srcDir) catch { panic("mkdir") }
+    Io.writeFile(
+        Path.combine(dir, "package.byn"),
+        "Package { name: \"local/big\", version: \"0.1.0\" }\n".bytes,
+    ) catch {
+        panic("pkg")
+    }
+    // Create 1800 files with ~90-byte relative paths -> ~165 KiB `git ls-files -v` listing (>128 KiB BoundedCapture limit).
+    let pad = "subdir-padding-segment-0123456789abcdef0123456789abcdef"
+    let nested = Path.combine(srcDir, pad)
+    Io.createDirectory(nested) catch { panic("mkdir nested") }
+    var midRel = ""
+    for i in 0..1800 {
+        let name = $"file_{i}_padding_name.byn"
+        let full = Path.combine(nested, name)
+        Io.writeFile(full, "// ok\n".bytes) catch { panic("write file") }
+        if i == 900 {
+            midRel = $"src/{pad}/{name}"
+        }
+    }
+    assert(t5GitOf(git, at: dir, by: ["init", "-q"]).code == 0)
+    assert(t5GitOf(git, at: dir, by: ["config", "user.email", "test@example.com"]).code == 0)
+    assert(t5GitOf(git, at: dir, by: ["config", "user.name", "Test"]).code == 0)
+    assert(t5GitOf(git, at: dir, by: ["add", "package.byn", "src"]).code == 0)
+    assert(t5GitOf(git, at: dir, by: ["commit", "-q", "-m", "init"]).code == 0)
+
+    // Clean repo with >128 KiB ls-files -v output must NOT be flagged as hidden.
+    // Test blocks run on the simulated scheduler, which cannot spawn `Io.start` children without Io.Evented.
+    provide io: Io.Evented(workers: 1) {
+        assert(!t5DepHasHiddenEntry(git, at: dir))
+
+        // Marking one file in the middle `--assume-unchanged` MUST be caught.
+        assert(t5GitOf(git, at: dir, by: ["update-index", "--assume-unchanged", midRel]).code == 0)
+        assert(t5DepHasHiddenEntry(git, at: dir))
+    }
+    deleteWorkDir(dir)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M2: mutation cache does not store .timeout and treats stored timeout entries as misses" {
+    let site = ExternalSite {
+        id: 1,
+        file: "src/a.byn",
+        line: 1,
+        column: 1,
+        op: "arithmetic",
+        original: "a + b",
+        mutated: "a - b",
+    }
+    let dir = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m2")
+    deleteWorkDir(dir)
+    let timed = MutantResult { site: site, status: MutantStatus.timeout, runs: 1, killedBy: 0 }
+    t13CacheStore(dir, by: "k-timeout", for: in timed)
+    assert(!Fs.fileExists(Path.combine(dir, "k-timeout")))
+    assert(t13CacheLookup(dir, by: "k-timeout", for: in site) is null)
+
+    // Pre-existing cached timeout file on disk must be treated as a cache miss.
+    Io.createDirectory(dir) catch { panic("mkdir") }
+    Io.writeFile(Path.combine(dir, "k-old-timeout"), "timeout\t0\n".bytes) catch { panic("write") }
+    assert(t13CacheLookup(dir, by: "k-old-timeout", for: in site) is null)
+    deleteWorkDir(dir)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M4: qWorkspaceFingerprint returns null when a symlinked source file exists" {
+    if Target.os is .windows {
+        return
+    }
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m4")
+    deleteWorkDir(root)
+    let extDir = Path.combine(root, "outside")
+    let pkgDir = Path.combine(root, "pkg")
+    let looseDir = Path.combine(root, "loose")
+    Io.createDirectory(extDir) catch { panic("mkdir ext") }
+    Io.createDirectory(Path.combine(pkgDir, "src/app")) catch { panic("mkdir pkg") }
+    Io.createDirectory(looseDir) catch { panic("mkdir loose") }
+    let extFile = Path.combine(extDir, "x.byn")
+    Io.writeFile(extFile, "i64 alpha() => 1\n".bytes) catch { panic("write ext") }
+    Io.writeFile(
+        Path.combine(pkgDir, "package.byn"),
+        "Package { name: \"local/m4\", version: \"0.1.0\" }\n".bytes,
+    ) catch {
+        panic("write pkg")
+    }
+    Io.writeFile(Path.combine(pkgDir, "src/app/main.byn"), "void main() {}\n".bytes) catch { panic("write main") }
+    Io.writeFile(Path.combine(looseDir, "a.byn"), "void main() {}\n".bytes) catch { panic("write a") }
+
+    // Without symlinks both package and loose directory are fingerprintable.
+    assert(qWorkspaceFingerprint(pkgDir, by: true) is not null)
+    assert(qWorkspaceFingerprint(looseDir, by: true) is not null)
+
+    // Adding a symlinked `.byn` disables caching in both package and loose directory forms.
+    let ln1 = Io.run("ln", args: ["-s", extFile, Path.combine(pkgDir, "src/app/x.byn")]) catch { panic("ln1") }
+    assert(ln1.exitCode == 0)
+    assert(qWorkspaceFingerprint(pkgDir, by: true) is null)
+
+    let ln2 = Io.run("ln", args: ["-s", extFile, Path.combine(looseDir, "x.byn")]) catch { panic("ln2") }
+    assert(ln2.exitCode == 0)
+    assert(qWorkspaceFingerprint(looseDir, by: true) is null)
+    deleteWorkDir(root)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M5: zig-cc cache evicts arbitrary user object entries and clears its manifests" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m5")
+    deleteWorkDir(root)
+    let oDir = Path.combine(Path.combine(root, "zig-cc"), "o")
+    let hDir = Path.combine(Path.combine(root, "zig-cc"), "h")
+    Io.createDirectory(oDir) catch { panic("mkdir o") }
+    Io.createDirectory(hDir) catch { panic("mkdir h") }
+    for i in 0..8 {
+        let entry = Path.combine(oDir, $"e{i}")
+        Io.createDirectory(entry) catch { panic("mkdir entry") }
+        Io.writeFile(Path.combine(entry, "glue.o"), "obj".bytes) catch { panic("write glue.o") }
+        Fs.setModified(entry, to: Instant.fromNanos(1609459200000000000 + i64(i) * 1000000000)) catch {
+            panic("mtime")
+        }
+    }
+    Io.writeFile(Path.combine(hDir, "manifest-glue"), "/tmp/glue.c\n".bytes) catch { panic("write h") }
+    Io.writeFile(Path.combine(hDir, "timestamp"), "0".bytes) catch { panic("write ts") }
+
+    let env = zigCacheEnvFor(
+        boundList(["zig", "cc"]),
+        from: null,
+        at: root,
+        by: 4,
+        until: 0,
+        sub: "zig-cc",
+        allEntries: true,
+    )
+    assert(env["ZIG_GLOBAL_CACHE_DIR"] == Path.combine(root, "zig-cc"))
+    let left = Io.listDir(oDir) catch List<string>()
+    assert(left.length <= 4)
+    assert(!Fs.fileExists(Path.combine(hDir, "manifest-glue")))
+    assert(Fs.fileExists(Path.combine(hDir, "timestamp")))
+    deleteWorkDir(root)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M6: sweepStale removes old bayan-test-* directories and keeps fresh ones" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m6")
+    deleteWorkDir(root)
+    let oldDir = Path.combine(root, "bayan-test-old")
+    let freshDir = Path.combine(root, "bayan-test-fresh")
+    Io.createDirectory(oldDir) catch { panic("mkdir old") }
+    Io.createDirectory(freshDir) catch { panic("mkdir fresh") }
+    Io.writeFile(Path.combine(oldDir, "x"), "1".bytes) catch { panic("write old") }
+    Io.writeFile(Path.combine(freshDir, "x"), "1".bytes) catch { panic("write fresh") }
+    Fs.setModified(oldDir, to: Instant.fromNanos(1609459200000000000)) catch { panic("mtime old") }
+
+    sweepStale(root, by: 3600000000000)
+    assert(!t9DirectoryExists(oldDir))
+    assert(t9DirectoryExists(freshDir))
+    deleteWorkDir(root)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-M7: distInputsHashWith records --link-object name and sha256" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-m7")
+    deleteWorkDir(root)
+    goldenWrite(root, for: "package.byn", as: "Package { name: \"local/m7\", version: \"0.1.0\" }\n")
+    goldenWrite(root, for: "src/app/main.byn", as: "void main() {}\n")
+    let objA = Path.combine(root, "a.o")
+    let objB = Path.combine(root, "b.o")
+    Io.writeFile(objA, "object-payload-1".bytes) catch { panic("write a.o") }
+    Io.writeFile(objB, "object-payload-2".bytes) catch { panic("write b.o") }
+
+    let base = distInputsHash(root) catch { panic("base") }
+    let List<string> none = []
+    let sameBase = distInputsHashWith(root, linkObjects: in none) catch { panic("sameBase") }
+    assert(base == sameBase)
+
+    let List<string> withA = [objA]
+    let List<string> withB = [objB]
+    let hA = distInputsHashWith(root, linkObjects: in withA) catch { panic("hA") }
+    let hB = distInputsHashWith(root, linkObjects: in withB) catch { panic("hB") }
+    assert(hA is not null && hB is not null && hA != base && hB != base && hA != hB)
+    deleteWorkDir(root)
+}
+
+@serial because "tmp/output, which goldenTest empties when it ends"
+test "audit DR-L2 & DR-L3: --emit-c accepts -o and --sanitize rejects unknown values before/after path" {
+    let root = Path.combine(Path.combine(Path.fullPath("tmp"), "output"), "audit-dr-l2-l3")
+    deleteWorkDir(root)
+    Io.createDirectory(root) catch { panic("mkdir") }
+    let file = Path.combine(root, "m.byn")
+    Io.writeFile(file, "void main() {}\n".bytes) catch { panic("write") }
+    let outC = Path.combine(root, "out.c")
+
+    // DR-L2: build --emit-c -o out.c m.byn parses and keeps both emitC and output.
+    let parsedEmit = t5ParseBuildOptions(in ["--emit-c", "-o", outC, file], by: true, for: true)
+    assert(parsedEmit is not null)
+    if let o = parsedEmit {
+        assert(o.emitC && o.output == outC)
+    }
+
+    // DR-L3: `--sanitize bogus m.byn` and `m.byn --sanitize bogus` are rejected (null); bare `--sanitize m.byn` and `--sanitize address m.byn` pass.
+    assert(t5ParseBuildOptions(in ["--sanitize", "bogus", file], by: true, for: true) is null)
+    assert(t5ParseBuildOptions(in [file, "--sanitize", "bogus"], by: true, for: true) is null)
+    assert(t11ParseBuildOptions(in ["--sanitize", "bogus", file]) is null)
+    assert(t11ParseBuildOptions(in [file, "--sanitize", "bogus"]) is null)
+    let bare = t5ParseBuildOptions(in ["--sanitize", file], by: true, for: true)
+    assert(bare is not null)
+    if let o = bare {
+        assert(o.sanitize == "address,undefined" && o.path == file)
+    }
+    let named = t5ParseBuildOptions(in ["--sanitize", "address", file], by: true, for: true)
+    assert(named is not null)
+    if let o = named {
+        assert(o.sanitize == "address" && o.path == file)
+    }
+    deleteWorkDir(root)
+}
+
+test "audit DR-L4: dist --diagnostics yaml fails with exitUsage" {
+    var d = newDCtx()
+    let rc = distCommand(in ["dist", "--diagnostics", "yaml"], by: ref d)
+    assert(rc == exitUsage)
+}

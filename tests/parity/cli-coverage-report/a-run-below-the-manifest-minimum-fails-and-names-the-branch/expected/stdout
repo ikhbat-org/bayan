@@ -13,9 +13,10 @@ created app `local/tally` in `tally`
 running 1 test in 1 module
 
 ◆ 1 passed · #s
-coverage: lines 1/5 (20%), branches 1/4 (25%), error paths 1/2 (50%)
-  src/app/main.byn: lines 1/5, branches 1/4, error paths 1/2
+coverage: lines 1/5 (20%), branches 1/4 (25%), functions 1/2 (50%), error paths 1/2 (50%)
+  src/app/main.byn: lines 1/5, branches 1/4, functions 1/2, error paths 1/2
 uncovered branch: src/app/main.byn:7:16 never false
 uncovered branch: src/app/main.byn:8:16 never true
 uncovered branch: src/app/main.byn:8:16 never false
+uncovered function: src/app/main.byn:20 unused
 uncovered error path: src/app/main.byn: f E.b

@@ -31,7 +31,7 @@
 (?? a (fail b)) @4..15
 (call f (for: a) (as: b) (move c) (out d) (in e)) @4..41
 (catch (call f) (e) 0) @4..19 BYN4804@14..17
-(catch (call f) (variant (call g)) 0) @4..21
+(catch (call f) (paren (call g))) @4..19
 (call trust a (reason: "r")) @4..25 BYN8801@4..9
 (call trust (+ a b) (reason: c)) @4..27 BYN8801@4..9
 (<< a b) @4..12

@@ -67,6 +67,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[33];
 static char* byn_cov_path;
@@ -79,8 +87,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -113,19 +123,19 @@ void byn_main__indexed(void) {
     int64_t t3 = {0};
     int64_t t4 = {0};
 #line 24 "for-user-break-defer.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 25 "for-user-break-defer.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 26 "for-user-break-defer.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 26 "for-user-break-defer.byn"
     l0_digits = ((bynt_main__Digits){INT64_C(5)});
 #line 27 "for-user-break-defer.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 27 "for-user-break-defer.byn"
     l1_seen = ((int32_t)0);
 #line 28 "for-user-break-defer.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 28 "for-user-break-defer.byn"
     t3 = byn_main__Digits__get_count(&l0_digits);
 #line 28 "for-user-break-defer.byn"
@@ -140,13 +150,13 @@ void byn_main__indexed(void) {
 #line 28 "for-user-break-defer.byn"
         l2_d = byn_main__Digits__get(&l0_digits, t4);
 #line 29 "for-user-break-defer.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 30 "for-user-break-defer.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 30 "for-user-break-defer.byn"
         l1_seen = byn_add_i32(l1_seen, ((int32_t)1), byn_file_0, 30);
 #line 31 "for-user-break-defer.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 31 "for-user-break-defer.byn"
         {
             uint8_t wb[256];
@@ -157,9 +167,9 @@ void byn_main__indexed(void) {
             byn_w_println(w);
         }
 #line 32 "for-user-break-defer.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 32 "for-user-break-defer.byn"
-        if (((l1_seen == ((int32_t)2)) ? (byn_cov[8]++, true) : (byn_cov[9]++, false))) {
+        if (((l1_seen == ((int32_t)2)) ? (byn_cov_inc(&byn_cov[8]), true) : (byn_cov_inc(&byn_cov[9]), false))) {
 #line 29 "for-user-break-defer.byn"
             {
                 uint8_t wb[256];
@@ -187,7 +197,7 @@ void byn_main__indexed(void) {
     }
 break_1:;
 #line 34 "for-user-break-defer.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 34 "for-user-break-defer.byn"
     {
         uint8_t wb[256];
@@ -200,26 +210,26 @@ break_1:;
 #line 25 "for-user-break-defer.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("indexed deferred", 16));
 }
-#line 204 "main.c"
+#line 214 "main.c"
 
 void byn_main__enumerated(void) {
     bynt_main__Countdown l0_steps = {0};
     int32_t l1_seen = {0};
     int64_t l2_n = {0};
 #line 37 "for-user-break-defer.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 38 "for-user-break-defer.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 39 "for-user-break-defer.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 39 "for-user-break-defer.byn"
     l0_steps = ((bynt_main__Countdown){INT64_C(5)});
 #line 40 "for-user-break-defer.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 40 "for-user-break-defer.byn"
     l1_seen = ((int32_t)0);
 #line 41 "for-user-break-defer.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 41 "for-user-break-defer.byn"
     for (;;) {
 #line 41 "for-user-break-defer.byn"
@@ -230,13 +240,13 @@ void byn_main__enumerated(void) {
 #line 41 "for-user-break-defer.byn"
         l2_n = byn_main__Countdown__get_current(&l0_steps);
 #line 42 "for-user-break-defer.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 43 "for-user-break-defer.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 43 "for-user-break-defer.byn"
         l1_seen = byn_add_i32(l1_seen, ((int32_t)1), byn_file_0, 43);
 #line 44 "for-user-break-defer.byn"
-        (void)byn_cov[17]++;
+        (void)byn_cov_inc(&byn_cov[17]);
 #line 44 "for-user-break-defer.byn"
         {
             uint8_t wb[256];
@@ -247,9 +257,9 @@ void byn_main__enumerated(void) {
             byn_w_println(w);
         }
 #line 45 "for-user-break-defer.byn"
-        (void)byn_cov[18]++;
+        (void)byn_cov_inc(&byn_cov[18]);
 #line 45 "for-user-break-defer.byn"
-        if (((l1_seen == ((int32_t)2)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) {
+        if (((l1_seen == ((int32_t)2)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) {
 #line 42 "for-user-break-defer.byn"
             {
                 uint8_t wb[256];
@@ -275,7 +285,7 @@ void byn_main__enumerated(void) {
     }
 break_1:;
 #line 47 "for-user-break-defer.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 47 "for-user-break-defer.byn"
     {
         uint8_t wb[256];
@@ -290,59 +300,59 @@ break_1:;
 #line 38 "for-user-break-defer.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("enumerated deferred", 19));
 }
-#line 294 "main.c"
+#line 304 "main.c"
 
 void byn_main__main(void) {
 #line 50 "for-user-break-defer.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 51 "for-user-break-defer.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 51 "for-user-break-defer.byn"
     (void)byn_main__indexed();
 #line 52 "for-user-break-defer.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 52 "for-user-break-defer.byn"
     (void)byn_main__enumerated();
 }
-#line 308 "main.c"
+#line 318 "main.c"
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 6 "for-user-break-defer.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 6 "for-user-break-defer.byn"
     return (*self).size;
 }
-#line 316 "main.c"
+#line 326 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 8 "for-user-break-defer.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 8 "for-user-break-defer.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 8);
 }
-#line 324 "main.c"
+#line 334 "main.c"
 
 bool byn_main__Countdown__moveNext(bynt_main__Countdown* self) {
 #line 16 "for-user-break-defer.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 17 "for-user-break-defer.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 17 "for-user-break-defer.byn"
     (*self).left = byn_sub_i64((*self).left, INT64_C(1), byn_file_0, 17);
 #line 18 "for-user-break-defer.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 18 "for-user-break-defer.byn"
     return ((*self).left >= INT64_C(0));
 }
-#line 338 "main.c"
+#line 348 "main.c"
 
 int64_t byn_main__Countdown__get_current(bynt_main__Countdown* self) {
 #line 21 "for-user-break-defer.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 21 "for-user-break-defer.byn"
     return (*self).left;
 }
-#line 346 "main.c"
+#line 356 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -53,44 +53,44 @@
 3:71 InterpolatedStringEnd `"`
 3:72 InterpolationEnd `}`
 3:73 InterpolatedStringEnd `"`
-4:1 InterpolatedStringStart `$"`
-4:3 InterpolatedStringText `total `
-4:9 InterpolationStart `{`
-4:10 Identifier `x`
-4:11 InterpolationEnd `}`
-4:12 InterpolatedStringEnd `"`
-4:14 InterpolatedStringStart `$"`
-4:16 InterpolatedStringText `a `
-4:18 InterpolationStart `{`
-4:19 Identifier `f`
-4:20 OpenParen `(`
-4:21 InterpolatedStringStart `$"`
-4:23 InterpolatedStringText `b `
-4:25 InterpolationStart `{`
-4:26 Identifier `c`
-4:27 InterpolationEnd `}`
-4:28 InterpolatedStringEnd `"`
-4:29 CloseParen `)`
-4:30 InterpolationEnd `}`
-4:31 InterpolatedStringText ` ``
-4:33 InterpolatedStringEnd `"`
-4:35 InterpolatedStringStart `$"`
-4:37 InterpolatedStringText `{{literal}}`
-4:48 InterpolatedStringEnd `"`
-4:50 InterpolatedStringStart `$"`
-4:52 InterpolationStart `{`
-4:53 Identifier `Point`
-4:59 OpenBrace `{`
-4:61 Identifier `x`
-4:63 Equals `=`
-4:65 IntegerLiteral `1`
-4:67 CloseBrace `}`
-4:68 InterpolationEnd `}`
-4:69 InterpolatedStringText `!`
-4:70 InterpolatedStringEnd `"`
-4:72 InterpolatedStringStart `$"`
-4:74 InterpolatedStringEnd `"`
-5:1 EndOfFile
+5:1 InterpolatedStringStart `$"`
+5:3 InterpolatedStringText `total `
+5:9 InterpolationStart `{`
+5:10 Identifier `x`
+5:11 InterpolationEnd `}`
+5:12 InterpolatedStringEnd `"`
+5:14 InterpolatedStringStart `$"`
+5:16 InterpolatedStringText `a `
+5:18 InterpolationStart `{`
+5:19 Identifier `f`
+5:20 OpenParen `(`
+5:21 InterpolatedStringStart `$"`
+5:23 InterpolatedStringText `b `
+5:25 InterpolationStart `{`
+5:26 Identifier `c`
+5:27 InterpolationEnd `}`
+5:28 InterpolatedStringEnd `"`
+5:29 CloseParen `)`
+5:30 InterpolationEnd `}`
+5:31 InterpolatedStringText ` ``
+5:33 InterpolatedStringEnd `"`
+5:35 InterpolatedStringStart `$"`
+5:37 InterpolatedStringText `{{literal}}`
+5:48 InterpolatedStringEnd `"`
+5:50 InterpolatedStringStart `$"`
+5:52 InterpolationStart `{`
+5:53 Identifier `Point`
+5:59 OpenBrace `{`
+5:61 Identifier `x`
+5:63 Equals `=`
+5:65 IntegerLiteral `1`
+5:67 CloseBrace `}`
+5:68 InterpolationEnd `}`
+5:69 InterpolatedStringText `!`
+5:70 InterpolatedStringEnd `"`
+5:72 InterpolatedStringStart `$"`
+5:74 InterpolatedStringEnd `"`
+6:1 EndOfFile
 
 error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
@@ -101,49 +101,49 @@ error BYN1034: unit suffix `ms` is not allowed on a binary literal
 
 error BYN1013: unterminated string literal
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │    ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1003: unexpected character `$`
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                               ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x97)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                           ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x88)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                            ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                             ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                              ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                               ^
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+  3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │                                                                                 ^ invisible
     │                                                                                   character
     │                                                                                   that
@@ -153,5 +153,5 @@ error BYN1005: bidirectional control character U+202E is not allowed outside str
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � �
+    │ 3 │ $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{$�"{$"{$"{$"{$"{x}"}"}"}"}"}"}"}"}"}"}"}"}" ����� � 
     │   │                                                                                 -

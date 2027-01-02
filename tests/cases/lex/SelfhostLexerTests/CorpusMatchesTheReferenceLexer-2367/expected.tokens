@@ -1,28 +1,28 @@
-2:1 InterpolatedStringStart `$"`
-2:3 InterpolatedStringText `a`
-2:4 InterpolationStart `{`
-2:5 Identifier `b`
-2:7 Identifier `c`
-2:9 EndOfFile
+3:1 InterpolatedStringStart `$"`
+3:3 InterpolatedStringText `a`
+3:4 InterpolationStart `{`
+3:5 Identifier `b`
+3:7 Identifier `c`
+3:9 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  1 │ � �
-    │   ^
+  2 │  �
+    │  ^
 
 error BYN1013: unterminated string literal
 
-  2 │ $"a{b�c‏
+  3 │ $"a{b�c‏
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0xD7)
 
-  2 │ $"a{b�c‏
+  3 │ $"a{b�c‏
     │      ^
 
 error BYN1003: unexpected character `‏`
 
-  2 │ $"a{b�c‏
+  3 │ $"a{b�c‏
     │        ^

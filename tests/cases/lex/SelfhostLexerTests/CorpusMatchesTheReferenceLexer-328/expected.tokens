@@ -35,7 +35,7 @@
 4:46 Identifier `x`
 4:47 InterpolationEnd `}`
 4:48 InterpolatedStringEnd `"`
-4:50 EndOfFile
+5:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

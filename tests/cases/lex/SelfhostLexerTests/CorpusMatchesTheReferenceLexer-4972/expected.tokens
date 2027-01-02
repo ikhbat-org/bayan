@@ -30,7 +30,7 @@
 7:20 Identifier `i64`
 7:23 Greater `>`
 7:24 Greater `>`
-8:3 EndOfFile
+9:1 EndOfFile
 
 error BYN1023: empty char literal
 

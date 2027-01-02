@@ -105,6 +105,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[8];
 static char* byn_cov_path;
@@ -117,8 +125,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -195,13 +205,13 @@ byn_err byn_main__main(void) {
     int64_t l6_after = {0};
     byn_err l7_e = {0};
 #line 4 "io-run-timeout-closed-pipes.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 5 "io-run-timeout-closed-pipes.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 5 "io-run-timeout-closed-pipes.byn"
     l0_script = ((bynt_arr2_str){{BYN_STR("-c", 2), BYN_STR("exec >/dev/null 2>&1; sleep 30", 30)}});
 #line 6 "io-run-timeout-closed-pipes.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 6 "io-run-timeout-closed-pipes.byn"
     {
         int64_t detail = 0;
@@ -220,7 +230,7 @@ byn_err byn_main__main(void) {
 #line 7 "io-run-timeout-closed-pipes.byn"
         if (((t4.code == ((uint32_t)11)) && ((l6_after = t4.p.e11.after), true))) {
 #line 8 "io-run-timeout-closed-pipes.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
 #line 8 "io-run-timeout-closed-pipes.byn"
             {
                 uint8_t wb[256];
@@ -231,7 +241,7 @@ byn_err byn_main__main(void) {
                 byn_w_println(w);
             }
 #line 9 "io-run-timeout-closed-pipes.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
 #line 9 "io-run-timeout-closed-pipes.byn"
             return (byn_err){0};
 #line 7 "io-run-timeout-closed-pipes.byn"
@@ -240,7 +250,7 @@ byn_err byn_main__main(void) {
 #line 11 "io-run-timeout-closed-pipes.byn"
         if (((((((((((((((bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(1) })) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(2) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(3) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(4) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(5) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(6) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(7) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(8) }))) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(9) }))) || (t4.code == ((byn_err){ .code = UINT32_C(10) }).code)) || (t4.code == ((byn_err){ .code = UINT32_C(11) }).code)) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(12) }))) || (t4.code == ((byn_err){ .code = UINT32_C(13) }).code)) || bynh_eq_err(t4, ((byn_err){ .code = UINT32_C(14) }))) && ((l7_e = t4), true))) {
 #line 12 "io-run-timeout-closed-pipes.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
 #line 12 "io-run-timeout-closed-pipes.byn"
             {
                 uint8_t wb[256];
@@ -251,7 +261,7 @@ byn_err byn_main__main(void) {
                 byn_w_println(w);
             }
 #line 13 "io-run-timeout-closed-pipes.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
 #line 13 "io-run-timeout-closed-pipes.byn"
             return (byn_err){0};
 #line 11 "io-run-timeout-closed-pipes.byn"
@@ -266,7 +276,7 @@ byn_err byn_main__main(void) {
 #line 6 "io-run-timeout-closed-pipes.byn"
     l1_r = t3;
 #line 16 "io-run-timeout-closed-pipes.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 16 "io-run-timeout-closed-pipes.byn"
     {
         uint8_t wb[256];
@@ -278,7 +288,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 282 "main.c"
+#line 292 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

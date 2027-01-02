@@ -78,6 +78,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[24];
 static char* byn_cov_path;
@@ -90,8 +98,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -186,19 +196,19 @@ void byn_main__main(void) {
     int64_t t4 = {0};
     int64_t t5 = {0};
 #line 20 "ref-this.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 20 "ref-this.byn"
     l0_s = ((bynt_main__Stat){INT64_C(0), INT64_C(0)});
 #line 21 "ref-this.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 21 "ref-this.byn"
     (void)byn_main__Stat__record(&l0_s, INT64_C(10));
 #line 22 "ref-this.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 22 "ref-this.byn"
     (void)byn_main__Stat__recordTwice(&l0_s, INT64_C(25));
 #line 23 "ref-this.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 23 "ref-this.byn"
     {
         uint8_t wb[256];
@@ -212,23 +222,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 26 "ref-this.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 26 "ref-this.byn"
     l1_list = ((bynt_list_main__Stat){NULL, 0, 0, byn_context});
 #line 27 "ref-this.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 27 "ref-this.byn"
     (void)bynh_add_list_main__Stat(&l1_list, ((bynt_main__Stat){INT64_C(0), INT64_C(0)}));
 #line 28 "ref-this.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 28 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_at_list_main__Stat(l1_list, (int64_t)INT64_C(0), false, byn_file_0, 28)), INT64_C(12));
 #line 29 "ref-this.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 29 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_at_list_main__Stat(l1_list, (int64_t)INT64_C(0), false, byn_file_0, 29)), INT64_C(30));
 #line 30 "ref-this.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 30 "ref-this.byn"
     {
         uint8_t wb[256];
@@ -240,33 +250,33 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 32 "ref-this.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 32 "ref-this.byn"
     l2_stats = ((bynt_map_str_main__Stat){{.alloc = byn_context}, NULL, NULL});
 #line 33 "ref-this.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 33 "ref-this.byn"
     t3 = ((bynt_main__Stat){INT64_C(0), INT64_C(0)});
 #line 33 "ref-this.byn"
     (*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("api", 3), ((bynt_main__Stat){0}))) = t3;
 #line 34 "ref-this.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 34 "ref-this.byn"
     (void)bynh_index_map_str_main__Stat(l2_stats, BYN_STR("api", 3), byn_file_0, 34);
 #line 34 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("api", 3), ((bynt_main__Stat){0}))), INT64_C(12));
 #line 35 "ref-this.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 35 "ref-this.byn"
     (void)bynh_index_map_str_main__Stat(l2_stats, BYN_STR("api", 3), byn_file_0, 35);
 #line 35 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("api", 3), ((bynt_main__Stat){0}))), INT64_C(5));
 #line 36 "ref-this.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 36 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("db", 2), ((bynt_main__Stat){INT64_C(0), INT64_C(0)}))), INT64_C(7));
 #line 37 "ref-this.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 37 "ref-this.byn"
     t4 = bynh_index_map_str_main__Stat(l2_stats, BYN_STR("api", 3), byn_file_0, 37).hits;
 #line 37 "ref-this.byn"
@@ -284,13 +294,13 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 40 "ref-this.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 40 "ref-this.byn"
     (void)bynh_index_map_str_main__Stat(l2_stats, BYN_STR("web", 3), byn_file_0, 40);
 #line 40 "ref-this.byn"
     (void)byn_main__Stat__record(&(*bynh_slot_map_str_main__Stat(&l2_stats, BYN_STR("web", 3), ((bynt_main__Stat){0}))), INT64_C(1));
 #line 41 "ref-this.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 41 "ref-this.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
 #line 32 "ref-this.byn"
@@ -298,43 +308,43 @@ void byn_main__main(void) {
 #line 26 "ref-this.byn"
     bynh_rel_list_main__Stat(&l1_list);
 }
-#line 302 "main.c"
+#line 312 "main.c"
 
 void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
 #line 6 "ref-this.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 7 "ref-this.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 7 "ref-this.byn"
     (*self).hits = byn_add_i64((*self).hits, INT64_C(1), byn_file_0, 7);
 #line 8 "ref-this.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 8 "ref-this.byn"
     (*self).total = byn_add_i64((*self).total, p_ms, byn_file_0, 8);
 }
-#line 316 "main.c"
+#line 326 "main.c"
 
 void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
 #line 12 "ref-this.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 13 "ref-this.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 13 "ref-this.byn"
     (void)byn_main__Stat__record(&(*self), p_ms);
 #line 14 "ref-this.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 14 "ref-this.byn"
     (void)byn_main__Stat__record(&(*self), p_ms);
 }
-#line 330 "main.c"
+#line 340 "main.c"
 
 int64_t byn_main__Stat__average(bynt_main__Stat* self) {
 #line 17 "ref-this.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 17 "ref-this.byn"
     return byn_div_i64((*self).total, (*self).hits, byn_file_0, 17);
 }
-#line 338 "main.c"
+#line 348 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

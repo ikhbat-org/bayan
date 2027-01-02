@@ -76,6 +76,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[50];
 static char* byn_cov_path;
@@ -88,8 +96,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -169,13 +179,13 @@ byn_err byn_main__main(void) {
     byn_err t11 = {0};
     byn_str t12 = {0};
 #line 2 "io-invalid-utf8.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 3 "io-invalid-utf8.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "io-invalid-utf8.byn"
     l0_bad = ((bynt_arr3_u8){{((uint8_t)97), ((uint8_t)255), ((uint8_t)98)}});
 #line 4 "io-invalid-utf8.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "io-invalid-utf8.byn"
     t1 = (byn_err){ .code = bynh_io_write_file(BYN_STR("bad.txt", 7), ((bynt_span_u8){l0_bad.v, 3})) };
 #line 4 "io-invalid-utf8.byn"
@@ -183,78 +193,78 @@ byn_err byn_main__main(void) {
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)1))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[2]++;
+            (void)byn_cov_inc(&byn_cov[2]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)2))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)3))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)4))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[5]++;
+            (void)byn_cov_inc(&byn_cov[5]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)5))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[6]++;
+            (void)byn_cov_inc(&byn_cov[6]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)6))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)7))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)8))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)9))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[10]++;
+            (void)byn_cov_inc(&byn_cov[10]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)10))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)11))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[12]++;
+            (void)byn_cov_inc(&byn_cov[12]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)12))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[13]++;
+            (void)byn_cov_inc(&byn_cov[13]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)13))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
         }
 #line 4 "io-invalid-utf8.byn"
         if ((t1.code == ((uint32_t)14))) {
 #line 4 "io-invalid-utf8.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
         }
 #line 4 "io-invalid-utf8.byn"
         return t1;
     }
 #line 5 "io-invalid-utf8.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 5 "io-invalid-utf8.byn"
     t3 = (byn_err){ .code = byn_io_read_text(BYN_STR("bad.txt", 7), &t4, byn_context) };
 #line 5 "io-invalid-utf8.byn"
@@ -284,7 +294,7 @@ byn_err byn_main__main(void) {
 #line 5 "io-invalid-utf8.byn"
     l2_text = t4;
 #line 9 "io-invalid-utf8.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 9 "io-invalid-utf8.byn"
     {
         uint8_t wb[256];
@@ -295,7 +305,7 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 10 "io-invalid-utf8.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 10 "io-invalid-utf8.byn"
     t8 = (byn_err){ .code = bynh_io_read_file(BYN_STR("bad.txt", 7), &t9) };
 #line 10 "io-invalid-utf8.byn"
@@ -303,72 +313,72 @@ byn_err byn_main__main(void) {
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)1))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)2))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov_inc(&byn_cov[20]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)3))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)4))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[22]++;
+            (void)byn_cov_inc(&byn_cov[22]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)5))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[23]++;
+            (void)byn_cov_inc(&byn_cov[23]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)6))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[24]++;
+            (void)byn_cov_inc(&byn_cov[24]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)7))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[25]++;
+            (void)byn_cov_inc(&byn_cov[25]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)8))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)9))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[27]++;
+            (void)byn_cov_inc(&byn_cov[27]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)10))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov_inc(&byn_cov[28]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)11))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[29]++;
+            (void)byn_cov_inc(&byn_cov[29]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)12))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[30]++;
+            (void)byn_cov_inc(&byn_cov[30]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)13))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[31]++;
+            (void)byn_cov_inc(&byn_cov[31]);
         }
 #line 10 "io-invalid-utf8.byn"
         if ((t8.code == ((uint32_t)14))) {
 #line 10 "io-invalid-utf8.byn"
-            (void)byn_cov[32]++;
+            (void)byn_cov_inc(&byn_cov[32]);
         }
 #line 10 "io-invalid-utf8.byn"
         return t8;
@@ -376,7 +386,7 @@ byn_err byn_main__main(void) {
 #line 10 "io-invalid-utf8.byn"
     l7_bytes = t9;
 #line 11 "io-invalid-utf8.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 11 "io-invalid-utf8.byn"
     {
         uint8_t wb[256];
@@ -389,7 +399,7 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "io-invalid-utf8.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 12 "io-invalid-utf8.byn"
     t11 = (byn_err){ .code = byn_io_read_text(BYN_STR("bad.txt", 7), &t12, byn_context) };
 #line 12 "io-invalid-utf8.byn"
@@ -399,72 +409,72 @@ byn_err byn_main__main(void) {
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)1))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[35]++;
+            (void)byn_cov_inc(&byn_cov[35]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)2))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov_inc(&byn_cov[36]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)3))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[37]++;
+            (void)byn_cov_inc(&byn_cov[37]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)4))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[38]++;
+            (void)byn_cov_inc(&byn_cov[38]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)5))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[39]++;
+            (void)byn_cov_inc(&byn_cov[39]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)6))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[40]++;
+            (void)byn_cov_inc(&byn_cov[40]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)7))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[41]++;
+            (void)byn_cov_inc(&byn_cov[41]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)8))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[42]++;
+            (void)byn_cov_inc(&byn_cov[42]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)9))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[43]++;
+            (void)byn_cov_inc(&byn_cov[43]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)10))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[44]++;
+            (void)byn_cov_inc(&byn_cov[44]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)11))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[45]++;
+            (void)byn_cov_inc(&byn_cov[45]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)12))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[46]++;
+            (void)byn_cov_inc(&byn_cov[46]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)13))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[47]++;
+            (void)byn_cov_inc(&byn_cov[47]);
         }
 #line 12 "io-invalid-utf8.byn"
         if ((t11.code == ((uint32_t)14))) {
 #line 12 "io-invalid-utf8.byn"
-            (void)byn_cov[48]++;
+            (void)byn_cov_inc(&byn_cov[48]);
         }
 #line 12 "io-invalid-utf8.byn"
         return t11;
@@ -475,7 +485,7 @@ byn_err byn_main__main(void) {
     bynh_rel_list_u8(&l7_bytes);
     return (byn_err){0};
 }
-#line 479 "main.c"
+#line 489 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

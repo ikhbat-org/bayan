@@ -1,7 +1,7 @@
 1:1 IntegerLiteral `0x`
 2:1 IntegerLiteral `0b1`
 2:4 NumericSuffix `ms`
-3:2 EndOfFile
+4:1 EndOfFile
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 

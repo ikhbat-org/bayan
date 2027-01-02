@@ -57,6 +57,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[12];
 static char* byn_cov_path;
@@ -69,8 +77,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -93,17 +103,17 @@ void byn_main__main(void);
 
 int64_t byn_main__bump(int64_t* p_n) {
 #line 1 "assert-or-skipped.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 2 "assert-or-skipped.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "assert-or-skipped.byn"
     (*p_n) = byn_add_i64((*p_n), INT64_C(1), byn_file_0, 2);
 #line 3 "assert-or-skipped.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "assert-or-skipped.byn"
     return (*p_n);
 }
-#line 107 "main.c"
+#line 117 "main.c"
 
 void byn_main__main(void) {
     int64_t l0_a = {0};
@@ -124,15 +134,15 @@ void byn_main__main(void) {
     bool t15 = {0};
     bool t16 = {0};
 #line 6 "assert-or-skipped.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 6 "assert-or-skipped.byn"
     l0_a = INT64_C(1);
 #line 7 "assert-or-skipped.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 7 "assert-or-skipped.byn"
     l1_calls = INT64_C(0);
 #line 8 "assert-or-skipped.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "assert-or-skipped.byn"
     t2 = false;
 #line 8 "assert-or-skipped.byn"
@@ -146,7 +156,7 @@ void byn_main__main(void) {
 #line 8 "assert-or-skipped.byn"
     t7 = l0_a;
 #line 8 "assert-or-skipped.byn"
-    t8 = ((t7 > INT64_C(0)) ? (byn_cov[7]++, true) : (byn_cov[8]++, false));
+    t8 = ((t7 > INT64_C(0)) ? (byn_cov_inc(&byn_cov[7]), true) : (byn_cov_inc(&byn_cov[8]), false));
 #line 8 "assert-or-skipped.byn"
     t11 = t8;
 #line 8 "assert-or-skipped.byn"
@@ -156,7 +166,7 @@ void byn_main__main(void) {
 #line 8 "assert-or-skipped.byn"
         t2 = true;
 #line 8 "assert-or-skipped.byn"
-        t10 = ((t9 > INT64_C(0)) ? (byn_cov[9]++, true) : (byn_cov[10]++, false));
+        t10 = ((t9 > INT64_C(0)) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false));
 #line 8 "assert-or-skipped.byn"
         t4 = true;
 #line 8 "assert-or-skipped.byn"
@@ -173,7 +183,7 @@ void byn_main__main(void) {
 #line 8 "assert-or-skipped.byn"
         t5 = true;
 #line 8 "assert-or-skipped.byn"
-        t14 = ((t13 == INT64_C(1)) ? (byn_cov[5]++, true) : (byn_cov[6]++, false));
+        t14 = ((t13 == INT64_C(1)) ? (byn_cov_inc(&byn_cov[5]), true) : (byn_cov_inc(&byn_cov[6]), false));
 #line 8 "assert-or-skipped.byn"
         t6 = true;
 #line 8 "assert-or-skipped.byn"
@@ -252,7 +262,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 256 "main.c"
+#line 266 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

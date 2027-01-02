@@ -1,9 +1,9 @@
-1:2 Identifier `a`
-14:1 EndOfFile
+2:1 Identifier `a`
+15:1 EndOfFile
 
 error BYN1006: unterminated block comment
 
-  1 │ �a /* never closed
-    │    ^^ comment starts here
+  2 │ a /* never closed
+    │   ^^ comment starts here
     │
   help: close it with `*/`

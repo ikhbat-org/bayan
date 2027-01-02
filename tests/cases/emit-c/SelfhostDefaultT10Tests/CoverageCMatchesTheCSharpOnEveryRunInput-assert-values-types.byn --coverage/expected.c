@@ -64,6 +64,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[10];
 static char* byn_cov_path;
@@ -76,8 +84,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -116,23 +126,23 @@ void byn_main__main(void) {
     byn_str t15 = {0};
     bool t16 = {0};
 #line 6 "assert-values-types.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 6 "assert-values-types.byn"
     l0_c = ((byn_main_Color)1);
 #line 7 "assert-values-types.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 7 "assert-values-types.byn"
     l1_name = BYN_STR("bolts", 5);
 #line 8 "assert-values-types.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 8 "assert-values-types.byn"
     l2_ratio = (0.5);
 #line 9 "assert-values-types.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 9 "assert-values-types.byn"
     l3_done = false;
 #line 10 "assert-values-types.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 10 "assert-values-types.byn"
     t4 = l0_c;
 #line 10 "assert-values-types.byn"
@@ -156,7 +166,7 @@ void byn_main__main(void) {
         }
     }
 #line 11 "assert-values-types.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 11 "assert-values-types.byn"
     t7 = l1_name;
 #line 11 "assert-values-types.byn"
@@ -176,7 +186,7 @@ void byn_main__main(void) {
         }
     }
 #line 12 "assert-values-types.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 12 "assert-values-types.byn"
     t9 = l2_ratio;
 #line 12 "assert-values-types.byn"
@@ -196,7 +206,7 @@ void byn_main__main(void) {
         }
     }
 #line 13 "assert-values-types.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 13 "assert-values-types.byn"
     t11 = l3_done;
 #line 13 "assert-values-types.byn"
@@ -216,11 +226,11 @@ void byn_main__main(void) {
         }
     }
 #line 14 "assert-values-types.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 14 "assert-values-types.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("passed", 6));
 #line 15 "assert-values-types.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 15 "assert-values-types.byn"
     t13 = l1_name;
 #line 15 "assert-values-types.byn"
@@ -250,7 +260,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 254 "main.c"
+#line 264 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

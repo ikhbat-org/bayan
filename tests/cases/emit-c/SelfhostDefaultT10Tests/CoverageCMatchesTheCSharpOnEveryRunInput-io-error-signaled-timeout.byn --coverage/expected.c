@@ -58,6 +58,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[29];
 static char* byn_cov_path;
@@ -70,8 +78,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -115,56 +125,56 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
     byn_err t1 = {0};
     byn_err t2 = {0};
 #line 6 "io-error-signaled-timeout.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 7 "io-error-signaled-timeout.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "io-error-signaled-timeout.byn"
-    if (((p_n == INT64_C(1)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_n == INT64_C(1)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 7 "io-error-signaled-timeout.byn"
         t0 = ((byn_err){ .code = UINT32_C(10), .p.e10 = { ((int32_t)9), BYN_STR("", 0), BYN_STR("", 0) } });
 #line 7 "io-error-signaled-timeout.byn"
         if ((t0.code == ((uint32_t)10))) {
 #line 7 "io-error-signaled-timeout.byn"
-            (void)byn_cov[3]++;
+            (void)byn_cov_inc(&byn_cov[3]);
         }
 #line 7 "io-error-signaled-timeout.byn"
         return t0;
     }
 #line 8 "io-error-signaled-timeout.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "io-error-signaled-timeout.byn"
-    if (((p_n == INT64_C(2)) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
+    if (((p_n == INT64_C(2)) ? (byn_cov_inc(&byn_cov[5]), true) : (byn_cov_inc(&byn_cov[6]), false))) {
 #line 8 "io-error-signaled-timeout.byn"
         t1 = ((byn_err){ .code = UINT32_C(11), .p.e11 = { byn_mul_i64(((int64_t)5), 1000000000, byn_file_0, 8), BYN_STR("", 0), BYN_STR("", 0) } });
 #line 8 "io-error-signaled-timeout.byn"
         if ((t1.code == ((uint32_t)11))) {
 #line 8 "io-error-signaled-timeout.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
         }
 #line 8 "io-error-signaled-timeout.byn"
         return t1;
     }
 #line 9 "io-error-signaled-timeout.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 9 "io-error-signaled-timeout.byn"
-    if (((p_n == INT64_C(3)) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+    if (((p_n == INT64_C(3)) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 9 "io-error-signaled-timeout.byn"
         t2 = ((byn_err){ .code = UINT32_C(20) });
 #line 9 "io-error-signaled-timeout.byn"
         if ((t2.code == ((uint32_t)20))) {
 #line 9 "io-error-signaled-timeout.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 9 "io-error-signaled-timeout.byn"
         return t2;
     }
 #line 10 "io-error-signaled-timeout.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 10 "io-error-signaled-timeout.byn"
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 168 "main.c"
+#line 178 "main.c"
 
 void byn_main__report(int64_t p_n) {
     int64_t l0_r = {0};
@@ -176,9 +186,9 @@ void byn_main__report(int64_t p_n) {
     int64_t l6_after = {0};
     byn_err l7_e = {0};
 #line 13 "io-error-signaled-timeout.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 14 "io-error-signaled-timeout.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 14 "io-error-signaled-timeout.byn"
     t1 = byn_main__job(p_n, &t2);
 #line 14 "io-error-signaled-timeout.byn"
@@ -188,7 +198,7 @@ void byn_main__report(int64_t p_n) {
 #line 15 "io-error-signaled-timeout.byn"
         if (((t3.code == ((uint32_t)10)) && ((l5_s = t3.p.e10.signal), true))) {
 #line 16 "io-error-signaled-timeout.byn"
-            (void)byn_cov[14]++;
+            (void)byn_cov_inc(&byn_cov[14]);
 #line 16 "io-error-signaled-timeout.byn"
             {
                 uint8_t wb[256];
@@ -199,7 +209,7 @@ void byn_main__report(int64_t p_n) {
                 byn_w_println(w);
             }
 #line 17 "io-error-signaled-timeout.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
 #line 17 "io-error-signaled-timeout.byn"
             return;
 #line 15 "io-error-signaled-timeout.byn"
@@ -208,7 +218,7 @@ void byn_main__report(int64_t p_n) {
 #line 19 "io-error-signaled-timeout.byn"
         if (((t3.code == ((uint32_t)11)) && ((l6_after = t3.p.e11.after), true))) {
 #line 20 "io-error-signaled-timeout.byn"
-            (void)byn_cov[16]++;
+            (void)byn_cov_inc(&byn_cov[16]);
 #line 20 "io-error-signaled-timeout.byn"
             {
                 uint8_t wb[256];
@@ -219,7 +229,7 @@ void byn_main__report(int64_t p_n) {
                 byn_w_println(w);
             }
 #line 21 "io-error-signaled-timeout.byn"
-            (void)byn_cov[17]++;
+            (void)byn_cov_inc(&byn_cov[17]);
 #line 21 "io-error-signaled-timeout.byn"
             return;
 #line 19 "io-error-signaled-timeout.byn"
@@ -228,7 +238,7 @@ void byn_main__report(int64_t p_n) {
 #line 23 "io-error-signaled-timeout.byn"
         if (((((((((((((((bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(1) })) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(2) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(3) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(4) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(5) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(6) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(7) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(8) }))) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(9) }))) || (t3.code == ((byn_err){ .code = UINT32_C(10) }).code)) || (t3.code == ((byn_err){ .code = UINT32_C(11) }).code)) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(12) }))) || (t3.code == ((byn_err){ .code = UINT32_C(13) }).code)) || bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(14) }))) && ((l7_e = t3), true))) {
 #line 24 "io-error-signaled-timeout.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
 #line 24 "io-error-signaled-timeout.byn"
             {
                 uint8_t wb[256];
@@ -239,7 +249,7 @@ void byn_main__report(int64_t p_n) {
                 byn_w_println(w);
             }
 #line 25 "io-error-signaled-timeout.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
 #line 25 "io-error-signaled-timeout.byn"
             return;
 #line 23 "io-error-signaled-timeout.byn"
@@ -248,11 +258,11 @@ void byn_main__report(int64_t p_n) {
 #line 27 "io-error-signaled-timeout.byn"
         if (bynh_eq_err(t3, ((byn_err){ .code = UINT32_C(20) }))) {
 #line 28 "io-error-signaled-timeout.byn"
-            (void)byn_cov[20]++;
+            (void)byn_cov_inc(&byn_cov[20]);
 #line 28 "io-error-signaled-timeout.byn"
             (void)byn_print(((byn_builtin_Stream)0), BYN_STR("lost", 4));
 #line 29 "io-error-signaled-timeout.byn"
-            (void)byn_cov[21]++;
+            (void)byn_cov_inc(&byn_cov[21]);
 #line 29 "io-error-signaled-timeout.byn"
             return;
 #line 27 "io-error-signaled-timeout.byn"
@@ -267,7 +277,7 @@ void byn_main__report(int64_t p_n) {
 #line 14 "io-error-signaled-timeout.byn"
     l0_r = t2;
 #line 32 "io-error-signaled-timeout.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 32 "io-error-signaled-timeout.byn"
     {
         uint8_t wb[256];
@@ -278,27 +288,27 @@ void byn_main__report(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 282 "main.c"
+#line 292 "main.c"
 
 void byn_main__main(void) {
 #line 35 "io-error-signaled-timeout.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 35 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(0));
 #line 36 "io-error-signaled-timeout.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 36 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(1));
 #line 37 "io-error-signaled-timeout.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 37 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(2));
 #line 38 "io-error-signaled-timeout.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 38 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(3));
 }
-#line 302 "main.c"
+#line 312 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

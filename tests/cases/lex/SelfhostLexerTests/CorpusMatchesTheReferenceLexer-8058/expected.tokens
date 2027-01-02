@@ -70,8 +70,8 @@
 4:80 InterpolatedStringEnd `"`
 5:1 Identifier `_`
 6:1 IntegerLiteral `0xF__`
-7:3 OpenBrace `{`
-7:4 EndOfFile
+8:2 OpenBrace `{`
+8:3 EndOfFile
 
 error BYN1013: unterminated string literal
 

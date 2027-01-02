@@ -118,6 +118,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[37];
 static char* byn_cov_path;
@@ -130,8 +138,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -170,103 +180,103 @@ int64_t byn_main__Scale__times__lambda1(void* env, int64_t p_n);
 
 int64_t byn_main__apply(bynt_fn1_i64_i64 p_f, int64_t p_x) {
 #line 1 "lambda-captures.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 1 "lambda-captures.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 178 "main.c"
+#line 188 "main.c"
 
 int64_t byn_main__relay(bynt_fn1_i64_i64 p_f, int64_t p_x) {
 #line 3 "lambda-captures.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 3 "lambda-captures.byn"
     return byn_main__apply(p_f, p_x);
 }
-#line 186 "main.c"
+#line 196 "main.c"
 
 int64_t byn_main__forward(bynt_fn1_i64_i64 p_f, int64_t p_x) {
 #line 5 "lambda-captures.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 5 "lambda-captures.byn"
     return byn_main__relay(p_f, p_x);
 }
-#line 194 "main.c"
+#line 204 "main.c"
 
 int64_t byn_main__shifted(int64_t p_x) {
     int32_t l0_offset = {0};
     bynt_tup1_i32 t1 = {0};
 #line 7 "lambda-captures.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 8 "lambda-captures.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 8 "lambda-captures.byn"
     l0_offset = ((int32_t)100);
 #line 9 "lambda-captures.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 9 "lambda-captures.byn"
     t1 = ((bynt_tup1_i32){l0_offset});
 #line 9 "lambda-captures.byn"
     return byn_main__apply(((bynt_fn1_i64_i64){byn_main__shifted__lambda1, &t1}), p_x);
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 int64_t byn_main__scaled(int64_t p_x, int64_t p_factor) {
     int32_t l0_bias = {0};
     bynt_tup2_i64_i32 t1 = {0};
 #line 12 "lambda-captures.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 13 "lambda-captures.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 13 "lambda-captures.byn"
     l0_bias = ((int32_t)3);
 #line 14 "lambda-captures.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 14 "lambda-captures.byn"
     t1 = ((bynt_tup2_i64_i32){p_factor, l0_bias});
 #line 14 "lambda-captures.byn"
     return byn_main__apply(((bynt_fn1_i64_i64){byn_main__scaled__lambda1, &t1}), p_x);
 }
-#line 230 "main.c"
+#line 240 "main.c"
 
 int64_t byn_main__nested(int64_t p_base) {
     int64_t l0_offset = {0};
     bynt_tup1_i64 t1 = {0};
 #line 17 "lambda-captures.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 18 "lambda-captures.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 18 "lambda-captures.byn"
     l0_offset = byn_add_i64(p_base, INT64_C(1), byn_file_0, 18);
 #line 19 "lambda-captures.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 19 "lambda-captures.byn"
     t1 = ((bynt_tup1_i64){l0_offset});
 #line 19 "lambda-captures.byn"
     return byn_main__apply(((bynt_fn1_i64_i64){byn_main__nested__lambda1, &t1}), INT64_C(1));
 }
-#line 248 "main.c"
+#line 258 "main.c"
 
 int64_t byn_main__maybe(bynt_opt_i64 p_extra) {
     bynt_tup1_opt_i64 t0 = {0};
 #line 22 "lambda-captures.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 23 "lambda-captures.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 23 "lambda-captures.byn"
-    if (((!(!p_extra.has)) ? (byn_cov[7]++, true) : (byn_cov[8]++, false))) {
+    if (((!(!p_extra.has)) ? (byn_cov_inc(&byn_cov[7]), true) : (byn_cov_inc(&byn_cov[8]), false))) {
 #line 24 "lambda-captures.byn"
-        (void)byn_cov[9]++;
+        (void)byn_cov_inc(&byn_cov[9]);
 #line 24 "lambda-captures.byn"
         t0 = ((bynt_tup1_opt_i64){p_extra});
 #line 24 "lambda-captures.byn"
         return byn_main__apply(((bynt_fn1_i64_i64){byn_main__maybe__lambda1, &t0}), INT64_C(1));
     }
 #line 26 "lambda-captures.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 26 "lambda-captures.byn"
     return INT64_C(0);
 }
-#line 270 "main.c"
+#line 280 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_k = {0};
@@ -284,9 +294,9 @@ void byn_main__main(void) {
     int64_t t12 = {0};
     int64_t t13 = {0};
 #line 38 "lambda-captures.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 39 "lambda-captures.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 39 "lambda-captures.byn"
     {
         uint8_t wb[256];
@@ -296,7 +306,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 40 "lambda-captures.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 40 "lambda-captures.byn"
     {
         uint8_t wb[256];
@@ -306,29 +316,29 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 41 "lambda-captures.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 41 "lambda-captures.byn"
     l0_k = ((int32_t)7);
 #line 42 "lambda-captures.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 42 "lambda-captures.byn"
     l1_source = INT64_C(1);
 #line 43 "lambda-captures.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 43 "lambda-captures.byn"
     l2_copied = l1_source;
 #line 44 "lambda-captures.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 44 "lambda-captures.byn"
     t4 = ((bynt_tup2_i32_i64){l0_k, l2_copied});
 #line 44 "lambda-captures.byn"
     l3_add = ((bynt_fn1_i64_i64){byn_main__main__lambda1, &t4});
 #line 45 "lambda-captures.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 45 "lambda-captures.byn"
     l1_source = INT64_C(50);
 #line 46 "lambda-captures.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 46 "lambda-captures.byn"
     t5 = l3_add.fn(l3_add.env, INT64_C(1));
 #line 46 "lambda-captures.byn"
@@ -342,7 +352,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 47 "lambda-captures.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 47 "lambda-captures.byn"
     t7 = byn_main__forward(l3_add, INT64_C(10));
 #line 47 "lambda-captures.byn"
@@ -358,7 +368,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 48 "lambda-captures.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 48 "lambda-captures.byn"
     {
         uint8_t wb[256];
@@ -368,25 +378,25 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 49 "lambda-captures.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 49 "lambda-captures.byn"
     l8_name = BYN_STR("bayan", 5);
 #line 50 "lambda-captures.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 50 "lambda-captures.byn"
     t10 = ((bynt_tup1_str){l8_name});
 #line 50 "lambda-captures.byn"
     l9_greet = ((bynt_fn1u1_str_alloc_str){byn_main__main__lambda3, &t10});
 #line 51 "lambda-captures.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 51 "lambda-captures.byn"
     (void)byn_print(((byn_builtin_Stream)0), l9_greet.fn(l9_greet.env, BYN_STR("hello", 5)));
 #line 52 "lambda-captures.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 52 "lambda-captures.byn"
     l11_s = ((bynt_main__Scale){INT64_C(3)});
 #line 53 "lambda-captures.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 53 "lambda-captures.byn"
     t12 = byn_main__maybe(((bynt_opt_i64){true, INT64_C(2)}));
 #line 53 "lambda-captures.byn"
@@ -404,37 +414,37 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 408 "main.c"
+#line 418 "main.c"
 
 int64_t byn_main__Scale__times(bynt_main__Scale* self, int64_t p_x) {
     int64_t l0_k = {0};
     bynt_tup1_i64 t1 = {0};
 #line 32 "lambda-captures.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 33 "lambda-captures.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 33 "lambda-captures.byn"
     l0_k = (*self).factor;
 #line 34 "lambda-captures.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 34 "lambda-captures.byn"
     t1 = ((bynt_tup1_i64){l0_k});
 #line 34 "lambda-captures.byn"
     return byn_main__apply(((bynt_fn1_i64_i64){byn_main__Scale__times__lambda1, &t1}), p_x);
 }
-#line 426 "main.c"
+#line 436 "main.c"
 
 int64_t byn_main__shifted__lambda1(void* env, int64_t p_n) {
 #line 9 "lambda-captures.byn"
     return byn_add_i64(p_n, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 9);
 }
-#line 432 "main.c"
+#line 442 "main.c"
 
 int64_t byn_main__scaled__lambda1(void* env, int64_t p_n) {
 #line 14 "lambda-captures.byn"
     return byn_add_i64(byn_mul_i64(p_n, ((bynt_tup2_i64_i32*)env)->item1, byn_file_0, 14), ((int64_t)((bynt_tup2_i64_i32*)env)->item2), byn_file_0, 14);
 }
-#line 438 "main.c"
+#line 448 "main.c"
 
 int64_t byn_main__nested__lambda1(void* env, int64_t p_x) {
     bynt_tup2_i64_i64 t0 = {0};
@@ -443,31 +453,31 @@ int64_t byn_main__nested__lambda1(void* env, int64_t p_x) {
 #line 19 "lambda-captures.byn"
     return byn_main__apply(((bynt_fn1_i64_i64){byn_main__nested__lambda1__lambda1, &t0}), p_x);
 }
-#line 447 "main.c"
+#line 457 "main.c"
 
 int64_t byn_main__nested__lambda1__lambda1(void* env, int64_t p_y) {
 #line 19 "lambda-captures.byn"
     return byn_add_i64(byn_add_i64(p_y, ((bynt_tup2_i64_i64*)env)->item1, byn_file_0, 19), ((bynt_tup2_i64_i64*)env)->item2, byn_file_0, 19);
 }
-#line 453 "main.c"
+#line 463 "main.c"
 
 int64_t byn_main__maybe__lambda1(void* env, int64_t p_x) {
 #line 24 "lambda-captures.byn"
     return byn_add_i64(p_x, ((bynt_tup1_opt_i64*)env)->item1.value, byn_file_0, 24);
 }
-#line 459 "main.c"
+#line 469 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
 #line 44 "lambda-captures.byn"
     return byn_add_i64(byn_add_i64(p_x, ((int64_t)((bynt_tup2_i32_i64*)env)->item1), byn_file_0, 44), ((bynt_tup2_i32_i64*)env)->item2, byn_file_0, 44);
 }
-#line 465 "main.c"
+#line 475 "main.c"
 
 int64_t byn_main__main__lambda2(void* env, int64_t p_it) {
 #line 47 "lambda-captures.byn"
     return byn_mul_i64(p_it, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 47);
 }
-#line 471 "main.c"
+#line 481 "main.c"
 
 byn_str byn_main__main__lambda3(void* env, byn_str p_s) {
     byn_writer t0 = {0};
@@ -485,13 +495,13 @@ byn_str byn_main__main__lambda3(void* env, byn_str p_s) {
 #line 50 "lambda-captures.byn"
     return byn_strbuf_text(t0);
 }
-#line 489 "main.c"
+#line 499 "main.c"
 
 int64_t byn_main__Scale__times__lambda1(void* env, int64_t p_n) {
 #line 34 "lambda-captures.byn"
     return byn_mul_i64(p_n, ((bynt_tup1_i64*)env)->item1, byn_file_0, 34);
 }
-#line 495 "main.c"
+#line 505 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

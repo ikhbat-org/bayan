@@ -1,0 +1,17 @@
+// FE-M2: `fail` takes its operand on the same line in expressions and stops at a blank line in statements.
+union error Er {
+    port
+}
+
+i64 exprNewline(i64? a) fails Er => a ?? fail
+Er.port
+
+i64 exprBlank(i64? a) fails Er => a ?? fail
+
+Er.port
+
+void stmtBlank() fails Er {
+    fail
+
+    Er.port
+}

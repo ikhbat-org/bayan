@@ -1,0 +1,33 @@
+// RT-H1: width: formatting does not truncate strings or unbounded values at 1024 bytes.
+struct LongDisplay {
+    i64 count
+
+    void formatInto(ref StrBuf buf) {
+        buf.appendRepeated('z', by: this.count)
+    }
+}
+
+void main() uses alloc {
+    var asciiBuf = StrBuf()
+    asciiBuf.appendRepeated('a', by: 3000)
+    let ascii = asciiBuf.finish()
+    let paddedAscii = $"{ascii, width: 6}"
+    assert paddedAscii.bytes.length == 3000
+    assert paddedAscii == ascii
+
+    var utfBuf = StrBuf()
+    for _ in 0..1000 {
+        utfBuf.append("é")
+    }
+    let utf = utfBuf.finish()
+    let paddedUtf = $"{utf, width: 6}"
+    assert paddedUtf.bytes.length == 2000
+    assert paddedUtf == utf
+
+    let debugLong = $"{ascii, as: .debug, width: 6}"
+    assert debugLong.bytes.length == 3002
+
+    let custom = $"{LongDisplay { count: 1500 }, width: 6}"
+    assert custom.bytes.length == 1500
+    print($"{paddedAscii.bytes.length} {paddedUtf.bytes.length} {debugLong.bytes.length} {custom.bytes.length}")
+}

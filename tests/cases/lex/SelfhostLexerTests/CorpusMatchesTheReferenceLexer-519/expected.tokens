@@ -48,7 +48,7 @@
 4:16 OpenBrace `{`
 4:17 InterpolatedStringStart `$"`
 4:19 InterpolatedStringEnd
-5:2 EndOfFile
+6:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

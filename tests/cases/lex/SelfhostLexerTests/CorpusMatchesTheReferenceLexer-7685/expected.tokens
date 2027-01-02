@@ -113,12 +113,12 @@
 9:11 IntegerLiteral `3`
 10:2 Identifier `macro`
 10:8 Identifier `select`
-10:16 Identifier `ecome`
-11:1 Identifier `x_`
-12:1 IntegerLiteral `0b__`
-13:1 IntegerLiteral `1__`
-14:1 IntegerLiteral `0xF__`
-16:1 EndOfFile
+11:1 Identifier `ecome`
+12:1 Identifier `x_`
+13:1 IntegerLiteral `0b__`
+14:1 IntegerLiteral `1__`
+15:1 IntegerLiteral `0xF__`
+17:1 EndOfFile
 
 error BYN1017: interpolated strings are nested too deeply
 
@@ -149,28 +149,28 @@ error BYN1044: `macro` is reserved and cannot be used as an identifier
 
 error BYN1044: `macro` is reserved and cannot be used as an identifier
 
-  10 │  macro select �ecome
+  10 │  macro select 
      │  ^^^^^ reserved for a future version of Bayan
      │
   help: choose another name
 
 error BYN1033: invalid numeric literal: expected digits after `0b`
 
-  12 │ 0b__
+  13 │ 0b__
      │ ^^^^
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
-  13 │ 1__
+  14 │ 1__
      │  ^^
      │
-     │ 13 │ 1__
+     │ 14 │ 1__
      │    │  --
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
-  14 │ 0xF__
+  15 │ 0xF__
      │    ^^
      │
-     │ 14 │ 0xF__
+     │ 15 │ 0xF__
      │    │    --

@@ -60,7 +60,7 @@
 8:65 NumericSuffix `ul`
 8:68 IntegerLiteral `7`
 8:69 NumericSuffix `l`
-9:4 EndOfFile
+10:2 EndOfFile
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 

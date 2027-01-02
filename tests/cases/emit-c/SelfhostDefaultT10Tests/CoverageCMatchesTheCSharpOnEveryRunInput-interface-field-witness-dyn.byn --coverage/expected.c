@@ -73,6 +73,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[6];
 static char* byn_cov_path;
@@ -85,8 +93,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -127,7 +137,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
     byn_str t2 = {0};
     byn_str t3 = {0};
 #line 11 "interface-field-witness-dyn.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 11 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 11 "interface-field-witness-dyn.byn"
@@ -150,18 +160,18 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
 #line 11 "interface-field-witness-dyn.byn"
     return t3;
 }
-#line 154 "main.c"
+#line 164 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Person l0_p = {0};
     byn_str t1 = {0};
     byn_str t2 = {0};
 #line 15 "interface-field-witness-dyn.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 15 "interface-field-witness-dyn.byn"
     l0_p = ((bynt_main__Person){BYN_STR("ann", 3)});
 #line 16 "interface-field-witness-dyn.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 16 "interface-field-witness-dyn.byn"
     t1 = byn_main__viaDyn(((byn_dyn_main__INamed){&l0_p, &bynh_vtab_main__Person_main__INamed}));
 #line 16 "interface-field-witness-dyn.byn"
@@ -169,7 +179,7 @@ void byn_main__main(void) {
 #line 16 "interface-field-witness-dyn.byn"
     byn_str_release(&t1);
 #line 17 "interface-field-witness-dyn.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 17 "interface-field-witness-dyn.byn"
     t2 = byn_main__viaConstraint__main__Person(l0_p);
 #line 17 "interface-field-witness-dyn.byn"
@@ -177,12 +187,12 @@ void byn_main__main(void) {
 #line 17 "interface-field-witness-dyn.byn"
     byn_str_release(&t2);
 }
-#line 181 "main.c"
+#line 191 "main.c"
 
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
 #line 4 "interface-field-witness-dyn.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 4 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 4 "interface-field-witness-dyn.byn"
@@ -196,14 +206,14 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
 #line 4 "interface-field-witness-dyn.byn"
     return byn_strbuf_text(t0);
 }
-#line 200 "main.c"
+#line 210 "main.c"
 
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
     byn_str t2 = {0};
 #line 13 "interface-field-witness-dyn.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 13 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 13 "interface-field-witness-dyn.byn"
@@ -224,7 +234,7 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
 #line 13 "interface-field-witness-dyn.byn"
     return t2;
 }
-#line 228 "main.c"
+#line 238 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

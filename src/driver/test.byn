@@ -47,6 +47,34 @@ struct T11Options {
     string?       sanitize    = null
 }
 
+/// True when `args[start..]` contains another positional argument before `--` (skipping `bayan test`'s value-taking options).
+bool t11HasLaterPositional(in List<string> args, from i64 start) {
+    var i64 j = start
+    while j < args.length {
+        let a = args[j]
+        return false if a == "--"
+        if a is "--mode" or "--cpu" or "--diagnostics" or "--base" or "--since" or "--run" or "--only" or "--jobs"
+                or "--package" or "--link-object" or "--dep" or "--dep-unpinned" {
+            j += 2
+            continue
+        }
+        if a == "--sanitize" {
+            if j + 1 < args.length && !args[j + 1].startsWith("-") && ccParseSanitize(args[j + 1]) is not null {
+                j += 2
+            } else {
+                j += 1
+            }
+            continue
+        }
+        if a.startsWith("-") {
+            j += 1
+            continue
+        }
+        return true
+    }
+    return false
+}
+
 /// CliApp.cs:168 `ParseBuildOptions` as `Test` calls it (CliApp.cs:641: `allowOutput: false, allowTestJson: true, allowVerbose:
 /// true`), so `-o`, `--emit-c` and `--target` are unexpected arguments here. Null after reporting.
 T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
@@ -151,9 +179,18 @@ T11Options? t11ParseBuildOptions(in List<string> args) uses alloc, console, fs {
             i += 1
             linkObjects.append(args[i])
         } else if a == "--sanitize" {
-            if i + 1 < args.length && !args[i + 1].startsWith("-") && ccParseSanitize(args[i + 1]) is not null {
-                i += 1
-                sanitize = ccParseSanitize(args[i])
+            if i + 1 < args.length && !args[i + 1].startsWith("-") {
+                if let parsed = ccParseSanitize(args[i + 1]) {
+                    i += 1
+                    sanitize = parsed
+                } else if path is not null || t11HasLaterPositional(in args, from: i + 2) {
+                    Io.stderr.write(
+                        $"bayan: unknown sanitizer `{args[i + 1]}` (expected address, undefined, thread or leak)\n",
+                    )
+                    return null
+                } else {
+                    sanitize = "address,undefined"
+                }
             } else {
                 sanitize = "address,undefined"
             }
@@ -714,6 +751,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
     var string? poolDir = null
     var poolFailure = ""
     if workers > 0 {
+        sweepOnce(ref d)
         let poolPath = Path.combine(t9TempPath(), $"bayan-test-{t9Unique(ref d)}")
         var titles = List<string>()
         var serial = List<bool>()
@@ -1248,7 +1286,7 @@ bool writeCoverageMeta(
         return false if partial
         unless quiet {
             print(
-                $"coverage: lines {t11Part(in report.lines)}, branches {t11Part(in report.branches)}, error paths {t11Part(in report.errorPaths)}",
+                $"coverage: lines {t11Part(in report.lines)}, branches {t11Part(in report.branches)}, functions {t11Part(in report.functions)}, error paths {t11Part(in report.errorPaths)}",
             )
         }
         return false

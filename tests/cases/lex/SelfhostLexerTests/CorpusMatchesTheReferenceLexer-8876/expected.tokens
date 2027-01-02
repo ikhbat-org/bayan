@@ -16,7 +16,7 @@
 1:94 EmbedKeyword `embed`
 1:100 ExternKeyword `extern`
 1:107 UnsafeKeyword `unsafe`
-9:1 EndOfFile
+10:1 EndOfFile
 
 error BYN1006: unterminated block comment
 
@@ -27,10 +27,10 @@ error BYN1006: unterminated block comment
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  7 │  let x� = 1
+  8 │  let x� = 1
     │       ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 7 │  let x� = 1
+    │ 8 │  let x� = 1
     │   │       -

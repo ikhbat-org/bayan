@@ -234,3 +234,57 @@ test "program t29: ldReleaseKey and t7OwnKey disambiguate container Result error
     let after = ldReleaseKey(ccWhole, from: ref c, for: t1)
     assert before != after && after.endsWith("_s")
 }
+
+test "program t29: --split-c scanners skip C character literals including '\"', '\\'' and '\\\\' (EM-M2)" {
+    let ws = splitWords("f(w, '\"'); g(y); h('\\'', '\\\\', \"a'b\"); k(z);")
+    var names = StrBuf()
+    for w in ws {
+        names.append(w.text)
+        names.append(" ")
+    }
+    assert names.finish() == "f w g y h k z "
+    let decls = splitDecls(
+        "static inline void a(void) { f('\"'); f('\\''); f('{'); }\nstatic inline void b(void) { g(1); }\n",
+    )
+    assert decls.length == 2
+    assert decls[0].name == "a" && decls[1].name == "b"
+}
+
+test "program t29: --split-c splitIdent and errorSymSuffix disambiguate equal-length non-ASCII names (EM-M3)" {
+    assert splitIdent("plain_1") == "plain_1"
+    assert splitIdent("باب") != splitIdent("بيت")
+    var c = pgCompile(
+        """
+        union error Err {
+            باب(i64 x)
+            بيت(string s)
+        }
+
+        void main() {}
+        """,
+        for: "pg.byn",
+        by: false,
+    )
+    assert pgErrors(in c) == ""
+    let ccSplit = CCtx { split: true }
+    var consts = List<string>()
+    var fields = List<string>()
+    for v in 0..c.errorVariants.length {
+        let s = c.errorVariants[v].set
+        if s >= 0 && c.errorSets[s].name == "Err" {
+            consts.append(errorConstName(c, for: v))
+            fields.append(errorFieldName(ccSplit, from: c, for: v))
+        }
+    }
+    assert consts.length == 2 && consts[0] != consts[1]
+    assert fields.length == 2 && fields[0] != fields[1]
+}
+
+test "program t29: coverage counters use atomic increment and load helpers (EM-L1)" {
+    let cov = t10CoverageCounters(2)
+    assert cov.contains("byn_cov_inc") && cov.contains("byn_cov_load")
+    assert cov.contains("__atomic_fetch_add(p, 1, __ATOMIC_RELAXED)")
+    assert cov.contains("__atomic_load_n(p, __ATOMIC_RELAXED)")
+    assert cov.contains("_InterlockedIncrement64")
+    assert cov.contains("_InterlockedCompareExchange64")
+}

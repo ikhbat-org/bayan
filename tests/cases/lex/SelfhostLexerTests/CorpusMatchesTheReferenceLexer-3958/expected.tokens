@@ -1,69 +1,68 @@
-1:10 StructKeyword `struct`
-1:17 UniqueKeyword `unique`
-1:24 UnionKeyword `union`
-1:30 EnumKeyword `enum`
-1:35 Identifier `flag`
-1:40 Identifier `s`
-1:42 OpenKeyword `open`
-1:47 ExtensibleKeyword `extensible`
-1:58 InterfaceKeyword `interface`
-1:68 DelegateKeyword `delegate`
-1:77 ExtensionKeyword `extension`
-1:87 DerivationKeyword `derivation`
-1:98 AttributeKeyword `attribute`
-3:1 LetKeyword `let`
-3:5 Identifier `c`
-3:7 Equals `=`
-3:11 IntegerLiteral `3`
-4:1 InterpolatedStringStart `$"`
-4:3 InterpolatedStringText `stray } here`
-4:15 InterpolatedStringEnd `"`
-5:2 EndOfFile
+2:2 StructKeyword `struct`
+2:9 UniqueKeyword `unique`
+2:16 UnionKeyword `union`
+2:22 EnumKeyword `enum`
+2:27 Identifier `flag`
+2:32 Identifier `s`
+2:34 OpenKeyword `open`
+2:39 ExtensibleKeyword `extensible`
+2:50 InterfaceKeyword `interface`
+2:60 DelegateKeyword `delegate`
+2:69 ExtensionKeyword `extension`
+2:79 DerivationKeyword `derivation`
+2:90 AttributeKeyword `attribute`
+4:1 LetKeyword `let`
+4:5 Identifier `c`
+4:7 Equals `=`
+4:11 IntegerLiteral `3`
+5:1 InterpolatedStringStart `$"`
+5:3 InterpolatedStringText `stray } here`
+5:15 InterpolatedStringEnd `"`
+6:2 EndOfFile
 
 error BYN1804: `/* */` is an input form; write `//` lines
 
-  1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+  1 │ /* � */
     │ ^^^^^^^ block comment
     │
   help: write each line with `//`
     │ 1 │ // �
     │   │  +++
-    │ 2 │ ��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
 
 error BYN1005: bidirectional control character U+202D is not allowed outside string literals
 
-  1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+  1 │ /* � */
     │    ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+    │ 1 │ /* � */
     │   │    -
 
 error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
-  1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
-    │         ^
+  2 │ �struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+    │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x82)
 
-  1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
-    │          ^
+  2 │ �struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+    │  ^
 
 error BYN1003: unexpected character `\u{13}`
 
-  1 │ /* � */��struct unique union enum flag�s open extensible interface delegate extension derivation attribute
-    │                                       ^
+  2 │ �struct unique union enum flag�s open extensible interface delegate extension derivation attribute
+    │                               ^
 
 error BYN1003: unexpected character `\u{7}`
 
-  3 │ let c = � 3
+  4 │ let c = � 3
     │         ^
 
 error BYN1016: `}` in an interpolated string must be doubled
 
-  4 │ $"stray } here"
+  5 │ $"stray } here"
     │         ^
     │
-    │ 4 │ $"stray }} here"
+    │ 5 │ $"stray }} here"
     │   │          +

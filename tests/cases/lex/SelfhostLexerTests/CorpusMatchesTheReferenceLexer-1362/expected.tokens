@@ -8,7 +8,7 @@
 1:12 Greater `>`
 1:14 Identifier `b`
 2:1 Identifier `c`
-3:2 EndOfFile
+4:1 EndOfFile
 
 error BYN1013: unterminated string literal
 

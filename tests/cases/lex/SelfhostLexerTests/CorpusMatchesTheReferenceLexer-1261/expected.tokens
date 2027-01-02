@@ -1,111 +1,111 @@
-2:2 InterpolatedStringStart `$"`
-2:4 InterpolationStart `{`
-2:5 InterpolatedStringStart `$"`
-2:7 InterpolationStart `{`
-2:8 InterpolatedStringStart `$"`
-2:10 InterpolationStart `{`
-2:11 InterpolatedStringStart `$"`
-2:13 InterpolationStart `{`
-2:14 InterpolatedStringStart `$"`
-2:16 InterpolationStart `{`
-2:17 InterpolatedStringStart `$"`
-2:19 InterpolationStart `{`
-2:20 InterpolatedStringStart `$"`
-2:22 InterpolationStart `{`
-2:23 InterpolatedStringStart `$"`
-2:25 InterpolationStart `{`
-2:26 InterpolatedStringStart `$"`
-2:28 InterpolationStart `{`
-2:29 InterpolatedStringStart `$"`
-2:31 InterpolationStart `{`
-2:32 Identifier `t`
-2:33 InterpolatedStringStart `$"`
-2:35 InterpolationStart `{`
-2:36 InterpolatedStringStart `$"`
-2:38 InterpolationStart `{`
-2:39 InterpolatedStringStart `$"`
-2:41 InterpolationStart `{`
-2:42 InterpolatedStringStart `$"`
-2:44 InterpolationStart `{`
-2:46 Bar `|`
-2:47 StringLiteral `"{$"`
-2:51 OpenBrace `{`
-2:52 InterpolatedStringStart `$"`
-2:54 InterpolationStart `{`
-2:55 InterpolatedStringStart `$"`
-2:57 InterpolationStart `{`
-2:58 StringLiteral `$"{$"`
-2:63 OpenBrace `{`
-2:64 Identifier `x`
-2:65 CloseBrace `}`
-2:66 StringLiteral `"}"`
-2:69 InterpolationEnd `}`
-2:70 InterpolatedStringEnd `"`
-4:1 FailsKeyword `fails`
-4:7 TryKeyword `try`
-4:11 CatchKeyword `catch`
-4:17 NeverKeyword `never`
-4:23 Identifier `noa`
-4:27 Identifier `lloc`
-4:32 NosuspendKeyword `nosuspend`
-4:42 SuspendsKeyword `suspends`
-4:51 AsyncKeyword `async`
-4:57 AwaitKeyword `await`
-5:6 InterpolatedStringStart `$"`
-5:8 InterpolationStart `{`
-5:9 StringLiteral `$"{$"`
-5:14 OpenBrace `{`
-5:15 StringLiteral `$"{$"`
-5:21 EndOfFile
+3:2 InterpolatedStringStart `$"`
+3:4 InterpolationStart `{`
+3:5 InterpolatedStringStart `$"`
+3:7 InterpolationStart `{`
+3:8 InterpolatedStringStart `$"`
+3:10 InterpolationStart `{`
+3:11 InterpolatedStringStart `$"`
+3:13 InterpolationStart `{`
+3:14 InterpolatedStringStart `$"`
+3:16 InterpolationStart `{`
+3:17 InterpolatedStringStart `$"`
+3:19 InterpolationStart `{`
+3:20 InterpolatedStringStart `$"`
+3:22 InterpolationStart `{`
+3:23 InterpolatedStringStart `$"`
+3:25 InterpolationStart `{`
+3:26 InterpolatedStringStart `$"`
+3:28 InterpolationStart `{`
+3:29 InterpolatedStringStart `$"`
+3:31 InterpolationStart `{`
+3:32 Identifier `t`
+3:33 InterpolatedStringStart `$"`
+3:35 InterpolationStart `{`
+3:36 InterpolatedStringStart `$"`
+3:38 InterpolationStart `{`
+3:39 InterpolatedStringStart `$"`
+3:41 InterpolationStart `{`
+3:42 InterpolatedStringStart `$"`
+3:44 InterpolationStart `{`
+3:46 Bar `|`
+3:47 StringLiteral `"{$"`
+3:51 OpenBrace `{`
+3:52 InterpolatedStringStart `$"`
+3:54 InterpolationStart `{`
+3:55 InterpolatedStringStart `$"`
+3:57 InterpolationStart `{`
+3:58 StringLiteral `$"{$"`
+3:63 OpenBrace `{`
+3:64 Identifier `x`
+3:65 CloseBrace `}`
+3:66 StringLiteral `"}"`
+3:69 InterpolationEnd `}`
+3:70 InterpolatedStringEnd `"`
+5:1 FailsKeyword `fails`
+5:7 TryKeyword `try`
+5:11 CatchKeyword `catch`
+5:17 NeverKeyword `never`
+5:23 Identifier `noa`
+5:27 Identifier `lloc`
+5:32 NosuspendKeyword `nosuspend`
+5:42 SuspendsKeyword `suspends`
+5:51 AsyncKeyword `async`
+5:57 AwaitKeyword `await`
+6:6 InterpolatedStringStart `$"`
+6:8 InterpolationStart `{`
+6:9 StringLiteral `$"{$"`
+6:14 OpenBrace `{`
+6:15 StringLiteral `$"{$"`
+6:21 EndOfFile
 
 error BYN1003: unexpected character `$`
 
-  2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{t$"{$"{$"{$"{$|"{$"{$"{$"{$"{$"{x}"}"}"
+  3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{t$"{$"{$"{$"{$|"{$"{$"{$"{$"{$"{x}"}"}"
     │                                             ^
 
 error BYN1017: interpolated strings are nested too deeply
 
-  2 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{t$"{$"{$"{$"{$|"{$"{$"{$"{$"{$"{x}"}"}"
+  3 │  $"{$"{$"{$"{$"{$"{$"{$"{$"{$"{t$"{$"{$"{$"{$|"{$"{$"{$"{$"{$"{x}"}"}"
     │                                                          ^^
 
 error BYN1003: unexpected character `\u{0}`
 
-  3 │ �
+  4 │ �
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x9A)
 
-  4 │ fails try catch never noa�lloc nosuspend suspends async await
+  5 │ fails try catch never noa�lloc nosuspend suspends async await
     │                          ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x88)
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │     ^
 
 error BYN1013: unterminated string literal
 
-  5 │ �����$"{$"{$"{$"{$" 
+  6 │ �����$"{$"{$"{$"{$" 
     │      ^^ this string never ends
     │
   help: close the `{` and the string

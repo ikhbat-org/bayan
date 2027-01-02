@@ -28,7 +28,7 @@
 5:48 FloatLiteral `2.5`
 5:51 NumericSuffix `f`
 7:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} allowed in strings" "" "\u{48}i"\n\n{\n\r`
-10:2 EndOfFile
+11:1 EndOfFile
 
 error BYN1003: unexpected character `$`
 

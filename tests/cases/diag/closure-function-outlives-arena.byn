@@ -1,0 +1,26 @@
+// Audit SEM-H1: converting a named function to a `dyn F` closure allocates a box from `context.allocator`,
+// and returning a `dyn F` closure from a helper carries the `alloc` effect, so neither may outlive an arena (BYN3305).
+struct Row {
+    dyn (i64 -> i64) scale
+}
+
+i64 twice(i64 n) => n * 2
+
+dyn (i64 -> i64) makeFromFn() => twice
+
+dyn (i64 -> i64) makeFromLambda(i64 factor) => move n => n * factor
+
+public dyn (i64 -> i64) publicClosure() => twice
+
+void main() uses alloc, console {
+    var rows = List<Row>()
+    {
+        using let arena = Arena()
+        provide allocator: arena {
+            rows.append(Row { scale: twice })
+            rows.append(Row { scale: makeFromFn() })
+            rows.append(Row { scale: makeFromLambda(3) })
+        }
+    }
+    print($"{rows[0].scale(2)}")
+}

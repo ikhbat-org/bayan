@@ -3,26 +3,26 @@
 1:4 StringLiteral `"`
 2:1 IntegerLiteral `1`
 2:3 Identifier `__`
-3:2 IsKeyword `is`
-3:5 Identifier `andor`
-3:11 NotKeyword `not`
-3:15 WithKeyword `with`
-3:20 MoveKeyword `move`
-3:25 RefKeyword `ref`
-3:29 OutKeyword `out`
-3:33 ThisKeyword `this`
-3:38 NullKeyword `null`
-3:43 TrueKeyword `true`
-3:48 FalseKeyword `false`
-3:54 ComptimeKeyword `comptime`
-3:63 CheckedKeyword `checked`
-4:1 IntegerLiteral `1__`
-5:2 LetKeyword `let`
-5:6 Identifier `cafe`
-5:13 Equals `=`
-5:15 IntegerLiteral `1`
-6:2 StringLiteral `"`
-8:1 EndOfFile
+4:1 IsKeyword `is`
+4:4 Identifier `andor`
+4:10 NotKeyword `not`
+4:14 WithKeyword `with`
+4:19 MoveKeyword `move`
+4:24 RefKeyword `ref`
+4:28 OutKeyword `out`
+4:32 ThisKeyword `this`
+4:37 NullKeyword `null`
+4:42 TrueKeyword `true`
+4:47 FalseKeyword `false`
+4:53 ComptimeKeyword `comptime`
+4:62 CheckedKeyword `checked`
+5:1 IntegerLiteral `1__`
+6:2 LetKeyword `let`
+6:6 Identifier `cafe`
+6:13 Equals `=`
+6:15 IntegerLiteral `1`
+7:2 StringLiteral `"`
+9:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -45,25 +45,25 @@ error BYN1003: unexpected character `\u{1A}`
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
-  4 │ 1__
+  5 │ 1__
     │  ^^
     │
-    │ 4 │ 1__
+    │ 5 │ 1__
     │   │  --
 
 error BYN1004: source is not valid UTF-8 (byte 0xCC)
 
-  5 │  let cafe�� = 1
+  6 │  let cafe�� = 1
     │          ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xD0)
 
-  5 │  let cafe�� = 1
+  6 │  let cafe�� = 1
     │           ^
 
 error BYN1013: unterminated string literal
 
-  6 │  "
+  7 │  "
     │  ^ string ends at the end of the line
     │
   help: close it with `"`; for text spanning lines use a raw `"""` string

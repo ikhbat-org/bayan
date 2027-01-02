@@ -234,6 +234,7 @@ void analyzeEffects(ref Ctx c) {
         continue if c.functions[fn].iface == -1 || c.functions[fn].kind == .builtin || c.functions[fn].kind == .invoke
         c.allocates[fn] = listContainsString(t23Visible(ref c, by: e, for: fn), by: "alloc")
     }
+    t23PropagateInterfaceGetterAlloc(ref c, from: functions)
     // Likewise `usesSuspend` and full resolved/declared effect bitmasks (spec 040 R4), for every function.
     let primEffects = t23Primitives()
     for fn in 0..c.usesSuspend.length {
@@ -686,6 +687,83 @@ i64 t23UseIndex(List<T23Use> list, by string effect) {
     return -1
 }
 
+/// Interface getters carry no `uses` bound (Q187), so their witnesses may allocate without `alloc` appearing in
+/// `t23Visible`. Propagate `c.allocates` from allocating witnesses (and open library interfaces) to interface getters
+/// and to callers of those getters, without altering `e.used` or `BYN6003`/`BYN6005`.
+void t23PropagateInterfaceGetterAlloc(ref Ctx c, from List<FuncId> functions) {
+    for fn in 0..c.allocates.length {
+        continue if c.allocates[fn] || c.functions[fn].iface == -1 || c.functions[fn].kind != .getter
+        let method = templateOf(ref c, for: fn) ?? fn
+        if interfaceOpenToConsumers(c, for: c.functions[method].iface) {
+            c.allocates[fn] = true
+        }
+    }
+    var changed = true
+    while changed {
+        changed = false
+        for k in 0..c.conformances.length {
+            for declared in keysOf(c.conformances[k].witnesses) {
+                continue if declared >= c.allocates.length || c.functions[declared].kind != .getter
+                let witness = c.conformances[k].witnesses[declared]
+                let wt = templateOf(ref c, for: witness) ?? witness
+                let wAlloc = witness >= c.allocates.length
+                    || c.allocates[witness]
+                    || (wt < c.allocates.length && c.allocates[wt])
+                continue if !wAlloc
+                if !c.allocates[declared] {
+                    c.allocates[declared] = true
+                    changed = true
+                }
+                if let dm = templateOf(ref c, for: declared) {
+                    if dm < c.allocates.length && !c.allocates[dm] {
+                        c.allocates[dm] = true
+                        changed = true
+                    }
+                }
+            }
+        }
+        // A generic interface getter instance inherits allocation from its template when a generic conformer allocates.
+        for fn in 0..c.allocates.length {
+            continue if c.allocates[fn] || c.functions[fn].iface == -1 || c.functions[fn].kind != .getter
+            if let tmpl = templateOf(ref c, for: fn) {
+                if tmpl < c.allocates.length && c.allocates[tmpl] {
+                    c.allocates[fn] = true
+                    changed = true
+                }
+            }
+        }
+        for fn in functions {
+            continue if fn >= c.allocates.length || c.allocates[fn] || isGenerator(c, for: fn)
+            let body = c.functions[fn].body
+            if body == -1 {
+                var FuncId source = -1
+                if let tmpl = templateOf(ref c, for: fn) {
+                    source = tmpl
+                } else if functionIsInstance(ref c, by: fn) {
+                    source = t23LambdaTemplate(ref c, for: fn)
+                }
+                if source != -1 && source < c.allocates.length && c.allocates[source] {
+                    c.allocates[fn] = true
+                    changed = true
+                }
+                continue
+            }
+            for node in descendants(c, for: body) {
+                continue if boundKind(node) != .call
+                let callee = c.bCalls[boundIndex(node)].function
+                if c.functions[callee].kind != .builtin
+                        && c.functions[callee].kind != .invoke
+                        && callee < c.allocates.length
+                        && c.allocates[callee] {
+                    c.allocates[fn] = true
+                    changed = true
+                    break
+                }
+            }
+        }
+    }
+}
+
 /// C# `OrderBy(e => e.Value.Span.Start)`, which is stable.
 void t23SortBySpan(ref List<T23Use> list) {
     for k in 1..list.length {
@@ -784,6 +862,12 @@ T23NodeUse t23NodeUse(
             sources.append("alloc")
             direct = true
         }
+    } else if kind == .lambda && c.bLambdas[i].closure >= 0 {
+        sources.append("alloc")
+        direct = true
+    } else if kind == .conversion && c.bConversions[i].kind == .functionToClosure {
+        sources.append("alloc")
+        direct = true
     } else if kind == .block && t42IsScopeBody(ref c, for: fn, by: node) {
         // A `scope` waits for its children (spec 027 R8b); at its body's opening brace.
         sources.append("suspend")

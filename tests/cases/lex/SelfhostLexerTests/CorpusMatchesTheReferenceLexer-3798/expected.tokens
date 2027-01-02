@@ -74,7 +74,7 @@
 4:5 Identifier `a`
 4:7 Equals `=`
 4:11 IntegerLiteral `1`
-6:3 EndOfFile
+7:2 EndOfFile
 
 error BYN1013: unterminated string literal
 

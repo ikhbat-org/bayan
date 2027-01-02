@@ -1,0 +1,49 @@
+// os: unix
+// RT-M1: setting `Process.cleanup` must still forward fatal signals to live `Io.start` children before running cleanup.
+extern c {
+    c_int kill(c_int pid, c_int sig)
+    c_int raise(c_int sig)
+}
+
+var Atomic<i64> childPid = Atomic(0)
+
+void restore() {
+    let pid = childPid.load()
+    if pid > 0 {
+        unsafe because "kill(pid, 0) is async-signal-safe POSIX" {
+            let alive = i64(kill(c_int(pid), c_int(0))) == 0
+            if alive {
+                let _ = kill(c_int(pid), c_int(9))
+                print("child still alive", to: .stderr)
+            } else {
+                print("child gone", to: .stderr)
+            }
+        }
+    }
+    print("cleanup", to: .stderr)
+}
+
+void main() {
+    Process.cleanup = restore
+    let child = Io.start("sh", args: ["-c", "printf '%d\\n' $$; exec sleep 30"]) catch {
+        print("start failed")
+        return
+    }
+    let output = child.takeStdout() ?? return
+    let line = output.readLine(max: 32) catch {
+        print("read failed")
+        return
+    }
+    if line is null { return }
+    let string text = line.trustUnchecked() because "the test's own child pid"
+    var i64 pid = 0
+    for b in text.bytes {
+        if b >= 0x30 && b <= 0x39 { pid = pid * 10 + i64(b) - 48 }
+    }
+    childPid.store(pid)
+    print("ready")
+    unsafe because "SIGTERM is 15 on every unix host" {
+        let _ = raise(c_int(15))
+    }
+    print("not reached")
+}

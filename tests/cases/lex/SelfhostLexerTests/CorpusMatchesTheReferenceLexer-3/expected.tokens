@@ -1,22 +1,22 @@
 1:1 CloseBrace `}`
-2:2 Identifier `uct`
-2:6 Identifier `S`
-4:1 Identifier `b`
-6:1 Identifier `er`
-6:4 Identifier `closed`
-7:1 Identifier `b`
-8:1 Amp `&`
-8:2 RawStringLiteral `"""'\q'\n`
-9:1 EndOfFile
+3:1 Identifier `uct`
+3:5 Identifier `S`
+5:1 Identifier `b`
+7:1 Identifier `er`
+7:4 Identifier `closed`
+8:1 Identifier `b`
+9:1 Amp `&`
+9:2 RawStringLiteral `"""'\q'\n`
+10:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xAF)
 
-  7 │ b�
+  8 │ b�
     │  ^
 
 error BYN1013: unterminated string literal
 
-  8 │ &"""'\q'
+  9 │ &"""'\q'
     │  ^^^ raw string starts here
     │
   help: close it with `"""`

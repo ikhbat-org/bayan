@@ -78,6 +78,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[33];
 static char* byn_cov_path;
@@ -90,8 +98,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -151,13 +161,13 @@ int64_t byn_main__keep(bynt_list_i64 p_xs) {
     int64_t t3 = {0};
     int64_t t4 = {0};
 #line 11 "switch-move.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 12 "switch-move.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 12 "switch-move.byn"
     l0_total = INT64_C(0);
 #line 13 "switch-move.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 13 "switch-move.byn"
     t2 = p_xs;
 #line 13 "switch-move.byn"
@@ -172,7 +182,7 @@ int64_t byn_main__keep(bynt_list_i64 p_xs) {
 #line 13 "switch-move.byn"
         l1_x = t2.ptr[t3];
 #line 13 "switch-move.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 13 "switch-move.byn"
         l0_total = byn_add_i64(l0_total, l1_x, byn_file_0, 13);
     continue_2:;
@@ -181,7 +191,7 @@ int64_t byn_main__keep(bynt_list_i64 p_xs) {
     }
 break_1:;
 #line 14 "switch-move.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 14 "switch-move.byn"
     t4 = l0_total;
 #line 11 "switch-move.byn"
@@ -191,7 +201,7 @@ break_1:;
 #line 11 "switch-move.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 195 "main.c"
+#line 205 "main.c"
 
 int64_t byn_main__drain(byn_main_Slot p_slot) {
     byn_main_Slot t0 = {0};
@@ -199,9 +209,9 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
     bynt_list_i64 t2 = {0};
     int64_t t3 = {0};
 #line 17 "switch-move.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 18 "switch-move.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 18 "switch-move.byn"
     t0 = p_slot;
 #line 18 "switch-move.byn"
@@ -211,7 +221,7 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
 #line 19 "switch-move.byn"
         (t0.u.full.items) = (bynt_list_i64){0};
 #line 20 "switch-move.byn"
-        (void)byn_cov[5]++;
+        (void)byn_cov_inc(&byn_cov[5]);
 #line 20 "switch-move.byn"
         t2 = l1_items;
 #line 20 "switch-move.byn"
@@ -234,7 +244,7 @@ int64_t byn_main__drain(byn_main_Slot p_slot) {
         goto switch_end_1;
     }
 #line 22 "switch-move.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 18 "switch-move.byn"
     bynh_rel_main__Slot(&t0);
 #line 17 "switch-move.byn"
@@ -247,7 +257,7 @@ switch_end_1:;
 #line 17 "switch-move.byn"
     bynh_rel_main__Slot(&p_slot);
 }
-#line 251 "main.c"
+#line 261 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_a = {0};
@@ -273,21 +283,21 @@ void byn_main__main(void) {
     bynt_list_i64 l20_items = {0};
     bynt_list_i64 t21 = {0};
 #line 26 "switch-move.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 27 "switch-move.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 27 "switch-move.byn"
     l0_a = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 28 "switch-move.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 28 "switch-move.byn"
     (void)bynh_add_list_i64(&l0_a, INT64_C(1));
 #line 29 "switch-move.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 29 "switch-move.byn"
     (void)bynh_add_list_i64(&l0_a, INT64_C(2));
 #line 30 "switch-move.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 30 "switch-move.byn"
     t2 = l0_a;
 #line 30 "switch-move.byn"
@@ -295,7 +305,7 @@ void byn_main__main(void) {
 #line 30 "switch-move.byn"
     l1_s = ((byn_main_Slot){.tag = 1, .u.full = {t2}});
 #line 31 "switch-move.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 31 "switch-move.byn"
     t3 = l1_s;
 #line 31 "switch-move.byn"
@@ -305,11 +315,11 @@ void byn_main__main(void) {
 #line 32 "switch-move.byn"
         (t3.u.full.items) = (bynt_list_i64){0};
 #line 33 "switch-move.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 33 "switch-move.byn"
         (void)bynh_add_list_i64(&l4_items, INT64_C(3));
 #line 34 "switch-move.byn"
-        (void)byn_cov[13]++;
+        (void)byn_cov_inc(&byn_cov[13]);
 #line 34 "switch-move.byn"
         t6 = l4_items;
 #line 34 "switch-move.byn"
@@ -317,7 +327,7 @@ void byn_main__main(void) {
 #line 34 "switch-move.byn"
         l5_h = ((bynt_main__Holder){t6});
 #line 35 "switch-move.byn"
-        (void)byn_cov[14]++;
+        (void)byn_cov_inc(&byn_cov[14]);
 #line 35 "switch-move.byn"
         {
             uint8_t wb[256];
@@ -339,7 +349,7 @@ void byn_main__main(void) {
 #line 36 "switch-move.byn"
     if ((t3.tag == ((int32_t)0))) {
 #line 37 "switch-move.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 37 "switch-move.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("empty", 5));
 #line 36 "switch-move.byn"
@@ -351,15 +361,15 @@ switch_end_1:;
 #line 31 "switch-move.byn"
     bynh_rel_main__Slot(&t3);
 #line 40 "switch-move.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 40 "switch-move.byn"
     l7_b = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 41 "switch-move.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 41 "switch-move.byn"
     (void)bynh_add_list_i64(&l7_b, INT64_C(4));
 #line 42 "switch-move.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 42 "switch-move.byn"
     t8 = l7_b;
 #line 42 "switch-move.byn"
@@ -378,19 +388,19 @@ switch_end_1:;
         byn_w_println(w);
     }
 #line 44 "switch-move.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 44 "switch-move.byn"
     l10_c = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 45 "switch-move.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 45 "switch-move.byn"
     (void)bynh_add_list_i64(&l10_c, INT64_C(5));
 #line 46 "switch-move.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 46 "switch-move.byn"
     (void)bynh_add_list_i64(&l10_c, INT64_C(6));
 #line 47 "switch-move.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 47 "switch-move.byn"
     t12 = l10_c;
 #line 47 "switch-move.byn"
@@ -398,7 +408,7 @@ switch_end_1:;
 #line 47 "switch-move.byn"
     l11_t = ((byn_main_Slot){.tag = 1, .u.full = {t12}});
 #line 48 "switch-move.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 48 "switch-move.byn"
     t14 = l11_t;
 #line 48 "switch-move.byn"
@@ -423,7 +433,7 @@ switch_end_2:;
 #line 48 "switch-move.byn"
     l13_total = t15;
 #line 52 "switch-move.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 52 "switch-move.byn"
     {
         uint8_t wb[256];
@@ -434,15 +444,15 @@ switch_end_2:;
         byn_w_println(w);
     }
 #line 54 "switch-move.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 54 "switch-move.byn"
     l17_u = ((byn_main_Slot){.tag = 1, .u.full = {((bynt_list_i64){NULL, 0, 0, byn_context})}});
 #line 55 "switch-move.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 56 "switch-move.byn"
     if (((l17_u.tag == ((int32_t)1)) && ((l18_items = l17_u.u.full.items), true))) {
 #line 57 "switch-move.byn"
-        (void)byn_cov[27]++;
+        (void)byn_cov_inc(&byn_cov[27]);
 #line 57 "switch-move.byn"
         {
             uint8_t wb[256];
@@ -457,7 +467,7 @@ switch_end_2:;
     }
 switch_end_3:;
 #line 60 "switch-move.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 60 "switch-move.byn"
     t19 = l17_u;
 #line 60 "switch-move.byn"
@@ -467,7 +477,7 @@ switch_end_3:;
 #line 61 "switch-move.byn"
         (t19.u.full.items) = (bynt_list_i64){0};
 #line 62 "switch-move.byn"
-        (void)byn_cov[29]++;
+        (void)byn_cov_inc(&byn_cov[29]);
 #line 62 "switch-move.byn"
         t21 = l20_items;
 #line 62 "switch-move.byn"
@@ -504,7 +514,7 @@ switch_end_4:;
 #line 27 "switch-move.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 508 "main.c"
+#line 518 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

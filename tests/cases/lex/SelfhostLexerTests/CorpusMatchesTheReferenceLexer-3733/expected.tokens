@@ -39,7 +39,7 @@
 3:5 Identifier `c`
 3:7 Identifier `comment`
 4:1 Identifier `b`
-6:2 EndOfFile
+7:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -94,5 +94,5 @@ error BYN1004: source is not valid UTF-8 (byte 0x80)
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  5 │  � � // line comment
-    │    ^
+  6 │  � // line comment
+    │  ^

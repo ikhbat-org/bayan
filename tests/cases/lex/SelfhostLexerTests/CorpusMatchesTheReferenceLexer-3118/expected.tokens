@@ -1,45 +1,45 @@
 1:1 CharLiteral `' \r \0'`
-2:2 CharLiteral `'\u{10000}'`
-5:1 IntegerLiteral `0b__`
-6:2 IntegerLiteral `0xF__`
-7:1 EndOfFile
+3:2 CharLiteral `'\u{10000}'`
+6:1 IntegerLiteral `0b__`
+7:2 IntegerLiteral `0xF__`
+8:1 EndOfFile
 
 error BYN1025: a char literal holds exactly one Unicode scalar
 
-  1 │ ' � \0'
-    │ ^^^^^^^
+  1 │ ' 
+    │ ^^
     │
   help: use a string literal ("…") for text
 
 error BYN1004: source is not valid UTF-8 (byte 0x98)
 
-  2 │  '\u{10000}'�
+  3 │  '\u{10000}'�
     │             ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  3 │ �
+  4 │ �
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xE2)
 
-  4 │ �
+  5 │ �
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x82)
 
-  4 │ �
+  5 │ �
     │  ^
 
 error BYN1033: invalid numeric literal: expected digits after `0b`
 
-  5 │ 0b__
+  6 │ 0b__
     │ ^^^^
 
 error BYN1033: invalid numeric literal: `_` must sit between digits
 
-  6 │  0xF__
+  7 │  0xF__
     │     ^^
     │
-    │ 6 │  0xF__
+    │ 7 │  0xF__
     │   │     --

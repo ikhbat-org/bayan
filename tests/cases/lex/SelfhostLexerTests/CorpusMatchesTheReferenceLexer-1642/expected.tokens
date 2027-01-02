@@ -14,8 +14,8 @@
 6:11 Equals `=`
 6:13 IntegerLiteral `1`
 8:1 Identifier `_`
-8:6 RawStringLiteral `""" c"text" u1"wide" "\u{202E} allowed  strings" "" "\u{48}i"\n`
-9:1 EndOfFile
+9:4 RawStringLiteral `""" c"text" u1"wide" "\u{202E} allowed  strings" "" "\u{48}i"\n`
+10:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -69,7 +69,7 @@ error BYN1043: identifier `café` is not in Unicode normalization form C
 
 error BYN1013: unterminated string literal
 
-  8 │ _�   """ c"text" u1"wide" "� allowed  strings" "" "\u{48}i"
-    │      ^^^ raw string starts here
+  9 │    """ c"text" u1"wide" "� allowed  strings" "" "\u{48}i"
+    │    ^^^ raw string starts here
     │
   help: close it with `"""`

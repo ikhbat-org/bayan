@@ -30,10 +30,11 @@ Pattern parseOrPattern(ref Parser p) {
     defer {
         p.parseDepth -= chainDepth
     }
-    while p.kind() == .orKeyword {
+    while p.kind() == .orKeyword && !stopsHere(ref p) {
         return left if !p.enterDepth()
         chainDepth += 1
         let _ = p.advance()
+        reportBlankLineContinuation(ref p)
         let right = parseAndPattern(ref p)
         left = Pattern.binaryPattern(
             Owned(BinaryPattern { span: p.spanFrom(start), isAnd: false, left: move left, right: move right }),
@@ -49,10 +50,11 @@ Pattern parseAndPattern(ref Parser p) {
     defer {
         p.parseDepth -= chainDepth
     }
-    while p.kind() == .andKeyword {
+    while p.kind() == .andKeyword && !stopsHere(ref p) {
         return left if !p.enterDepth()
         chainDepth += 1
         let _ = p.advance()
+        reportBlankLineContinuation(ref p)
         let right = parseNotPattern(ref p)
         left = Pattern.binaryPattern(
             Owned(BinaryPattern { span: p.spanFrom(start), isAnd: true, left: move left, right: move right }),

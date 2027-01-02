@@ -244,7 +244,7 @@ void byn_main__main(void) {
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 49};
         byn_writer* w = &wv;
         byn_w_str(w, BYN_STR("[", 1));
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 49}; byn_writer* sw = &sv; bynh_fmt_main__Point(sw, ((bynt_main__Point){INT64_C(1), INT64_C(2)})); bynh_w_padded(w, (byn_str){sb, sv.len}, 8, 32u, 1); }
+        { byn_writer sv = byn_strbuf_temp(&byn_general); byn_writer* sw = &sv; bynh_fmt_main__Point(sw, ((bynt_main__Point){INT64_C(1), INT64_C(2)})); bynh_w_padded(w, byn_strbuf_text(sv), 8, 32u, 1); byn_strbuf_release(&sv); }
         byn_w_str(w, BYN_STR("]", 1));
         byn_w_println(w);
     }

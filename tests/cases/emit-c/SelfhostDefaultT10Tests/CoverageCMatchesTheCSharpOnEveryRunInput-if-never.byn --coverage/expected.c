@@ -59,6 +59,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[9];
 static char* byn_cov_path;
@@ -71,8 +79,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -95,40 +105,40 @@ void byn_main__main(void);
 
 void byn_main__check(byn_main_State p_s) {
 #line 6 "if-never.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 7 "if-never.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 7 "if-never.byn"
-    if (((p_s == ((byn_main_State)1)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_s == ((byn_main_State)1)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 8 "if-never.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 8 "if-never.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("state is corrupt", 16));
 #line 7 "if-never.byn"
         (void)byn_panic_str(BYN_STR("`if never` condition was true", 29), byn_file_0, 7);
     }
 #line 10 "if-never.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 10 "if-never.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("checked", 7));
 }
-#line 116 "main.c"
+#line 126 "main.c"
 
 void byn_main__main(void) {
 #line 13 "if-never.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 13 "if-never.byn"
     (void)byn_main__check(((byn_main_State)0));
 #line 14 "if-never.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 14 "if-never.byn"
     (void)byn_main__check(((byn_main_State)1));
 #line 15 "if-never.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 15 "if-never.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
 }
-#line 132 "main.c"
+#line 142 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

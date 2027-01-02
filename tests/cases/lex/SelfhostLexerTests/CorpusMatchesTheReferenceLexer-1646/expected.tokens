@@ -16,18 +16,18 @@
 1:94 EmbedKeyword `embed`
 1:100 ExternKeyword `extern`
 1:107 UnsafeKeyword `unsafe`
-2:2 Identifier `_000`
-3:1 Identifier `c`
-3:3 Greater `>`
-3:4 GreaterEquals `>=`
-3:7 IntegerLiteral `1`
-4:2 LetKeyword `let`
-4:6 Identifier `b`
-4:8 Equals `=`
-4:12 IntegerLiteral `2`
-5:1 EndOfFile
+3:1 Identifier `_000`
+4:1 Identifier `c`
+4:3 Greater `>`
+4:4 GreaterEquals `>=`
+4:7 IntegerLiteral `1`
+5:2 LetKeyword `let`
+5:6 Identifier `b`
+5:8 Equals `=`
+5:12 IntegerLiteral `2`
+6:1 EndOfFile
 
 error BYN1003: unexpected character ```
 
-  4 │  let b = ` 2
+  5 │  let b = ` 2
     │          ^

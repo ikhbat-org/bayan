@@ -112,6 +112,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[30];
 static char* byn_cov_path;
@@ -124,8 +132,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -326,13 +336,13 @@ void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     int64_t t3 = {0};
     byn_str t4 = {0};
 #line 1 "collection-literals.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 2 "collection-literals.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "collection-literals.byn"
     l0_sb = byn_strbuf_grow(byn_context);
 #line 3 "collection-literals.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "collection-literals.byn"
     t2 = p_xs;
 #line 3 "collection-literals.byn"
@@ -347,7 +357,7 @@ void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
 #line 3 "collection-literals.byn"
         l1_x = t2.ptr[t3];
 #line 3 "collection-literals.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "collection-literals.byn"
         {
             byn_writer* w = &l0_sb;
@@ -362,7 +372,7 @@ void byn_main__show(bynt_span_i32 p_xs, byn_str p_name) {
     }
 break_1:;
 #line 4 "collection-literals.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "collection-literals.byn"
     t4 = byn_strbuf_str(l0_sb);
 #line 4 "collection-literals.byn"
@@ -381,7 +391,7 @@ break_1:;
 #line 2 "collection-literals.byn"
     byn_strbuf_release(&l0_sb);
 }
-#line 385 "main.c"
+#line 395 "main.c"
 
 void byn_main__main(void) {
     bynt_map_str_i32 l0_stock = {0};
@@ -413,7 +423,7 @@ void byn_main__main(void) {
     bynt_span_i32 l26_s = {0};
     bynt_arr3_i32 t27 = {0};
 #line 8 "collection-literals.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 8 "collection-literals.byn"
     t1 = ((bynt_map_str_i32){{.alloc = byn_context}, NULL, NULL});
 #line 8 "collection-literals.byn"
@@ -423,17 +433,17 @@ void byn_main__main(void) {
 #line 8 "collection-literals.byn"
     l0_stock = t1;
 #line 9 "collection-literals.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 9 "collection-literals.byn"
     (*bynh_slot_map_str_i32(&l0_stock, BYN_STR("C-3", 3), ((int32_t){0}))) = ((int32_t)7);
 #line 10 "collection-literals.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 10 "collection-literals.byn"
     t2 = bynh_index_map_str_i32(l0_stock, BYN_STR("A-1", 3), byn_file_0, 10);
 #line 10 "collection-literals.byn"
     (*bynh_slot_map_str_i32(&l0_stock, BYN_STR("A-1", 3), ((int32_t){0}))) = byn_add_i32(t2, ((int32_t)1), byn_file_0, 10);
 #line 11 "collection-literals.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 11 "collection-literals.byn"
     t3 = l0_stock.h.live;
 #line 11 "collection-literals.byn"
@@ -453,11 +463,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 12 "collection-literals.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 12 "collection-literals.byn"
     l5_empty = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
 #line 13 "collection-literals.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 13 "collection-literals.byn"
     {
         uint8_t wb[256];
@@ -470,11 +480,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 14 "collection-literals.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 14 "collection-literals.byn"
     (*bynh_slot_map_str_i64(&l5_empty, BYN_STR("x", 1), ((int64_t){0}))) = INT64_C(1);
 #line 15 "collection-literals.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 15 "collection-literals.byn"
     {
         uint8_t wb[256];
@@ -484,7 +494,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 18 "collection-literals.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 18 "collection-literals.byn"
     t7 = ((bynt_map_str_str){{.alloc = byn_context}, NULL, NULL});
 #line 18 "collection-literals.byn"
@@ -494,7 +504,7 @@ void byn_main__main(void) {
 #line 18 "collection-literals.byn"
     l6_headers = t7;
 #line 19 "collection-literals.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 19 "collection-literals.byn"
     {
         uint8_t wb[256];
@@ -506,15 +516,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 20 "collection-literals.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 20 "collection-literals.byn"
     l8_fixed = ((bynt_arr3_i32){{((int32_t)1), ((int32_t)2), ((int32_t)3)}});
 #line 21 "collection-literals.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 21 "collection-literals.byn"
     (void)byn_main__show(((bynt_span_i32){l8_fixed.v, 3}), BYN_STR("fixed", 5));
 #line 24 "collection-literals.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 24 "collection-literals.byn"
     t10 = ((bynt_list_i32){NULL, 0, 0, byn_context});
 #line 24 "collection-literals.byn"
@@ -524,11 +534,11 @@ void byn_main__main(void) {
 #line 24 "collection-literals.byn"
     l9_xs = t10;
 #line 25 "collection-literals.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 25 "collection-literals.byn"
     l11_more = ((bynt_arr2_i32){{((int32_t)5), ((int32_t)6)}});
 #line 26 "collection-literals.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 26 "collection-literals.byn"
     t13 = ((bynt_list_i32){NULL, 0, 0, byn_context});
 #line 26 "collection-literals.byn"
@@ -570,11 +580,11 @@ break_2:;
 #line 26 "collection-literals.byn"
     l12_all = t13;
 #line 27 "collection-literals.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 27 "collection-literals.byn"
     (void)byn_main__show(((bynt_span_i32){l12_all.ptr, l12_all.len}), BYN_STR("list", 4));
 #line 28 "collection-literals.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 28 "collection-literals.byn"
     t19 = l11_more;
 #line 28 "collection-literals.byn"
@@ -582,11 +592,11 @@ break_2:;
 #line 28 "collection-literals.byn"
     l18_arr = ((bynt_arr5_i32){{t19.v[INT64_C(0)], t19.v[INT64_C(1)], ((int32_t)0), t20.v[INT64_C(0)], t20.v[INT64_C(1)]}});
 #line 29 "collection-literals.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 29 "collection-literals.byn"
     (void)byn_main__show(((bynt_span_i32){l18_arr.v, 5}), BYN_STR("array", 5));
 #line 30 "collection-literals.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 30 "collection-literals.byn"
     t22 = l11_more;
 #line 30 "collection-literals.byn"
@@ -594,31 +604,31 @@ break_2:;
 #line 30 "collection-literals.byn"
     l21_view = ((bynt_span_i32){t23.v, 3});
 #line 31 "collection-literals.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 31 "collection-literals.byn"
     (void)byn_main__show(l21_view, BYN_STR("span", 4));
 #line 32 "collection-literals.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 32 "collection-literals.byn"
     t25 = l18_arr;
 #line 32 "collection-literals.byn"
     l24_grown = ((bynt_arr6_i32){{t25.v[INT64_C(0)], t25.v[INT64_C(1)], t25.v[INT64_C(2)], t25.v[INT64_C(3)], t25.v[INT64_C(4)], ((int32_t)7)}});
 #line 33 "collection-literals.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 33 "collection-literals.byn"
     (void)byn_main__show(((bynt_span_i32){l24_grown.v, 6}), BYN_STR("inferred", 8));
 #line 36 "collection-literals.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 36 "collection-literals.byn"
     t27 = ((bynt_arr3_i32){{((int32_t)1), ((int32_t)2), ((int32_t)3)}});
 #line 36 "collection-literals.byn"
     l26_s = ((bynt_span_i32){t27.v, 3});
 #line 37 "collection-literals.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 37 "collection-literals.byn"
     (*bynh_at_span_i32(l26_s, (int64_t)INT64_C(0), false, byn_file_0, 37)) = ((int32_t)10);
 #line 38 "collection-literals.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 38 "collection-literals.byn"
     (void)byn_main__show(l26_s, BYN_STR("stack", 5));
 #line 26 "collection-literals.byn"
@@ -632,7 +642,7 @@ break_2:;
 #line 8 "collection-literals.byn"
     bynh_rel_map_str_i32(&l0_stock);
 }
-#line 636 "main.c"
+#line 646 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

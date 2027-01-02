@@ -67,6 +67,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[19];
 static char* byn_cov_path;
@@ -79,8 +87,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -110,7 +120,7 @@ void byn_main__main(void) {
     bynt_main__Ints l0_e = {0};
     int64_t t1 = {0};
 #line 34 "for-constraint.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 34 "for-constraint.byn"
     {
         uint8_t wb[256];
@@ -120,11 +130,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 35 "for-constraint.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 35 "for-constraint.byn"
     l0_e = ((bynt_main__Ints){INT64_C(-1)});
 #line 36 "for-constraint.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 36 "for-constraint.byn"
     t1 = byn_main__moves__main__Ints(&l0_e);
 #line 36 "for-constraint.byn"
@@ -138,45 +148,45 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 142 "main.c"
+#line 152 "main.c"
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 4 "for-constraint.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 4 "for-constraint.byn"
     return INT64_C(3);
 }
-#line 150 "main.c"
+#line 160 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 5 "for-constraint.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 5 "for-constraint.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 5);
 }
-#line 158 "main.c"
+#line 168 "main.c"
 
 int64_t byn_main__Ints__get_current(bynt_main__Ints* self) {
 #line 11 "for-constraint.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 11 "for-constraint.byn"
     return (*self).at;
 }
-#line 166 "main.c"
+#line 176 "main.c"
 
 bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 12 "for-constraint.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 13 "for-constraint.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 13 "for-constraint.byn"
     (*self).at = byn_add_i64((*self).at, INT64_C(1), byn_file_0, 13);
 #line 14 "for-constraint.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 14 "for-constraint.byn"
     return ((*self).at < INT64_C(2));
 }
-#line 180 "main.c"
+#line 190 "main.c"
 
 int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
     int64_t l0_s = {0};
@@ -184,13 +194,13 @@ int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
     int64_t t2 = {0};
     int64_t t3 = {0};
 #line 18 "for-constraint.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 19 "for-constraint.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 19 "for-constraint.byn"
     l0_s = INT64_C(0);
 #line 20 "for-constraint.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 20 "for-constraint.byn"
     t2 = byn_main__Digits__get_count(&p_items);
 #line 20 "for-constraint.byn"
@@ -205,7 +215,7 @@ int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
 #line 20 "for-constraint.byn"
         l1_x = byn_main__Digits__get(&p_items, t3);
 #line 21 "for-constraint.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 21 "for-constraint.byn"
         l0_s = byn_add_i64(l0_s, INT64_C(1), byn_file_0, 21);
     continue_2:;
@@ -214,23 +224,23 @@ int64_t byn_main__steps__main__Digits(bynt_main__Digits p_items) {
     }
 break_1:;
 #line 23 "for-constraint.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 23 "for-constraint.byn"
     return l0_s;
 }
-#line 222 "main.c"
+#line 232 "main.c"
 
 int64_t byn_main__moves__main__Ints(bynt_main__Ints* p_items) {
     int64_t l0_s = {0};
     int64_t l1_x = {0};
 #line 26 "for-constraint.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 27 "for-constraint.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 27 "for-constraint.byn"
     l0_s = INT64_C(0);
 #line 28 "for-constraint.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 28 "for-constraint.byn"
     for (;;) {
 #line 28 "for-constraint.byn"
@@ -241,18 +251,18 @@ int64_t byn_main__moves__main__Ints(bynt_main__Ints* p_items) {
 #line 28 "for-constraint.byn"
         l1_x = byn_main__Ints__get_current(&(*p_items));
 #line 29 "for-constraint.byn"
-        (void)byn_cov[11]++;
+        (void)byn_cov_inc(&byn_cov[11]);
 #line 29 "for-constraint.byn"
         l0_s = byn_add_i64(l0_s, INT64_C(1), byn_file_0, 29);
     continue_2:;
     }
 break_1:;
 #line 31 "for-constraint.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 31 "for-constraint.byn"
     return l0_s;
 }
-#line 256 "main.c"
+#line 266 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -107,6 +107,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[62];
 static char* byn_cov_path;
@@ -119,8 +127,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -182,9 +192,9 @@ bool byn_main__any(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
     bynt_span_main__Token t1 = {0};
     int64_t t2 = {0};
 #line 18 "self-hosting-lambdas.byn"
-    (void)byn_cov[52]++;
+    (void)byn_cov_inc(&byn_cov[52]);
 #line 19 "self-hosting-lambdas.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 19 "self-hosting-lambdas.byn"
     t1 = p_ts;
 #line 19 "self-hosting-lambdas.byn"
@@ -199,11 +209,11 @@ bool byn_main__any(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
 #line 19 "self-hosting-lambdas.byn"
         l0_t = t1.ptr[t2];
 #line 20 "self-hosting-lambdas.byn"
-        (void)byn_cov[1]++;
+        (void)byn_cov_inc(&byn_cov[1]);
 #line 20 "self-hosting-lambdas.byn"
-        if ((p_p.fn(p_p.env, l0_t) ? (byn_cov[2]++, true) : (byn_cov[3]++, false))) {
+        if ((p_p.fn(p_p.env, l0_t) ? (byn_cov_inc(&byn_cov[2]), true) : (byn_cov_inc(&byn_cov[3]), false))) {
 #line 21 "self-hosting-lambdas.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
 #line 21 "self-hosting-lambdas.byn"
             return true;
         }
@@ -213,11 +223,11 @@ bool byn_main__any(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
     }
 break_1:;
 #line 24 "self-hosting-lambdas.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 24 "self-hosting-lambdas.byn"
     return false;
 }
-#line 221 "main.c"
+#line 231 "main.c"
 
 int64_t byn_main__indexWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
     int64_t l0_i = {0};
@@ -225,13 +235,13 @@ int64_t byn_main__indexWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
     bynt_span_main__Token t2 = {0};
     int64_t t3 = {0};
 #line 27 "self-hosting-lambdas.byn"
-    (void)byn_cov[53]++;
+    (void)byn_cov_inc(&byn_cov[53]);
 #line 28 "self-hosting-lambdas.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 28 "self-hosting-lambdas.byn"
     l0_i = INT64_C(0);
 #line 29 "self-hosting-lambdas.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 29 "self-hosting-lambdas.byn"
     t2 = p_ts;
 #line 29 "self-hosting-lambdas.byn"
@@ -246,16 +256,16 @@ int64_t byn_main__indexWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
 #line 29 "self-hosting-lambdas.byn"
         l1_t = t2.ptr[t3];
 #line 30 "self-hosting-lambdas.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 30 "self-hosting-lambdas.byn"
-        if ((p_p.fn(p_p.env, l1_t) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+        if ((p_p.fn(p_p.env, l1_t) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 31 "self-hosting-lambdas.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
 #line 31 "self-hosting-lambdas.byn"
             return l0_i;
         }
 #line 33 "self-hosting-lambdas.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 33 "self-hosting-lambdas.byn"
         l0_i = byn_add_i64(l0_i, INT64_C(1), byn_file_0, 33);
     continue_2:;
@@ -264,11 +274,11 @@ int64_t byn_main__indexWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
     }
 break_1:;
 #line 35 "self-hosting-lambdas.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 35 "self-hosting-lambdas.byn"
     return INT64_C(-1);
 }
-#line 272 "main.c"
+#line 282 "main.c"
 
 int64_t byn_main__countWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
     int64_t l0_n = {0};
@@ -276,13 +286,13 @@ int64_t byn_main__countWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
     bynt_span_main__Token t2 = {0};
     int64_t t3 = {0};
 #line 38 "self-hosting-lambdas.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov_inc(&byn_cov[54]);
 #line 39 "self-hosting-lambdas.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 39 "self-hosting-lambdas.byn"
     l0_n = INT64_C(0);
 #line 40 "self-hosting-lambdas.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 40 "self-hosting-lambdas.byn"
     t2 = p_ts;
 #line 40 "self-hosting-lambdas.byn"
@@ -297,11 +307,11 @@ int64_t byn_main__countWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
 #line 40 "self-hosting-lambdas.byn"
         l1_t = t2.ptr[t3];
 #line 41 "self-hosting-lambdas.byn"
-        (void)byn_cov[16]++;
+        (void)byn_cov_inc(&byn_cov[16]);
 #line 41 "self-hosting-lambdas.byn"
-        if ((p_p.fn(p_p.env, l1_t) ? (byn_cov[17]++, true) : (byn_cov[18]++, false))) {
+        if ((p_p.fn(p_p.env, l1_t) ? (byn_cov_inc(&byn_cov[17]), true) : (byn_cov_inc(&byn_cov[18]), false))) {
 #line 42 "self-hosting-lambdas.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
 #line 42 "self-hosting-lambdas.byn"
             l0_n = byn_add_i64(l0_n, INT64_C(1), byn_file_0, 42);
         }
@@ -311,97 +321,97 @@ int64_t byn_main__countWhere(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bo
     }
 break_1:;
 #line 45 "self-hosting-lambdas.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 45 "self-hosting-lambdas.byn"
     return l0_n;
 }
-#line 319 "main.c"
+#line 329 "main.c"
 
 bool byn_main__isNumber(bynt_main__Token p_t) {
 #line 48 "self-hosting-lambdas.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov_inc(&byn_cov[55]);
 #line 48 "self-hosting-lambdas.byn"
     return (p_t.kind == ((byn_main_TokenKind)1));
 }
-#line 327 "main.c"
+#line 337 "main.c"
 
 int64_t byn_main__firstMatch(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
 #line 50 "self-hosting-lambdas.byn"
-    (void)byn_cov[56]++;
+    (void)byn_cov_inc(&byn_cov[56]);
 #line 50 "self-hosting-lambdas.byn"
     return byn_main__indexWhere(p_ts, p_p);
 }
-#line 335 "main.c"
+#line 345 "main.c"
 
 int64_t byn_main__findFrom(bynt_span_main__Token p_ts, bynt_fn1_main__Token_bool p_p) {
 #line 52 "self-hosting-lambdas.byn"
-    (void)byn_cov[57]++;
+    (void)byn_cov_inc(&byn_cov[57]);
 #line 52 "self-hosting-lambdas.byn"
     return byn_main__firstMatch(p_ts, p_p);
 }
-#line 343 "main.c"
+#line 353 "main.c"
 
 bool byn_main__ordered(bynt_span_main__Token p_ts, bynt_fn2_main__Token_main__Token_bool p_before) {
     int64_t l0_i = {0};
 #line 54 "self-hosting-lambdas.byn"
-    (void)byn_cov[58]++;
+    (void)byn_cov_inc(&byn_cov[58]);
 #line 55 "self-hosting-lambdas.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 55 "self-hosting-lambdas.byn"
     l0_i = INT64_C(1);
 #line 56 "self-hosting-lambdas.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 56 "self-hosting-lambdas.byn"
     for (;;) {
 #line 56 "self-hosting-lambdas.byn"
-        if ((!((l0_i < p_ts.len) ? (byn_cov[23]++, true) : (byn_cov[24]++, false)))) {
+        if ((!((l0_i < p_ts.len) ? (byn_cov_inc(&byn_cov[23]), true) : (byn_cov_inc(&byn_cov[24]), false)))) {
 #line 56 "self-hosting-lambdas.byn"
             goto break_1;
         }
 #line 57 "self-hosting-lambdas.byn"
-        (void)byn_cov[25]++;
+        (void)byn_cov_inc(&byn_cov[25]);
 #line 57 "self-hosting-lambdas.byn"
-        if (((!p_before.fn(p_before.env, (*bynh_at_span_main__Token(p_ts, (int64_t)byn_sub_i64(l0_i, INT64_C(1), byn_file_0, 57), false, byn_file_0, 57)), (*bynh_at_span_main__Token(p_ts, (int64_t)l0_i, false, byn_file_0, 57)))) ? (byn_cov[26]++, true) : (byn_cov[27]++, false))) {
+        if (((!p_before.fn(p_before.env, (*bynh_at_span_main__Token(p_ts, (int64_t)byn_sub_i64(l0_i, INT64_C(1), byn_file_0, 57), false, byn_file_0, 57)), (*bynh_at_span_main__Token(p_ts, (int64_t)l0_i, false, byn_file_0, 57)))) ? (byn_cov_inc(&byn_cov[26]), true) : (byn_cov_inc(&byn_cov[27]), false))) {
 #line 58 "self-hosting-lambdas.byn"
-            (void)byn_cov[28]++;
+            (void)byn_cov_inc(&byn_cov[28]);
 #line 58 "self-hosting-lambdas.byn"
             return false;
         }
 #line 60 "self-hosting-lambdas.byn"
-        (void)byn_cov[29]++;
+        (void)byn_cov_inc(&byn_cov[29]);
 #line 60 "self-hosting-lambdas.byn"
         l0_i = byn_add_i64(l0_i, INT64_C(1), byn_file_0, 60);
     continue_2:;
     }
 break_1:;
 #line 62 "self-hosting-lambdas.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 62 "self-hosting-lambdas.byn"
     return true;
 }
-#line 383 "main.c"
+#line 393 "main.c"
 
 byn_err byn_main__upper(byn_str p_s, byn_str* byn_out) {
     byn_err t0 = {0};
     byn_writer t1 = {0};
 #line 65 "self-hosting-lambdas.byn"
-    (void)byn_cov[59]++;
+    (void)byn_cov_inc(&byn_cov[59]);
 #line 66 "self-hosting-lambdas.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 66 "self-hosting-lambdas.byn"
-    if (((p_s.len == 0) ? (byn_cov[32]++, true) : (byn_cov[33]++, false))) {
+    if (((p_s.len == 0) ? (byn_cov_inc(&byn_cov[32]), true) : (byn_cov_inc(&byn_cov[33]), false))) {
 #line 66 "self-hosting-lambdas.byn"
         t0 = ((byn_err){ .code = UINT32_C(20), .p.e20 = { INT64_C(0), BYN_STR("empty", 5) } });
 #line 66 "self-hosting-lambdas.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 66 "self-hosting-lambdas.byn"
-            (void)byn_cov[34]++;
+            (void)byn_cov_inc(&byn_cov[34]);
         }
 #line 66 "self-hosting-lambdas.byn"
         return t0;
     }
 #line 67 "self-hosting-lambdas.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 67 "self-hosting-lambdas.byn"
     t1 = byn_strbuf_temp(byn_context);
 #line 67 "self-hosting-lambdas.byn"
@@ -417,13 +427,13 @@ byn_err byn_main__upper(byn_str p_s, byn_str* byn_out) {
     *byn_out = byn_strbuf_text(t1);
     return (byn_err){0};
 }
-#line 421 "main.c"
+#line 431 "main.c"
 
 byn_err byn_main__render(bynt_main__Token p_t, bynt_fn1f_str_str p_hook, byn_str* byn_out) {
     byn_err t0 = {0};
     byn_str t1 = {0};
 #line 70 "self-hosting-lambdas.byn"
-    (void)byn_cov[60]++;
+    (void)byn_cov_inc(&byn_cov[60]);
 #line 70 "self-hosting-lambdas.byn"
     t0 = p_hook.fn(p_hook.env, p_t.text, &t1);
 #line 70 "self-hosting-lambdas.byn"
@@ -431,7 +441,7 @@ byn_err byn_main__render(bynt_main__Token p_t, bynt_fn1f_str_str p_hook, byn_str
 #line 70 "self-hosting-lambdas.byn"
         if ((t0.code == ((uint32_t)20))) {
 #line 70 "self-hosting-lambdas.byn"
-            (void)byn_cov[36]++;
+            (void)byn_cov_inc(&byn_cov[36]);
         }
 #line 70 "self-hosting-lambdas.byn"
         return t0;
@@ -440,7 +450,7 @@ byn_err byn_main__render(bynt_main__Token p_t, bynt_fn1f_str_str p_hook, byn_str
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 444 "main.c"
+#line 454 "main.c"
 
 void byn_main__main(void) {
     bynt_span_main__Token l0_ts = {0};
@@ -471,15 +481,15 @@ void byn_main__main(void) {
     byn_err t25 = {0};
     byn_str t26 = {0};
 #line 72 "self-hosting-lambdas.byn"
-    (void)byn_cov[61]++;
+    (void)byn_cov_inc(&byn_cov[61]);
 #line 73 "self-hosting-lambdas.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 73 "self-hosting-lambdas.byn"
     t1 = ((bynt_arr4_main__Token){{((bynt_main__Token){((byn_main_TokenKind)0), INT64_C(0), BYN_STR("x", 1)}), ((bynt_main__Token){((byn_main_TokenKind)2), INT64_C(2), BYN_STR("+", 1)}), ((bynt_main__Token){((byn_main_TokenKind)1), INT64_C(4), BYN_STR("42", 2)}), ((bynt_main__Token){((byn_main_TokenKind)3), INT64_C(6), BYN_STR("", 0)})}});
 #line 73 "self-hosting-lambdas.byn"
     l0_ts = ((bynt_span_main__Token){t1.v, 4});
 #line 79 "self-hosting-lambdas.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 79 "self-hosting-lambdas.byn"
     t2 = byn_main__any(l0_ts, ((bynt_fn1_main__Token_bool){byn_main__main__lambda1, NULL}));
 #line 79 "self-hosting-lambdas.byn"
@@ -493,7 +503,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 80 "self-hosting-lambdas.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 80 "self-hosting-lambdas.byn"
     t3 = byn_main__any(l0_ts, ((bynt_fn1_main__Token_bool){bynh_fnthunk_byn_main__isNumber, NULL}));
 #line 80 "self-hosting-lambdas.byn"
@@ -507,7 +517,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 81 "self-hosting-lambdas.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 81 "self-hosting-lambdas.byn"
     t4 = byn_main__indexWhere(l0_ts, ((bynt_fn1_main__Token_bool){byn_main__main__lambda3, NULL}));
 #line 81 "self-hosting-lambdas.byn"
@@ -521,11 +531,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 82 "self-hosting-lambdas.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 82 "self-hosting-lambdas.byn"
     l5_offset = ((int32_t)2);
 #line 83 "self-hosting-lambdas.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 83 "self-hosting-lambdas.byn"
     t6 = ((bynt_tup1_i32){l5_offset});
 #line 83 "self-hosting-lambdas.byn"
@@ -537,11 +547,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 84 "self-hosting-lambdas.byn"
-    (void)byn_cov[43]++;
+    (void)byn_cov_inc(&byn_cov[43]);
 #line 84 "self-hosting-lambdas.byn"
     l7_wide = ((int32_t)3);
 #line 85 "self-hosting-lambdas.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 85 "self-hosting-lambdas.byn"
     t8 = ((bynt_tup1_i32){l7_wide});
 #line 85 "self-hosting-lambdas.byn"
@@ -553,7 +563,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 86 "self-hosting-lambdas.byn"
-    (void)byn_cov[45]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 86 "self-hosting-lambdas.byn"
     t10 = byn_main__findFrom(l0_ts, ((bynt_fn1_main__Token_bool){bynh_fnthunk_byn_main__isNumber, NULL}));
 #line 86 "self-hosting-lambdas.byn"
@@ -573,7 +583,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 87 "self-hosting-lambdas.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 87 "self-hosting-lambdas.byn"
     t12 = ((bynt_tup1_i32){l5_offset});
 #line 87 "self-hosting-lambdas.byn"
@@ -585,7 +595,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 88 "self-hosting-lambdas.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 88 "self-hosting-lambdas.byn"
     t13 = byn_main__render((*bynh_at_span_main__Token(l0_ts, (int64_t)INT64_C(2), false, byn_file_0, 88)), ((bynt_fn1f_str_str){bynh_fnthunk_byn_main__upper, NULL}), &t14);
 #line 88 "self-hosting-lambdas.byn"
@@ -596,7 +606,7 @@ void byn_main__main(void) {
 #line 88 "self-hosting-lambdas.byn"
     (void)byn_print(((byn_builtin_Stream)0), t14);
 #line 89 "self-hosting-lambdas.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 89 "self-hosting-lambdas.byn"
     t16 = byn_main__render((*bynh_at_span_main__Token(l0_ts, (int64_t)INT64_C(3), false, byn_file_0, 89)), ((bynt_fn1f_str_str){bynh_fnthunk_byn_main__upper, NULL}), &t17);
 #line 89 "self-hosting-lambdas.byn"
@@ -631,15 +641,15 @@ void byn_main__main(void) {
 #line 89 "self-hosting-lambdas.byn"
     l15_r = t17;
 #line 92 "self-hosting-lambdas.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 92 "self-hosting-lambdas.byn"
     (void)byn_print(((byn_builtin_Stream)0), l15_r);
 #line 93 "self-hosting-lambdas.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 93 "self-hosting-lambdas.byn"
     l22_tag = BYN_STR("id", 2);
 #line 94 "self-hosting-lambdas.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 94 "self-hosting-lambdas.byn"
     t24 = (*bynh_at_span_main__Token(l0_ts, (int64_t)INT64_C(0), false, byn_file_0, 94));
 #line 94 "self-hosting-lambdas.byn"
@@ -654,66 +664,66 @@ void byn_main__main(void) {
 #line 94 "self-hosting-lambdas.byn"
     (void)byn_print(((byn_builtin_Stream)0), t26);
 }
-#line 658 "main.c"
+#line 668 "main.c"
 
 bool byn_main__main__lambda1(void* env, bynt_main__Token p_it) {
     (void)env;
 #line 79 "self-hosting-lambdas.byn"
     return (p_it.kind == ((byn_main_TokenKind)2));
 }
-#line 665 "main.c"
+#line 675 "main.c"
 
 bool byn_main__main__lambda2(void* env, bynt_main__Token p_it) {
     (void)env;
 #line 79 "self-hosting-lambdas.byn"
     return (p_it.start > INT64_C(10));
 }
-#line 672 "main.c"
+#line 682 "main.c"
 
 bool byn_main__main__lambda3(void* env, bynt_main__Token p_it) {
     (void)env;
 #line 81 "self-hosting-lambdas.byn"
     return byn_str_eq(p_it.text, BYN_STR("+", 1));
 }
-#line 679 "main.c"
+#line 689 "main.c"
 
 bool byn_main__main__lambda4(void* env, bynt_main__Token p_it) {
     (void)env;
 #line 81 "self-hosting-lambdas.byn"
     return (p_it.kind == ((byn_main_TokenKind)3));
 }
-#line 686 "main.c"
+#line 696 "main.c"
 
 bool byn_main__main__lambda5(void* env, bynt_main__Token p_a, bynt_main__Token p_b) {
 #line 83 "self-hosting-lambdas.byn"
     return (byn_add_i64(p_a.start, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 83) <= p_b.start);
 }
-#line 692 "main.c"
+#line 702 "main.c"
 
 bool byn_main__main__lambda6(void* env, bynt_main__Token p_a, bynt_main__Token p_b) {
 #line 85 "self-hosting-lambdas.byn"
     return (byn_add_i64(p_a.start, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 85) <= p_b.start);
 }
-#line 698 "main.c"
+#line 708 "main.c"
 
 bool byn_main__main__lambda7(void* env, bynt_main__Token p_it) {
 #line 86 "self-hosting-lambdas.byn"
     return (p_it.start == ((int64_t)((bynt_tup1_i32*)env)->item1));
 }
-#line 704 "main.c"
+#line 714 "main.c"
 
 bool byn_main__main__lambda8(void* env, bynt_main__Token p_it) {
     (void)env;
 #line 86 "self-hosting-lambdas.byn"
     return (p_it.start > INT64_C(99));
 }
-#line 711 "main.c"
+#line 721 "main.c"
 
 bool byn_main__main__lambda9(void* env, bynt_main__Token p_t) {
 #line 87 "self-hosting-lambdas.byn"
     return (p_t.start >= ((int64_t)((bynt_tup1_i32*)env)->item1));
 }
-#line 717 "main.c"
+#line 727 "main.c"
 
 byn_err byn_main__main__lambda10(void* env, byn_str p_s, byn_str* byn_out) {
     byn_writer t0 = {0};
@@ -732,7 +742,7 @@ byn_err byn_main__main__lambda10(void* env, byn_str p_s, byn_str* byn_out) {
     *byn_out = byn_strbuf_text(t0);
     return (byn_err){0};
 }
-#line 736 "main.c"
+#line 746 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

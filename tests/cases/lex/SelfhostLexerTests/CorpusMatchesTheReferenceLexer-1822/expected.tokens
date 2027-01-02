@@ -21,7 +21,7 @@
 4:32 ForeachKeyword `foreach`
 4:40 NewKeyword `new`
 4:44 GotoKeyword `goto`
-6:3 EndOfFile
+7:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xAE)
 

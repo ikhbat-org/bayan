@@ -19,29 +19,29 @@
 5:5 Identifier `café`
 5:10 Equals `=`
 5:12 IntegerLiteral `2`
-7:3 Identifier `et`
-7:8 Equals `=`
-7:10 IntegerLiteral `2`
-9:1 Amp `&`
-9:3 AmpAmp `&&`
-9:6 Bar `|`
-9:8 BarBar `||`
-9:11 Caret `^`
-9:13 Tilde `~`
-9:15 Bang `!`
-9:17 Equals `=`
-9:19 EqualsEquals `==`
-9:22 BangEquals `!=`
-9:25 Less `<`
-9:27 LessEquals `<=`
-9:30 Greater `>`
-9:32 GreaterEquals `>=`
-9:35 LessLess `<<`
-9:38 Greater `>`
-9:39 Greater `>`
-9:41 Greater `>`
-9:42 GreaterEquals `>=`
-10:2 EndOfFile
+8:2 Identifier `et`
+8:7 Equals `=`
+8:9 IntegerLiteral `2`
+10:1 Amp `&`
+10:3 AmpAmp `&&`
+10:6 Bar `|`
+10:8 BarBar `||`
+10:11 Caret `^`
+10:13 Tilde `~`
+10:15 Bang `!`
+10:17 Equals `=`
+10:19 EqualsEquals `==`
+10:22 BangEquals `!=`
+10:25 Less `<`
+10:27 LessEquals `<=`
+10:30 Greater `>`
+10:32 GreaterEquals `>=`
+10:35 LessLess `<<`
+10:38 Greater `>`
+10:39 Greater `>`
+10:41 Greater `>`
+10:42 GreaterEquals `>=`
+11:2 EndOfFile
 
 error BYN1043: identifier `fé` is not in Unicode normalization form C
 
@@ -54,20 +54,20 @@ error BYN1043: identifier `fé` is not in Unicode normalization form C
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  7 │ � et � = 2
-    │      ^
+  8 │  et � = 2
+    │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFE)
 
-  8 │ // ok � in colet x� = 1
+  9 │ // ok � in colet x� = 1
     │       ^
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  8 │ // ok � in colet x� = 1
+  9 │ // ok � in colet x� = 1
     │                   ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 8 │ // ok � in colet x� = 1
+    │ 9 │ // ok � in colet x� = 1
     │   │                   -

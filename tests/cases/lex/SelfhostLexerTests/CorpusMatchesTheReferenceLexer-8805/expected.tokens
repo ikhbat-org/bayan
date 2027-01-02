@@ -96,11 +96,11 @@
 5:91 InterpolatedStringEnd `"`
 5:92 InterpolationEnd `}`
 5:93 InterpolatedStringEnd `"`
-7:2 LetKeyword `let`
-7:6 Identifier `x`
-7:9 Equals `=`
-7:11 IntegerLiteral `1`
-10:1 EndOfFile
+8:2 LetKeyword `let`
+8:6 Identifier `x`
+8:9 Equals `=`
+8:11 IntegerLiteral `1`
+11:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
@@ -139,20 +139,20 @@ error BYN1017: interpolated strings are nested too deeply
 
 error BYN1005: bidirectional control character U+2067 is not allowed outside string literals
 
-  7 │  let x� = 1
+  8 │  let x� = 1
     │       ^ invisible character that reorders how the text displays
     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 7 │  let x� = 1
+    │ 8 │  let x� = 1
     │   │       -
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  8 │ �
+  9 │ �
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  9 │ �
-    │ ^
+  10 │ �
+     │ ^

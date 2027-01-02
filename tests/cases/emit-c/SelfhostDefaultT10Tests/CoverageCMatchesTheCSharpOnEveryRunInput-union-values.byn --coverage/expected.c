@@ -78,6 +78,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[13];
 static char* byn_cov_path;
@@ -90,8 +98,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -157,7 +167,7 @@ static void bynh_rel_list_main__Mode(bynt_list_main__Mode* p) {
 byn_str byn_main__describe(byn_main_Mode p_m) {
     byn_str t0 = {0};
 #line 14 "union-values.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 15 "union-values.byn"
     if ((p_m.tag == ((int32_t)1))) {
 #line 15 "union-values.byn"
@@ -192,18 +202,18 @@ switch_end_1:;
 #line 14 "union-values.byn"
     return t0;
 }
-#line 196 "main.c"
+#line 206 "main.c"
 
 void byn_main__show(byn_main_Reply p_r) {
     byn_str l0_to = {0};
 #line 21 "union-values.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 22 "union-values.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 23 "union-values.byn"
     if ((p_r.tag == ((int32_t)200))) {
 #line 24 "union-values.byn"
-        (void)byn_cov[1]++;
+        (void)byn_cov_inc(&byn_cov[1]);
 #line 24 "union-values.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("ok", 2));
 #line 23 "union-values.byn"
@@ -212,7 +222,7 @@ void byn_main__show(byn_main_Reply p_r) {
 #line 25 "union-values.byn"
     if ((p_r.tag == ((int32_t)404))) {
 #line 26 "union-values.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 26 "union-values.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("not found", 9));
 #line 25 "union-values.byn"
@@ -221,7 +231,7 @@ void byn_main__show(byn_main_Reply p_r) {
 #line 27 "union-values.byn"
     if (((p_r.tag == ((int32_t)405)) && ((l0_to = p_r.u.moved.to), true))) {
 #line 28 "union-values.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 28 "union-values.byn"
         {
             uint8_t wb[256];
@@ -236,7 +246,7 @@ void byn_main__show(byn_main_Reply p_r) {
     }
 switch_end_1:;
 }
-#line 240 "main.c"
+#line 250 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Mode l0_modes = {0};
@@ -245,7 +255,7 @@ void byn_main__main(void) {
     bynt_list_main__Mode t3 = {0};
     int64_t t4 = {0};
 #line 32 "union-values.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 32 "union-values.byn"
     t1 = ((bynt_list_main__Mode){NULL, 0, 0, byn_context});
 #line 32 "union-values.byn"
@@ -259,7 +269,7 @@ void byn_main__main(void) {
 #line 32 "union-values.byn"
     l0_modes = t1;
 #line 33 "union-values.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 33 "union-values.byn"
     t3 = l0_modes;
 #line 33 "union-values.byn"
@@ -274,7 +284,7 @@ void byn_main__main(void) {
 #line 33 "union-values.byn"
         l2_m = t3.ptr[t4];
 #line 34 "union-values.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 34 "union-values.byn"
         {
             uint8_t wb[256];
@@ -291,7 +301,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 36 "union-values.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 36 "union-values.byn"
     {
         uint8_t wb[256];
@@ -303,21 +313,21 @@ break_1:;
         byn_w_println(w);
     }
 #line 37 "union-values.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 37 "union-values.byn"
     (void)byn_main__show(((byn_main_Reply){.tag = 200}));
 #line 38 "union-values.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 38 "union-values.byn"
     (void)byn_main__show(((byn_main_Reply){.tag = 404}));
 #line 39 "union-values.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 39 "union-values.byn"
     (void)byn_main__show(((byn_main_Reply){.tag = 405, .u.moved = {BYN_STR("/home", 5)}}));
 #line 32 "union-values.byn"
     bynh_rel_list_main__Mode(&l0_modes);
 }
-#line 321 "main.c"
+#line 331 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

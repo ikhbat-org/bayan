@@ -25,3 +25,12 @@ error BYN1003: unexpected character `\u{7}`
 
   4 │ let Q = � 3
     │         ^
+
+error BYN1043: identifier `eafé` is not in Unicode normalization form C
+
+  5 │  1eafé = 1
+    │   ^^^^^ same letters, different encoding
+    │
+  help: use the composed (NFC) form; identifiers that look the same must be byte-identical
+    │ 5 │  1eafé = 1
+    │   │      +

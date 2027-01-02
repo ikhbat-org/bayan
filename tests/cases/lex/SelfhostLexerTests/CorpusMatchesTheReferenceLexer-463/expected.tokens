@@ -42,7 +42,7 @@
 5:18 Identifier `a`
 6:1 InterpolatedStringStart `$"`
 6:3 InterpolationStart `{`
-8:1 EndOfFile
+9:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
@@ -83,7 +83,7 @@ error BYN1043: identifier `é` is not in Unicode normalization form C
 
 error BYN1013: unterminated string literal
 
-  6 │ $"{ �
+  6 │ $"{ 
     │ ^^ this string never ends
     │
   help: close the `{` and the string

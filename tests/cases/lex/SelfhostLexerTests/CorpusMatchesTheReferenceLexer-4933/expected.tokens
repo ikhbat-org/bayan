@@ -1,5 +1,5 @@
 1:3 RawStringLiteral `""" c"text" u16"wide" "\u{202E} =allowed in strings" "" "\u{48}i"\n 48}i"\n \r  x\u{2067} = 1\n�\n\u{FEFF}\na /* never closed\nlet � = 2\n `
-8:2 EndOfFile
+9:2 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -10,10 +10,10 @@ error BYN1013: unterminated string literal
 
 error BYN1004: source is not valid UTF-8 (byte 0xC3)
 
-  4 │ �
+  5 │ �
     │ ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  7 │ let � = 2
+  8 │ let � = 2
     │     ^

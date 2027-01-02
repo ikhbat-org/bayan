@@ -89,6 +89,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[10];
 static char* byn_cov_path;
@@ -101,8 +109,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -172,11 +182,11 @@ static void bynh_rel_main__Inner(bynt_main__Inner* p) {
 
 bynt_span_str byn_main__pass(bynt_span_str p_s) {
 #line 10 "loop-item-nested-field.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 10 "loop-item-nested-field.byn"
     return p_s;
 }
-#line 180 "main.c"
+#line 190 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
@@ -190,19 +200,19 @@ void byn_main__main(void) {
     bynt_span_str t8 = {0};
     int64_t t9 = {0};
 #line 12 "loop-item-nested-field.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 12 "loop-item-nested-field.byn"
     l0_ps = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 13 "loop-item-nested-field.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 13 "loop-item-nested-field.byn"
     (void)bynh_add_list_str(&l0_ps, BYN_STR("ann", 3));
 #line 14 "loop-item-nested-field.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 14 "loop-item-nested-field.byn"
     l1_xs = ((bynt_list_main__Outer){NULL, 0, 0, byn_context});
 #line 15 "loop-item-nested-field.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 15 "loop-item-nested-field.byn"
     t2 = l0_ps;
 #line 15 "loop-item-nested-field.byn"
@@ -210,11 +220,11 @@ void byn_main__main(void) {
 #line 15 "loop-item-nested-field.byn"
     (void)bynh_add_list_main__Outer(&l1_xs, ((bynt_main__Outer){((bynt_main__Inner){t2})}));
 #line 16 "loop-item-nested-field.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 16 "loop-item-nested-field.byn"
     l3_kept = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 17 "loop-item-nested-field.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 17 "loop-item-nested-field.byn"
     t5 = l1_xs;
 #line 17 "loop-item-nested-field.byn"
@@ -229,7 +239,7 @@ void byn_main__main(void) {
 #line 17 "loop-item-nested-field.byn"
         l4_e = t5.ptr[t6];
 #line 18 "loop-item-nested-field.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 18 "loop-item-nested-field.byn"
         t8 = byn_main__pass(((bynt_span_str){l4_e.a.list.ptr, l4_e.a.list.len}));
 #line 18 "loop-item-nested-field.byn"
@@ -244,7 +254,7 @@ void byn_main__main(void) {
 #line 18 "loop-item-nested-field.byn"
             l7_s = t8.ptr[t9];
 #line 19 "loop-item-nested-field.byn"
-            (void)byn_cov[7]++;
+            (void)byn_cov_inc(&byn_cov[7]);
 #line 19 "loop-item-nested-field.byn"
             (void)bynh_add_list_str(&l3_kept, l7_s);
         continue_4:;
@@ -258,7 +268,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 22 "loop-item-nested-field.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 22 "loop-item-nested-field.byn"
     (void)byn_print(((byn_builtin_Stream)0), (*bynh_at_list_str(l3_kept, (int64_t)INT64_C(0), false, byn_file_0, 22)));
 #line 16 "loop-item-nested-field.byn"
@@ -268,7 +278,7 @@ break_1:;
 #line 12 "loop-item-nested-field.byn"
     bynh_rel_list_str(&l0_ps);
 }
-#line 272 "main.c"
+#line 282 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

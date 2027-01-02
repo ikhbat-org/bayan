@@ -71,6 +71,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[22];
 static char* byn_cov_path;
@@ -83,8 +91,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -137,30 +147,30 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n) {
     bynt_list_i64 t1 = {0};
     bynt_opt_list_i64 t2 = {0};
 #line 2 "move-narrowed.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 3 "move-narrowed.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "move-narrowed.byn"
-    if (((p_n < INT64_C(1)) ? (byn_cov[1]++, true) : (byn_cov[2]++, false))) {
+    if (((p_n < INT64_C(1)) ? (byn_cov_inc(&byn_cov[1]), true) : (byn_cov_inc(&byn_cov[2]), false))) {
 #line 3 "move-narrowed.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 3 "move-narrowed.byn"
         return ((bynt_opt_list_i64){0});
     }
 #line 4 "move-narrowed.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 4 "move-narrowed.byn"
     l0_a = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 5 "move-narrowed.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 5 "move-narrowed.byn"
     (void)bynh_add_list_i64(&l0_a, p_n);
 #line 6 "move-narrowed.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 6 "move-narrowed.byn"
     (void)bynh_add_list_i64(&l0_a, byn_add_i64(p_n, INT64_C(1), byn_file_0, 6));
 #line 7 "move-narrowed.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 7 "move-narrowed.byn"
     t1 = l0_a;
 #line 7 "move-narrowed.byn"
@@ -174,7 +184,7 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n) {
 #line 4 "move-narrowed.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 178 "main.c"
+#line 188 "main.c"
 
 void byn_main__main(void) {
     bynt_opt_list_i64 l0_b = {0};
@@ -184,17 +194,17 @@ void byn_main__main(void) {
     bynt_opt_list_i64 t4 = {0};
     bynt_list_i64 l5_l = {0};
 #line 10 "move-narrowed.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 11 "move-narrowed.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 11 "move-narrowed.byn"
     l0_b = byn_main__make(INT64_C(1));
 #line 12 "move-narrowed.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 12 "move-narrowed.byn"
-    if (((!(!l0_b.has)) ? (byn_cov[10]++, true) : (byn_cov[11]++, false))) {
+    if (((!(!l0_b.has)) ? (byn_cov_inc(&byn_cov[10]), true) : (byn_cov_inc(&byn_cov[11]), false))) {
 #line 13 "move-narrowed.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 13 "move-narrowed.byn"
         t2 = l0_b;
 #line 13 "move-narrowed.byn"
@@ -202,7 +212,7 @@ void byn_main__main(void) {
 #line 13 "move-narrowed.byn"
         l1_c = t2.value;
 #line 14 "move-narrowed.byn"
-        (void)byn_cov[13]++;
+        (void)byn_cov_inc(&byn_cov[13]);
 #line 14 "move-narrowed.byn"
         {
             uint8_t wb[256];
@@ -215,15 +225,15 @@ void byn_main__main(void) {
         bynh_rel_list_i64(&l1_c);
     }
 #line 16 "move-narrowed.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 16 "move-narrowed.byn"
     l3_d = byn_main__make(INT64_C(5));
 #line 17 "move-narrowed.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 17 "move-narrowed.byn"
-    if (((!(!l3_d.has)) ? (byn_cov[16]++, true) : (byn_cov[17]++, false))) {
+    if (((!(!l3_d.has)) ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false))) {
 #line 18 "move-narrowed.byn"
-        (void)byn_cov[18]++;
+        (void)byn_cov_inc(&byn_cov[18]);
 #line 18 "move-narrowed.byn"
         t4 = l3_d;
 #line 18 "move-narrowed.byn"
@@ -233,7 +243,7 @@ void byn_main__main(void) {
 #line 19 "move-narrowed.byn"
             (t4.value) = (bynt_list_i64){0};
 #line 20 "move-narrowed.byn"
-            (void)byn_cov[19]++;
+            (void)byn_cov_inc(&byn_cov[19]);
 #line 20 "move-narrowed.byn"
             {
                 uint8_t wb[256];
@@ -260,7 +270,7 @@ void byn_main__main(void) {
 #line 11 "move-narrowed.byn"
     bynh_rel_opt_list_i64(&l0_b);
 }
-#line 264 "main.c"
+#line 274 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

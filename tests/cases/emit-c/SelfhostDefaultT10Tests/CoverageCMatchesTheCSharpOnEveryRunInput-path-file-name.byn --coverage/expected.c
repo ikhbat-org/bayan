@@ -62,6 +62,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[3];
 static char* byn_cov_path;
@@ -74,8 +82,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -98,18 +108,18 @@ void byn_main__main(void);
 
 byn_str byn_main__name(byn_str p_p) {
 #line 2 "path-file-name.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 2 "path-file-name.byn"
     return byn_path_file_name(p_p, byn_context);
 }
-#line 106 "main.c"
+#line 116 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_p = {0};
     bynt_arr15_str t1 = {0};
     int64_t t2 = {0};
 #line 4 "path-file-name.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 4 "path-file-name.byn"
     t1 = ((bynt_arr15_str){{BYN_STR("/a/b.txt", 8), BYN_STR("a/b", 3), BYN_STR("a//b", 4), BYN_STR("file", 4), BYN_STR("/", 1), BYN_STR("a/", 2), BYN_STR("/a/b/", 5), BYN_STR("", 0), BYN_STR(".", 1), BYN_STR("..", 2), BYN_STR("a/.", 3), BYN_STR("a/..", 4), BYN_STR("/dir/.hidden", 12), BYN_STR("x y/z w.c", 9), BYN_STR("/\303\251/\303\274", 6)}});
 #line 4 "path-file-name.byn"
@@ -124,7 +134,7 @@ void byn_main__main(void) {
 #line 4 "path-file-name.byn"
         l0_p = t1.v[t2];
 #line 5 "path-file-name.byn"
-        (void)byn_cov[1]++;
+        (void)byn_cov_inc(&byn_cov[1]);
 #line 5 "path-file-name.byn"
         {
             uint8_t wb[256];
@@ -143,7 +153,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 147 "main.c"
+#line 157 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

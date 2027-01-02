@@ -63,6 +63,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[10];
 static char* byn_cov_path;
@@ -75,8 +83,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -102,15 +112,15 @@ void byn_main__main(void) {
     bynt_main__Cart l1_large = {0};
     int64_t t2 = {0};
 #line 14 "property-block.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 14 "property-block.byn"
     l0_small = ((bynt_main__Cart){INT64_C(1), INT64_C(2)});
 #line 15 "property-block.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 15 "property-block.byn"
     l1_large = ((bynt_main__Cart){INT64_C(9), INT64_C(9)});
 #line 16 "property-block.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 16 "property-block.byn"
     t2 = byn_main__Cart__get_total(&l0_small);
 #line 16 "property-block.byn"
@@ -124,31 +134,31 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 128 "main.c"
+#line 138 "main.c"
 
 int64_t byn_main__Cart__get_total(bynt_main__Cart* self) {
     int64_t l0_t = {0};
 #line 5 "property-block.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 6 "property-block.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 6 "property-block.byn"
     l0_t = byn_add_i64((*self).a, (*self).b, byn_file_0, 6);
 #line 7 "property-block.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 7 "property-block.byn"
-    if (((l0_t > INT64_C(10)) ? (byn_cov[5]++, true) : (byn_cov[6]++, false))) {
+    if (((l0_t > INT64_C(10)) ? (byn_cov_inc(&byn_cov[5]), true) : (byn_cov_inc(&byn_cov[6]), false))) {
 #line 8 "property-block.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 8 "property-block.byn"
         return INT64_C(10);
     }
 #line 10 "property-block.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "property-block.byn"
     return l0_t;
 }
-#line 152 "main.c"
+#line 162 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

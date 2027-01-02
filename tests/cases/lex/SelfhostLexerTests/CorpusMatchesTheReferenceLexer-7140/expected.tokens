@@ -6,55 +6,55 @@
 1:16 FloatLiteral `6E+2`
 1:21 IntegerLiteral `1`
 1:22 Dot `.`
-1:24 IntegerLiteral `0`
-1:25 NumericSuffix `dec`
-1:29 IntegerLiteral `1`
-1:30 DotDot `..`
-1:32 IntegerLiteral `2`
-1:34 IntegerLiteral `1`
-1:35 DotDotEquals `..=`
-1:38 IntegerLiteral `3`
-1:40 IntegerLiteral `5`
-1:41 NumericSuffix `e`
-1:43 Identifier `x`
-1:44 Dot `.`
-1:45 Identifier `y`
-1:47 FloatLiteral `2.5`
-1:50 NumericSuffix `f`
-3:2 Identifier `ar`
-3:5 Identifier `xs`
-3:7 Colon `:`
-3:9 Identifier `List`
-3:13 Less `<`
-3:14 Identifier `List`
-3:18 Less `<`
-3:19 Identifier `i64`
-3:22 Greater `>`
-3:23 Greater `>`
-4:2 IntegerLiteral `0x`
-5:2 InterpolatedStringStart `$"`
-5:4 InterpolationStart `{`
-5:5 Identifier `a`
-5:7 EndOfFile
+2:1 IntegerLiteral `0`
+2:2 NumericSuffix `dec`
+2:6 IntegerLiteral `1`
+2:7 DotDot `..`
+2:9 IntegerLiteral `2`
+2:11 IntegerLiteral `1`
+2:12 DotDotEquals `..=`
+2:15 IntegerLiteral `3`
+2:17 IntegerLiteral `5`
+2:18 NumericSuffix `e`
+2:20 Identifier `x`
+2:21 Dot `.`
+2:22 Identifier `y`
+2:24 FloatLiteral `2.5`
+2:27 NumericSuffix `f`
+4:2 Identifier `ar`
+4:5 Identifier `xs`
+4:7 Colon `:`
+4:9 Identifier `List`
+4:13 Less `<`
+4:14 Identifier `List`
+4:18 Less `<`
+4:19 Identifier `i64`
+4:22 Greater `>`
+4:23 Greater `>`
+5:2 IntegerLiteral `0x`
+6:2 InterpolatedStringStart `$"`
+6:4 InterpolationStart `{`
+6:5 Identifier `a`
+6:7 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xD9)
 
-  1 │ .14 1e� 2.5e-3 6E+2 1.�0dec 1..2 1..=3 5e x.y 2.5f
+  1 │ .14 1e� 2.5e-3 6E+2 1.
     │       ^
 
 error BYN1003: unexpected character `\`
 
-  3 │ \ar xs: List<List<i64>>
+  4 │ \ar xs: List<List<i64>>
     │ ^
 
 error BYN1033: invalid numeric literal: expected digits after `0x`
 
-  4 │  0x
+  5 │  0x
     │  ^^
 
 error BYN1013: unterminated string literal
 
-  5 │  $"{a 
+  6 │  $"{a 
     │  ^^ this string never ends
     │
   help: close the `{` and the string

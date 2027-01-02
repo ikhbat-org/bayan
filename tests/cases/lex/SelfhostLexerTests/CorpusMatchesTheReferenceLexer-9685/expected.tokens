@@ -40,9 +40,9 @@
 7:68 IntegerLiteral `7`
 7:69 NumericSuffix `l`
     doc `/// Doc line one.`
-9:3 Identifier `t`
-9:7 Identifier `hidde`
-9:13 EndOfFile
+10:2 Identifier `t`
+10:6 Identifier `hidde`
+10:12 EndOfFile
 
 error BYN1016: `}` in an interpolated string must be doubled
 
@@ -83,10 +83,10 @@ error BYN1033: invalid numeric literal: expected digits after `0b`
 
 error BYN1005: bidirectional control character U+202E is not allowed outside string literals
 
-  9 │ � t � hidde 
-    │     ^ invisible character that reorders how the text displays
-    │
+  10 │  t � hidde 
+     │    ^ invisible character that reorders how the text displays
+     │
   help: remove it; bidi controls may only appear inside string literals (Trojan Source,
         CVE-2021-42574)
-    │ 9 │ � t � hidde 
-    │   │     -
+     │ 10 │  t � hidde 
+     │    │    -

@@ -1,0 +1,47 @@
+// EM-M1: Untrusted<T> releases owning payloads across locals, structs, optionals, lists, results, and trustUnchecked.
+union error E1 {
+    bad(List<i64> payload)
+}
+
+struct Holder {
+    Untrusted<List<i64>> items
+}
+
+List<i64> makeList(i64 n) uses alloc {
+    var xs = List<i64>()
+    xs.append(n)
+    xs.append(n + 1)
+    return xs
+}
+
+Text makeText(i64 n) uses alloc {
+    var sb = StrBuf()
+    sb.append($"item-{n}")
+    return sb.toText()
+}
+
+Result<Untrusted<List<i64>>, E1> failUntrusted(i64 n) uses alloc => E1.bad(makeList(n))
+Result<Untrusted<List<i64>>, E1> okUntrusted(i64 n) uses alloc => Untrusted(makeList(n))
+
+i64 exercise(i64 n) uses alloc {
+    let uList = Untrusted(makeList(n))
+    let uText = Untrusted(makeText(n))
+    let h = Holder { items: Untrusted(makeList(n)) }
+    let Untrusted<List<i64>>? opt = Untrusted(makeList(n))
+    var listOfUntrusted = List<Untrusted<List<i64>>>()
+    listOfUntrusted.append(Untrusted(makeList(n)))
+    var results = List<Result<Untrusted<List<i64>>, E1>>()
+    results.append(failUntrusted(n))
+    results.append(okUntrusted(n))
+    let uMove = Untrusted(makeList(n))
+    let trusted = (move uMove).trustUnchecked() because "verified length"
+    return trusted[0] + trusted[1]
+}
+
+void main() uses alloc {
+    var total = 0
+    for i in 0..20 {
+        total += exercise(i)
+    }
+    print($"{total}")
+}

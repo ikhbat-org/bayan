@@ -83,6 +83,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[45];
 static char* byn_cov_path;
@@ -95,8 +103,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -261,11 +271,11 @@ void byn_main__main(void) {
     int64_t t38 = {0};
     int64_t t39 = {0};
 #line 2 "map-many.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "map-many.byn"
     l0_m = ((bynt_map_i64_i64){{.alloc = byn_context}, NULL, NULL});
 #line 3 "map-many.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "map-many.byn"
     t2 = ((int32_t)0);
 #line 3 "map-many.byn"
@@ -280,7 +290,7 @@ void byn_main__main(void) {
 #line 3 "map-many.byn"
         l1_i = t2;
 #line 3 "map-many.byn"
-        (void)byn_cov[2]++;
+        (void)byn_cov_inc(&byn_cov[2]);
 #line 3 "map-many.byn"
         t4 = ((int64_t)l1_i);
 #line 3 "map-many.byn"
@@ -291,7 +301,7 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 4 "map-many.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 4 "map-many.byn"
     {
         uint8_t wb[256];
@@ -302,11 +312,11 @@ break_1:;
         byn_w_println(w);
     }
 #line 5 "map-many.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 5 "map-many.byn"
     l5_ok = true;
 #line 6 "map-many.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 6 "map-many.byn"
     t7 = ((int32_t)0);
 #line 6 "map-many.byn"
@@ -321,11 +331,11 @@ break_1:;
 #line 6 "map-many.byn"
         l6_k = t7;
 #line 8 "map-many.byn"
-        (void)byn_cov[6]++;
+        (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "map-many.byn"
         l9_last = INT64_C(-1);
 #line 9 "map-many.byn"
-        (void)byn_cov[7]++;
+        (void)byn_cov_inc(&byn_cov[7]);
 #line 9 "map-many.byn"
         t11 = ((int32_t)9000);
 #line 9 "map-many.byn"
@@ -340,11 +350,11 @@ break_1:;
 #line 9 "map-many.byn"
             l10_i = t11;
 #line 10 "map-many.byn"
-            (void)byn_cov[8]++;
+            (void)byn_cov_inc(&byn_cov[8]);
 #line 10 "map-many.byn"
-            if (((byn_rem_i32(byn_mul_i32(l10_i, ((int32_t)7), byn_file_0, 10), ((int32_t)1000), byn_file_0, 10) == l6_k) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+            if (((byn_rem_i32(byn_mul_i32(l10_i, ((int32_t)7), byn_file_0, 10), ((int32_t)1000), byn_file_0, 10) == l6_k) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 10 "map-many.byn"
-                (void)byn_cov[11]++;
+                (void)byn_cov_inc(&byn_cov[11]);
 #line 10 "map-many.byn"
                 t13 = ((int64_t)l10_i);
 #line 10 "map-many.byn"
@@ -356,11 +366,11 @@ break_1:;
         }
     break_5:;
 #line 12 "map-many.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 12 "map-many.byn"
-        if (((!(bynh_index_map_i64_i64(l0_m, ((int64_t)l6_k), byn_file_0, 12) == l9_last)) ? (byn_cov[13]++, true) : (byn_cov[14]++, false))) {
+        if (((!(bynh_index_map_i64_i64(l0_m, ((int64_t)l6_k), byn_file_0, 12) == l9_last)) ? (byn_cov_inc(&byn_cov[13]), true) : (byn_cov_inc(&byn_cov[14]), false))) {
 #line 12 "map-many.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
 #line 12 "map-many.byn"
             l5_ok = false;
         }
@@ -370,7 +380,7 @@ break_1:;
     }
 break_3:;
 #line 14 "map-many.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 14 "map-many.byn"
     {
         uint8_t wb[256];
@@ -381,11 +391,11 @@ break_3:;
         byn_w_println(w);
     }
 #line 16 "map-many.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 16 "map-many.byn"
     l14_removed = ((int32_t)0);
 #line 17 "map-many.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 17 "map-many.byn"
     t16 = ((int32_t)0);
 #line 17 "map-many.byn"
@@ -400,11 +410,11 @@ break_3:;
 #line 17 "map-many.byn"
         l15_k = t16;
 #line 18 "map-many.byn"
-        (void)byn_cov[19]++;
+        (void)byn_cov_inc(&byn_cov[19]);
 #line 18 "map-many.byn"
-        if (((((byn_rem_i32(l15_k, ((int32_t)3), byn_file_0, 18) == ((int32_t)0)) ? (byn_cov[22]++, true) : (byn_cov[23]++, false)) && (bynh_remove_map_i64_i64(&l0_m, ((int64_t)l15_k)) ? (byn_cov[24]++, true) : (byn_cov[25]++, false))) ? (byn_cov[20]++, true) : (byn_cov[21]++, false))) {
+        if (((((byn_rem_i32(l15_k, ((int32_t)3), byn_file_0, 18) == ((int32_t)0)) ? (byn_cov_inc(&byn_cov[22]), true) : (byn_cov_inc(&byn_cov[23]), false)) && (bynh_remove_map_i64_i64(&l0_m, ((int64_t)l15_k)) ? (byn_cov_inc(&byn_cov[24]), true) : (byn_cov_inc(&byn_cov[25]), false))) ? (byn_cov_inc(&byn_cov[20]), true) : (byn_cov_inc(&byn_cov[21]), false))) {
 #line 18 "map-many.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
 #line 18 "map-many.byn"
             l14_removed = byn_add_i32(l14_removed, ((int32_t)1), byn_file_0, 18);
         }
@@ -414,7 +424,7 @@ break_3:;
     }
 break_7:;
 #line 20 "map-many.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 20 "map-many.byn"
     {
         uint8_t wb[256];
@@ -427,15 +437,15 @@ break_7:;
         byn_w_println(w);
     }
 #line 21 "map-many.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 21 "map-many.byn"
     l18_seen = ((int32_t)0);
 #line 22 "map-many.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 22 "map-many.byn"
     l19_sum = INT64_C(0);
 #line 23 "map-many.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 23 "map-many.byn"
     t21 = l0_m;
 #line 23 "map-many.byn"
@@ -455,11 +465,11 @@ break_7:;
 #line 23 "map-many.byn"
         l20_e = ((bynt_tup2_i64_i64){t21.keys[t22], t21.vals[t22]});
 #line 24 "map-many.byn"
-        (void)byn_cov[31]++;
+        (void)byn_cov_inc(&byn_cov[31]);
 #line 24 "map-many.byn"
         l18_seen = byn_add_i32(l18_seen, ((int32_t)1), byn_file_0, 24);
 #line 25 "map-many.byn"
-        (void)byn_cov[32]++;
+        (void)byn_cov_inc(&byn_cov[32]);
 #line 25 "map-many.byn"
         l19_sum = byn_add_i64(l19_sum, l20_e.item1, byn_file_0, 25);
     continue_10:;
@@ -468,7 +478,7 @@ break_7:;
     }
 break_9:;
 #line 27 "map-many.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 27 "map-many.byn"
     {
         uint8_t wb[256];
@@ -481,7 +491,7 @@ break_9:;
         byn_w_println(w);
     }
 #line 28 "map-many.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 28 "map-many.byn"
     t23 = bynh_has_map_i64_i64(l0_m, INT64_C(0));
 #line 28 "map-many.byn"
@@ -496,15 +506,15 @@ break_9:;
         byn_w_println(w);
     }
 #line 31 "map-many.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 31 "map-many.byn"
     (*bynh_slot_map_i64_i64(&l0_m, INT64_C(0), ((int64_t){0}))) = INT64_C(42);
 #line 32 "map-many.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 32 "map-many.byn"
     l24_lastKey = INT64_C(-1);
 #line 33 "map-many.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 33 "map-many.byn"
     t26 = l0_m;
 #line 33 "map-many.byn"
@@ -524,7 +534,7 @@ break_9:;
 #line 33 "map-many.byn"
         l25_e = ((bynt_tup2_i64_i64){t26.keys[t27], t26.vals[t27]});
 #line 33 "map-many.byn"
-        (void)byn_cov[38]++;
+        (void)byn_cov_inc(&byn_cov[38]);
 #line 33 "map-many.byn"
         l24_lastKey = l25_e.item1;
     continue_12:;
@@ -533,7 +543,7 @@ break_9:;
     }
 break_11:;
 #line 34 "map-many.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 34 "map-many.byn"
     {
         uint8_t wb[256];
@@ -546,11 +556,11 @@ break_11:;
         byn_w_println(w);
     }
 #line 37 "map-many.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 37 "map-many.byn"
     l28_words = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
 #line 38 "map-many.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 38 "map-many.byn"
     t30 = ((int32_t)0);
 #line 38 "map-many.byn"
@@ -565,7 +575,7 @@ break_11:;
 #line 38 "map-many.byn"
         l29_i = t30;
 #line 39 "map-many.byn"
-        (void)byn_cov[42]++;
+        (void)byn_cov_inc(&byn_cov[42]);
 #line 39 "map-many.byn"
         t33 = byn_strbuf_temp(byn_context);
 #line 39 "map-many.byn"
@@ -583,7 +593,7 @@ break_11:;
 #line 39 "map-many.byn"
         t34 = (t33).alloc == &byn_general ? t33 : (byn_writer){0};
 #line 40 "map-many.byn"
-        (void)byn_cov[43]++;
+        (void)byn_cov_inc(&byn_cov[43]);
 #line 40 "map-many.byn"
         t35 = bynh_try_get_map_str_i64(l28_words, l32_key);
 #line 40 "map-many.byn"
@@ -598,7 +608,7 @@ break_11:;
     }
 break_13:;
 #line 42 "map-many.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 42 "map-many.byn"
     t37 = l28_words.h.live;
 #line 42 "map-many.byn"
@@ -625,7 +635,7 @@ break_13:;
 #line 2 "map-many.byn"
     bynh_rel_map_i64_i64(&l0_m);
 }
-#line 629 "main.c"
+#line 639 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

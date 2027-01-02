@@ -50,3 +50,27 @@ test "parser t29: pattern edges" {
             """
     assert sb.finish() == expected
 }
+
+test "parser fe-l1: blank line inside or/and pattern is rejected outside brackets and allowed inside" {
+    var orAfter = t3ParserOf("bool f(E x) => x is .a or\n\n.b\n")
+    let _ = parseCompilationUnit(ref orAfter)
+    assert orAfter.lexed.diagnostics.length == 1 && orAfter.lexed.diagnostics[0].code == "BYN1300"
+
+    var orBefore = t3ParserOf("bool f(E x) => x is .a\n\nor .b\n")
+    let _ = parseCompilationUnit(ref orBefore)
+    assert orBefore.lexed.diagnostics.length == 1 && orBefore.lexed.diagnostics[0].code == "BYN1300"
+
+    var andAfter = t3ParserOf("bool f(i64 x) => x is > 0 and\n\n< 10\n")
+    let _ = parseCompilationUnit(ref andAfter)
+    assert andAfter.lexed.diagnostics.length == 1 && andAfter.lexed.diagnostics[0].code == "BYN1300"
+
+    var andBefore = t3ParserOf("bool f(i64 x) => x is > 0\n\nand < 10\n")
+    let _ = parseCompilationUnit(ref andBefore)
+    assert andBefore.lexed.diagnostics.length == 1 && andBefore.lexed.diagnostics[0].code == "BYN1300"
+
+    var parenOk = t3ParserOf(
+        "bool f(E x, i64 n) => (x is .a or\n\n.b) && (x is .a\n\nor .b) && (n is > 0 and\n\n< 10) && (n is > 0\n\nand < 10)\n",
+    )
+    let _ = parseCompilationUnit(ref parenOk)
+    assert parenOk.lexed.diagnostics.length == 0
+}

@@ -44,10 +44,7 @@ i64 scanType(ref Parser p, at i64 index) => scanTypeNested(ref p, at: index, nes
 /// scans `=>` as a function type's arrow, and `function` says whether the type scanned is a function type. With
 /// `modifiers` a tuple type whose elements take `ref` or `out` scans too, so `parseType` can name the modifier (BYN1103).
 (i64 end, bool function) scanTypeNested(ref Parser p, at i64 index, bool nested, bool modifiers = false) {
-    if p.scanDepth >= maxScanDepth {
-        p.reportDepthExceeded(at: index)
-        return (end: -1, function: false)
-    }
+    return (end: -1, function: false) if p.scanDepth >= maxScanDepth
     p.scanDepth += 1
     defer {
         p.scanDepth -= 1

@@ -94,7 +94,7 @@
 3:124 InterpolatedStringStart `$"`
 3:126 InterpolationStart `{`
 3:127 StringLiteral `$"{x}"`
-4:2 EndOfFile
+5:1 EndOfFile
 
 error BYN1003: unexpected character `$`
 

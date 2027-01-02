@@ -1107,6 +1107,8 @@ MutantResult? t13CacheLookup(string dir, by string key, for in ExternalSite site
     }
     return null if idx == 0
     let status = t13ParseStatusCode(statusStr) ?? return null
+    // Timeouts depend on transient machine load and baseline timing; never serve them from cache.
+    return null if status is .timeout
     var i64? killedBy = null
     if killerStr.length > 0 {
         killedBy = t9Digits(killerStr, until: 2147483647)
@@ -1118,6 +1120,8 @@ MutantResult? t13CacheLookup(string dir, by string key, for in ExternalSite site
 /// Atomic: the payload goes to a process/random-unique `<key>.tmp-...` file and is renamed over `<key>`, so concurrent writers
 /// do not collide and a reader never sees a torn entry.
 void t13CacheStore(string dir, by string key, for in MutantResult result) uses alloc, clock, fs, random {
+    // Do not cache timeouts: transient load would permanently count surviving mutants as killed.
+    return if result.status is .timeout
     Io.createDirectory(dir) catch return
     let path = Path.combine(dir, key)
     let temp = $"{path}.tmp-{Rt.Internal.processId()}-{Instant.now().nanos}-{Io.monotonicNanos()}-{Io.randomU64()}"

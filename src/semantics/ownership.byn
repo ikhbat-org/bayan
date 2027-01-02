@@ -1587,6 +1587,14 @@ void t24CheckHandler(ref Ctx c, for FuncId fn, at BNode body, bool whole) {
                 if kindOf(t) == .list || kindOf(t) == .map {
                     restricted = "allocation"
                 }
+            case .lambda:
+                if c.bLambdas[i].closure >= 0 {
+                    restricted = "allocation"
+                }
+            case .conversion:
+                if c.bConversions[i].kind == .functionToClosure {
+                    restricted = "allocation"
+                }
             case .local:
                 let l = c.bLocals[i].local
                 let kind = c.locals[l].kind

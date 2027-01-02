@@ -13,11 +13,12 @@ running 2 tests in 1 module
 
 ◆ 1 passed · ✗ 1 failed · 0 pending · #s
   rerun the failure: bayan test --only "spin"
-coverage: lines 1/5 (20%), branches 1/4 (25%), error paths 1/2 (50%)
-  src/app/main.byn: lines 1/5, branches 1/4, error paths 1/2
+coverage: lines 1/5 (20%), branches 1/4 (25%), functions 1/2 (50%), error paths 1/2 (50%)
+  src/app/main.byn: lines 1/5, branches 1/4, functions 1/2, error paths 1/2
 unknown branch: src/app/main.byn:7:16 never false
 unknown branch: src/app/main.byn:8:16 never true
 unknown branch: src/app/main.byn:8:16 never false
+unknown function: src/app/main.byn:20 unused
 unknown error path: src/app/main.byn: f E.b
 == 4 exit 0
 {
@@ -64,6 +65,17 @@ unknown error path: src/app/main.byn: f E.b
           }
         ]
       },
+      "functions": {
+        "covered": 1,
+        "total": 2,
+        "missed": [],
+        "unknown": [
+          {
+            "name": "unused",
+            "line": 20
+          }
+        ]
+      },
       "errorPaths": [
         {
           "function": "f",
@@ -91,6 +103,10 @@ unknown error path: src/app/main.byn: f E.b
     "branches": {
       "covered": 1,
       "total": 4
+    },
+    "functions": {
+      "covered": 1,
+      "total": 2
     },
     "errorPaths": {
       "covered": 1,

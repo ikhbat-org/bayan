@@ -8,12 +8,12 @@
 4:1 CharLiteral `'a'`
 4:5 CharLiteral `'\n'`
 4:10 CharLiteral `'\u{1F60\r0}'`
-4:23 CharLiteral `'\''`
-4:28 CharLiteral `'é'`
-4:32 CharLiteral `'\\'`
-4:37 CharLiteral `'\0'`
-5:1 CharLiteral `'ab'`
-6:1 EndOfFile
+5:5 CharLiteral `'\''`
+5:10 CharLiteral `'é'`
+5:14 CharLiteral `'\\'`
+5:19 CharLiteral `'\0'`
+6:1 CharLiteral `'ab'`
+7:1 EndOfFile
 
 error BYN1013: unterminated string literal
 
@@ -29,21 +29,21 @@ error BYN1003: unexpected character `̈́`
 
 error BYN1025: a char literal holds exactly one Unicode scalar
 
-  4 │ 'a' '\n' '\u{1F60�0}' '\'' 'é' '\\' '\0'
-    │          ^^^^^^^^^^^^
+  4 │ 'a' '\n' '\u{1F60
+    │          ^^^^^^^^
     │
   help: use a string literal ("…") for text
 
 error BYN1014: invalid escape sequence `\u{1F60`
 
-  4 │ 'a' '\n' '\u{1F60�0}' '\'' 'é' '\\' '\0'
+  4 │ 'a' '\n' '\u{1F60
     │           ^^^^^^^
     │
   help: write `\u{` followed by 1–6 hex digits and `}`
 
 error BYN1025: a char literal holds exactly one Unicode scalar
 
-  5 │ 'ab'
+  6 │ 'ab'
     │ ^^^^
     │
   help: use a string literal ("…") for text

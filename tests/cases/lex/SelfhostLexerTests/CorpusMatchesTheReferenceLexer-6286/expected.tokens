@@ -5,25 +5,25 @@
 2:5 Identifier `café`
 2:10 Equals `=`
 2:12 IntegerLiteral `2`
-5:1 InterpolatedStringStart `$"`
-5:3 InterpolationStart `{`
-5:5 Identifier `b`
-6:3 Identifier `ute`
-7:1 ErrorKeyword `error`
-7:7 SetKeyword `set`
-7:12 StructKeyword `struct`
-7:19 UniqueKeyword `unique`
-7:26 UnionKeyword `union`
-7:32 EnumKeyword `enum`
-7:37 FlagsKeyword `flags`
-7:43 OpenKeyword `open`
-7:48 ExtensibleKeyword `extensible`
-7:59 InterfaceKeyword `interface`
-7:69 DelegateKeyword `delegate`
-7:78 ExtensionKeyword `extension`
-7:88 DerivationKeyword `derivation`
-7:99 AttributeKeyword `attribute`
-9:1 EndOfFile
+6:1 InterpolatedStringStart `$"`
+6:3 InterpolationStart `{`
+6:5 Identifier `b`
+7:3 Identifier `ute`
+8:1 ErrorKeyword `error`
+8:7 SetKeyword `set`
+8:12 StructKeyword `struct`
+8:19 UniqueKeyword `unique`
+8:26 UnionKeyword `union`
+8:32 EnumKeyword `enum`
+8:37 FlagsKeyword `flags`
+8:43 OpenKeyword `open`
+8:48 ExtensibleKeyword `extensible`
+8:59 InterfaceKeyword `interface`
+8:69 DelegateKeyword `delegate`
+8:78 ExtensionKeyword `extension`
+8:88 DerivationKeyword `derivation`
+8:99 AttributeKeyword `attribute`
+10:1 EndOfFile
 
 error BYN1043: identifier `café` is not in Unicode normalization form C
 
@@ -36,12 +36,12 @@ error BYN1043: identifier `café` is not in Unicode normalization form C
 
 error BYN1013: unterminated string literal
 
-  5 │ $"{ b
+  6 │ $"{ b
     │ ^^ this string never ends
     │
   help: close the `{` and the string
 
 error BYN1004: source is not valid UTF-8 (byte 0xFF)
 
-  6 │ � ute
+  7 │ � ute
     │ ^

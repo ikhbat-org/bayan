@@ -93,7 +93,7 @@ print("Salam, world!")
 | Rune | `'a'`, `'\n'`, `'\u{1F600}'` | 32-bit scalar; ASCII rune literals narrow to `u8` in comparisons |
 | String | `"text"`, `"""raw multi-line"""` | Stored in `.rodata` |
 | Interpolated | `$"total {x}"`, `$"{n, as: .hex}"` | Allocates, except when passed directly to a formatting sink (`print`, `log`, `panic`, `StrBuf.append`); specs are named arguments in the hole (§16.4) |
-| Bytes | `b"text"` | Bytes, not text (§16.4) |
+| Bytes | `b"text"` | Bytes, not text (§16.4; not in 0.6) |
 | C string | `c"text"` | NUL-terminated, in `.rodata` (not in 0.6) |
 | UTF-16 | `u16"text"` | For Windows `…W` APIs (not in 0.6) |
 | Collection | `[1, 2, 3]`, `[]`, `[..a, ..b, 4]` | Target-typed (§6.3); with no target type, `[1, 2, 3]` is `i32[3]` on the stack |
@@ -103,7 +103,7 @@ print("Salam, world!")
 
 > Round 2 §10, §11: field initialization uses `:`; an empty map is `[]` like every empty collection; untyped literals get a default type. Codes: BYN1841, BYN2426, BYN2427.
 
-> Revision 0003 §3, §4: `b"…"` names bytes as bytes, and `$"…"` allocates unless a formatting sink takes it directly, so the allocation is visible. Codes: none.
+> Revision 0003 §3, §4: `b"…"` (not in 0.6) names bytes as bytes, and `$"…"` allocates unless a formatting sink takes it directly, so the allocation is visible. Codes: none.
 
 An integer literal (or a negated one) that initializes an unannotated `var` takes the type of the variable's first constraining use in the same function, in bind order: an assignment to or from a typed value, a comparison or arithmetic with one, or an argument for a typed parameter. `var i = 0` followed by `while i < xs.length { i += 1 }` makes `i` an `i64`. Literals and other such `var`s do not constrain, so `var n = 0` followed by `n += 1` leaves `n` an `i32`. Only an integer type retypes the variable: when the first use is a float or a string, or there is none, it keeps the literal's default type (`i32` when it fits). A literal that does not fit the inferred type is the usual out-of-range error at the literal (`var n = 300` followed by `let u8 b = n` is BYN2313 on `300`). Bare literals never initialize a unit type or a distinct type (§3.4). `bayan types` shows the resolved types (`docs/typed-dump.md`).
 
@@ -1358,7 +1358,7 @@ void main() {
 
 - Set like `Panic.handler`: only in the **leading statements of the entry `main`**, beside `Panic.handler` in either order, at most once; libraries cannot set it (BYN4603). Its body has the restrictions of a panic handler (BYN4604, BYN4605), and its function may not use `alloc` or `suspend`, declared or inferred (BYN4604): it may make `unsafe` `extern c` calls and write to stderr, and it must be async-signal-safe.
 - It runs **at most once**, whichever comes first: when `main` returns (after `main`'s `defer`s, before the final flush); when `main` fails (after its `defer failing`s, before the error is reported); on a panic (after the `defer panicking` handlers and `Panic.handler`, before the trace and the abort, the memory-limit panic included); on an unclaimed fatal signal (SIGINT, SIGTERM, SIGHUP, SIGQUIT on POSIX; every console control event on Windows).
-- On a POSIX fatal signal the runtime's handler forwards the signal to its child process groups (§13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
+- On a POSIX fatal signal the runtime's handler forwards the signal to its managed child process groups and live `Io.start` children (signaled by pid, since `Io.start` children share the parent's group; §13.7), runs the cleanup in the handler (Q1404), then restores the default disposition and re-raises the signal, so the exit status is the signal's (`128 + n`). An inherited `SIG_IGN` is kept. On Windows the console handler runs it and returns to the default handler.
 - It does not run on SIGKILL, on a raw C `abort()`, or for a signal an open `SignalReceiver` claims (§13.11). A panic inside it aborts at once, without running it again.
 
 > Round 2 §6: `errdefer` becomes `defer failing`, one head verb with participles; panic handlers run in a known order with restrictions that keep a dying process safe. Codes: BYN4805, BYN4503, BYN4505, BYN4604, BYN4605, BYN4603.
@@ -2046,7 +2046,7 @@ public struct Signals {
 - A claimed signal goes only to its receiver: no child forwarding (§13.7), no `Process.cleanup` (§7.6), no exit (Q1405: the receiver takes precedence over forwarding to a running child). Dropping or closing the receiver restores each signal's previous disposition; INT, TERM, HUP and QUIT go back to the runtime's fatal-signal handler while `Process.cleanup` or child forwarding needs it.
 - `.stop` (SIGTSTP) does not stop the process: the program restores the terminal and calls `Signals.stopNow()`, which raises SIGSTOP; SIGCONT then arrives as `.resume`.
 - Delivery is a per-receiver non-blocking self-pipe plus an atomic pending mask, written by the one runtime signal handler. Worker threads keep every signal blocked; children start with default dispositions and an empty mask.
-- Windows: not built yet; `Signals.open` panics (Q1406). The intended mapping: CTRL_C and CTRL_BREAK as `.interrupt`, CLOSE, LOGOFF and SHUTDOWN as `.terminate`; the other cases never fire and `stopNow()` does nothing.
+- Windows (0.6.0, Q1406): `SetConsoleCtrlHandler` maps `CTRL_C_EVENT` and `CTRL_BREAK_EVENT` to `.interrupt`, and `CTRL_CLOSE_EVENT`, `CTRL_LOGOFF_EVENT` and `CTRL_SHUTDOWN_EVENT` to `.terminate` (blocking in the console handler after delivery so the program can handle `.terminate` and exit cleanly); the other cases are accepted and exclusively claimed across open receivers even though console events do not raise them, and `stopNow()` is a no-op.
 
 ## 14. Effects and capabilities
 
@@ -2449,7 +2449,7 @@ let raw = try Base64.decode(text)
 
 `string.fromUtf8`, `try string(bytes)`, `string.tryFrom(bytes)` and `string(bytes, as: .latin1)` are renamed under BYN2801 to the codec forms.
 
-**Literals:** `"…"`, `$"…"`, `b"…"` (bytes), `sql"…"` with `$n`. `html"…"` and interpolating `sql"…{x}…"` stay deferred. A raw multi-line literal is `"""…"""` (§2.3).
+**Literals:** `"…"`, `$"…"`, `b"…"` (bytes; not in 0.6), `sql"…"` with `$n`. `html"…"` and interpolating `sql"…{x}…"` stay deferred. A raw multi-line literal is `"""…"""` (§2.3).
 
 **Culture.**
 - **No ambient culture.** No operation reads a global or per-thread locale; a call's result never depends on the machine.
@@ -2889,10 +2889,10 @@ Owner decisions of 2026-12-10 (rounds 1–3; record: `docs/design/2026-12-10-sto
     - The runtime's operating-system wait (descriptors and timers) runs on a runtime helper thread, which calls
       `host.wake()` when a descriptor is ready, a timer is due, or `byn_sched_wake` is posted. Nobody polls.
 24. Under `Io.Hosted`, and whenever a registration is live, the every-fiber-parked panic of §13.1 does not fire.
-    Rules 23 and 24 are built on POSIX in 0.5.8: `IHost` is the built-in `interface IHost { void wake() }`, the host is
-    an `Owned<dyn IHost>` moved into the runtime and dropped at the block's exit, `Io.turn()` runs at most 64 fibers,
-    and `Io.turn()` outside an `Io.Hosted` block panics; the choices rule 23 leaves open are Q1402. On Windows
-    `Io.Hosted` panics at the block's entry (Q1403).
+    Rules 23 and 24 are built on POSIX in 0.5.8 and on Windows in 0.6.0 (Q1403): `IHost` is the built-in
+    `interface IHost { void wake() }`, the host is an `Owned<dyn IHost>` moved into the runtime and dropped at the
+    block's exit, `Io.turn()` runs at most 64 fibers, and `Io.turn()` outside an `Io.Hosted` block panics; the choices
+    rule 23 leaves open are Q1402.
 
 Limits stated in the spec: a C API with no user-data argument takes only stateless functions (rule 4); a foreign-thread
 API that reports teardown only by destroy-notify cannot be bound (rule 3); a handler cannot be read from safe code

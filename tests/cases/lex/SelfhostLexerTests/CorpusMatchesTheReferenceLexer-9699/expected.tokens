@@ -5,7 +5,7 @@
 2:1 CharLiteral `'\u{202E}'`
 3:3 Identifier `raw`
 3:7 StringLiteral `"quoted"`
-7:1 EndOfFile
+8:1 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xF8)
 

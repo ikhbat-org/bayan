@@ -12,6 +12,15 @@
 3:5 Identifier `c`
 4:1 EndOfFile
 
+error BYN1043: identifier `Å` is not in Unicode normalization form C
+
+  1 │ let afé = 2Å  1
+    │            ^ same letters, different encoding
+    │
+  help: use the composed (NFC) form; identifiers that look the same must be byte-identical
+    │ 1 │ let afé = 2Å  1
+    │   │            +
+
 error BYN1004: source is not valid UTF-8 (byte 0xA7)
 
   2 │ let b �= ` 2

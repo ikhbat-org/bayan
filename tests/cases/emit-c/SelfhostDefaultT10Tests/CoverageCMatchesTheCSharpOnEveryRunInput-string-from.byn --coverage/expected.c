@@ -93,6 +93,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[25];
 static char* byn_cov_path;
@@ -105,8 +113,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -184,21 +194,21 @@ byn_err byn_main__decode(byn_str* byn_out) {
     byn_str t3 = {0};
     byn_str t4 = {0};
 #line 2 "string-from.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 3 "string-from.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "string-from.byn"
     l0_bytes = ((bynt_list_u8){NULL, 0, 0, byn_context});
 #line 4 "string-from.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "string-from.byn"
     (void)bynh_add_list_u8(&l0_bytes, ((uint8_t)104));
 #line 5 "string-from.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 5 "string-from.byn"
     (void)bynh_add_list_u8(&l0_bytes, ((uint8_t)105));
 #line 6 "string-from.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 6 "string-from.byn"
     {
         int64_t detail = 0;
@@ -212,7 +222,7 @@ byn_err byn_main__decode(byn_str* byn_out) {
 #line 6 "string-from.byn"
         if ((t2.code == ((uint32_t)15))) {
 #line 6 "string-from.byn"
-            (void)byn_cov[4]++;
+            (void)byn_cov_inc(&byn_cov[4]);
         }
 #line 6 "string-from.byn"
         return t2;
@@ -220,11 +230,11 @@ byn_err byn_main__decode(byn_str* byn_out) {
 #line 6 "string-from.byn"
     l1_s = t3;
 #line 7 "string-from.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "string-from.byn"
     (void)(l0_bytes.len = 0);
 #line 8 "string-from.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 8 "string-from.byn"
     t4 = l1_s;
 #line 3 "string-from.byn"
@@ -235,7 +245,7 @@ byn_err byn_main__decode(byn_str* byn_out) {
 #line 3 "string-from.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 239 "main.c"
+#line 249 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
@@ -255,13 +265,13 @@ byn_err byn_main__main(void) {
     bynt_opt_str t14 = {0};
     bynt_opt_i64 l15_at = {0};
 #line 11 "string-from.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 12 "string-from.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 12 "string-from.byn"
     l0_hi = ((bynt_arr2_u8){{((uint8_t)104), ((uint8_t)105)}});
 #line 13 "string-from.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 13 "string-from.byn"
     {
         int64_t detail = 0;
@@ -273,7 +283,7 @@ byn_err byn_main__main(void) {
 #line 13 "string-from.byn"
         if ((t1.code == ((uint32_t)15))) {
 #line 13 "string-from.byn"
-            (void)byn_cov[9]++;
+            (void)byn_cov_inc(&byn_cov[9]);
         }
 #line 13 "string-from.byn"
         return t1;
@@ -283,7 +293,7 @@ byn_err byn_main__main(void) {
 #line 13 "string-from.byn"
     byn_str_release(&t2);
 #line 14 "string-from.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 14 "string-from.byn"
     t4 = ((bynt_span_u8){l0_hi.v, 2});
 #line 14 "string-from.byn"
@@ -297,7 +307,7 @@ byn_err byn_main__main(void) {
 #line 14 "string-from.byn"
         if ((t5.code == ((uint32_t)15))) {
 #line 14 "string-from.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
         }
 #line 14 "string-from.byn"
         return t5;
@@ -305,7 +315,7 @@ byn_err byn_main__main(void) {
 #line 14 "string-from.byn"
     l3_empty = t6;
 #line 15 "string-from.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 15 "string-from.byn"
     {
         uint8_t wb[256];
@@ -318,11 +328,11 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 16 "string-from.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 16 "string-from.byn"
     l7_multi = ((bynt_arr9_u8){{((uint8_t)195), ((uint8_t)169), ((uint8_t)226), ((uint8_t)130), ((uint8_t)172), ((uint8_t)240), ((uint8_t)159), ((uint8_t)152), ((uint8_t)128)}});
 #line 17 "string-from.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 17 "string-from.byn"
     {
         int64_t detail = 0;
@@ -334,7 +344,7 @@ byn_err byn_main__main(void) {
 #line 17 "string-from.byn"
         if ((t9.code == ((uint32_t)15))) {
 #line 17 "string-from.byn"
-            (void)byn_cov[15]++;
+            (void)byn_cov_inc(&byn_cov[15]);
         }
 #line 17 "string-from.byn"
         return t9;
@@ -342,7 +352,7 @@ byn_err byn_main__main(void) {
 #line 17 "string-from.byn"
     l8_m = t10;
 #line 18 "string-from.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 18 "string-from.byn"
     {
         uint8_t wb[256];
@@ -355,7 +365,7 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 19 "string-from.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 19 "string-from.byn"
     t11 = byn_main__decode(&t12);
 #line 19 "string-from.byn"
@@ -363,7 +373,7 @@ byn_err byn_main__main(void) {
 #line 19 "string-from.byn"
         if ((t11.code == ((uint32_t)15))) {
 #line 19 "string-from.byn"
-            (void)byn_cov[18]++;
+            (void)byn_cov_inc(&byn_cov[18]);
         }
 #line 19 "string-from.byn"
         return t11;
@@ -371,13 +381,13 @@ byn_err byn_main__main(void) {
 #line 19 "string-from.byn"
     (void)byn_print(((byn_builtin_Stream)0), t12);
 #line 20 "string-from.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 20 "string-from.byn"
     t14 = bynh_utf8_try_decode(((bynt_span_u8){l0_hi.v, 2}));
 #line 20 "string-from.byn"
     l13_t = (t14.has ? t14.value : BYN_STR("none", 4));
 #line 21 "string-from.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 21 "string-from.byn"
     {
         uint8_t wb[256];
@@ -388,11 +398,11 @@ byn_err byn_main__main(void) {
         byn_w_println(w);
     }
 #line 22 "string-from.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 22 "string-from.byn"
     l15_at = bynh_string_invalid_utf8_at(((bynt_span_u8){l7_multi.v, 9}));
 #line 23 "string-from.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 23 "string-from.byn"
     {
         uint8_t wb[256];
@@ -404,7 +414,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 408 "main.c"
+#line 418 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

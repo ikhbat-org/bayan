@@ -40,3 +40,18 @@ test "ltree t29: typeOf and spanOf of lowered nodes" {
     }
     assert spans.finish() == "1+2 3+4 5+6 7+8 9+10 11+12 13+14 15+16 17+18 "
 }
+
+test "ltree t29: Untrusted ownsHeap and verifyOwns recurse into owning payloads (EM-M1)" {
+    let options = T29Options {}
+    var c = semantics.create(from: List<lexer.SourceText>(), at: Path.fullPath("tmp"), by: in options)
+    let uList = semantics.internUntrusted(ref c, by: semantics.internList(ref c, by: semantics.prim(.i64)))
+    let uText = semantics.internUntrusted(ref c, by: semantics.builtinType(.text))
+    let uStrBuf = semantics.internUntrusted(ref c, by: semantics.builtinType(.strBuf))
+    let uInt = semantics.internUntrusted(ref c, by: semantics.prim(.i64))
+    let uFile = semantics.internUntrusted(ref c, by: semantics.builtinType(.file))
+    assert ownsHeap(c, for: uList) && verifyOwns(c, for: uList) && !dropsHandle(c, for: uList)
+    assert ownsHeap(c, for: uText) && verifyOwns(c, for: uText) && !dropsHandle(c, for: uText)
+    assert ownsHeap(c, for: uStrBuf) && verifyOwns(c, for: uStrBuf) && !dropsHandle(c, for: uStrBuf)
+    assert !ownsHeap(c, for: uInt) && !verifyOwns(c, for: uInt) && !dropsHandle(c, for: uInt)
+    assert ownsHeap(c, for: uFile) && verifyOwns(c, for: uFile) && dropsHandle(c, for: uFile)
+}

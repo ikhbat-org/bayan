@@ -368,6 +368,17 @@ BExpr t34Catch(
             } else {
                 variant = ev
             }
+        } else if boundKind(bound) != .errorExpr {
+            let shown = typeDisplay(ref c, by: errType)
+            let help = sets.length > 0 ? $"use an error variant of `{shown}`, or put parentheses around the whole fallback expression" : "use an error variant `Set.variant` as a `catch` filter, or put parentheses around the whole fallback expression"
+            report(
+                ref b,
+                through: ref c,
+                for: .unknownVariant,
+                at: vSpan,
+                by: (t15Text(in c, from: b.file, at: vSpan), shown, "", "", ""),
+                help: help,
+            )
         }
     }
     let resultType = exprType(in c, for: operand)

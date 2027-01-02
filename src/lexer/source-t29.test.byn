@@ -61,3 +61,37 @@ test "lexer low041: a stray continuation byte counts as a column" {
     var source = SourceText.create("t.byn", from: move bytes)
     assert source.getLinePosition(4).column == 5
 }
+
+test "lexer fe-l2: bare CR line endings advance line numbers and preserve CRLF" {
+    var crBytes = List<u8>()
+    for b in "void main() {\r    let a = 1\r    let b = missing\r}".bytes {
+        crBytes.append(b)
+    }
+    var crSource = SourceText.create("cr.byn", from: move crBytes)
+    assert crSource.lineCount() == 4
+    let pos = crSource.getLinePosition(40)
+    assert pos.line == 3 && pos.column == 13
+    let line2 = crSource.getLineSpan(2)
+    assert crSource.getText(line2) == "    let b = missing"
+
+    var mixedBytes = List<u8>()
+    for b in "ab\r\ncd\ref\ngh\r".bytes {
+        mixedBytes.append(b)
+    }
+    var mixed = SourceText.create("mixed.byn", from: move mixedBytes)
+    assert mixed.lineCount() == 5
+    assert mixed.getLinePosition(0).line == 1 && mixed.getLinePosition(0).column == 1
+    assert mixed.getLinePosition(4).line == 2 && mixed.getLinePosition(4).column == 1
+    assert mixed.getLinePosition(7).line == 3 && mixed.getLinePosition(7).column == 1
+    assert mixed.getLinePosition(10).line == 4 && mixed.getLinePosition(10).column == 1
+    let s0 = mixed.getLineSpan(0)
+    let s1 = mixed.getLineSpan(1)
+    let s2 = mixed.getLineSpan(2)
+    let s3 = mixed.getLineSpan(3)
+    let s4 = mixed.getLineSpan(4)
+    assert mixed.getText(s0) == "ab"
+    assert mixed.getText(s1) == "cd"
+    assert mixed.getText(s2) == "ef"
+    assert mixed.getText(s3) == "gh"
+    assert mixed.getText(s4) == ""
+}

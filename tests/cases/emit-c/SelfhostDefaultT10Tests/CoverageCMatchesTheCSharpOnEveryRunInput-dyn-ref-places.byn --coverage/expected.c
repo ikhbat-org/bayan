@@ -80,6 +80,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[25];
 static char* byn_cov_path;
@@ -92,8 +100,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -141,102 +151,102 @@ static int64_t bynh_vt_main__Counter_main__ICounter_get_value(void* self) {
 
 void byn_main__advance(byn_dyn_main__ICounter p_c, int64_t p_step) {
 #line 24 "dyn-ref-places.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 25 "dyn-ref-places.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 25 "dyn-ref-places.byn"
     (void)p_c.vt->bump(p_c.data, p_step);
 #line 26 "dyn-ref-places.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 26 "dyn-ref-places.byn"
     (void)p_c.vt->report(p_c.data);
 }
-#line 155 "main.c"
+#line 165 "main.c"
 
 void byn_main__observe(byn_dyn_main__ICounter p_c) {
 #line 29 "dyn-ref-places.byn"
-    (void)byn_cov[16]++;
+    (void)byn_cov_inc(&byn_cov[16]);
 #line 29 "dyn-ref-places.byn"
     (void)p_c.vt->report(p_c.data);
 }
-#line 163 "main.c"
+#line 173 "main.c"
 
 void byn_main__throughRef(bynt_main__Counter* p_c) {
 #line 31 "dyn-ref-places.byn"
-    (void)byn_cov[17]++;
+    (void)byn_cov_inc(&byn_cov[17]);
 #line 32 "dyn-ref-places.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 32 "dyn-ref-places.byn"
     (void)byn_main__advance(((byn_dyn_main__ICounter){&(*p_c), &bynh_vtab_main__Counter_main__ICounter}), INT64_C(10));
 #line 33 "dyn-ref-places.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 33 "dyn-ref-places.byn"
     (void)byn_main__observe(((byn_dyn_main__ICounter){&(*p_c), &bynh_vtab_main__Counter_main__ICounter}));
 }
-#line 177 "main.c"
+#line 187 "main.c"
 
 byn_dyn_main__ICounter byn_main__pick(bynt_main__Pair* p_p) {
 #line 36 "dyn-ref-places.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 36 "dyn-ref-places.byn"
     return ((byn_dyn_main__ICounter){&(*p_p).right, &bynh_vtab_main__Counter_main__ICounter});
 }
-#line 185 "main.c"
+#line 195 "main.c"
 
 bynt_main__Counter byn_main__make(int64_t p_n) {
 #line 38 "dyn-ref-places.byn"
-    (void)byn_cov[19]++;
+    (void)byn_cov_inc(&byn_cov[19]);
 #line 38 "dyn-ref-places.byn"
     return ((bynt_main__Counter){p_n});
 }
-#line 193 "main.c"
+#line 203 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Pair l0_p = {0};
     byn_dyn_main__ICounter l1_r = {0};
     bynt_main__Counter t2 = {0};
 #line 40 "dyn-ref-places.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 41 "dyn-ref-places.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 41 "dyn-ref-places.byn"
     l0_p = ((bynt_main__Pair){((bynt_main__Counter){INT64_C(1)}), ((bynt_main__Counter){INT64_C(100)})});
 #line 42 "dyn-ref-places.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 42 "dyn-ref-places.byn"
     (void)byn_main__advance(((byn_dyn_main__ICounter){&l0_p.left, &bynh_vtab_main__Counter_main__ICounter}), INT64_C(1));
 #line 43 "dyn-ref-places.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 43 "dyn-ref-places.byn"
     (void)byn_main__advance(((byn_dyn_main__ICounter){&l0_p.right, &bynh_vtab_main__Counter_main__ICounter}), INT64_C(5));
 #line 44 "dyn-ref-places.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 44 "dyn-ref-places.byn"
     (void)byn_main__throughRef(&l0_p.left);
 #line 45 "dyn-ref-places.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 45 "dyn-ref-places.byn"
     l1_r = byn_main__pick(&l0_p);
 #line 46 "dyn-ref-places.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 46 "dyn-ref-places.byn"
     (void)l1_r.vt->bump(l1_r.data, INT64_C(1));
 #line 47 "dyn-ref-places.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 47 "dyn-ref-places.byn"
     (void)byn_main__observe(l1_r);
 #line 48 "dyn-ref-places.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 48 "dyn-ref-places.byn"
     (void)byn_main__Counter__show(&l0_p.left);
 #line 49 "dyn-ref-places.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 49 "dyn-ref-places.byn"
     t2 = byn_main__make(INT64_C(7));
 #line 49 "dyn-ref-places.byn"
     (void)byn_main__observe(((byn_dyn_main__ICounter){&t2, &bynh_vtab_main__Counter_main__ICounter}));
 #line 50 "dyn-ref-places.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 50 "dyn-ref-places.byn"
     {
         uint8_t wb[256];
@@ -249,37 +259,37 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 253 "main.c"
+#line 263 "main.c"
 
 int64_t byn_main__Counter__get_value(bynt_main__Counter* self) {
 #line 10 "dyn-ref-places.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 10 "dyn-ref-places.byn"
     return (*self).n;
 }
-#line 261 "main.c"
+#line 271 "main.c"
 
 void byn_main__Counter__bump(bynt_main__Counter* self, int64_t p_by) {
 #line 12 "dyn-ref-places.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 13 "dyn-ref-places.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 13 "dyn-ref-places.byn"
     (*self).n = byn_add_i64((*self).n, p_by, byn_file_0, 13);
 }
-#line 271 "main.c"
+#line 281 "main.c"
 
 void byn_main__Counter__show(bynt_main__Counter* self) {
 #line 16 "dyn-ref-places.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 16 "dyn-ref-places.byn"
     (void)byn_main__observe(((byn_dyn_main__ICounter){&(*self), &bynh_vtab_main__Counter_main__ICounter}));
 }
-#line 279 "main.c"
+#line 289 "main.c"
 
 void byn_main__Counter__report(bynt_main__Counter* self) {
 #line 4 "dyn-ref-places.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 4 "dyn-ref-places.byn"
     {
         uint8_t wb[256];
@@ -290,7 +300,7 @@ void byn_main__Counter__report(bynt_main__Counter* self) {
         byn_w_println(w);
     }
 }
-#line 294 "main.c"
+#line 304 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

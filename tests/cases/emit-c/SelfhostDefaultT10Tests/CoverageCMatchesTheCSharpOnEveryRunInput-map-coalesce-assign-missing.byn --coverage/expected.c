@@ -70,6 +70,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[6];
 static char* byn_cov_path;
@@ -82,8 +90,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -172,21 +182,21 @@ void byn_main__main(void) {
     bynt_opt_i64 t1 = {0};
     bynt_opt_i64 t2 = {0};
 #line 2 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 2 "map-coalesce-assign-missing.byn"
     l0_m = ((bynt_map_str_opt_i64){{.alloc = byn_context}, NULL, NULL});
 #line 3 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 3 "map-coalesce-assign-missing.byn"
     (*bynh_slot_map_str_opt_i64(&l0_m, BYN_STR("x", 1), ((bynt_opt_i64){0}))) = ((bynt_opt_i64){0});
 #line 4 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 4 "map-coalesce-assign-missing.byn"
     t1 = bynh_index_map_str_opt_i64(l0_m, BYN_STR("x", 1), byn_file_0, 4);
 #line 4 "map-coalesce-assign-missing.byn"
     (*bynh_slot_map_str_opt_i64(&l0_m, BYN_STR("x", 1), ((bynt_opt_i64){0}))) = (t1.has ? t1 : ((bynt_opt_i64){true, INT64_C(2)}));
 #line 5 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 5 "map-coalesce-assign-missing.byn"
     {
         uint8_t wb[256];
@@ -196,19 +206,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 6 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 6 "map-coalesce-assign-missing.byn"
     t2 = bynh_index_map_str_opt_i64(l0_m, BYN_STR("y", 1), byn_file_0, 6);
 #line 6 "map-coalesce-assign-missing.byn"
     (*bynh_slot_map_str_opt_i64(&l0_m, BYN_STR("y", 1), ((bynt_opt_i64){0}))) = (t2.has ? t2 : ((bynt_opt_i64){true, INT64_C(1)}));
 #line 7 "map-coalesce-assign-missing.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 7 "map-coalesce-assign-missing.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
 #line 2 "map-coalesce-assign-missing.byn"
     bynh_rel_map_str_opt_i64(&l0_m);
 }
-#line 212 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

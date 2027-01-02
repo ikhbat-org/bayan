@@ -44,13 +44,13 @@
 5:52 NumericSuffix `KiB`
 5:56 IntegerLiteral `1`
 5:57 NumericSuffix `u`
-5:60 IntegerLiteral `0xFF`
-5:64 NumericSuffix `u`
-5:66 IntegerLiteral `0b1`
-5:69 NumericSuffix `ul`
-5:72 IntegerLiteral `7`
-5:73 NumericSuffix `l`
-6:2 EndOfFile
+6:1 IntegerLiteral `0xFF`
+6:5 NumericSuffix `u`
+6:7 IntegerLiteral `0b1`
+6:10 NumericSuffix `ul`
+6:13 IntegerLiteral `7`
+6:14 NumericSuffix `l`
+7:2 EndOfFile
 
 error BYN1043: identifier `Å` is not in Unicode normalization form C
 

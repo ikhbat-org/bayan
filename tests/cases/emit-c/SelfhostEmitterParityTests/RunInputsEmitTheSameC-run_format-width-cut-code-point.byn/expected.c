@@ -112,7 +112,7 @@ void byn_main__main(void) {
         byn_writer* w = &t3;
         w->file = byn_file_0;
         w->line = 6;
-        { uint8_t sb[1024]; byn_writer sv = {sb, 1024, 0, BYN_WRITE_TRUNCATE, byn_file_0, 6}; byn_writer* sw = &sv; byn_w_str(sw, l1_text); bynh_w_padded(w, (byn_str){sb, sv.len}, 1024, 46u, 0); }
+        bynh_w_padded(w, l1_text, 1024, 46u, 0);
     }
 #line 6 "format-width-cut-code-point.byn"
     l2_cut = byn_strbuf_text(t3);

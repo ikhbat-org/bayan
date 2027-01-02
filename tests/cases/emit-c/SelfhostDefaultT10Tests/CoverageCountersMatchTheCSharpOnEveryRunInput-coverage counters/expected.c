@@ -2060,7 +2060,7 @@ count 34 statements 25 branches 6 errors 0
 32 function generics-functions.byn 19:3 twice - - -
 33 function generics-functions.byn 21:5 countDown - - -
 == generics-types.byn
-count 64 statements 47 branches 3 errors 0
+count 52 statements 47 branches 3 errors 0
 0 line generics-types.byn 57:1 - - - -
 1 line generics-types.byn 58:1 - - - -
 2 line generics-types.byn 59:1 - - - -
@@ -2107,24 +2107,12 @@ count 64 statements 47 branches 3 errors 0
 43 line generics-types.byn 53:18 - - - -
 44 line generics-types.byn 54:5 - - - -
 45 function generics-types.byn 10:10 Pair.formatInto - - -
-46 function generics-types.byn 10:10 Pair.formatInto - - -
-47 function generics-types.byn 14:16 Pair.swap - - -
-48 function generics-types.byn 16:10 Pair.sameFirst - - -
-49 function generics-types.byn 14:16 Pair.swap - - -
-50 function generics-types.byn 16:10 Pair.sameFirst - - -
-51 function generics-types.byn 10:10 Pair.formatInto - - -
-52 function generics-types.byn 10:10 Pair.formatInto - - -
-53 function generics-types.byn 14:16 Pair.swap - - -
-54 function generics-types.byn 16:10 Pair.sameFirst - - -
-55 function generics-types.byn 14:16 Pair.swap - - -
-56 function generics-types.byn 16:10 Pair.sameFirst - - -
-57 function generics-types.byn 49:12 wrap - - -
-58 function generics-types.byn 44:8 show - - -
-59 function generics-types.byn 10:10 Pair.formatInto - - -
-60 function generics-types.byn 14:16 Pair.swap - - -
-61 function generics-types.byn 16:10 Pair.sameFirst - - -
-62 function generics-types.byn 33:10 Box.replace - - -
-63 function generics-types.byn 51:5 total - - -
+46 function generics-types.byn 14:16 Pair.swap - - -
+47 function generics-types.byn 16:10 Pair.sameFirst - - -
+48 function generics-types.byn 49:12 wrap - - -
+49 function generics-types.byn 44:8 show - - -
+50 function generics-types.byn 33:10 Box.replace - - -
+51 function generics-types.byn 51:5 total - - -
 == generics-var-literal-rollback.byn
 count 6 statements 5 branches 0 errors 0
 0 line generics-var-literal-rollback.byn 3:1 - - - -
@@ -2275,14 +2263,13 @@ count 7 statements 2 branches 0 errors 0
 5 function interface-default-bare-name.byn 20:9 Label.area - - -
 6 function interface-default-bare-name.byn 7:9 Sq.twice - - -
 == interface-default-generic.byn
-count 7 statements 4 branches 0 errors 0
+count 6 statements 4 branches 0 errors 0
 0 line interface-default-generic.byn 13:1 - - - -
 1 line interface-default-generic.byn 14:1 - - - -
 2 line interface-default-generic.byn 15:1 - - - -
 3 line interface-default-generic.byn 16:1 - - - -
 4 function interface-default-generic.byn 10:9 Wrapper.area - - -
 5 function interface-default-generic.byn 3:12 Wrapper.describe - - -
-6 function interface-default-generic.byn 10:9 Wrapper.area - - -
 == interface-default-method.byn
 count 10 statements 5 branches 0 errors 0
 0 line interface-default-method.byn 21:1 - - - -

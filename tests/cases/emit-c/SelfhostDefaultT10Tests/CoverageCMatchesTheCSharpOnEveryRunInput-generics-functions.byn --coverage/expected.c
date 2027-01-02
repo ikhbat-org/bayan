@@ -91,6 +91,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[34];
 static char* byn_cov_path;
@@ -103,8 +111,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -189,11 +199,11 @@ void byn_main__main(void) {
     bool t4 = {0};
     bool t5 = {0};
 #line 26 "generics-functions.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 26 "generics-functions.byn"
     l0_one = INT64_C(1);
 #line 27 "generics-functions.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 27 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -203,15 +213,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 28 "generics-functions.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 28 "generics-functions.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__pick__str(BYN_STR("left", 4), BYN_STR("right", 5), false));
 #line 29 "generics-functions.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 29 "generics-functions.byn"
     l1_p = byn_main__pick__main__Point(((bynt_main__Point){INT64_C(1), INT64_C(2)}), ((bynt_main__Point){INT64_C(3), INT64_C(4)}), true);
 #line 30 "generics-functions.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 30 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -221,7 +231,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 31 "generics-functions.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 31 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -231,19 +241,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 33 "generics-functions.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 33 "generics-functions.byn"
     l2_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 34 "generics-functions.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 34 "generics-functions.byn"
     (void)bynh_add_list_i64(&l2_xs, INT64_C(7));
 #line 35 "generics-functions.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 35 "generics-functions.byn"
     (void)bynh_add_list_i64(&l2_xs, INT64_C(8));
 #line 36 "generics-functions.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 36 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -253,11 +263,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 37 "generics-functions.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 37 "generics-functions.byn"
     l3_none = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 38 "generics-functions.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 38 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -267,7 +277,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 40 "generics-functions.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 40 "generics-functions.byn"
     t4 = byn_main__same__i32(((int32_t)1), ((int32_t)1));
 #line 40 "generics-functions.byn"
@@ -285,11 +295,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 41 "generics-functions.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 41 "generics-functions.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__twice__str(BYN_STR("echo", 4), BYN_STR("echo", 4)));
 #line 42 "generics-functions.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 42 "generics-functions.byn"
     {
         uint8_t wb[256];
@@ -303,13 +313,13 @@ void byn_main__main(void) {
 #line 33 "generics-functions.byn"
     bynh_rel_list_i64(&l2_xs);
 }
-#line 307 "main.c"
+#line 317 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
 #line 5 "generics-functions.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 6 "generics-functions.byn"
-    (void)byn_cov[15]++;
+    (void)byn_cov_inc(&byn_cov[15]);
 #line 6 "generics-functions.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -322,47 +332,47 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 326 "main.c"
+#line 336 "main.c"
 
 int64_t byn_main__pick__i64(int64_t p_a, int64_t p_b, bool p_first) {
 #line 10 "generics-functions.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 10 "generics-functions.byn"
-    return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
+    return ((p_first ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false)) ? p_a : p_b);
 }
-#line 334 "main.c"
+#line 344 "main.c"
 
 byn_str byn_main__pick__str(byn_str p_a, byn_str p_b, bool p_first) {
 #line 10 "generics-functions.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 10 "generics-functions.byn"
-    return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
+    return ((p_first ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false)) ? p_a : p_b);
 }
-#line 342 "main.c"
+#line 352 "main.c"
 
 bynt_main__Point byn_main__pick__main__Point(bynt_main__Point p_a, bynt_main__Point p_b, bool p_first) {
 #line 10 "generics-functions.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 10 "generics-functions.byn"
-    return ((p_first ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? p_a : p_b);
+    return ((p_first ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false)) ? p_a : p_b);
 }
-#line 350 "main.c"
+#line 360 "main.c"
 
 byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
     byn_writer t0 = {0};
 #line 12 "generics-functions.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 13 "generics-functions.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 13 "generics-functions.byn"
-    if (((p_xs.len == INT64_C(0)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) {
+    if (((p_xs.len == INT64_C(0)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) {
 #line 13 "generics-functions.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 13 "generics-functions.byn"
         return BYN_STR("null", 4);
     }
 #line 14 "generics-functions.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 14 "generics-functions.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
@@ -375,23 +385,23 @@ byn_str byn_main__first__i64(bynt_span_i64 p_xs) {
 #line 14 "generics-functions.byn"
     return byn_strbuf_text(t0);
 }
-#line 379 "main.c"
+#line 389 "main.c"
 
 byn_str byn_main__first__str(bynt_span_str p_xs) {
     byn_writer t0 = {0};
 #line 12 "generics-functions.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 13 "generics-functions.byn"
-    (void)byn_cov[18]++;
+    (void)byn_cov_inc(&byn_cov[18]);
 #line 13 "generics-functions.byn"
-    if (((p_xs.len == INT64_C(0)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) {
+    if (((p_xs.len == INT64_C(0)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) {
 #line 13 "generics-functions.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 13 "generics-functions.byn"
         return BYN_STR("null", 4);
     }
 #line 14 "generics-functions.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 14 "generics-functions.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 14 "generics-functions.byn"
@@ -404,58 +414,58 @@ byn_str byn_main__first__str(bynt_span_str p_xs) {
 #line 14 "generics-functions.byn"
     return byn_strbuf_text(t0);
 }
-#line 408 "main.c"
+#line 418 "main.c"
 
 bool byn_main__same__i32(int32_t p_a, int32_t p_b) {
 #line 17 "generics-functions.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 17 "generics-functions.byn"
     return (p_a == p_b);
 }
-#line 416 "main.c"
+#line 426 "main.c"
 
 bool byn_main__same__str(byn_str p_a, byn_str p_b) {
 #line 17 "generics-functions.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 17 "generics-functions.byn"
     return byn_str_eq(p_a, p_b);
 }
-#line 424 "main.c"
+#line 434 "main.c"
 
 bool byn_main__same__main__Point(bynt_main__Point p_a, bynt_main__Point p_b) {
 #line 17 "generics-functions.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 17 "generics-functions.byn"
     return bynh_eq_main__Point(p_a, p_b);
 }
-#line 432 "main.c"
+#line 442 "main.c"
 
 byn_str byn_main__twice__str(byn_str p_x, byn_str p_y) {
 #line 19 "generics-functions.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 19 "generics-functions.byn"
     return byn_main__pick__str(p_x, p_y, false);
 }
-#line 440 "main.c"
+#line 450 "main.c"
 
 int64_t byn_main__countDown__str(byn_str p_x, int64_t p_n) {
 #line 21 "generics-functions.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 22 "generics-functions.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 22 "generics-functions.byn"
-    if (((p_n == INT64_C(0)) ? (byn_cov[24]++, true) : (byn_cov[25]++, false))) {
+    if (((p_n == INT64_C(0)) ? (byn_cov_inc(&byn_cov[24]), true) : (byn_cov_inc(&byn_cov[25]), false))) {
 #line 22 "generics-functions.byn"
-        (void)byn_cov[26]++;
+        (void)byn_cov_inc(&byn_cov[26]);
 #line 22 "generics-functions.byn"
         return INT64_C(0);
     }
 #line 23 "generics-functions.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 23 "generics-functions.byn"
     return byn_add_i64(INT64_C(1), byn_main__countDown__str(p_x, byn_sub_i64(p_n, INT64_C(1), byn_file_0, 23)), byn_file_0, 23);
 }
-#line 459 "main.c"
+#line 469 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

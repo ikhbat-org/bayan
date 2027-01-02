@@ -9,63 +9,63 @@
 1:46 PrivateKeyword `private`
 1:54 StaticKeyword `static`
 1:61 Identifier `read`
-1:66 Identifier `nly`
-1:70 RequiredKeyword `required`
-1:79 ConstKeyword `const`
-1:85 LetKeyword `let`
-1:89 VarKeyword `var`
-1:93 EmbedKeyword `embed`
-1:99 ExternKeyword `extern`
-1:106 UnsafeKeyword `unsafe`
+2:1 Identifier `nly`
+2:5 RequiredKeyword `required`
+2:14 ConstKeyword `const`
+2:20 LetKeyword `let`
+2:24 VarKeyword `var`
+2:28 EmbedKeyword `embed`
+2:34 ExternKeyword `extern`
+2:41 UnsafeKeyword `unsafe`
     doc `/// Doc line one.`
-4:1 VarKeyword `var`
-4:5 Identifier `xs`
-4:7 Colon `:`
-4:9 Identifier `List`
-4:13 Less `<`
-4:14 Identifier `List`
-4:18 Less `<`
-4:19 Identifier `i64`
-4:22 Greater `>`
-4:23 Greater `>`
-5:2 EndOfFile
+5:1 VarKeyword `var`
+5:5 Identifier `xs`
+5:7 Colon `:`
+5:9 Identifier `List`
+5:13 Less `<`
+5:14 Identifier `List`
+5:18 Less `<`
+5:19 Identifier `i64`
+5:22 Greater `>`
+5:23 Greater `>`
+6:2 EndOfFile
 
 error BYN1004: source is not valid UTF-8 (byte 0xDC)
 
-  1 │ error set unit distinct type iport �s public private static read�nly required const let var embed extern unsafe
+  1 │ error set unit distinct type iport �s public private static read
     │                                    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF0)
 
-  2 │  �����
+  3 │  �����
     │  ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x9F)
 
-  2 │  �����
+  3 │  �����
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x98)
 
-  2 │  �����
+  3 │  �����
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0xF4)
 
-  2 │  �����
+  3 │  �����
     │   ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x90)
 
-  2 │  �����
+  3 │  �����
     │    ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │  �����
+  3 │  �����
     │     ^
 
 error BYN1004: source is not valid UTF-8 (byte 0x80)
 
-  2 │  �����
+  3 │  �����
     │      ^

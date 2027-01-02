@@ -1,9 +1,9 @@
 1:1 IntegerLiteral `0b__`
-2:3 Identifier `macro`
-2:9 Identifier `select`
-2:16 Identifier `be`
-2:19 Identifier `ome`
-3:1 EndOfFile
+3:1 Identifier `macro`
+3:7 Identifier `select`
+3:14 Identifier `be`
+3:17 Identifier `ome`
+4:1 EndOfFile
 
 error BYN1033: invalid numeric literal: expected digits after `0b`
 
@@ -12,12 +12,12 @@ error BYN1033: invalid numeric literal: expected digits after `0b`
 
 error BYN1044: `macro` is reserved and cannot be used as an identifier
 
-  2 │  �macro select be�ome 
-    │   ^^^^^ reserved for a future version of Bayan
+  3 │ macro select be�ome 
+    │ ^^^^^ reserved for a future version of Bayan
     │
   help: choose another name
 
 error BYN1003: unexpected character `\u{8}`
 
-  2 │  �macro select be�ome 
-    │                  ^
+  3 │ macro select be�ome 
+    │                ^

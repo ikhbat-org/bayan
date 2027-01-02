@@ -107,6 +107,14 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
 static uint64_t byn_cov[45];
 static char* byn_cov_path;
@@ -119,8 +127,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -305,17 +315,17 @@ void byn_main__main(void) {
     int64_t t31 = {0};
     bynt_list_i32 l32_empty = {0};
 #line 2 "list-sort.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 3 "list-sort.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 3 "list-sort.byn"
     l0_xs = ((bynt_list_i64){NULL, 0, 0, byn_context});
 #line 4 "list-sort.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 4 "list-sort.byn"
     l1_seed = INT64_C(7);
 #line 5 "list-sort.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 5 "list-sort.byn"
     t3 = ((int32_t)0);
 #line 5 "list-sort.byn"
@@ -330,13 +340,13 @@ void byn_main__main(void) {
 #line 5 "list-sort.byn"
         l2_i = t3;
 #line 6 "list-sort.byn"
-        (void)byn_cov[3]++;
+        (void)byn_cov_inc(&byn_cov[3]);
 #line 6 "list-sort.byn"
         t5 = byn_rem_i64(byn_add_i64(byn_mul_i64(l1_seed, INT64_C(1103515245), byn_file_0, 6), INT64_C(12345), byn_file_0, 6), INT64_C(2147483648), byn_file_0, 6);
 #line 6 "list-sort.byn"
         l1_seed = t5;
 #line 7 "list-sort.byn"
-        (void)byn_cov[4]++;
+        (void)byn_cov_inc(&byn_cov[4]);
 #line 7 "list-sort.byn"
         (void)bynh_add_list_i64(&l0_xs, byn_rem_i64(l1_seed, INT64_C(50), byn_file_0, 7));
     continue_2:;
@@ -345,15 +355,15 @@ void byn_main__main(void) {
     }
 break_1:;
 #line 9 "list-sort.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 9 "list-sort.byn"
     (void)bynh_sort_list_i64(&l0_xs);
 #line 10 "list-sort.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 10 "list-sort.byn"
     l6_ordered = true;
 #line 11 "list-sort.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 11 "list-sort.byn"
     t8 = INT64_C(1);
 #line 11 "list-sort.byn"
@@ -368,11 +378,11 @@ break_1:;
 #line 11 "list-sort.byn"
         l7_i = t8;
 #line 12 "list-sort.byn"
-        (void)byn_cov[8]++;
+        (void)byn_cov_inc(&byn_cov[8]);
 #line 12 "list-sort.byn"
-        if ((((*bynh_at_list_i64(l0_xs, (int64_t)byn_sub_i64(l7_i, INT64_C(1), byn_file_0, 12), false, byn_file_0, 12)) > (*bynh_at_list_i64(l0_xs, (int64_t)l7_i, false, byn_file_0, 12))) ? (byn_cov[9]++, true) : (byn_cov[10]++, false))) {
+        if ((((*bynh_at_list_i64(l0_xs, (int64_t)byn_sub_i64(l7_i, INT64_C(1), byn_file_0, 12), false, byn_file_0, 12)) > (*bynh_at_list_i64(l0_xs, (int64_t)l7_i, false, byn_file_0, 12))) ? (byn_cov_inc(&byn_cov[9]), true) : (byn_cov_inc(&byn_cov[10]), false))) {
 #line 12 "list-sort.byn"
-            (void)byn_cov[11]++;
+            (void)byn_cov_inc(&byn_cov[11]);
 #line 12 "list-sort.byn"
             l6_ordered = false;
         }
@@ -382,7 +392,7 @@ break_1:;
     }
 break_3:;
 #line 14 "list-sort.byn"
-    (void)byn_cov[12]++;
+    (void)byn_cov_inc(&byn_cov[12]);
 #line 14 "list-sort.byn"
     t10 = l0_xs.len;
 #line 14 "list-sort.byn"
@@ -402,11 +412,11 @@ break_3:;
         byn_w_println(w);
     }
 #line 17 "list-sort.byn"
-    (void)byn_cov[13]++;
+    (void)byn_cov_inc(&byn_cov[13]);
 #line 17 "list-sort.byn"
     l12_zs = ((bynt_list_f64){NULL, 0, 0, byn_context});
 #line 18 "list-sort.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 18 "list-sort.byn"
     t14 = ((int32_t)0);
 #line 18 "list-sort.byn"
@@ -421,24 +431,24 @@ break_3:;
 #line 18 "list-sort.byn"
         l13_i = t14;
 #line 19 "list-sort.byn"
-        (void)byn_cov[15]++;
+        (void)byn_cov_inc(&byn_cov[15]);
 #line 19 "list-sort.byn"
-        (void)bynh_add_list_f64(&l12_zs, (((byn_rem_i32(l13_i, ((int32_t)3), byn_file_0, 19) == ((int32_t)0)) ? (byn_cov[16]++, true) : (byn_cov[17]++, false)) ? (1.5) : (((byn_rem_i32(l13_i, ((int32_t)3), byn_file_0, 19) == ((int32_t)1)) ? (byn_cov[18]++, true) : (byn_cov[19]++, false)) ? (0.0) : (-0.0))));
+        (void)bynh_add_list_f64(&l12_zs, (((byn_rem_i32(l13_i, ((int32_t)3), byn_file_0, 19) == ((int32_t)0)) ? (byn_cov_inc(&byn_cov[16]), true) : (byn_cov_inc(&byn_cov[17]), false)) ? (1.5) : (((byn_rem_i32(l13_i, ((int32_t)3), byn_file_0, 19) == ((int32_t)1)) ? (byn_cov_inc(&byn_cov[18]), true) : (byn_cov_inc(&byn_cov[19]), false)) ? (0.0) : (-0.0))));
     continue_6:;
 #line 18 "list-sort.byn"
         t14 = byn_addw_i32(t14, ((int32_t)1));
     }
 break_5:;
 #line 21 "list-sort.byn"
-    (void)byn_cov[20]++;
+    (void)byn_cov_inc(&byn_cov[20]);
 #line 21 "list-sort.byn"
     (void)bynh_sort_list_f64(&l12_zs);
 #line 22 "list-sort.byn"
-    (void)byn_cov[21]++;
+    (void)byn_cov_inc(&byn_cov[21]);
 #line 22 "list-sort.byn"
     l16_line = byn_strbuf_grow(byn_context);
 #line 23 "list-sort.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 23 "list-sort.byn"
     t18 = l12_zs;
 #line 23 "list-sort.byn"
@@ -453,11 +463,11 @@ break_5:;
 #line 23 "list-sort.byn"
         l17_z = t18.ptr[t19];
 #line 23 "list-sort.byn"
-        (void)byn_cov[23]++;
+        (void)byn_cov_inc(&byn_cov[23]);
 #line 23 "list-sort.byn"
-        if (((l17_z == (0.0)) ? (byn_cov[24]++, true) : (byn_cov[25]++, false))) {
+        if (((l17_z == (0.0)) ? (byn_cov_inc(&byn_cov[24]), true) : (byn_cov_inc(&byn_cov[25]), false))) {
 #line 23 "list-sort.byn"
-            (void)byn_cov[26]++;
+            (void)byn_cov_inc(&byn_cov[26]);
 #line 23 "list-sort.byn"
             {
                 byn_writer* w = &l16_line;
@@ -473,15 +483,15 @@ break_5:;
     }
 break_7:;
 #line 24 "list-sort.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 24 "list-sort.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l16_line));
 #line 26 "list-sort.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 26 "list-sort.byn"
     l20_names = ((bynt_list_str){NULL, 0, 0, byn_context});
 #line 27 "list-sort.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 27 "list-sort.byn"
     t22 = ((bynt_arr5_str){{BYN_STR("pear", 4), BYN_STR("apple", 5), BYN_STR("fig", 3), BYN_STR("Apple", 5), BYN_STR("apple", 5)}});
 #line 27 "list-sort.byn"
@@ -496,7 +506,7 @@ break_7:;
 #line 27 "list-sort.byn"
         l21_n = t22.v[t23];
 #line 27 "list-sort.byn"
-        (void)byn_cov[30]++;
+        (void)byn_cov_inc(&byn_cov[30]);
 #line 27 "list-sort.byn"
         (void)bynh_add_list_str(&l20_names, l21_n);
     continue_10:;
@@ -505,15 +515,15 @@ break_7:;
     }
 break_9:;
 #line 28 "list-sort.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 28 "list-sort.byn"
     (void)bynh_sort_list_str(&l20_names);
 #line 29 "list-sort.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 29 "list-sort.byn"
     l24_words = byn_strbuf_grow(byn_context);
 #line 30 "list-sort.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 30 "list-sort.byn"
     t26 = l20_names;
 #line 30 "list-sort.byn"
@@ -528,7 +538,7 @@ break_9:;
 #line 30 "list-sort.byn"
         l25_n = t26.ptr[t27];
 #line 30 "list-sort.byn"
-        (void)byn_cov[34]++;
+        (void)byn_cov_inc(&byn_cov[34]);
 #line 30 "list-sort.byn"
         {
             byn_writer* w = &l24_words;
@@ -543,15 +553,15 @@ break_9:;
     }
 break_11:;
 #line 31 "list-sort.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 31 "list-sort.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_strbuf_str(l24_words));
 #line 32 "list-sort.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 32 "list-sort.byn"
     l28_runes = ((bynt_list_rune){NULL, 0, 0, byn_context});
 #line 33 "list-sort.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 33 "list-sort.byn"
     t30 = ((bynt_arr3_rune){{UINT32_C(99), UINT32_C(97), UINT32_C(98)}});
 #line 33 "list-sort.byn"
@@ -566,7 +576,7 @@ break_11:;
 #line 33 "list-sort.byn"
         l29_r = t30.v[t31];
 #line 33 "list-sort.byn"
-        (void)byn_cov[38]++;
+        (void)byn_cov_inc(&byn_cov[38]);
 #line 33 "list-sort.byn"
         (void)bynh_add_list_rune(&l28_runes, l29_r);
     continue_14:;
@@ -575,11 +585,11 @@ break_11:;
     }
 break_13:;
 #line 34 "list-sort.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 34 "list-sort.byn"
     (void)bynh_sort_list_rune(&l28_runes);
 #line 35 "list-sort.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 35 "list-sort.byn"
     {
         uint8_t wb[256];
@@ -591,15 +601,15 @@ break_13:;
         byn_w_println(w);
     }
 #line 36 "list-sort.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 36 "list-sort.byn"
     l32_empty = ((bynt_list_i32){NULL, 0, 0, byn_context});
 #line 37 "list-sort.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 37 "list-sort.byn"
     (void)bynh_sort_list_i32(&l32_empty);
 #line 38 "list-sort.byn"
-    (void)byn_cov[43]++;
+    (void)byn_cov_inc(&byn_cov[43]);
 #line 38 "list-sort.byn"
     {
         uint8_t wb[256];
@@ -624,7 +634,7 @@ break_13:;
 #line 3 "list-sort.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 628 "main.c"
+#line 638 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

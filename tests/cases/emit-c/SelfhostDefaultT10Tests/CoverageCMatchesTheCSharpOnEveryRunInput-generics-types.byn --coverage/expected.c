@@ -183,8 +183,16 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #include <unistd.h>
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+static inline void byn_cov_inc(uint64_t* p) { (void)_InterlockedIncrement64((volatile __int64*)p); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return (uint64_t)_InterlockedCompareExchange64((volatile __int64*)p, 0, 0); }
+#else
+static inline void byn_cov_inc(uint64_t* p) { (void)__atomic_fetch_add(p, 1, __ATOMIC_RELAXED); }
+static inline uint64_t byn_cov_load(uint64_t* p) { return __atomic_load_n(p, __ATOMIC_RELAXED); }
+#endif
 
-static uint64_t byn_cov[64];
+static uint64_t byn_cov[52];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -195,8 +203,10 @@ static void byn_cov_write(void) {
     free(path);
     if (f == NULL) return;
     fputs("bayan-coverage 1\n", f);
-    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++)
-        if (byn_cov[i] != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)byn_cov[i]);
+    for (size_t i = 0; i < sizeof byn_cov / sizeof byn_cov[0]; i++) {
+        uint64_t n = byn_cov_load(&byn_cov[i]);
+        if (n != 0) fprintf(f, "%llu %llu\n", (unsigned long long)i, (unsigned long long)n);
+    }
     fclose(f);
 }
 
@@ -407,15 +417,15 @@ void byn_main__main(void) {
     bynt_main__Slot__i64 l21_empty = {0};
     bynt_main__Slot__str l22_full = {0};
 #line 57 "generics-types.byn"
-    (void)byn_cov[0]++;
+    (void)byn_cov_inc(&byn_cov[0]);
 #line 57 "generics-types.byn"
     l0_p = ((bynt_main__Pair__i64__str){INT64_C(1), BYN_STR("x", 1)});
 #line 58 "generics-types.byn"
-    (void)byn_cov[1]++;
+    (void)byn_cov_inc(&byn_cov[1]);
 #line 58 "generics-types.byn"
     l1_q = byn_main__Pair__i64__str__swap(&l0_p, l0_p.b, l0_p.a);
 #line 59 "generics-types.byn"
-    (void)byn_cov[2]++;
+    (void)byn_cov_inc(&byn_cov[2]);
 #line 59 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -431,7 +441,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 60 "generics-types.byn"
-    (void)byn_cov[3]++;
+    (void)byn_cov_inc(&byn_cov[3]);
 #line 60 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -443,11 +453,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 61 "generics-types.byn"
-    (void)byn_cov[4]++;
+    (void)byn_cov_inc(&byn_cov[4]);
 #line 61 "generics-types.byn"
     l2_flag = ((bynt_main__Pair__main__Suit__bool){((byn_main_Suit)1), true});
 #line 62 "generics-types.byn"
-    (void)byn_cov[5]++;
+    (void)byn_cov_inc(&byn_cov[5]);
 #line 62 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -457,19 +467,19 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 64 "generics-types.byn"
-    (void)byn_cov[6]++;
+    (void)byn_cov_inc(&byn_cov[6]);
 #line 64 "generics-types.byn"
     l3_some = ((byn_main_Option2__i64){.tag = 0, .u.some = {INT64_C(5)}});
 #line 65 "generics-types.byn"
-    (void)byn_cov[7]++;
+    (void)byn_cov_inc(&byn_cov[7]);
 #line 65 "generics-types.byn"
     l4_nothing = ((byn_main_Option2__i64){.tag = 1});
 #line 66 "generics-types.byn"
-    (void)byn_cov[8]++;
+    (void)byn_cov_inc(&byn_cov[8]);
 #line 66 "generics-types.byn"
     l5_word = byn_main__wrap__str(BYN_STR("hi", 2));
 #line 67 "generics-types.byn"
-    (void)byn_cov[9]++;
+    (void)byn_cov_inc(&byn_cov[9]);
 #line 67 "generics-types.byn"
     t6 = byn_main__show__i64(l3_some);
 #line 67 "generics-types.byn"
@@ -489,7 +499,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 68 "generics-types.byn"
-    (void)byn_cov[10]++;
+    (void)byn_cov_inc(&byn_cov[10]);
 #line 68 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -501,11 +511,11 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 #line 69 "generics-types.byn"
-    (void)byn_cov[11]++;
+    (void)byn_cov_inc(&byn_cov[11]);
 #line 70 "generics-types.byn"
     if (((l5_word.tag == ((int32_t)0)) && ((l8_w = l5_word.u.some.v), true))) {
 #line 71 "generics-types.byn"
-        (void)byn_cov[12]++;
+        (void)byn_cov_inc(&byn_cov[12]);
 #line 71 "generics-types.byn"
         {
             uint8_t wb[256];
@@ -521,7 +531,7 @@ void byn_main__main(void) {
 #line 72 "generics-types.byn"
     if ((l5_word.tag == ((int32_t)1))) {
 #line 73 "generics-types.byn"
-        (void)byn_cov[13]++;
+        (void)byn_cov_inc(&byn_cov[13]);
 #line 73 "generics-types.byn"
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("matched nothing", 15));
 #line 72 "generics-types.byn"
@@ -529,11 +539,11 @@ void byn_main__main(void) {
     }
 switch_end_1:;
 #line 75 "generics-types.byn"
-    (void)byn_cov[14]++;
+    (void)byn_cov_inc(&byn_cov[14]);
 #line 75 "generics-types.byn"
-    if ((((((l3_some.tag == ((int32_t)0)) && ((l9_n = l3_some.u.some.v), true)) ? (byn_cov[17]++, true) : (byn_cov[18]++, false)) && ((l9_n > INT64_C(3)) ? (byn_cov[19]++, true) : (byn_cov[20]++, false))) ? (byn_cov[15]++, true) : (byn_cov[16]++, false))) {
+    if ((((((l3_some.tag == ((int32_t)0)) && ((l9_n = l3_some.u.some.v), true)) ? (byn_cov_inc(&byn_cov[17]), true) : (byn_cov_inc(&byn_cov[18]), false)) && ((l9_n > INT64_C(3)) ? (byn_cov_inc(&byn_cov[19]), true) : (byn_cov_inc(&byn_cov[20]), false))) ? (byn_cov_inc(&byn_cov[15]), true) : (byn_cov_inc(&byn_cov[16]), false))) {
 #line 75 "generics-types.byn"
-        (void)byn_cov[21]++;
+        (void)byn_cov_inc(&byn_cov[21]);
 #line 75 "generics-types.byn"
         {
             uint8_t wb[256];
@@ -545,11 +555,11 @@ switch_end_1:;
         }
     }
 #line 77 "generics-types.byn"
-    (void)byn_cov[22]++;
+    (void)byn_cov_inc(&byn_cov[22]);
 #line 77 "generics-types.byn"
     l10_t = ((byn_main_Tree__i64){.tag = 1, .u.node = {((bynt_main__Pair__i64__i64){INT64_C(1), INT64_C(2)})}});
 #line 78 "generics-types.byn"
-    (void)byn_cov[23]++;
+    (void)byn_cov_inc(&byn_cov[23]);
 #line 79 "generics-types.byn"
     if (((l10_t.tag == ((int32_t)0)) && ((l13_v = l10_t.u.leaf.v), true))) {
 #line 79 "generics-types.byn"
@@ -592,23 +602,23 @@ switch_end_2:;
 #line 78 "generics-types.byn"
     l11_text = t12;
 #line 82 "generics-types.byn"
-    (void)byn_cov[24]++;
+    (void)byn_cov_inc(&byn_cov[24]);
 #line 82 "generics-types.byn"
     (void)byn_print(((byn_builtin_Stream)0), l11_text);
 #line 84 "generics-types.byn"
-    (void)byn_cov[25]++;
+    (void)byn_cov_inc(&byn_cov[25]);
 #line 84 "generics-types.byn"
     l17_box = ((bynt_main__Box__str){BYN_STR("a", 1), ((bynt_list_str){NULL, 0, 0, byn_context})});
 #line 85 "generics-types.byn"
-    (void)byn_cov[26]++;
+    (void)byn_cov_inc(&byn_cov[26]);
 #line 85 "generics-types.byn"
     (void)byn_main__Box__str__replace(&l17_box, l17_box.value, BYN_STR("b", 1));
 #line 86 "generics-types.byn"
-    (void)byn_cov[27]++;
+    (void)byn_cov_inc(&byn_cov[27]);
 #line 86 "generics-types.byn"
     (void)byn_main__Box__str__replace(&l17_box, l17_box.value, BYN_STR("c", 1));
 #line 87 "generics-types.byn"
-    (void)byn_cov[28]++;
+    (void)byn_cov_inc(&byn_cov[28]);
 #line 87 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -620,27 +630,27 @@ switch_end_2:;
         byn_w_println(w);
     }
 #line 89 "generics-types.byn"
-    (void)byn_cov[29]++;
+    (void)byn_cov_inc(&byn_cov[29]);
 #line 89 "generics-types.byn"
     l18_bySuit = ((bynt_map_main__Suit_i64){{.alloc = byn_context}, NULL, NULL});
 #line 90 "generics-types.byn"
-    (void)byn_cov[30]++;
+    (void)byn_cov_inc(&byn_cov[30]);
 #line 90 "generics-types.byn"
     (*bynh_slot_map_main__Suit_i64(&l18_bySuit, ((byn_main_Suit)0), ((int64_t){0}))) = INT64_C(2);
 #line 91 "generics-types.byn"
-    (void)byn_cov[31]++;
+    (void)byn_cov_inc(&byn_cov[31]);
 #line 91 "generics-types.byn"
     (*bynh_slot_map_main__Suit_i64(&l18_bySuit, ((byn_main_Suit)1), ((int64_t){0}))) = INT64_C(3);
 #line 92 "generics-types.byn"
-    (void)byn_cov[32]++;
+    (void)byn_cov_inc(&byn_cov[32]);
 #line 92 "generics-types.byn"
     l19_byName = ((bynt_map_str_i64){{.alloc = byn_context}, NULL, NULL});
 #line 93 "generics-types.byn"
-    (void)byn_cov[33]++;
+    (void)byn_cov_inc(&byn_cov[33]);
 #line 93 "generics-types.byn"
     (*bynh_slot_map_str_i64(&l19_byName, BYN_STR("x", 1), ((int64_t){0}))) = INT64_C(10);
 #line 94 "generics-types.byn"
-    (void)byn_cov[34]++;
+    (void)byn_cov_inc(&byn_cov[34]);
 #line 94 "generics-types.byn"
     t20 = byn_main__total__main__Suit(l18_bySuit);
 #line 94 "generics-types.byn"
@@ -654,15 +664,15 @@ switch_end_2:;
         byn_w_println(w);
     }
 #line 96 "generics-types.byn"
-    (void)byn_cov[35]++;
+    (void)byn_cov_inc(&byn_cov[35]);
 #line 96 "generics-types.byn"
     l21_empty = ((bynt_main__Slot__i64){((bynt_opt_i64){0}), INT64_C(0)});
 #line 97 "generics-types.byn"
-    (void)byn_cov[36]++;
+    (void)byn_cov_inc(&byn_cov[36]);
 #line 97 "generics-types.byn"
     l22_full = ((bynt_main__Slot__str){((bynt_opt_str){true, BYN_STR("s", 1)}), INT64_C(0)});
 #line 98 "generics-types.byn"
-    (void)byn_cov[37]++;
+    (void)byn_cov_inc(&byn_cov[37]);
 #line 98 "generics-types.byn"
     {
         uint8_t wb[256];
@@ -682,13 +692,13 @@ switch_end_2:;
 #line 84 "generics-types.byn"
     bynh_rel_main__Box__str(&l17_box);
 }
-#line 686 "main.c"
+#line 696 "main.c"
 
 void byn_main__Pair__i64__str__formatInto(bynt_main__Pair__i64__str* self, byn_writer* p_sb) {
 #line 10 "generics-types.byn"
-    (void)byn_cov[45]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 11 "generics-types.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 11 "generics-types.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -701,13 +711,13 @@ void byn_main__Pair__i64__str__formatInto(bynt_main__Pair__i64__str* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 705 "main.c"
+#line 715 "main.c"
 
 void byn_main__Pair__str__i64__formatInto(bynt_main__Pair__str__i64* self, byn_writer* p_sb) {
 #line 10 "generics-types.byn"
-    (void)byn_cov[46]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 11 "generics-types.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 11 "generics-types.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -720,45 +730,45 @@ void byn_main__Pair__str__i64__formatInto(bynt_main__Pair__str__i64* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 724 "main.c"
+#line 734 "main.c"
 
 bynt_main__Pair__i64__str byn_main__Pair__str__i64__swap(bynt_main__Pair__str__i64* self, int64_t p_first, byn_str p_second) {
 #line 14 "generics-types.byn"
-    (void)byn_cov[47]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__i64__str){p_first, p_second});
 }
-#line 732 "main.c"
+#line 742 "main.c"
 
 bool byn_main__Pair__str__i64__sameFirst(bynt_main__Pair__str__i64* self, bynt_main__Pair__str__i64 p_other) {
 #line 16 "generics-types.byn"
-    (void)byn_cov[48]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 16 "generics-types.byn"
     return byn_str_eq((*self).a, p_other.a);
 }
-#line 740 "main.c"
+#line 750 "main.c"
 
 bynt_main__Pair__str__i64 byn_main__Pair__i64__str__swap(bynt_main__Pair__i64__str* self, byn_str p_first, int64_t p_second) {
 #line 14 "generics-types.byn"
-    (void)byn_cov[49]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__str__i64){p_first, p_second});
 }
-#line 748 "main.c"
+#line 758 "main.c"
 
 bool byn_main__Pair__i64__str__sameFirst(bynt_main__Pair__i64__str* self, bynt_main__Pair__i64__str p_other) {
 #line 16 "generics-types.byn"
-    (void)byn_cov[50]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 756 "main.c"
+#line 766 "main.c"
 
 void byn_main__Pair__main__Suit__bool__formatInto(bynt_main__Pair__main__Suit__bool* self, byn_writer* p_sb) {
 #line 10 "generics-types.byn"
-    (void)byn_cov[51]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 11 "generics-types.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 11 "generics-types.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -771,13 +781,13 @@ void byn_main__Pair__main__Suit__bool__formatInto(bynt_main__Pair__main__Suit__b
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 775 "main.c"
+#line 785 "main.c"
 
 void byn_main__Pair__bool__main__Suit__formatInto(bynt_main__Pair__bool__main__Suit* self, byn_writer* p_sb) {
 #line 10 "generics-types.byn"
-    (void)byn_cov[52]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 11 "generics-types.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 11 "generics-types.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -790,54 +800,54 @@ void byn_main__Pair__bool__main__Suit__formatInto(bynt_main__Pair__bool__main__S
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 794 "main.c"
+#line 804 "main.c"
 
 bynt_main__Pair__main__Suit__bool byn_main__Pair__bool__main__Suit__swap(bynt_main__Pair__bool__main__Suit* self, byn_main_Suit p_first, bool p_second) {
 #line 14 "generics-types.byn"
-    (void)byn_cov[53]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__main__Suit__bool){p_first, p_second});
 }
-#line 802 "main.c"
+#line 812 "main.c"
 
 bool byn_main__Pair__bool__main__Suit__sameFirst(bynt_main__Pair__bool__main__Suit* self, bynt_main__Pair__bool__main__Suit p_other) {
 #line 16 "generics-types.byn"
-    (void)byn_cov[54]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 810 "main.c"
+#line 820 "main.c"
 
 bynt_main__Pair__bool__main__Suit byn_main__Pair__main__Suit__bool__swap(bynt_main__Pair__main__Suit__bool* self, bool p_first, byn_main_Suit p_second) {
 #line 14 "generics-types.byn"
-    (void)byn_cov[55]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__bool__main__Suit){p_first, p_second});
 }
-#line 818 "main.c"
+#line 828 "main.c"
 
 bool byn_main__Pair__main__Suit__bool__sameFirst(bynt_main__Pair__main__Suit__bool* self, bynt_main__Pair__main__Suit__bool p_other) {
 #line 16 "generics-types.byn"
-    (void)byn_cov[56]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 826 "main.c"
+#line 836 "main.c"
 
 byn_main_Option2__str byn_main__wrap__str(byn_str p_x) {
 #line 49 "generics-types.byn"
-    (void)byn_cov[57]++;
+    (void)byn_cov_inc(&byn_cov[48]);
 #line 49 "generics-types.byn"
     return ((byn_main_Option2__str){.tag = 0, .u.some = {p_x}});
 }
-#line 834 "main.c"
+#line 844 "main.c"
 
 byn_str byn_main__show__i64(byn_main_Option2__i64 p_o) {
     byn_str t0 = {0};
     int64_t l1_v = {0};
     byn_writer t2 = {0};
 #line 44 "generics-types.byn"
-    (void)byn_cov[58]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 45 "generics-types.byn"
     if (((p_o.tag == ((int32_t)0)) && ((l1_v = p_o.u.some.v), true))) {
 #line 45 "generics-types.byn"
@@ -868,14 +878,14 @@ switch_end_1:;
 #line 44 "generics-types.byn"
     return t0;
 }
-#line 872 "main.c"
+#line 882 "main.c"
 
 byn_str byn_main__show__str(byn_main_Option2__str p_o) {
     byn_str t0 = {0};
     byn_str l1_v = {0};
     byn_writer t2 = {0};
 #line 44 "generics-types.byn"
-    (void)byn_cov[58]++;
+    (void)byn_cov_inc(&byn_cov[49]);
 #line 45 "generics-types.byn"
     if (((p_o.tag == ((int32_t)0)) && ((l1_v = p_o.u.some.v), true))) {
 #line 45 "generics-types.byn"
@@ -906,13 +916,13 @@ switch_end_1:;
 #line 44 "generics-types.byn"
     return t0;
 }
-#line 910 "main.c"
+#line 920 "main.c"
 
 void byn_main__Pair__i64__i64__formatInto(bynt_main__Pair__i64__i64* self, byn_writer* p_sb) {
 #line 10 "generics-types.byn"
-    (void)byn_cov[59]++;
+    (void)byn_cov_inc(&byn_cov[45]);
 #line 11 "generics-types.byn"
-    (void)byn_cov[38]++;
+    (void)byn_cov_inc(&byn_cov[38]);
 #line 11 "generics-types.byn"
     {
         byn_writer* w = &(*p_sb);
@@ -925,37 +935,37 @@ void byn_main__Pair__i64__i64__formatInto(bynt_main__Pair__i64__i64* self, byn_w
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 929 "main.c"
+#line 939 "main.c"
 
 bynt_main__Pair__i64__i64 byn_main__Pair__i64__i64__swap(bynt_main__Pair__i64__i64* self, int64_t p_first, int64_t p_second) {
 #line 14 "generics-types.byn"
-    (void)byn_cov[60]++;
+    (void)byn_cov_inc(&byn_cov[46]);
 #line 14 "generics-types.byn"
     return ((bynt_main__Pair__i64__i64){p_first, p_second});
 }
-#line 937 "main.c"
+#line 947 "main.c"
 
 bool byn_main__Pair__i64__i64__sameFirst(bynt_main__Pair__i64__i64* self, bynt_main__Pair__i64__i64 p_other) {
 #line 16 "generics-types.byn"
-    (void)byn_cov[61]++;
+    (void)byn_cov_inc(&byn_cov[47]);
 #line 16 "generics-types.byn"
     return ((*self).a == p_other.a);
 }
-#line 945 "main.c"
+#line 955 "main.c"
 
 void byn_main__Box__str__replace(bynt_main__Box__str* self, byn_str p_old, byn_str p_next) {
 #line 33 "generics-types.byn"
-    (void)byn_cov[62]++;
+    (void)byn_cov_inc(&byn_cov[50]);
 #line 34 "generics-types.byn"
-    (void)byn_cov[39]++;
+    (void)byn_cov_inc(&byn_cov[39]);
 #line 34 "generics-types.byn"
     (void)bynh_add_list_str(&(*self).history, p_old);
 #line 35 "generics-types.byn"
-    (void)byn_cov[40]++;
+    (void)byn_cov_inc(&byn_cov[40]);
 #line 35 "generics-types.byn"
     (*self).value = p_next;
 }
-#line 959 "main.c"
+#line 969 "main.c"
 
 int64_t byn_main__total__main__Suit(bynt_map_main__Suit_i64 p_m) {
     int64_t l0_sum = {0};
@@ -963,13 +973,13 @@ int64_t byn_main__total__main__Suit(bynt_map_main__Suit_i64 p_m) {
     bynt_map_main__Suit_i64 t2 = {0};
     int64_t t3 = {0};
 #line 51 "generics-types.byn"
-    (void)byn_cov[63]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 52 "generics-types.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 52 "generics-types.byn"
     l0_sum = INT64_C(0);
 #line 53 "generics-types.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 53 "generics-types.byn"
     t2 = p_m;
 #line 53 "generics-types.byn"
@@ -989,7 +999,7 @@ int64_t byn_main__total__main__Suit(bynt_map_main__Suit_i64 p_m) {
 #line 53 "generics-types.byn"
         l1_e = ((bynt_tup2_main__Suit_i64){t2.keys[t3], t2.vals[t3]});
 #line 53 "generics-types.byn"
-        (void)byn_cov[43]++;
+        (void)byn_cov_inc(&byn_cov[43]);
 #line 53 "generics-types.byn"
         l0_sum = byn_add_i64(l0_sum, l1_e.item2, byn_file_0, 53);
     continue_2:;
@@ -998,11 +1008,11 @@ int64_t byn_main__total__main__Suit(bynt_map_main__Suit_i64 p_m) {
     }
 break_1:;
 #line 54 "generics-types.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 54 "generics-types.byn"
     return l0_sum;
 }
-#line 1006 "main.c"
+#line 1016 "main.c"
 
 int64_t byn_main__total__str(bynt_map_str_i64 p_m) {
     int64_t l0_sum = {0};
@@ -1010,13 +1020,13 @@ int64_t byn_main__total__str(bynt_map_str_i64 p_m) {
     bynt_map_str_i64 t2 = {0};
     int64_t t3 = {0};
 #line 51 "generics-types.byn"
-    (void)byn_cov[63]++;
+    (void)byn_cov_inc(&byn_cov[51]);
 #line 52 "generics-types.byn"
-    (void)byn_cov[41]++;
+    (void)byn_cov_inc(&byn_cov[41]);
 #line 52 "generics-types.byn"
     l0_sum = INT64_C(0);
 #line 53 "generics-types.byn"
-    (void)byn_cov[42]++;
+    (void)byn_cov_inc(&byn_cov[42]);
 #line 53 "generics-types.byn"
     t2 = p_m;
 #line 53 "generics-types.byn"
@@ -1036,7 +1046,7 @@ int64_t byn_main__total__str(bynt_map_str_i64 p_m) {
 #line 53 "generics-types.byn"
         l1_e = ((bynt_tup2_str_i64){t2.keys[t3], t2.vals[t3]});
 #line 53 "generics-types.byn"
-        (void)byn_cov[43]++;
+        (void)byn_cov_inc(&byn_cov[43]);
 #line 53 "generics-types.byn"
         l0_sum = byn_add_i64(l0_sum, l1_e.item2, byn_file_0, 53);
     continue_2:;
@@ -1045,11 +1055,11 @@ int64_t byn_main__total__str(bynt_map_str_i64 p_m) {
     }
 break_1:;
 #line 54 "generics-types.byn"
-    (void)byn_cov[44]++;
+    (void)byn_cov_inc(&byn_cov[44]);
 #line 54 "generics-types.byn"
     return l0_sum;
 }
-#line 1053 "main.c"
+#line 1063 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

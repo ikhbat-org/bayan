@@ -104,6 +104,99 @@ i64 t5DepLastIndex(string text, for u8 b) {
     return last
 }
 
+/// Streams `git ls-files -v -- package.byn src` with a 60 s timeout in O(1) memory, returning true if any non-empty line
+/// lacks the plain `H ` tag (e.g. `h ` assume-unchanged or `S ` skip-worktree) or if git fails or times out.
+bool t5GitScanHiddenEntries(move Child child) uses process, suspend fails DeadlineError {
+    let ch = move child
+    if let sin = ch.takeStdin() {
+        sin.close()
+    }
+    let stdoutPipe = ch.takeStdout() ?? return true
+    let stderrPipe = ch.takeStderr() ?? return true
+    var hidden = false
+    var i32 exitCode = -1
+    scope(timeout: Milliseconds(60000)) {
+        spawn t13DrainStdout(move stderrPipe)
+        let scanTask = spawn t5ScanLsFilesStream(move stdoutPipe)
+        exitCode = ch.wait() catch -1
+        hidden = scanTask.join()
+    }
+    return exitCode != 0 || hidden
+}
+
+/// Inspects a `git ls-files -v` byte stream line-by-line in a 4 KiB stack buffer; true if any non-empty line does not start with `H `.
+bool t5ScanLsFilesStream(move ChildReader reader) uses process, suspend {
+    let r = move reader
+    let buffer = Untrusted(stackalloc u8[4096])
+    // col: 0 = line start, 1 = saw 'H', 2 = saw "H " (valid line, skip to '\n'), 3 = saw '\r' after valid/empty line
+    var i32 col = 0
+    var hidden = false
+    while true {
+        let chunk = r.read(to: buffer) catch {
+            hidden = true
+            break
+        }
+        if chunk is null {
+            break
+        }
+        let ReadOnlySpan<u8> bytes = chunk.trustUnchecked() because "git ls-files -v line tag bytes"
+        for b in bytes {
+            if b == 0x0A {
+                if col == 1 {
+                    hidden = true
+                }
+                col = 0
+            } else if col == 0 {
+                if b == 0x48 {
+                    col = 1
+                } else if b != 0x0D {
+                    hidden = true
+                    col = 2
+                }
+            } else if col == 1 {
+                if b == 0x20 {
+                    col = 2
+                } else {
+                    hidden = true
+                    col = 2
+                }
+            }
+        }
+    }
+    if col == 1 {
+        hidden = true
+    }
+    return hidden
+}
+
+/// Runs `git ls-files -v -- package.byn src` in `dir` without bounded-capture truncation; returns true on any hidden entry or git error.
+bool t5DepHasHiddenEntry(string git, at string dir) uses alloc, process, suspend {
+    var all = List<string>()
+    all.append("--no-replace-objects")
+    all.append("-C")
+    all.append(dir)
+    all.append("-c")
+    all.append("core.fsmonitor=false")
+    all.append("ls-files")
+    all.append("-v")
+    all.append("--")
+    all.append("package.byn")
+    all.append("src")
+    var Map<string, string?> env = []
+    for name in [
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_COMMON_DIR",
+        "GIT_NAMESPACE",
+    ] {
+        env[name] = null
+    }
+    let child = Io.start(git, args: all.span, env: env) catch return true
+    return t5GitScanHiddenEntries(move child) catch return true
+}
+
 /// Whether a `git ls-files -v` listing marks an entry `h` (assume-unchanged) or `S` (skip-worktree): git then reads it as
 /// unchanged whatever its bytes, so every entry must carry the plain `H` tag.
 bool t5DepHiddenEntry(string listing) uses alloc {
@@ -206,7 +299,7 @@ T5Deps t5Deps(
     as in semantics.T26Options o26,
     to in semantics.T26Symbols symbols,
     string? package = null
-) uses alloc, console, env, fs, process {
+) uses alloc, console, env, fs, process, suspend {
     var s = T5Deps {}
     let given = t5DepFlags(in flags) ?? return T5Deps { exit: exitUsage }
     let env = t5DepEnv(Env.get("BAYAN_DEPS")) ?? return T5Deps { exit: exitUsage }
@@ -358,7 +451,7 @@ string? t5DepResolve(string git, at string dir, by string rev) uses alloc, proce
 /// and `src/` must have no changed, untracked or ignored file and no link (`depRevDirty`). A dependency can add no C source from
 /// outside `src/` (`build.addCSource` is not implemented), so `package.byn` and `src` are all a build reads of it.
 void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> skip, to ref T5Deps s)
-        uses alloc, console, fs, process {
+        uses alloc, console, fs, process, suspend {
     for q in 1..g.packages.length {
         let name = g.packages[q].name
         continue if listHasText(in skip, by: name)
@@ -428,13 +521,11 @@ void t5DepRevs(ref semantics.DepGraph g, by string? git, for in List<string> ski
             continue
         }
         let status = t5StatusOf(tool, at: dir)
-        // `update-index --assume-unchanged` or `--skip-worktree` hide an edit from `status`; `ls-files -v` shows the tag.
-        let flags = t5GitOf(tool, at: dir, by: ["ls-files", "-v", "--", "package.byn", "src"])
+        // `update-index --assume-unchanged` or `--skip-worktree` hide an edit from `status`; stream `ls-files -v` so large listings are never truncated.
         // git tracks a link, not what it points at: a link compiles bytes `rev` does not hold.
         if status.code != 0
                 || status.stdout != ""
-                || flags.code != 0
-                || t5DepHiddenEntry(flags.stdout)
+                || t5DepHasHiddenEntry(tool, at: dir)
                 || t5DepHasLink(dir) {
             semantics.depReport(
                 ref g,
