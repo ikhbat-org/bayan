@@ -699,10 +699,16 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
 /// The index just past the `]` closing the `[…]` class that opens at `open`, or -1 (the same rule as `Glob.matches`).
 i64 classEnd(string pattern, at i64 open) {
     var i = open + 1
-    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') { i += 1 }
-    if i < pattern.length && pattern.bytes[i] == ']' { i += 1 }
+    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') {
+        i += 1
+    }
+    if i < pattern.length && pattern.bytes[i] == ']' {
+        i += 1
+    }
     while i < pattern.length {
-        if pattern.bytes[i] == ']' { return i + 1 }
+        if pattern.bytes[i] == ']' {
+            return i + 1
+        }
         i += 1
     }
     return -1
@@ -711,7 +717,9 @@ i64 classEnd(string pattern, at i64 open) {
 /// The directory levels a walk for `pattern` descends below its base: `maxDepth` with `**` or `{`, else one more than the
 /// `/` after the base.
 i64 depthOf(string pattern) {
-    if pattern.contains("**") || pattern.contains("{") { return maxDepth }
+    if pattern.contains("**") || pattern.contains("{") {
+        return maxDepth
+    }
     return count(pattern[baseOf(pattern).length..], for: "/") + 1
 }
 
@@ -1997,8 +2005,12 @@ bool literalFits(string pattern, for string path) {
     var i = 0
     while i < pattern.length {
         let b = pattern.bytes[i]
-        if b == '*' || b == '?' || b == '[' || b == '{' { return true }
-        if i >= path.length || path.bytes[i] != b { return false }
+        if b == '*' || b == '?' || b == '[' || b == '{' {
+            return true
+        }
+        if i >= path.length || path.bytes[i] != b {
+            return false
+        }
         i += 1
     }
     return true
@@ -2011,8 +2023,12 @@ bool atDoubleStarStart(string pattern, by BraceTable braces, from i64 i, for str
     while k > 0 {
         let prev = k - 1
         let b = pattern.bytes[prev]
-        if b == '/' { return true }
-        if braces.groupEnd.length == 0 || braces.groupEnd[prev] < 0 { return false }
+        if b == '/' {
+            return true
+        }
+        if braces.groupEnd.length == 0 || braces.groupEnd[prev] < 0 {
+            return false
+        }
         if b == '{' {
             k = prev
         } else if b == ',' {
@@ -2032,7 +2048,9 @@ bool atDoubleStarStart(string pattern, by BraceTable braces, from i64 i, for str
 i64 doubleStarNext(string pattern, by BraceTable braces, from i64 afterStars) {
     var k = afterStars
     while k < pattern.length {
-        if braces.groupEnd.length == 0 || braces.groupEnd[k] < 0 { break }
+        if braces.groupEnd.length == 0 || braces.groupEnd[k] < 0 {
+            break
+        }
         let b = pattern.bytes[k]
         if b == ',' {
             k = braces.groupEnd[k] + 1
@@ -2070,7 +2088,9 @@ bool matchPattern(string pattern, for string path) uses alloc {
                         continue
                     }
                     if visited.length == 0 {
-                        for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                        for _ in 0..(pattern.length + 1) * stride {
+                            visited.append(false)
+                        }
                     }
                     var k = next
                     while k >= 0 {
@@ -2122,10 +2142,14 @@ bool matchPattern(string pattern, for string path) uses alloc {
                 if i + 1 < pattern.length && pattern.bytes[i + 1] == '*'
                         && atDoubleStarStart(pattern, by: braces, from: i, for: path, at: j) {
                     let next = doubleStarNext(pattern, by: braces, from: i + 2)
-                    if next == pattern.length { return true }
+                    if next == pattern.length {
+                        return true
+                    }
                     if next >= 0 {
                         if visited.length == 0 {
-                            for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                            for _ in 0..(pattern.length + 1) * stride {
+                                visited.append(false)
+                            }
                         }
                         let k0 = next * stride + j
                         if !visited[k0] {
@@ -2166,7 +2190,9 @@ bool matchPattern(string pattern, for string path) uses alloc {
                     break
                 }
                 if visited.length == 0 {
-                    for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                    for _ in 0..(pattern.length + 1) * stride {
+                        visited.append(false)
+                    }
                 }
                 var m = j
                 while m <= path.length {
@@ -2247,7 +2273,9 @@ List<i64> buildNextClose(string pattern) uses alloc {
     var i = pattern.length - 1
     var close = -1
     while i >= 0 {
-        if pattern.bytes[i] == ']' { close = i }
+        if pattern.bytes[i] == ']' {
+            close = i
+        }
         next[i] = close
         i -= 1
     }
@@ -2258,8 +2286,12 @@ List<i64> buildNextClose(string pattern) uses alloc {
 i64 classEndAt(string pattern, at i64 open, by List<i64> nextClose) {
     return -1 if nextClose.length == 0
     var i = open + 1
-    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') { i += 1 }
-    if i < pattern.length && pattern.bytes[i] == ']' { i += 1 }
+    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') {
+        i += 1
+    }
+    if i < pattern.length && pattern.bytes[i] == ']' {
+        i += 1
+    }
     return -1 if i >= pattern.length
     let close = nextClose[i]
     return close < 0 ? -1 : close + 1
@@ -2280,10 +2312,14 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
         let next = i + charLength(low)
         if next + 1 < close && pattern.bytes[next] == '-' {
             let high = charAt(pattern, at: next + 1)
-            if ch >= low && ch <= high { hit = true }
+            if ch >= low && ch <= high {
+                hit = true
+            }
             i = next + 1 + charLength(high)
         } else {
-            if ch == low { hit = true }
+            if ch == low {
+                hit = true
+            }
             i = next
         }
     }
@@ -2294,7 +2330,9 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
 /// well-formed UTF-8 (truncated, overlong, a surrogate or past U+10FFFF).
 i64 charAt(string text, at i64 i) {
     let b = i64(text.bytes[i])
-    if b < 0x80 { return b }
+    if b < 0x80 {
+        return b
+    }
     var more = 0
     var cp = 0
     var least = 0
@@ -2311,22 +2349,32 @@ i64 charAt(string text, at i64 i) {
         cp = b & 0x07
         least = 0x10000
     }
-    if more == 0 || i + more >= text.length { return 0x110000 + b }
+    if more == 0 || i + more >= text.length {
+        return 0x110000 + b
+    }
     var k = 1
     while k <= more {
         let t = i64(text.bytes[i + k])
-        if t < 0x80 || t > 0xBF { return 0x110000 + b }
+        if t < 0x80 || t > 0xBF {
+            return 0x110000 + b
+        }
         cp = cp * 0x40 + (t & 0x3F)
         k += 1
     }
-    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) { return 0x110000 + b }
+    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
+        return 0x110000 + b
+    }
     return cp
 }
 
 /// The number of bytes the character `ch` (as `charAt` gives it) takes.
 i64 charLength(i64 ch) {
-    if ch < 0x80 || ch >= 0x110000 { return 1 }
-    if ch < 0x800 { return 2 }
+    if ch < 0x80 || ch >= 0x110000 {
+        return 1
+    }
+    if ch < 0x800 {
+        return 2
+    }
     return ch < 0x10000 ? 3 : 4
 }
 """
@@ -2435,7 +2483,8 @@ test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert Glob.matches($"{"{a,b}".repeated(4)}*", for: "abababab")
 }
 
-bool matchStarsOnFiber(i64 n, string suffix, string path) uses alloc => Glob.matches($"{"*".repeated(n)}{suffix}", for: path)
+bool matchStarsOnFiber(i64 n, string suffix, string path) uses alloc =>
+    Glob.matches($"{"*".repeated(n)}{suffix}", for: path)
 
 bool matchStarPairsOnFiber(i64 n) uses alloc => Glob.matches("*a".repeated(n), for: "a".repeated(n))
 
@@ -2485,7 +2534,9 @@ i64 globResidentKb() uses alloc, process {
     var args = List<string>()
     args.append("-c")
     if Target.os is .macos {
-        args.append("vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'")
+        args.append(
+            "vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'",
+        )
     } else {
         args.append("ps -o rss= -p $PPID")
     }
@@ -2509,7 +2560,9 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
         assert !Glob.matches(pattern, for: path)
     }
     let grown = globResidentKb() - before
-    print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
+    print(
+        $"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB",
+    ) if grown >= 40 * 1024
     assert grown < 40 * 1024
 }
 
@@ -2848,9 +2901,9 @@ public struct Match {
 /// A recursive-descent parser that emits program fragments.
 struct Parser {
     string    pattern
-    i64       pos    = 0
-    i64       groups = 0
-    i64       depth  = 0
+    i64       pos       = 0
+    i64       groups    = 0
+    i64       depth     = 0
     List<u32> ranges
     /// `(?i)`: literals and classes match either case.
     bool      fold      = false
@@ -3105,7 +3158,8 @@ struct Parser {
                 return Inst { op: .set, x: from, y: ranges.length, flags: flags }
             }
             first = false
-            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:") && pattern[pos + 2..].contains(":]")
+            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:")
+                && pattern[pos + 2..].contains(":]")
             let at = pos
             let lo = try classRune()
             if lo < 0 {
@@ -3810,7 +3864,11 @@ test "(?i)/(?m) directives are allowed only before every other atom, a scoped gr
     ("(?m)a$", "a\r\na", "3:4|-|-|-"),
     ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
 )
-test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (
+    string pattern,
+    string text,
+    string expected
+) {
     assert allOf(pattern, for: text) == expected
 }
 

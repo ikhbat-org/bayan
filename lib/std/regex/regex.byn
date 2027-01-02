@@ -318,9 +318,9 @@ public struct Match {
 /// A recursive-descent parser that emits program fragments.
 struct Parser {
     string    pattern
-    i64       pos    = 0
-    i64       groups = 0
-    i64       depth  = 0
+    i64       pos       = 0
+    i64       groups    = 0
+    i64       depth     = 0
     List<u32> ranges
     /// `(?i)`: literals and classes match either case.
     bool      fold      = false
@@ -575,7 +575,8 @@ struct Parser {
                 return Inst { op: .set, x: from, y: ranges.length, flags: flags }
             }
             first = false
-            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:") && pattern[pos + 2..].contains(":]")
+            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:")
+                && pattern[pos + 2..].contains(":]")
             let at = pos
             let lo = try classRune()
             if lo < 0 {

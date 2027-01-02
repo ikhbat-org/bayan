@@ -316,7 +316,11 @@ test "(?i)/(?m) directives are allowed only before every other atom, a scoped gr
     ("(?m)a$", "a\r\na", "3:4|-|-|-"),
     ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
 )
-test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (
+    string pattern,
+    string text,
+    string expected
+) {
     assert allOf(pattern, for: text) == expected
 }
 

@@ -95,8 +95,12 @@ bool literalFits(string pattern, for string path) {
     var i = 0
     while i < pattern.length {
         let b = pattern.bytes[i]
-        if b == '*' || b == '?' || b == '[' || b == '{' { return true }
-        if i >= path.length || path.bytes[i] != b { return false }
+        if b == '*' || b == '?' || b == '[' || b == '{' {
+            return true
+        }
+        if i >= path.length || path.bytes[i] != b {
+            return false
+        }
         i += 1
     }
     return true
@@ -109,8 +113,12 @@ bool atDoubleStarStart(string pattern, by BraceTable braces, from i64 i, for str
     while k > 0 {
         let prev = k - 1
         let b = pattern.bytes[prev]
-        if b == '/' { return true }
-        if braces.groupEnd.length == 0 || braces.groupEnd[prev] < 0 { return false }
+        if b == '/' {
+            return true
+        }
+        if braces.groupEnd.length == 0 || braces.groupEnd[prev] < 0 {
+            return false
+        }
         if b == '{' {
             k = prev
         } else if b == ',' {
@@ -130,7 +138,9 @@ bool atDoubleStarStart(string pattern, by BraceTable braces, from i64 i, for str
 i64 doubleStarNext(string pattern, by BraceTable braces, from i64 afterStars) {
     var k = afterStars
     while k < pattern.length {
-        if braces.groupEnd.length == 0 || braces.groupEnd[k] < 0 { break }
+        if braces.groupEnd.length == 0 || braces.groupEnd[k] < 0 {
+            break
+        }
         let b = pattern.bytes[k]
         if b == ',' {
             k = braces.groupEnd[k] + 1
@@ -168,7 +178,9 @@ bool matchPattern(string pattern, for string path) uses alloc {
                         continue
                     }
                     if visited.length == 0 {
-                        for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                        for _ in 0..(pattern.length + 1) * stride {
+                            visited.append(false)
+                        }
                     }
                     var k = next
                     while k >= 0 {
@@ -220,10 +232,14 @@ bool matchPattern(string pattern, for string path) uses alloc {
                 if i + 1 < pattern.length && pattern.bytes[i + 1] == '*'
                         && atDoubleStarStart(pattern, by: braces, from: i, for: path, at: j) {
                     let next = doubleStarNext(pattern, by: braces, from: i + 2)
-                    if next == pattern.length { return true }
+                    if next == pattern.length {
+                        return true
+                    }
                     if next >= 0 {
                         if visited.length == 0 {
-                            for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                            for _ in 0..(pattern.length + 1) * stride {
+                                visited.append(false)
+                            }
                         }
                         let k0 = next * stride + j
                         if !visited[k0] {
@@ -264,7 +280,9 @@ bool matchPattern(string pattern, for string path) uses alloc {
                     break
                 }
                 if visited.length == 0 {
-                    for _ in 0..(pattern.length + 1) * stride { visited.append(false) }
+                    for _ in 0..(pattern.length + 1) * stride {
+                        visited.append(false)
+                    }
                 }
                 var m = j
                 while m <= path.length {
@@ -345,7 +363,9 @@ List<i64> buildNextClose(string pattern) uses alloc {
     var i = pattern.length - 1
     var close = -1
     while i >= 0 {
-        if pattern.bytes[i] == ']' { close = i }
+        if pattern.bytes[i] == ']' {
+            close = i
+        }
         next[i] = close
         i -= 1
     }
@@ -356,8 +376,12 @@ List<i64> buildNextClose(string pattern) uses alloc {
 i64 classEndAt(string pattern, at i64 open, by List<i64> nextClose) {
     return -1 if nextClose.length == 0
     var i = open + 1
-    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') { i += 1 }
-    if i < pattern.length && pattern.bytes[i] == ']' { i += 1 }
+    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') {
+        i += 1
+    }
+    if i < pattern.length && pattern.bytes[i] == ']' {
+        i += 1
+    }
     return -1 if i >= pattern.length
     let close = nextClose[i]
     return close < 0 ? -1 : close + 1
@@ -378,10 +402,14 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
         let next = i + charLength(low)
         if next + 1 < close && pattern.bytes[next] == '-' {
             let high = charAt(pattern, at: next + 1)
-            if ch >= low && ch <= high { hit = true }
+            if ch >= low && ch <= high {
+                hit = true
+            }
             i = next + 1 + charLength(high)
         } else {
-            if ch == low { hit = true }
+            if ch == low {
+                hit = true
+            }
             i = next
         }
     }
@@ -392,7 +420,9 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
 /// well-formed UTF-8 (truncated, overlong, a surrogate or past U+10FFFF).
 i64 charAt(string text, at i64 i) {
     let b = i64(text.bytes[i])
-    if b < 0x80 { return b }
+    if b < 0x80 {
+        return b
+    }
     var more = 0
     var cp = 0
     var least = 0
@@ -409,21 +439,31 @@ i64 charAt(string text, at i64 i) {
         cp = b & 0x07
         least = 0x10000
     }
-    if more == 0 || i + more >= text.length { return 0x110000 + b }
+    if more == 0 || i + more >= text.length {
+        return 0x110000 + b
+    }
     var k = 1
     while k <= more {
         let t = i64(text.bytes[i + k])
-        if t < 0x80 || t > 0xBF { return 0x110000 + b }
+        if t < 0x80 || t > 0xBF {
+            return 0x110000 + b
+        }
         cp = cp * 0x40 + (t & 0x3F)
         k += 1
     }
-    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) { return 0x110000 + b }
+    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
+        return 0x110000 + b
+    }
     return cp
 }
 
 /// The number of bytes the character `ch` (as `charAt` gives it) takes.
 i64 charLength(i64 ch) {
-    if ch < 0x80 || ch >= 0x110000 { return 1 }
-    if ch < 0x800 { return 2 }
+    if ch < 0x80 || ch >= 0x110000 {
+        return 1
+    }
+    if ch < 0x800 {
+        return 2
+    }
     return ch < 0x10000 ? 3 : 4
 }
