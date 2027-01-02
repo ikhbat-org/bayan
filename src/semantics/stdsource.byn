@@ -1260,6 +1260,51 @@ test "encode refuses a tree nested past 128 levels" {
 )
 test "parse refuses broken text" (string input, string expected) {
     assert errorOf(input) == expected
+    // Once JsonReader fails, subsequent next() calls must keep failing with the same error (RS-7).
+    var reader = JsonReader.over(input)
+    var first = "ok"
+    while true {
+        let tok = reader.next() catch switch {
+            JsonError e => {
+                first = describe(e)
+                break
+            },
+        }
+        break if tok is null
+    }
+    assert first == expected
+    assert nextErrorOf(ref reader) == expected
+    assert nextErrorOf(ref reader) == expected
+}
+
+/// `ok`, or the error one `reader.next()` call fails with, as `describe` writes it.
+string nextErrorOf(ref JsonReader reader) uses alloc {
+    let _ = reader.next() catch switch {
+        JsonError e => return describe(e),
+    }
+    return "ok"
+}
+
+test "a reader stays failed after tooDeep and leading-zero errors (RS-7)" {
+    var r1 = JsonReader.over("01")
+    let e1 = nextErrorOf(ref r1)
+    assert e1 == "syntax leading zero in a number @0 1:1"
+    assert nextErrorOf(ref r1) == e1
+    assert nextErrorOf(ref r1) == e1
+    var r2 = JsonReader.over("[".repeated(129))
+    var d1 = "ok"
+    while true {
+        let tok = r2.next() catch switch {
+            JsonError e => {
+                d1 = describe(e)
+                break
+            },
+        }
+        break if tok is null
+    }
+    assert d1 == "tooDeep @128 1:129"
+    assert nextErrorOf(ref r2) == d1
+    assert nextErrorOf(ref r2) == d1
 }
 
 test "line and column are reported past one line" {
@@ -1332,10 +1377,12 @@ union ReadState {
     objectValue
     objectNext
     done
+    failed(JsonError error)
 }
 
 /// A pull reader over one JSON text: `next()` gives the next token, `null` after the value and its trailing
-/// whitespace, and fails on the first byte that breaks RFC 8259.
+/// whitespace, and fails on the first byte that breaks RFC 8259 (and keeps failing with that same error on any
+/// further call).
 public struct JsonReader {
     string     text
     i64        pos       = 0
@@ -1350,8 +1397,21 @@ public struct JsonReader {
         return JsonReader { text: text, open: List<bool>() }
     }
 
-    /// The next token, or `null` once the value has been read and only whitespace follows it.
+    /// The next token, or `null` once the value has been read and only whitespace follows it. After an error, every
+    /// further call fails with the same error.
     public JsonToken? next(ref this) uses alloc fails JsonError {
+        if state is .failed(let err) {
+            fail err
+        }
+        return nextToken() catch switch {
+            JsonError e => {
+                state = .failed(error: e)
+                fail e
+            },
+        }
+    }
+
+    JsonToken? nextToken(ref this) uses alloc fails JsonError {
         skipSpace()
         if state is .done {
             fail .syntax(
