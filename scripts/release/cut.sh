@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Prepares release <X.Y.Z> in the working tree (docs/RELEASING.md); edits files only, never commits, tags or pushes.
-#   cut.sh [--check] <X.Y.Z>
+#   cut.sh [--check] [--grammar-manifesto-approved] <X.Y.Z>
 # --check runs only the refusals and edits nothing.
+# --grammar-manifesto-approved (or BAYAN_GRAMMAR_MANIFESTO_APPROVED=1) acknowledges owner-approved edits to
+# docs/bayan-grammar.md or docs/manifesto/bayan-manifesto.md since the previous tag.
 # Sets VERSION, its mirrors and every release doc's `Version:` line to X.Y.Z (set-version.sh), each `Revisions applied:` line to the highest
 # revision, regenerates docs/DIAGNOSTICS.md, docs/STATUS.md and docs/specs/README.md, and turns CHANGELOG.md's `## [Unreleased]` body into
 # `## [X.Y.Z] - <today>` with two more lists: the revisions added since the previous v* tag (the highest v<A.B.C>
@@ -22,11 +24,15 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 die() { echo "cut: $*" >&2; exit 1; }
 
 check_only=0
-if [ "${1:-}" = "--check" ]; then
-  check_only=1
-  shift
-fi
-v="${1:?usage: cut.sh [--check] <X.Y.Z>}"
+grammar_manifesto_approved="${BAYAN_GRAMMAR_MANIFESTO_APPROVED:-0}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) check_only=1; shift ;;
+    --grammar-manifesto-approved) grammar_manifesto_approved=1; shift ;;
+    *) break ;;
+  esac
+done
+v="${1:?usage: cut.sh [--check] [--grammar-manifesto-approved] <X.Y.Z>}"
 grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' <<<"$v" || die "'$v' is not X.Y.Z"
 cur="$(bayan_version "$root")"
 case "$cur" in "$v"|"$v"-*) ;; *) die "VERSION is $cur, not $v or $v-…; set it with next-dev.sh or set-version.sh first" ;; esac
@@ -111,6 +117,30 @@ for h in Highlights 'Before you upgrade' 'Known limits'; do
   awk -v h="### $h" '$0 == h { on = 1; next } /^### / { on = 0 } on && NF { ok = 1 } END { exit !ok }' "$sum" \
     || die "changelog.d/summary.md has no '### $h' section with text (docs/RELEASING.md step 1)"
 done
+# Grammar & manifesto gate: the manifesto's compiler version must match X.Y.Z, and any non-mechanical edits to
+# docs/bayan-grammar.md or docs/manifesto/bayan-manifesto.md (committed since $prev or uncommitted) require explicit
+# owner approval via --grammar-manifesto-approved or BAYAN_GRAMMAR_MANIFESTO_APPROVED=1.
+manifesto="$root/docs/manifesto/bayan-manifesto.md"
+if [ -f "$manifesto" ]; then
+  mver="$(head -n 15 "$manifesto" \
+    | sed -En 's/.*updated against.*self-hosted compiler ([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?).*/\1/p' | sed -n 1p || true)"
+  [ -n "$mver" ] || die "docs/manifesto/bayan-manifesto.md has no 'updated against ... self-hosted compiler <X.Y.Z>' line in its first 15 lines; verify and update the manifesto with owner approval"
+  [ "$mver" = "$v" ] || die "docs/manifesto/bayan-manifesto.md names self-hosted compiler $mver, not $v; verify and update the manifesto with owner approval"
+fi
+if [ "$grammar_manifesto_approved" != 1 ] && [ "$top" = "$(cd -P "$root" && pwd -P)" ]; then
+  gm_base="${prev:-HEAD}"
+  gm_edited=""
+  for doc in docs/bayan-grammar.md docs/manifesto/bayan-manifesto.md; do
+    [ -e "$root/$doc" ] || git -C "$root" cat-file -e "$gm_base:$doc" 2>/dev/null || continue
+    if [ -n "$(git -C "$root" diff -U0 "$gm_base" -- "$doc" \
+      | grep -E '^[+-]' \
+      | grep -Ev '^(\+\+\+|---) ' \
+      | grep -Ev '^[+-](Version: [^ ]+ \(matches `bayan --version`\)|Revisions applied: 0001–[0-9]+)$' || true)" ]; then
+      gm_edited+="${gm_edited:+, }$doc"
+    fi
+  done
+  [ -z "$gm_edited" ] || die "$gm_edited changed since $gm_base; owner approval is required (re-run with --grammar-manifesto-approved or BAYAN_GRAMMAR_MANIFESTO_APPROVED=1)"
+fi
 if [ "$check_only" = 1 ]; then
   exit 0
 fi

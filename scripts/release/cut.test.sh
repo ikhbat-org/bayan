@@ -22,6 +22,7 @@ g init -q -b fixture
 mv "$r/docs/revisions/0002-second.md" "$t/0002-second.md"   # added between v1.0.0 and v1.2.2: a cut must not list it
 commit one && g tag v1.0.0
 mv "$t/0002-second.md" "$r/docs/revisions/0002-second.md"
+printf '# The Bayān Manifesto\n\nVersion: 1.2.2 (matches `bayan --version`)\n\nEdition 1 · January 2027 · updated against the Bayān specification (revisions 0001–0002) and self-hosted compiler 1.2.2\n' > "$r/docs/manifesto/bayan-manifesto.md"
 bash "$r/scripts/release/set-version.sh" 1.2.2 >/dev/null
 commit "release 1.2.2"
 # Like main's merge commits: v1.2.2 sits on a child of the release point that the working branch never descends from.
@@ -155,12 +156,30 @@ out="$(bash "$cut" 1.2.3 2>&1)" && fail "cut accepted a summary with an empty se
 grep -qF "changelog.d/summary.md has no '### Before you upgrade' section with text" <<<"$out" || fail "no empty-section message: $out"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "a cut refused for its summary changed VERSION"
 summary $'Nothing.\n'
-out="$(bash "$cut" --check 1.2.3 2>&1)" || fail "--check failed on valid prereqs: $out"
+# Grammar & manifesto gate: manifesto compiler version must match target version, and non-mechanical edits to
+# docs/bayan-grammar.md or docs/manifesto/bayan-manifesto.md require explicit approval.
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted a manifesto naming self-hosted compiler 1.2.2"
+grep -qF "docs/manifesto/bayan-manifesto.md names self-hosted compiler 1.2.2, not 1.2.3" <<<"$out" || fail "no stale-manifesto message: $out"
+printf '# The Bayān Manifesto\n\nVersion: 1.2.3-dev (matches `bayan --version`)\n\nNo edition line.\n' > "$r/docs/manifesto/bayan-manifesto.md"
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted a manifesto without its updated-against line"
+grep -qF "has no 'updated against ... self-hosted compiler <X.Y.Z>' line" <<<"$out" || fail "no missing-manifesto-line message: $out"
+printf '# The Bayān Manifesto\n\nVersion: 1.2.3-dev (matches `bayan --version`)\n\nEdition 1 · January 2027 · updated against the Bayān specification (revisions 0001–0003) and self-hosted compiler 1.2.3\n' > "$r/docs/manifesto/bayan-manifesto.md"
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted unapproved manifesto edit"
+grep -qF "docs/manifesto/bayan-manifesto.md changed since v1.2.2; owner approval is required" <<<"$out" || fail "no manifesto-approval message: $out"
+printf 'extra grammar rule\n' >> "$r/docs/bayan-grammar.md"
+out="$(bash "$cut" --check 1.2.3 2>&1)" && fail "--check accepted unapproved grammar and manifesto edits"
+grep -qF "docs/bayan-grammar.md, docs/manifesto/bayan-manifesto.md changed since v1.2.2; owner approval is required" <<<"$out" || fail "no grammar+manifesto-approval message: $out"
+cmp -s "$t/VERSION" "$r/VERSION" || fail "a grammar/manifesto refusal changed VERSION"
+cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "a grammar/manifesto refusal changed CHANGELOG.md"
+# Both --grammar-manifesto-approved and BAYAN_GRAMMAR_MANIFESTO_APPROVED=1 allow the approved edits through.
+out="$(bash "$cut" --check --grammar-manifesto-approved 1.2.3 2>&1)" || fail "--check --grammar-manifesto-approved failed: $out"
+out="$(BAYAN_GRAMMAR_MANIFESTO_APPROVED=1 bash "$cut" --check 1.2.3 2>&1)" || fail "BAYAN_GRAMMAR_MANIFESTO_APPROVED=1 --check failed: $out"
+g checkout -q HEAD -- docs/bayan-grammar.md
 [ -s "$r/changelog.d/summary.md" ] || fail "--check removed the summary"
 cmp -s "$t/VERSION" "$r/VERSION" || fail "--check changed VERSION"
 cmp -s "$t/CHANGELOG" "$r/CHANGELOG.md" || fail "--check changed CHANGELOG.md"
 
-out="$(bash "$cut" 1.2.3)"
+out="$(bash "$cut" --grammar-manifesto-approved 1.2.3)"
 [ ! -e "$r/changelog.d/summary.md" ] || fail "cut left changelog.d/summary.md behind"
 rm -r "$r/site"
 for f in VERSION docs/bayan-spec.md CHANGELOG.md docs/specs/README.md; do
@@ -206,6 +225,7 @@ rm -rf "$r/.git"
   && git -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q --allow-empty -m outer \
   && git -c user.name=test -c user.email=test@example.invalid -c tag.gpgsign=false tag v1.0.0)
 bash "$r/scripts/release/set-version.sh" 1.2.4-dev >/dev/null
+printf '# The Bayān Manifesto\n\nVersion: 1.2.4-dev (matches `bayan --version`)\n\nEdition 1 · January 2027 · updated against the Bayān specification (revisions 0001–0003) and self-hosted compiler 1.2.4\n' > "$r/docs/manifesto/bayan-manifesto.md"
 sed -i.bak 's/^## \[1.2.3\]/## [1.2.3x]/' "$r/CHANGELOG.md"
 summary $'Nothing.\n'
 out="$(bash "$cut" 1.2.4)"
