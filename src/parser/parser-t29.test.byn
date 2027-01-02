@@ -71,3 +71,29 @@ test "parser: bare condition brace depth and sequential bind-exit lints preserve
         && p.typedLints[0].lint.fixReplacement.contains("if let x = getA()")
         && p.typedLints[1].lint.fixReplacement.contains("return if y is null")
 }
+
+test "parser fe5: rolled-back attribute diagnostics keep fix index aligned and prevent overlapping fixes" {
+    var p = t3ParserOf("@allow(x) @allow(y) if (a) { if (b) { g() } } else h()\n")
+    let _ = parseCompilationUnit(ref p)
+    assert p.parserFixMaxEnds.length == p.lexed.diagnostics.length - p.lexerDiagCount
+    var i64 live = 0
+    var elseHasFix = false
+    for i in 0..p.lexed.diagnostics.length {
+        let d = p.lexed.diagnostics[i]
+        unless d.code.isEmpty {
+            live += 1
+        }
+        if d.code == "BYN1205" && d.hasFix {
+            elseHasFix = true
+        }
+        if !d.code.isEmpty && d.hasFix {
+            for j in i + 1..p.lexed.diagnostics.length {
+                let o = p.lexed.diagnostics[j]
+                if !o.code.isEmpty && o.hasFix {
+                    assert !(d.fixSpan.start < o.fixSpan.end && o.fixSpan.start < d.fixSpan.end)
+                }
+            }
+        }
+    }
+    assert p.errorCount() == live && elseHasFix
+}

@@ -229,9 +229,7 @@ Pattern parseExceptPattern(ref Parser p) {
 Expr reparseConstant(ref Parser p, from i64 start) {
     let after = p.pos
     let afterEnd = p.prevEnd
-    let diagnostics = p.lexed.diagnostics.length
-    let syntaxErrors = p.syntaxErrors
-    let lastErrorAt = p.lastErrorAt
+    let diagMark = p.saveReports()
     var index = after
     while index > 0 && p.lexed.tokens[index - 1].start >= start {
         index -= 1
@@ -241,11 +239,7 @@ Expr reparseConstant(ref Parser p, from i64 start) {
     let saved = p.setNoLambda(value: true)
     let value = parseBinary(ref p, at: precRange)
     p.noLambda = saved
-    while p.lexed.diagnostics.length > diagnostics {
-        let _ = p.lexed.diagnostics.removeLast()
-    }
-    p.syntaxErrors = syntaxErrors
-    p.lastErrorAt = lastErrorAt
+    p.restoreReports(from: diagMark)
     p.pos = after
     p.prevEnd = afterEnd
     return value
