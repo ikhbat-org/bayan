@@ -164,6 +164,42 @@ test "the walk depth counts the `/` after the base, not those in it" {
     assert depthOf("a/**/*.byn") == maxDepth
 }
 
+test "glob agrees with Glob.matches when `,`, `{` or `}` sits inside `[…]` within `{…}` (RS-5)" {
+    let root = Test.tempDir()
+    let d = $"{root}/d"
+    Io.createDirectory(d) catch { assert false }
+    let names = ["a,b", "a{b", "a}b", "a]b", "c", "x"]
+    var allFiles = List<string>()
+    for name in names {
+        let p = $"{d}/{name}"
+        Io.writeFile(p, "".bytes) catch { assert false }
+        allFiles.append(p)
+    }
+    let open = "{"
+    let close = "}"
+    let patterns = [
+        $"{d}/{open}a[,]b,c{close}",
+        $"{d}/{open}a[{open}]b,c{close}",
+        $"{d}/{open}a[{close}]b,c{close}",
+        $"{d}/{open}a[]{close}]b,c{close}",
+        $"{d}/{open}a[!{close}]b,c{close}",
+    ]
+    for pat in patterns {
+        var expected = List<string>()
+        for f in allFiles {
+            if Glob.matches(pat, for: f) {
+                expected.append(f)
+            }
+        }
+        let want = joined(sortedUnique(ref expected))
+        let got = joined(glob(pat))
+        assert got == want
+    }
+    assert joined(glob($"{d}/{open}a[,]b,c{close}")) == $"{d}/a,b {d}/c"
+    assert joined(glob($"{d}/{open}a[{open}]b,c{close}")) == $"{d}/a{open}b {d}/c"
+    assert joined(glob($"{d}/{open}a[{close}]b,c{close}")) == $"{d}/a{close}b {d}/c"
+}
+
 test "the found paths are sorted in O(n log n), not O(n²), when they come out of order (`{z,…,a}` alternatives)" {
     var found = List<string>()
     var i = 200000
