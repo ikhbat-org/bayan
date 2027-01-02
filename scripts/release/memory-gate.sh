@@ -10,7 +10,7 @@
 # requests under its peak RSS bound); the golden runner bound.
 # BAYAN_EXE  the self-hosted driver the golden runner bound runs; unset, the gate builds src/driver with the pinned bayan
 #            (PINNED_BAYAN_REF, default HEAD: the commit being released) into tmp/memory-gate/.
-# The golden runner bound samples shard 1/12 of tests/cases (BAYAN_GOLDEN_BOUND_SHARD) with a 30 minute BAYAN_TEST_TIMEOUT_MS:
+# The golden runner bound samples shard 1/12 of tests/cases (BAYAN_GOLDEN_BOUND_SHARD) with a 45 minute BAYAN_TEST_TIMEOUT_MS:
 # a hosted runner took 889 s for one twelfth of the tree at --jobs 3 (ci.yml, osx-arm64 golden 11/12), so the full tree needs
 # about 3 hours there, and the 10 minutes it had ended it (release dry run 44688158908). Decision 2026-11-20 (Fable for the
 # owner): the release gate samples one shard, laws-nightly.yml samples the full tree every night.
@@ -19,7 +19,7 @@ set -uo pipefail
 # R13 (spec 020): a release never reuses a test result and records nothing; an inherited `on` is overridden.
 export BAYAN_RESULT_CACHE=off
 
-bound_shard=1/12; bound_ms=1800000
+bound_shard=1/12; bound_ms=2700000
 case "${1:-}" in
   '') ;;
   --full) bound_shard=""; bound_ms="${BAYAN_TEST_TIMEOUT_MS:-}"

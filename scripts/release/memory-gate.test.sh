@@ -88,7 +88,7 @@ ZIG_GLOBAL_CACHE_DIR=/z FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev
 FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > "$tmp/out" 2> "$tmp/err" || fail "an all-pass gate exited non-zero"
 [ "$(wc -l < "$LOG" | tr -d ' ')" = 8 ] || fail "the gate did not run all 8 commands: $(cat "$LOG")"
 grep -qxF "bayan timeout= test tests/cases --only cli/SelfhostDefaultT12Tests/TheInputsHashDoesNotFollowLinks" "$LOG" || fail "the gate did not run the T12 inputs-hash cases: $(cat "$LOG")"
-grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 30 minute timeout: $(cat "$LOG")"
+grep -qxF "bayan timeout=2700000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the golden runner bound did not run on shard 1/12 with a 45 minute timeout: $(cat "$LOG")"
 grep -qE "^bayan timeout=[0-9]* test -v --package src src/driver --only bound: $" "$LOG" || fail "the gate did not run the bound: blocks listing each pass: $(cat "$LOG")"
 ! grep -q 'dotnet' <(grep -v '^#' "$gate") || fail "memory-gate.sh still runs dotnet"
 grep -qxF "bayan timeout= test --package editors/language-server/src editors/language-server/src/bounds" "$LOG" || fail "the gate did not run the bayan-lsp bounds: $(cat "$LOG")"
@@ -134,7 +134,7 @@ grep -q "FAILED: bash scripts/hardening/sanitize.sh --leak-shapes" "$tmp/err" ||
 
 : > "$LOG"
 if FAIL_ON="--only" bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failing golden runner bound passed the gate"; fi
-grep -q "FAILED: env BAYAN_GOLDEN_BOUND_SHARD=1/12 BAYAN_TEST_TIMEOUT_MS=1800000 $BAYAN_EXE test --package src src/driver --only $title" "$tmp/err" || fail "the golden runner bound failure was not named: $(cat "$tmp/err")"
+grep -q "FAILED: env BAYAN_GOLDEN_BOUND_SHARD=1/12 BAYAN_TEST_TIMEOUT_MS=2700000 $BAYAN_EXE test --package src src/driver --only $title" "$tmp/err" || fail "the golden runner bound failure was not named: $(cat "$tmp/err")"
 
 # --full: the full tree (no shard) with the caller's timeout; refused without one.
 : > "$LOG"
@@ -166,7 +166,7 @@ grep -q "FAILED: the T12 inputs-hash cases did not both pass" "$tmp/err" || fail
 env -u BAYAN_EXE FAIL_ON= bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err" || fail "a gate that built its driver exited non-zero: $(cat "$tmp/err")"
 grep -qxF "pinned ref=HEAD" "$LOG" || fail "the gate did not ask for the pinned bayan at HEAD: $(cat "$LOG")"
 grep -qxF "bayan timeout= build --mode safe --package src -o $w/tmp/memory-gate/bayan src/driver" "$LOG" || fail "the gate did not build src/driver: $(cat "$LOG")"
-grep -qxF "bayan timeout=1800000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the built driver did not run the bound: $(cat "$LOG")"
+grep -qxF "bayan timeout=2700000 shard=1/12 test --package src src/driver --only $title" "$LOG" || fail "the built driver did not run the bound: $(cat "$LOG")"
 [ "$(cat "$LOG.exe")" = "$w/tmp/memory-gate/bayan" ] || fail "the bound did not see the built driver in BAYAN_EXE: $(cat "$LOG.exe")"
 : > "$LOG"
 if BAYAN_EXE= FAIL_ON=build bash "$w/scripts/release/memory-gate.sh" > /dev/null 2> "$tmp/err"; then fail "a failed driver build passed the gate"; fi
