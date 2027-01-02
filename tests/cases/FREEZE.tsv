@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1685
+cases	diag	1687
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -15940,6 +15940,8 @@ file	5e45a5ae4a3d554498ca0bf1864699c78dca570f	tests/cases/diag/text-copy-move.di
 file	1d0978f8c5de40b3dd08a5d16496a9113aee9678	tests/cases/diag/text-needs-copy.diag
 file	9f76dce9bb9325fd29efbdbfa22cbe522aa09f98	tests/cases/diag/text-not-allowed.diag
 file	eca03c260c96235437b2041d0d7e7995f8db653c	tests/cases/diag/text-std-text-name.diag
+file	a47faa972f35f43b4e4e66623c4a906e965b9a6e	tests/cases/diag/text-unicode-aliased-import.diag
+file	6fd418f6bcabf91212d7eb2c7e1792de1821c068	tests/cases/diag/text-unicode-no-import.diag
 file	18ca5a9549b25dce85062c7d7e6a5c7f1b35a330	tests/cases/diag/text-view-escapes.diag
 file	be2ed840ad558a17dcd4b043245f10216091c3b8	tests/cases/diag/text-view-of-temporary.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/this-borrow-controls.diag
