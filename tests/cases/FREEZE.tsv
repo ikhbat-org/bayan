@@ -15937,7 +15937,7 @@ file	4d410472c63d53afd5542aec07aecdbebafe6fcd	tests/cases/diag/test-skip-outside
 file	5e45a5ae4a3d554498ca0bf1864699c78dca570f	tests/cases/diag/text-copy-move.diag
 file	1d0978f8c5de40b3dd08a5d16496a9113aee9678	tests/cases/diag/text-needs-copy.diag
 file	9f76dce9bb9325fd29efbdbfa22cbe522aa09f98	tests/cases/diag/text-not-allowed.diag
-file	eca03c260c96235437b2041d0d7e7995f8db653c	tests/cases/diag/text-std-text-name.diag
+file	5fcf7a37d9aab2076ab028cce56f8faf5a171fe8	tests/cases/diag/text-std-text-name.diag
 file	18ca5a9549b25dce85062c7d7e6a5c7f1b35a330	tests/cases/diag/text-view-escapes.diag
 file	be2ed840ad558a17dcd4b043245f10216091c3b8	tests/cases/diag/text-view-of-temporary.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/this-borrow-controls.diag
