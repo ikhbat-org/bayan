@@ -62,7 +62,9 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
             let proto = $"static bool bynh_eq_err({ect} a, {ect} b)"
             if helperReserve(ref cc, for: eq, from: proto) {
                 var sb = StrBuf()
-                sb.append("{\n    if (a.code != b.code) return false;\n    switch (a.code) {\n")
+                sb.append("{\n    if (a.code != b.code) return false;\n")
+                sb.append("    switch (a.code) {\n") unless cc.split
+                var chain = "if"
                 for v in cases {
                     var fields = List<string>()
                     let ef = errorFieldName(cc, from: c, for: v)
@@ -79,9 +81,12 @@ public string equalHelper(ref CCtx cc, from ref Ctx c, for Type t, at string a, 
                             ),
                         )
                     }
-                    sb.append($"    case {errorCaseExpr(cc, from: c, for: v)}: return {t8Join(in fields, by: "\n        && ")};\n")
+                    let label = cc.split ? $"{chain} (a.code == {errorConstName(c, for: v)})" : $"case {c.errorVariants[v].code}:"
+                    sb.append($"    {label} return {t8Join(in fields, by: "\n        && ")};\n")
+                    chain = "else if"
                 }
-                sb.append("    }\n    return true;\n}\n")
+                sb.append("    }\n") unless cc.split
+                sb.append("    return true;\n}\n")
                 let _ = helperFill(ref cc, for: eq, from: proto, as: $"{sb.finish()}")
             }
             return $"{eq}({a}, {b})"

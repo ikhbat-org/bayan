@@ -251,17 +251,14 @@ public string errorSymSuffix(Ctx c, for semantics.VariantId v) uses alloc {
     return $"{modName}__{setName}__{splitIdent(c.errorVariants[v].name)}"
 }
 
-/// Symbolic macro name `BYN_ERR_<module>__<set>__<variant>` defined in `bayan-prog.h` under `--split-c`.
+/// Symbolic constant `BYN_ERR_<module>__<set>__<variant>`, defined in `prog-data.c` under `--split-c`. C does not take it as
+/// a `case` label, so split mode tests error codes with `if` chains.
 public string errorConstName(Ctx c, for semantics.VariantId v) uses alloc =>
     $"BYN_ERR_{errorSymSuffix(c, for: v)}"
 
 /// Runtime uint32_t expression for error variant `v`'s code: `BYN_ERR_*` in split mode, `UINT32_C(N)` in whole-TU mode.
 public string errorCodeExpr(CCtx cc, from Ctx c, for semantics.VariantId v) uses alloc =>
     cc.split ? errorConstName(c, for: v) : $"UINT32_C({c.errorVariants[v].code})"
-
-/// `switch` `case` label for error variant `v`'s code: `BYN_ERR_*` in split mode, `N` in whole-TU mode.
-public string errorCaseExpr(CCtx cc, from Ctx c, for semantics.VariantId v) uses alloc =>
-    cc.split ? errorConstName(c, for: v) : $"{c.errorVariants[v].code}"
 
 /// Error payload union member name for variant `v`: `e_<suffix>` in split mode, `e<code >` in whole-TU mode.
 public string errorFieldName(CCtx cc, from Ctx c, for semantics.VariantId v) uses alloc =>
@@ -287,4 +284,217 @@ public string errorHelperTag(CCtx cc, from Ctx c, for List<semantics.VariantId> 
         sb.append("\n")
     }
     return $"_{splitHash16(sb.finish())}"
+}
+
+// ── Per-unit headers ─────────────────────────────────────────────────────────
+
+/// An identifier of a C text. `weak`: every use is before `*` or in a function type, where an incomplete type is enough.
+struct SplitWord {
+    string text
+    bool   weak
+}
+
+/// A top-level C declaration, the name it declares and the identifiers it holds. `section` is its place in a header: 0 a
+/// typedef that needs no definition, 1 a type definition, 2 an object or a prototype, 3 an inline function.
+struct SplitDecl {
+    string text
+    string name
+    i64    section
+    List<SplitWord> words
+}
+
+bool splitIdentByte(i64 b) => (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+
+/// The distinct identifiers of `text` outside string literals, as first seen.
+List<SplitWord> splitWords(string text) uses alloc {
+    var words = List<SplitWord>()
+    var at = Map<string, i64>()
+    let bytes = text.bytes
+    var depth = 0
+    var i = 0
+    while i < bytes.length {
+        let b = i64(bytes[i])
+        if b == 34 {
+            i += 1
+            while i < bytes.length && i64(bytes[i]) != 34 {
+                i += i64(bytes[i]) == 92 ? 2 : 1
+            }
+            i += 1
+        } else if splitIdentByte(b) {
+            let start = i
+            while i < bytes.length && splitIdentByte(i64(bytes[i])) {
+                i += 1
+            }
+            continue if b <= 57
+            var next = i
+            while next < bytes.length && i64(bytes[next]) == 32 {
+                next += 1
+            }
+            let after = next < bytes.length ? i64(bytes[next]) : 0
+            let weak = depth > 0 || after == 40 || after == 42
+            let word = text[start..i]
+            if at.contains(word) {
+                let k = at[word]
+                words[k].weak = words[k].weak && weak
+            } else {
+                at[word] = words.length
+                words.append(SplitWord { text: word, weak: weak })
+            }
+        } else {
+            if b == 40 {
+                depth += 1
+            } else if b == 41 {
+                depth -= 1
+            }
+            i += 1
+        }
+    }
+    return words
+}
+
+/// The declaration `text`, which ends with `;` or `}`.
+SplitDecl splitDecl(string text) uses alloc {
+    let bytes = text.bytes
+    let record = text.startsWith("typedef struct {")
+    let tagged = text.startsWith("struct ") && text.endsWith("};")
+    var section = text.endsWith("}") ? 3 : 2
+    // The name ends a typedef, follows `struct`, or precedes the first `(`, `[`, `;` or asm label.
+    var end = bytes.length - 1
+    if record || tagged {
+        section = 1
+    } else if text.startsWith("typedef ") {
+        section = 0
+    }
+    if tagged {
+        end = text.position(" {") ?? end
+    } else if section >= 2 {
+        end = 0
+        while i64(bytes[end]) != 40 && i64(bytes[end]) != 91 && i64(bytes[end]) != 59 {
+            end += 1
+        }
+        if text[0..end].endsWith(" __asm__") {
+            end -= 8
+        }
+    }
+    var start = end
+    while start > 0 && splitIdentByte(i64(bytes[start - 1])) {
+        start -= 1
+    }
+    return SplitDecl { text: text, name: text[start..end], section: section, words: splitWords(text) }
+}
+
+/// The top-level declarations of `text`, which holds no directives: each ends at a line that closes its braces.
+List<SplitDecl> splitDecls(string text) uses alloc {
+    var decls = List<SplitDecl>()
+    let bytes = text.bytes
+    var depth = 0
+    var quoted = false
+    var start = 0
+    var i = 0
+    while i < bytes.length {
+        let b = i64(bytes[i])
+        if quoted {
+            if b == 92 {
+                i += 1
+            } else if b == 34 {
+                quoted = false
+            }
+        } else if b == 34 {
+            quoted = true
+        } else if b == 123 {
+            depth += 1
+        } else if b == 125 {
+            depth -= 1
+        } else if b == 10 && depth == 0 {
+            let decl = text[start..i].trimmed()
+            if decl.endsWith(";") || decl.endsWith("}") {
+                decls.append(splitDecl(decl))
+                start = i + 1
+            }
+        }
+        i += 1
+    }
+    return decls
+}
+
+/// The positions in `decls` of the declarations of each name.
+Map<string, List<i64>> splitDeclIndex(in List<SplitDecl> decls) uses alloc {
+    var index = Map<string, List<i64>>()
+    for k in 0..decls.length {
+        let name = decls[k].name
+        var at = List<i64>()
+        if index.contains(name) {
+            at = index[name].take()
+        }
+        at.append(k)
+        index[name] = move at
+    }
+    return index
+}
+
+/// Appends the type definition of `name` after those of the types it needs complete.
+void splitPlaceType(
+    string name,
+    from in List<SplitDecl> decls,
+    by in Map<string, List<i64>> index,
+    through ref Map<string, bool> placed,
+    to ref StrBuf sb
+) uses alloc {
+    return if placed.contains(name) || !index.contains(name)
+    placed[name] = true
+    for k in index[name] {
+        continue if decls[k].section != 1
+        for w in decls[k].words {
+            var forward = false
+            if w.weak && index.contains(w.text) {
+                for d in index[w.text] {
+                    forward = forward || decls[d].section == 0
+                }
+            }
+            continue if forward
+            splitPlaceType(w.text, from: in decls, by: in index, through: ref placed, to: ref sb)
+        }
+        sb.append(decls[k].text)
+        sb.append("\n")
+    }
+}
+
+/// The declarations the C text `body` reaches, and `byn_err`, whose layout every unit must share. The result depends only
+/// on which declarations those are, not on their order in `decls`, so programs that share a module share its header.
+string splitHeader(string body, from in List<SplitDecl> decls, by in Map<string, List<i64>> index) uses alloc {
+    var work = List<string>()
+    work.append("byn_err")
+    for w in splitWords(body) {
+        work.append(w.text)
+    }
+    var seen = Map<string, bool>()
+    var sections = List<List<string>>()
+    for _ in 0..4 {
+        sections.append(List<string>())
+    }
+    while work.length > 0 {
+        let name = work.removeLast()
+        continue if seen.contains(name) || !index.contains(name)
+        seen[name] = true
+        for k in index[name] {
+            sections[decls[k].section].append(decls[k].section == 1 ? name : decls[k].text)
+            for w in decls[k].words {
+                work.append(w.text)
+            }
+        }
+    }
+    var sb = StrBuf()
+    var placed = Map<string, bool>()
+    for s in 0..4 {
+        sections[s].sort()
+        for text in sections[s] {
+            if s == 1 {
+                splitPlaceType(text, from: in decls, by: in index, through: ref placed, to: ref sb)
+            } else {
+                sb.append(text)
+                sb.append("\n")
+            }
+        }
+    }
+    return sb.finish()
 }

@@ -307,7 +307,8 @@ void t7AppendOwnStatements(
         case .errorSet or .errorUnion:
             let variants = ltree.errorOwningVariants(c, for: t)
             return if variants.length == 0
-            sb.append($"{indent}switch ({at}.code) {{\n")
+            sb.append($"{indent}switch ({at}.code) {{\n") unless cc.split
+            var chain = "if"
             for v in variants {
                 var fields = List<semantics.LocalId>()
                 for f in c.errorVariants[v].fields {
@@ -316,7 +317,8 @@ void t7AppendOwnStatements(
                 continue if fields.length == 0
                 let code = errorCodeExpr(cc, from: c, for: v)
                 let ef = errorFieldName(cc, from: c, for: v)
-                sb.append($"{indent}case {code}:\n")
+                sb.append(cc.split ? $"{indent}{chain} ({at}.code == {code}) {{\n" : $"{indent}case {code}:\n")
+                chain = "else if"
                 for f in fields {
                     let ft = c.locals[f].type
                     t7AppendOwnStatements(
@@ -330,9 +332,9 @@ void t7AppendOwnStatements(
                         to: ref sb,
                     )
                 }
-                sb.append($"{indent}    break;\n")
+                sb.append(cc.split ? $"{indent}}}\n" : $"{indent}    break;\n")
             }
-            sb.append($"{indent}default: break;\n{indent}}}\n")
+            sb.append($"{indent}default: break;\n{indent}}}\n") unless cc.split
         default: return
     }
 }

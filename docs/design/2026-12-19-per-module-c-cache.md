@@ -138,6 +138,15 @@ Times include parse, check and emit (~10 s). The split-built compiler emits the 
 `run/arc-share-drop.byn`. Runtime speed of the split-built compiler (plan item 5) is not measured yet; the smaller binary
 suggests less inlining, which item 5 has to price before any default change.
 
+### Per-unit headers (phase 2, built 2027-01-02)
+
+Each `<unit>.c` includes its own `<unit>.h`, and the object key hashes that header instead of `bayan-prog.h`, which now
+holds only the link comments. `splitHeader` (`split.byn`) takes from the program's declarations those the unit's text
+reaches, in an order that does not depend on the program, so a module that two programs share has one object. Every header
+holds `struct byn_err`: its size depends on the payloads of the whole program, so a program that changes its layout misses.
+`BYN_ERR_*` are `extern const uint32_t`, defined in `prog-data.c`; the error-code `switch`es are `if` chains in split mode.
+`byn_errors`, `byn_exit_codes` and `bayan-rt.h` are unchanged.
+
 ### Follow-ups (phase 2, before any default change)
 
 1. Content-named literals (`byn_sym_<hash>`), `byn_file_<hash>` and `BYN_ERR_*` codes, with finding 4's if/else chain for a

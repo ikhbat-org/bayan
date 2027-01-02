@@ -2765,7 +2765,7 @@ const i64 t9ObjectEntries = 20000
 /// `<cache>/objects`: one `<okey>/unit.o` per compiled unit.
 string t9Objects() uses alloc, env => Path.combine(cacheData(), "objects")
 
-/// A `--split-c` source: its units by name, in order, `bayan-prog.h` first.
+/// A `--split-c` source: its units by name, in order: `bayan-prog.h` (the `@link` lines), then each unit's `.h` and `.c`.
 struct T9Units {
     List<string> names = []
     List<string> texts = []
@@ -2790,7 +2790,7 @@ T9Units t9SplitUnits(string cSource) uses alloc {
 }
 
 /// The key of one unit's object: compiler version, mode, `--cpu`, target, C compiler and identity, flags, the runtime header (it
-/// holds `BYN_RUNTIME_VERSION`), `bayan-prog.h` and the unit's text, each hashed where long.
+/// holds `BYN_RUNTIME_VERSION`), the unit's own header and its text, each hashed where long.
 string t9ObjectKey(
     string mode,
     for string? target,
@@ -2834,7 +2834,8 @@ T9Unit t9UnitObject(
     through in List<string> flags,
     from string header,
     at string text,
-    to ref DCtx d
+    to ref DCtx d,
+    string headerName
 ) uses alloc, clock, env, fs, process, random fails IoError {
     let dir = Path.combine(t9Objects(), okey)
     let found = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
@@ -2844,7 +2845,16 @@ T9Unit t9UnitObject(
     tagCacheDirectory(ref d)
     let work = Path.combine(t9Staging(), $"{okey[0..16]}-{t9Unique(ref d)}")
     try Io.createDirectory(work)
-    let result = t9UnitObjectIn(work, by: in compiler, through: in flags, from: header, at: text, for: dir, to: ref d) catch switch {
+    let result = t9UnitObjectIn(
+        work,
+        by: in compiler,
+        through: in flags,
+        from: header,
+        at: text,
+        for: dir,
+        to: ref d,
+        headerName: headerName,
+    ) catch switch {
         IoError e => {
             try t9DiscardLeft(work, through: ref d)
             fail e
@@ -2862,10 +2872,11 @@ T9Runtime t9UnitObjectIn(
     from string header,
     at string text,
     for string dir,
-    to ref DCtx d
+    to ref DCtx d,
+    string headerName
 ) uses alloc, clock, env, fs, process, random fails IoError {
     try Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes)
-    try Io.writeFile(Path.combine(work, "bayan-prog.h"), header.bytes)
+    try Io.writeFile(Path.combine(work, headerName), header.bytes)
     try Io.writeFile(Path.combine(work, "unit.c"), text.bytes)
     let obj = Path.combine(work, "unit.o")
     var args = List<string>()
@@ -2932,11 +2943,13 @@ i64 t9SplitWorkers(i64 missed) uses alloc, env {
 
 /// One missed `.c` unit job for a parallel `--split-c` worker.
 struct T9SplitJob {
-    i64    index    = 0
-    i64    unitIdx  = 0
-    string work     = ""
-    string dir      = ""
-    string unitText = ""
+    i64    index      = 0
+    i64    unitIdx    = 0
+    string work       = ""
+    string dir        = ""
+    string headerName = ""
+    string header     = ""
+    string unitText   = ""
 }
 
 /// Result of one parallel `--split-c` unit compile, sent back over `Channel<T9SplitDone>`.
@@ -2993,14 +3006,13 @@ T9SplitDone t9CompileUnitAsync(
     T9SplitJob job,
     List<string> compiler,
     List<string> flags,
-    string header,
     string zigDir,
     i64 limit
 ) uses alloc, env, fs, process, suspend {
     Io.createDirectory(job.work) catch switch {
         IoError e => return T9SplitDone { index: job.index, errors: $"cannot create {job.work}: {e}" },
     }
-    let okWrite = t9WriteSplitInputs(job.work, header: header, text: job.unitText)
+    let okWrite = t9WriteSplitInputs(job.work, job: job)
     if okWrite != "" {
         t9DeleteTree(job.work) catch {}
         return T9SplitDone { index: job.index, errors: okWrite }
@@ -3080,15 +3092,15 @@ T9SplitDone t9CompileUnitAsync(
     return T9SplitDone { index: job.index, succeeded: true, path: Path.combine(job.dir, "unit.o") }
 }
 
-/// Writes `bayan-rt.h`, `bayan-prog.h`, and `unit.c` into `work`; returns "" on success or an error string.
-string t9WriteSplitInputs(string work, string header, string text) uses alloc, fs {
+/// Writes `bayan-rt.h`, the unit's header, and `unit.c` into `work`; returns "" on success or an error string.
+string t9WriteSplitInputs(string work, T9SplitJob job) uses alloc, fs {
     Io.writeFile(Path.combine(work, "bayan-rt.h"), runtimeHeader.bytes) catch switch {
         IoError e => return $"cannot write {work}/bayan-rt.h: {e}",
     }
-    Io.writeFile(Path.combine(work, "bayan-prog.h"), header.bytes) catch switch {
-        IoError e => return $"cannot write {work}/bayan-prog.h: {e}",
+    Io.writeFile(Path.combine(work, job.headerName), job.header.bytes) catch switch {
+        IoError e => return $"cannot write {work}/{job.headerName}: {e}",
     }
-    Io.writeFile(Path.combine(work, "unit.c"), text.bytes) catch switch {
+    Io.writeFile(Path.combine(work, "unit.c"), job.unitText.bytes) catch switch {
         IoError e => return $"cannot write {work}/unit.c: {e}",
     }
     return ""
@@ -3100,12 +3112,11 @@ void t9SplitWorker(
     List<T9SplitJob> jobs,
     List<string> compiler,
     List<string> flags,
-    string header,
     string zigDir,
     i64 limit
 ) uses alloc, env, fs, process, suspend {
     for job in jobs {
-        let done = t9CompileUnitAsync(job, compiler: compiler, flags: flags, header: header, zigDir: zigDir, limit: limit)
+        let done = t9CompileUnitAsync(job, compiler: compiler, flags: flags, zigDir: zigDir, limit: limit)
         tx.send(done) catch break
     }
 }
@@ -3128,9 +3139,8 @@ T9SplitResult t9CompileSplit(
     string cpu = "baseline"
 ) uses alloc, clock, env, fs, process, random, suspend fails IoError {
     let units = t9SplitUnits(cSource)
-    let header = units.texts[0]
     let identity = t9CompilerIdentity(in compiler, through: ref d)
-    let unitCount = units.names.length - 1
+    let unitCount = (units.names.length - 1) / 2
     var done = T9SplitResult {}
     var rt = runtime
     for attempt in 0..2 {
@@ -3141,7 +3151,9 @@ T9SplitResult t9CompileSplit(
         var missed = List<T9SplitJob>()
         let objectsDir = t9Objects()
         let stagingDir = t9Staging()
-        for i in 1..units.names.length {
+        for i in 0..unitCount {
+            let header = units.texts[1 + 2 * i]
+            let text = units.texts[2 + 2 * i]
             let okey = t9ObjectKey(
                 mode,
                 for: linkTarget,
@@ -3149,21 +3161,23 @@ T9SplitResult t9CompileSplit(
                 as: identity,
                 through: in flags,
                 from: header,
-                at: units.texts[i],
+                at: text,
                 cpu: cpu,
             )
             let dir = Path.combine(objectsDir, okey)
             let found = try t9LookupEntry(dir, by: "unit.o", from: "unit.o.sha256", through: ref d)
             if let path = found {
-                objects[i - 1] = path
+                objects[i] = path
             } else {
                 missed.append(
                     T9SplitJob {
                         index: missed.length,
-                        unitIdx: i - 1,
+                        unitIdx: i,
                         work: Path.combine(stagingDir, $"{okey[0..16]}-{t9Unique(ref d)}"),
                         dir: dir,
-                        unitText: units.texts[i],
+                        headerName: units.names[1 + 2 * i],
+                        header: header,
+                        unitText: text,
                     },
                 )
             }
@@ -3172,7 +3186,15 @@ T9SplitResult t9CompileSplit(
         if compiled == 1 {
             let job = missed[0]
             let okey = Path.fileName(job.dir)
-            let u = try t9UnitObject(okey, by: in compiler, through: in flags, from: header, at: job.unitText, to: ref d)
+            let u = try t9UnitObject(
+                okey,
+                by: in compiler,
+                through: in flags,
+                from: job.header,
+                at: job.unitText,
+                to: ref d,
+                headerName: job.headerName,
+            )
             return T9SplitResult { result: u.built.result, compiled: 1 } if !u.built.result.succeeded
             objects[job.unitIdx] = u.built.path
         } else if compiled > 1 {
@@ -3193,9 +3215,10 @@ T9SplitResult t9CompileSplit(
                         okey,
                         by: in compiler,
                         through: in flags,
-                        from: header,
+                        from: job.header,
                         at: job.unitText,
                         to: ref d,
+                        headerName: job.headerName,
                     )
                     return T9SplitResult { result: u.built.result, compiled: compiled } if !u.built.result.succeeded
                     objects[job.unitIdx] = u.built.path
@@ -3225,7 +3248,6 @@ T9SplitResult t9CompileSplit(
                                         jobs: batches[w],
                                         compiler: workerCompiler,
                                         flags: workerFlags,
-                                        header: header,
                                         zigDir: zigDir,
                                         limit: limit,
                                     )
@@ -3235,7 +3257,6 @@ T9SplitResult t9CompileSplit(
                                     jobs: batches[workers - 1],
                                     compiler: workerCompiler,
                                     flags: workerFlags,
-                                    header: header,
                                     zigDir: zigDir,
                                     limit: limit,
                                 )
@@ -3274,7 +3295,7 @@ T9SplitResult t9CompileSplit(
             until: rt,
             at: windows,
             to: ref d,
-            header: header,
+            header: units.texts[0],
             linkTarget: linkTarget,
         ) catch switch {
             IoError e => {
