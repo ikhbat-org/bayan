@@ -551,6 +551,14 @@ jobs:
     with:
       stage1_artifact: release-stage1-linux-x64
 
+  # Coverage ratchet against tests/quality-baseline.json (coverage.yml, also run on every push to dev).
+  coverage:
+    needs: [version-check, stage1-linux-x64]
+    if: ${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push' }}
+    uses: ./.github/workflows/coverage.yml
+    with:
+      stage1_artifact: release-stage1-linux-x64
+
   # The full tier of every enacted law (laws-nightly.yml, also its nightly schedule): parallelized into nightly-modes +
   # 4 laws-shard jobs sharing release-stage1-linux-x64 (spec 039 R7-R8). Runs once per release on the dry run; the tag push
   # reuses the green dry run by tree hash (gates-reuse).
@@ -657,13 +665,13 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, laws, gates-reuse, ddc, docs]
-    # On non-push (dry-run / dispatch) the six verification gates run and gates-reuse is skipped; on a tag push gates-reuse
-    # verifies a green dry run for the exact tree and the six verification gates are skipped. `!cancelled()` lets this job
+    needs: [version-check, build-linux-x64, build, memory-gate, leak-check, filc, editor-gate, coverage, laws, gates-reuse, ddc, docs]
+    # On non-push (dry-run / dispatch) the seven verification gates run and gates-reuse is skipped; on a tag push gates-reuse
+    # verifies a green dry run for the exact tree and the seven verification gates are skipped. `!cancelled()` lets this job
     # evaluate despite skipped upstream jobs and the condition requires the active branch to succeed. The builds and docs are
     # skipped only when gates-reuse names a dry run of this commit to take the artifacts from.
     if: >-
-      !cancelled() && needs.version-check.result == 'success' && ((needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success') || needs.gates-reuse.outputs.artifacts_run != '') && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
+      !cancelled() && needs.version-check.result == 'success' && ((needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success') || needs.gates-reuse.outputs.artifacts_run != '') && ((github.event_name == 'push' && needs.gates-reuse.result == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.coverage.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success'))
     runs-on: ubuntu-24.04
     permissions:
       actions: read

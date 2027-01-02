@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exits 0 when a green release.yml dry run (pull_request or workflow_dispatch) exists for <tree-sha>: its headSha's
-# tree equals <tree-sha>. release.yml's gates-reuse job runs this on a tag push so the six verification gates
-# (memory-gate, leak-check, filc, editor-gate, laws, ddc) do not rerun on the identical tree. Needs gh (actions: read),
+# tree equals <tree-sha>. release.yml's gates-reuse job runs this on a tag push so the seven verification gates
+# (memory-gate, leak-check, filc, editor-gate, coverage, laws, ddc) do not rerun on the identical tree. Needs gh (actions: read),
 # git, and jq.
 #   bash scripts/ci/release-gates-green-for-tree.sh <tree-sha>
 set -euo pipefail
@@ -36,7 +36,7 @@ while IFS=$'\t' read -r run_id head_sha conclusion event run_url; do
     jobs_json="$(gh run view "$run_id" --json jobs 2>/dev/null || true)"
     if [ -z "$jobs_json" ] || ! printf '%s' "$jobs_json" | jq -e '
       .jobs as $jobs |
-      ["memory-gate", "leak-check", "filc", "editor-gate", "laws", "ddc", "docs"] |
+      ["memory-gate", "leak-check", "filc", "editor-gate", "coverage", "laws", "ddc", "docs"] |
       all(. as $g |
         ($jobs | map(select(.name == $g or (.name | startswith($g + " (")) or (.name | startswith($g + " / "))))) as $m |
         ($m | any(.conclusion == "success")) and ($m | all(.conclusion == "success" or .conclusion == "skipped"))

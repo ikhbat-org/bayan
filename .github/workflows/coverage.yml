@@ -1,0 +1,104 @@
+# Coverage ratchet (spec 019 R16, T29; 0.6.3): runs the instrumented golden corpus plus src/ package tests against
+# tests/quality-baseline.json. Runs on every push to dev, manual workflow_dispatch, and called by release.yml (reusing
+# release-stage1-linux-x64 via inputs.stage1_artifact).
+name: coverage
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      stage1_artifact:
+        description: 'Prebuilt stage-1 compiler artifact from caller workflow (empty to build here)'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: coverage-${{ github.event_name == 'workflow_call' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
+
+permissions:
+  contents: read
+
+env:
+  BAYAN_RESULT_CACHE: off
+
+jobs:
+  coverage:
+    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        shell: bash
+        run: |
+          git init -q .
+          git fetch -q --depth=1 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Cache zig
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/zig
+          key: zig-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version', 'scripts/ci/install-zig.sh') }}
+      - name: Install zig
+        shell: bash
+        run: bash scripts/ci/install-zig.sh "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+      - name: Cache zig global
+        uses: actions/cache@v5
+        with:
+          path: tmp/zig-global
+          key: zig-global-test-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.zig-version') }}
+          restore-keys: |
+            zig-global-test-${{ runner.os }}-${{ runner.arch }}-
+      - name: Download stage 1
+        if: inputs.stage1_artifact != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.stage1_artifact }}
+      - name: Unpack stage 1
+        if: inputs.stage1_artifact != ''
+        shell: bash
+        run: |
+          mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
+          echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Image version
+        id: image
+        if: inputs.stage1_artifact == ''
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Restore stage 1
+        id: stage1
+        if: inputs.stage1_artifact == ''
+        uses: actions/cache@v5
+        with:
+          path: tmp/bootstrap-build/bayan-stage1*
+          key: stage1-${{ runner.os }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'src/**', 'lib/**', 'runtime/**', '.zig-version', 'scripts/bootstrap-build.sh', 'scripts/ci/install-zig.sh') }}
+      - name: Build from the bootstrap
+        if: inputs.stage1_artifact == '' && steps.stage1.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: |
+          bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
+      - name: Set stage 1 driver
+        if: inputs.stage1_artifact == ''
+        shell: bash
+        run: echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
+      - name: Run golden corpus with coverage
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: bash scripts/quality/coverage.sh --corpus-run tmp/quality/corpus --jobs 4
+      - name: Check coverage baseline ratchet
+        shell: bash
+        env:
+          ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/tmp/zig-global
+        run: bash scripts/quality/coverage.sh --corpus tmp/quality/corpus/counters
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: tmp/quality/bayan-quality.json
+          if-no-files-found: warn
