@@ -85,6 +85,19 @@ struct Loan {
     bool      share  = false
     /// Q1320: the place `holder` has a writable view of, which nothing else may use while the loan lasts; else empty.
     List<i64> viewed = []
+    /// SR-C: the store span where the loan was created, for BYN3305 reporting when an earlier `defer` outlives `owner`.
+    TextSpan  span   = TextSpan { start: 0, length: 0 }
+}
+
+/// SR-A: a borrow that leaves the function (`return`, `fail`, `out`/`ref` parameter or `this` field store) and must
+/// not be invalidated by a deferred mutation that runs after it.
+struct EscapeLoan {
+    LocalId  owner
+    TextSpan span
+    string   holder
+    bool     onFail      = false
+    bool     isExit      = false
+    LocalId  holderLocal = -1
 }
 
 struct Mutation {
@@ -163,6 +176,7 @@ struct Regions {
     Map<LocalId, i64>            depthOf           = []
     Map<LocalId, i64>            declaredAt        = []
     List<Loan>                   loans             = []
+    List<EscapeLoan>             escapes           = []
     List<Mutation>               mutations         = []
     /// Pattern bindings sharing their subject's storage (`t25NoteShares`), while reporting.
     List<Share>                  shares            = []
@@ -188,6 +202,7 @@ struct Regions {
     bool                         keySnapshot       = false
     /// Deferred statement bodies registered in each open block or `switch` section, applied to `keyReserved` on exit.
     List<List<BStmt>>            deferBlocks       = []
+    bool                         hasDefer          = false
     List<(i64, i64)>             reported          = []
     List<RestTail>               restTails         = []
     /// Decision 035 item 1: the region of each plain function parameter's value, and of each plain function value a
@@ -1156,6 +1171,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             }
             r.keyReserved = move joinedKeys
         case .deferStmt:
+            r.hasDefer = true
             let dBody = c.bDefers[i].body
             if r.deferBlocks.length > 0 {
                 r.deferBlocks[r.deferBlocks.length - 1].append(dBody)
@@ -1168,6 +1184,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
         case .errdeferStmt:
+            r.hasDefer = true
             let body = c.bErrdefers[i].body
             if c.bErrdefers[i].error != -1 {
                 let error = c.bErrdefers[i].error
@@ -1184,6 +1201,7 @@ void stmtRegions(ref Regions r, through ref Ctx c, for BStmt s) {
             r.keySnapshot = outerSnap
             r.keyReserved = move beforeKeys
         case .panicDefer:
+            r.hasDefer = true
             let body = c.bPanicDefers[i].body
             if c.bPanicDefers[i].panic != -1 {
                 declareBorrow(ref r, through: ref c, for: c.bPanicDefers[i].panic, at: c.bPanicDefers[i].span.start)

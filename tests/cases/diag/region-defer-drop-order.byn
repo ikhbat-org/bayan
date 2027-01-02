@@ -1,0 +1,62 @@
+// SR-C: block-exit cleanup is LIFO, so a `defer` registered before a later-declared owner (`List`, `using` `Arena`,
+// plain `Arena`, including inside a loop body) runs after that owner is released and must report BYN3305.
+// Control `arenaBeforeDefer` registers the `defer` after the arena and must pass cleanly.
+
+void listAfterDefer() uses alloc, console {
+    var ReadOnlySpan<i64> s = []
+    defer print($"{s.length > 0 ? s[0] : -1}")
+    var List<i64> xs = [1, 2, 3]
+    xs.append(4)
+    s = xs.span
+}
+
+void listAfterDeferInLoop() uses alloc, console {
+    for _ in 0..3 {
+        var ReadOnlySpan<i64> s = []
+        defer print($"{s.length > 0 ? s[0] : -1}")
+        var List<i64> xs = [1, 2, 3]
+        xs.append(4)
+        s = xs.span
+    }
+}
+
+void usingArenaStringAfterDefer() uses alloc, console {
+    var string keep = ""
+    defer print(keep)
+    using let a = Arena()
+    provide allocator: a {
+        let i64 n = 41
+        keep = $"value {n + 1}"
+    }
+}
+
+void usingArenaListAfterDefer() uses alloc, console {
+    var List<string> keep = []
+    defer print(keep[0])
+    using let a = Arena()
+    provide allocator: a {
+        let i64 n = 41
+        keep.append($"value {n + 1}")
+    }
+}
+
+void plainArenaAfterDefer() uses alloc, console {
+    var string keep = ""
+    defer print(keep)
+    let a = Arena()
+    provide allocator: a {
+        let i64 n = 41
+        keep = $"value {n + 1}"
+    }
+}
+
+// Passing control (0 diagnostics expected): arena is declared before the `defer`.
+void arenaBeforeDefer() uses alloc, console {
+    var string keep = ""
+    using let a = Arena()
+    defer print(keep)
+    provide allocator: a {
+        let i64 n = 41
+        keep = $"value {n + 1}"
+    }
+}
