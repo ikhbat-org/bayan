@@ -42,8 +42,11 @@ Expr parseExpression(ref Parser p) {
     let condition = parseBinary(ref p, at: precCoalesce)
     return condition if p.kind() != .question || stopsHere(ref p)
     let _ = p.advance()
+    reportBlankLineContinuation(ref p)
     let whenTrue = parseExpression(ref p)
-    let _ = p.expect(.colon)
+    if p.expect(.colon).length > 0 {
+        reportBlankLineContinuation(ref p)
+    }
     let whenFalse = parseExpression(ref p)
     return Expr.conditionalExpr(Owned(ConditionalExpr {
         span: p.spanFrom(start),
@@ -97,7 +100,10 @@ Expr parseBinary(ref Parser p, at i64 minPrec) {
         let inclusive = p.advance().kind == .dotDotEquals
         var Expr end = .none
         if canStartRangeEnd(ref p) {
+            reportBlankLineContinuation(ref p)
             end = parseBinary(ref p, at: precShift)
+        } else if inclusive {
+            reportBlankLineContinuation(ref p)
         }
         let left = Expr.rangeExpr(
             Owned(RangeExpr { span: p.spanFrom(start), start: .none, end: move end, inclusive: inclusive }),
@@ -121,6 +127,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             return left if !p.enterDepth()
             chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let pattern = parsePattern(ref p)
             left = Expr.isExpr(Owned(IsExpr { span: p.spanFrom(start), value: move left, pattern: move pattern }))
             continue
@@ -129,6 +136,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             return left if !p.enterDepth()
             chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let span = p.spanFrom(start)
             let pattern = parseExceptPattern(ref p)
             left = Expr.exceptExpr(Owned(ExceptExpr { span: span, value: move left, pattern: move pattern }))
@@ -138,6 +146,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             return left if !p.enterDepth()
             chainDepth += 1
             let _ = p.advance()
+            reportBlankLineContinuation(ref p)
             let range = parseBinary(ref p, at: precRange)
             left = Expr.inExpr(Owned(InExpr { span: p.spanFrom(start), value: move left, range: move range }))
             continue
@@ -148,7 +157,10 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
             let inclusive = p.advance().kind == .dotDotEquals
             var Expr end = .none
             if canStartRangeEnd(ref p) {
+                reportBlankLineContinuation(ref p)
                 end = parseBinary(ref p, at: precShift)
+            } else if inclusive {
+                reportBlankLineContinuation(ref p)
             }
             left = Expr.rangeExpr(
                 Owned(RangeExpr { span: p.spanFrom(start), start: move left, end: move end, inclusive: inclusive }),
@@ -168,16 +180,7 @@ Expr parseBinaryRest(ref Parser p, from i64 start, by move Expr first, at i64 mi
         for _ in 0..operator.width {
             let _ = p.advance()
         }
-        // A line ending in an operator continues (lā), but not across a blank line outside brackets.
-        if breaksLine(ref p, at: p.pos) && hasBlankLineBefore(ref p, at: p.pos) {
-            let _ = p.report(
-                .expectedExpression,
-                at: TextSpan { start: p.prevEnd, length: 0 },
-                arg0: "a blank line",
-                label: "the statement ends here",
-                help: "remove the blank line, or finish the expression on this line",
-            )
-        }
+        reportBlankLineContinuation(ref p)
         // `??` is right-associative; everything else is left-associative.
         let leftSite = p.logical.length - 1
         let right = operator.op == .coalesce ? parseBinary(
@@ -285,6 +288,7 @@ bool canStartCatchHandler(ref Parser p) {
 
 Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     let _ = p.advance()
+    reportBlankLineContinuation(ref p)
     var TextSpan? binding = null
     var Expr variant = .none
     var Expr grouped = .none

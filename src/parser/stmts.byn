@@ -317,6 +317,7 @@ Stmt parseLocal(ref Parser p, from i64 start) {
     }
     var Expr init = .none
     if p.accept(.equals) {
+        reportBlankLineContinuation(ref p)
         init = kind == .constKeyword && isPatternExprStart(ref p) ? parsePatternExpr(ref p) : parseExpression(ref p)
     }
     if (p.kind() == .ifKeyword || p.kind() == .unlessKeyword) && !p.current().hasNewlineBefore {

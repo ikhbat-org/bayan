@@ -157,6 +157,18 @@ bool afterLa(ref Parser p, at i64 index) {
 bool stopsHere(ref Parser p) =>
     breaksLine(ref p, at: p.pos) && (hasBlankLineBefore(ref p, at: p.pos) || !isWasl(ref p, at: p.pos))
 
+/// A line ending in an operator or `=` continues (lā), but not across a blank line outside brackets (grammar §6).
+void reportBlankLineContinuation(ref Parser p) {
+    return if !breaksLine(ref p, at: p.pos) || !hasBlankLineBefore(ref p, at: p.pos)
+    let _ = p.report(
+        .expectedExpression,
+        at: TextSpan { start: p.prevEnd, length: 0 },
+        arg0: "a blank line",
+        label: "the statement ends here",
+        help: "remove the blank line, or finish the expression on this line",
+    )
+}
+
 /// Whether a statement ends before token `index`, for lookahead: a `;`, `}`, the end, or a line break.
 bool endsBefore(ref Parser p, at i64 index) {
     let kind = p.kindAt(index)

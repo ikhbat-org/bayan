@@ -305,3 +305,47 @@ test "parser fe3: call chains skip construct formatting unless because follows" 
         && q.lexed.diagnostics[0].code == "BYN8003"
         && q.lexed.diagnostics[0].message.contains("a.b()")
 }
+
+test "parser fe4: blank lines outside brackets end continuation after operators and =" {
+    let rejected = [
+        "let b = x is\n\nnull",
+        "let b = x except\n\n0",
+        "let b = x in\n\n0..10",
+        "let b = 0..\n\n10",
+        "let b = 0..=\n\n10",
+        "let b = g() catch\n\n0",
+        "let b = c ?\n\n1 : 2",
+        "let b = c ? 1 :\n\n2",
+        "let b =\n\n1",
+        "var x = 0\nx =\n\n1",
+        "var x = 0\nx +=\n\n1",
+        "let b = 1 +\n\n2",
+    ]
+    for src in rejected {
+        var p = t3ParserOf($"void f() {{\n{src}\n}}\n")
+        let _ = parseCompilationUnit(ref p)
+        var i64 hits = 0
+        for d in p.lexed.diagnostics {
+            if d.code == "BYN1300" {
+                hits += 1
+            }
+        }
+        assert hits == 1
+    }
+
+    let allowed = [
+        "let b = (x is\n\nnull)",
+        "let b = (x except\n\n0)",
+        "let b = (x in\n\n0..10)",
+        "let b = (0..\n\n10)",
+        "let b = (g() catch\n\n0)",
+        "let b = (c ?\n\n1 :\n\n2)",
+        "let b = (\n\n1 +\n\n2)",
+        "let b = 0..\n\nlet y = 1",
+    ]
+    for src in allowed {
+        var p = t3ParserOf($"void f() {{\n{src}\n}}\n")
+        let _ = parseCompilationUnit(ref p)
+        assert p.lexed.diagnostics.length == 0
+    }
+}
