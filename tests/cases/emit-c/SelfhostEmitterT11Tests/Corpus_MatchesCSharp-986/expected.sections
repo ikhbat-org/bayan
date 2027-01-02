@@ -19,7 +19,7 @@ bynh_slot_map_str_main__Stat static bynt_main__Stat* bynh_slot_map_str_main__Sta
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_main__Stat), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];

@@ -163,7 +163,7 @@ static bynt_opt_str* bynh_slot_map_str_opt_str(bynt_map_str_opt_str* m, byn_str 
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_opt_str), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -199,6 +199,10 @@ static uint32_t bynh_io_run_with(byn_str program, bynt_span_str args, bynt_opt_s
 }
 
 static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -208,7 +212,13 @@ static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p) {
 }
 
 static bool bynh_remove_map_str_opt_str(bynt_map_str_opt_str* m, byn_str k) {
-    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof(byn_str), &k, bynh_hash_str(k), bynh_keq_str);
+    if (i < 0) return false;
+    m->h.dead[i] = true;
+    m->h.live--;
+    byn_release(m->h.alloc, (void*)m->keys[i].ptr);
+    m->keys[i] = (byn_str){NULL, 0};
+    return true;
 }
 
 byn_err byn_main__main(void) {
@@ -357,7 +367,7 @@ byn_err byn_main__main(void) {
     bynh_rel_map_str_opt_str(&l1_env);
     return (byn_err){0};
 }
-#line 361 "main.c"
+#line 371 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

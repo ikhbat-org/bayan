@@ -80,7 +80,7 @@ fn rvalues locals=14 ctx=0 panic=0
     assign - t lit:i64 0:0
     loop
       block
-        if un(2 (13 t bc67(t; ):i64):bool)
+        if un(2 (13 t bc68(t; ):i64):bool)
           block
             goto break_7
         assign - x idxu(t, t):i64

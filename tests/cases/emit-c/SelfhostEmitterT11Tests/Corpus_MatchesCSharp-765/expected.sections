@@ -12,7 +12,7 @@
 15 bynh_index_map_str_i64(l0_words, BYN_STR("dog", 3), byn_file_0, 37)
 16 bynh_index_map_str_i64(l0_words, BYN_STR("eel", 3), byn_file_0, 37)
 17 l0_words.h.live
-20 byn_map_clear(&l0_words.h)
+20 bynh_clear_map_str_i64(&l0_words)
 21 l0_words.h.live
 23 t11.h.len
 24 (!t11.h.dead[t12])

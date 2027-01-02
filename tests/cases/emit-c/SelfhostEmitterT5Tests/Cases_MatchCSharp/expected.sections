@@ -449,7 +449,7 @@ case asserts:17:assert
   result null
   out assign(local(temp):i64@4468+1;local(k):i64@4468+1)
   out assign(local(temp):bool@4468+6;binary(eq;local(temp):i64@4468+1;i1.0#k:i64@4473+1):bool@4468+6)
-  out if(unary(not;local(temp):bool@4468+6):bool@4468+6;block[write(panic;-;t'assert k== 1\n              │ │\n              │ ',local(temp):bool@4468+6,t'\n              ',local(temp):i64@4468+1,) ])
+  out if(unary(not;local(temp):bool@4468+6):bool@4468+6;block[write(panic;-;t'assert k == 1\n              │ │\n              │ ',local(temp):bool@4468+6,t'\n              ',local(temp):i64@4468+1,) ])
   temps 2
 case asserts:18:assert
   result null

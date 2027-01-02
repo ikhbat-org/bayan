@@ -9,7 +9,8 @@ newline:
 quoteInto: r t t cp v
 unitInto: digits
 over:
-next: t t t t t t t t t b t name t t t t t
+next: err t t t t t e t t
+nextToken: t t t t t t t t t b t name t t t t t
 peek:
 skipSpace: b t
 columnAt:

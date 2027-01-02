@@ -152,7 +152,7 @@ static bynt_main__Stat* bynh_slot_map_str_main__Stat(bynt_map_str_main__Stat* m,
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_main__Stat), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -165,6 +165,10 @@ static bynt_main__Stat bynh_index_map_str_main__Stat(bynt_map_str_main__Stat m, 
 }
 
 static void bynh_rel_map_str_main__Stat(bynt_map_str_main__Stat* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -266,7 +270,7 @@ void byn_main__main(void) {
 #line 26 "ref-this.byn"
     bynh_rel_list_main__Stat(&l1_list);
 }
-#line 270 "main.c"
+#line 274 "main.c"
 
 void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
     int64_t t0 = {0};
@@ -304,7 +308,7 @@ void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
         }
     }
 }
-#line 308 "main.c"
+#line 312 "main.c"
 
 void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
 #line 13 "ref-this.byn"
@@ -324,13 +328,13 @@ void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
         }
     }
 }
-#line 328 "main.c"
+#line 332 "main.c"
 
 int64_t byn_main__Stat__average(bynt_main__Stat* self) {
 #line 17 "ref-this.byn"
     return (byn_mutant_is(9) ? byn_mul_i64((*self).total, (*self).hits, byn_file_0, 17) : byn_div_i64((*self).total, (*self).hits, byn_file_0, 17));
 }
-#line 334 "main.c"
+#line 338 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -187,7 +187,7 @@ static bynt_opt_str* bynh_slot_map_str_opt_str(bynt_map_str_opt_str* m, byn_str 
     bool added;
     int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof(byn_str), (void**)&m->vals, (int64_t)sizeof(bynt_opt_str), &k, bynh_hash_str(k), bynh_keq_str, &added);
     if (added) {
-        m->keys[i] = k;
+        m->keys[i] = byn_str_copy(k, m->h.alloc);
         m->vals[i] = d;
     }
     return &m->vals[i];
@@ -234,6 +234,10 @@ static void bynh_rel_list_u8(bynt_list_u8* p) {
 }
 
 static void bynh_rel_map_str_opt_str(bynt_map_str_opt_str* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -567,7 +571,7 @@ byn_err byn_main__main(void) {
     bynh_rel_map_str_opt_str(&l5_env);
     return (byn_err){0};
 }
-#line 571 "main.c"
+#line 575 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

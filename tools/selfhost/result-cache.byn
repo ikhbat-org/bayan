@@ -510,11 +510,10 @@ struct WalkDir {
     i64 depth = 0
 }
 
-/// The digests made in one key run, by path relative to the one checkout; their text lives in `keep`, which outlives
+/// The digests made in one key run, by path relative to the one checkout; their text is interned, so it outlives
 /// the arena of the group that made them.
 struct DigestMemo {
     Map<string, string> known = Map<string, string>()
-    Arena keep = Arena()
 }
 
 /// The end of the sha256sum batch of `files` that starts at `start`: as many files as fit in `hashArgvBudget` bytes of
@@ -581,7 +580,7 @@ void digestFiles(string dir, for List<string> files, to ref List<string> lines, 
         var i = start
         for hex in digests.finish().parts(by: "\n") {
             continue if hex == ""
-            provide allocator: memo.keep { memo.known[$"{todo[i]}"] = $"{hex}" }
+            memo.known[Symbol.intern(todo[i]).text] = Symbol.intern(hex).text
             i += 1
         }
         start = end

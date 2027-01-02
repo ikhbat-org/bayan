@@ -103,6 +103,10 @@ static void bynh_rel_main__Bag(bynt_main__Bag* p) {
 }
 
 static void bynh_rel_map_str_i32(bynt_map_str_i32* p) {
+    for (int64_t k = 0; k < p->h.len; k++) {
+        if (p->h.dead[k]) continue;
+        byn_release(p->h.alloc, (void*)p->keys[k].ptr);
+    }
     byn_release(p->h.alloc, p->keys);
     byn_release(p->h.alloc, p->vals);
     byn_release(p->h.alloc, p->h.hashes);
@@ -191,7 +195,7 @@ void byn_main__main(void) {
 #line 14 "style-literals-empty.byn"
     bynh_rel_list_i32(&l0_xs);
 }
-#line 195 "main.c"
+#line 199 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -31,7 +31,7 @@
 30 byn_rem_i32(l27_i, ((int32_t)7), byn_file_0, 66)
 31 ((int64_t)l27_i)
 32 l26_seen.h.live
-33 byn_map_clear(&l0_prices.h)
+33 bynh_clear_map_str_i64(&l0_prices)
 34 l0_prices.h.live
 35 (*bynh_slot_map_str_i64(&l0_prices, BYN_STR("bread", 5), ((int64_t){0})))
 37 t5.h.len

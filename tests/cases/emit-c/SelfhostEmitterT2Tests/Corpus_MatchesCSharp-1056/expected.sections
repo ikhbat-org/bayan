@@ -36,6 +36,7 @@ str byn_str
 str byn_str
 std_json__JsonReader bynt_std_json__JsonReader
 opt_std_json__JsonToken bynt_opt_std_json__JsonToken
+opt_std_json__JsonToken bynt_opt_std_json__JsonToken
 u8 uint8_t
 u8 uint8_t
 void void
