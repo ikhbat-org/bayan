@@ -13,8 +13,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 grep -qE '^      dry_run: \{.*type: boolean, default: true' "$wf" || fail "release.yml has no boolean dry_run input defaulting to true"
 grep -qx '    branches: \[main\]' <<<"$(awk '/^  pull_request:/{p=1;next} p&&/^  [^ #]/{exit} p' "$wf")" || fail "release.yml does not dry-run every pull request into main"
 rel_if="$(awk '/^  release:/{r=1} r&&/^      !cancelled/{print; exit}' "$wf")"
-grep -qF "needs.version-check.result == 'success' && needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success'" <<<"$rel_if" \
-  || fail "release.yml's release job does not require version-check, build-linux-x64, build and docs"
+grep -qF "needs.version-check.result == 'success' && ((needs.build-linux-x64.result == 'success' && needs.build.result == 'success' && needs.docs.result == 'success') || needs.gates-reuse.outputs.artifacts_run != '') &&" <<<"$rel_if" \
+  || fail "release.yml's release job does not require version-check and either build-linux-x64, build and docs or a dry run's artifacts"
 grep -qF "(github.event_name == 'push' && needs.gates-reuse.result == 'success')" <<<"$rel_if" \
   || fail "release.yml's release job does not require gates-reuse on tag push"
 grep -qF "(github.event_name == 'workflow_dispatch' && !inputs.dry_run && needs.memory-gate.result == 'success' && needs.leak-check.result == 'success' && needs.filc.result == 'success' && needs.editor-gate.result == 'success' && needs.laws.result == 'success' && needs.ddc.result == 'success')" <<<"$rel_if" \
@@ -153,11 +153,11 @@ done
 # Tree-hash gate reuse on tag push: the six verification jobs run on non-push only; gates-reuse verifies a prior green dry run.
 # Jobs descending from stage1-* (which needs gates-reuse) MUST use `!cancelled() && needs.<dep>.result == 'success'` so
 # GitHub Actions' implicit `success()` does not propagate `gates-reuse: skipped` and silently skip all gates on PR dry runs.
-mg_if="    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && github.event_name != 'push'"
+mg_if="    if: \${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && needs.stage1-macos-arm64.result == 'success' && github.event_name != 'push' }}"
 grep -qxF "$mg_if" <<<"$(awk '/^  memory-gate:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")" || fail "release.yml's memory-gate job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
 for vjob in leak-check filc editor-gate laws; do
   vblk=$(awk -v j="  $vjob:" '$0==j{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")
-  grep -qxF "    if: !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push'" <<<"$vblk" \
+  grep -qxF "    if: \${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push' }}" <<<"$vblk" \
     || fail "release.yml's $vjob job lacks explicit !cancelled() && needs... guard (would skip when gates-reuse skips)"
 done
 grep -qx "    if: github.event_name != 'push'" <<<"$(awk '/^  ddc:/{f=1;next} f&&/^  [^ #]/{exit} f' "$wf")" || fail "release.yml's ddc job is not skipped on tag push"
@@ -199,7 +199,7 @@ grep -qF -- '--version | grep -Fx "bayan $(cat VERSION)"' <<<"$build" || fail "r
 docs=$(awk '/^  docs:/{j=1;next} j&&/^  [^ #]/{exit} j' "$wf")
 [ -n "$docs" ] || fail "release.yml has no docs job"
 grep -qx '    needs: build-linux-x64' <<<"$docs" || fail "release.yml's docs job does not need build-linux-x64"
-grep -qxF "    if: !cancelled() && needs.build-linux-x64.result == 'success'" <<<"$docs" || fail "release.yml's docs job lacks explicit !cancelled() && needs.build-linux-x64.result == 'success' guard"
+grep -qxF "    if: \${{ !cancelled() && needs.build-linux-x64.result == 'success' }}" <<<"$docs" || fail "release.yml's docs job lacks explicit !cancelled() && needs.build-linux-x64.result == 'success' guard"
 grep -qx '          name: bayan-linux-x64' <<<"$(grep -A2 -x '      - uses: actions/download-artifact@v8' <<<"$docs")" || fail "release.yml's docs job does not download bayan-linux-x64"
 grep -qF 'tar -xzf "$d"/bayan-*-linux-x64.tar.gz' <<<"$docs" && grep -qF 'echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"' <<<"$docs" \
   || fail "release.yml's docs job does not unpack the linux-x64 archive and run its bayan"

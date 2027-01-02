@@ -35,6 +35,11 @@ for p in golden bayan parity scripts repo runtime docs; do
   [ "$(grep -c "^test: $p  *pass " <<<"$out")" = 1 ] || fail "no one pass line for $p: $out"
 done
 [ "$(cat "$tmp/golden.args")" = "--jobs 3" ] || fail "--jobs 3 did not reach the golden part: $(cat "$tmp/golden.args")"
+# --golden-case reaches the golden part as the runner's --only, and is refused with the result cache
+"$BASH" "$s" --only golden --jobs 3 --golden-case run/ --golden-case cli/ >/dev/null 2>&1 || fail "--golden-case failed"
+[ "$(cat "$tmp/golden.args")" = "--jobs 3 --only run/ --only cli/" ] || fail "--golden-case did not reach the golden part: $(cat "$tmp/golden.args")"
+rc=0; BAYAN_RESULT_CACHE=on "$BASH" "$s" --only golden --golden-case run/ >/dev/null 2>&1 || rc=$?
+[ $rc = 2 ] || fail "--golden-case with the result cache exited $rc, not 2"
 ! grep -q 'units kept' <<<"$out" || fail "a passing run without BAYAN_TEST_KEEP_UNITS kept its units: $out"
 # BAYAN_TEST_KEEP_UNITS=1 keeps units.tsv (one row per part) on a passing run
 rc=0; out="$(BAYAN_TEST_KEEP_UNITS=1 "$BASH" "$s" 2>&1)" || rc=$?

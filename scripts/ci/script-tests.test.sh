@@ -22,7 +22,15 @@ ci="$root/.github/workflows/ci.yml"
 grep -qx '        run: bash scripts/test.sh \$TEST_ARGS' "$ci" || fail "ci.yml's Test step does not run scripts/test.sh"
 job() { awk -v j="  $1:" '$0==j{r=1; next} r&&/^  [^ #]/{exit} r' "$ci"; }  # one job's block of ci.yml
 grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-linux-x64)" || fail "ci.yml's other-linux-x64 job does not run the parts but golden"
-grep -qx '          TEST_ARGS: --skip golden' <<<"$(job other-osx-arm64)" || fail "ci.yml's other-osx-arm64 job does not run the parts but golden"
+grep -qx '          TEST_ARGS: ${{ matrix.args }}' <<<"$(job other-osx-arm64)" \
+  && grep -qxF "          - { part: bayan, args: '--only bayan,runtime' }" <<<"$(job other-osx-arm64)" \
+  && grep -qxF "          - { part: scripts, args: '--skip golden --skip bayan --skip runtime' }" <<<"$(job other-osx-arm64)" \
+  || fail "ci.yml's two other-osx-arm64 jobs do not run the parts but golden"
+# Plan 029: a job that can resolve to a self-hosted runner carries the toggle and the fork guard.
+selfhosted="$(grep -n 'self-hosted"' "$ci")"
+[ "$(wc -l <<<"$selfhosted" | tr -d ' ')" = 2 ] || fail "ci.yml does not route exactly two jobs to self-hosted runners: $selfhosted"
+! grep -vF "vars.BAYAN_RUNNERS == 'self' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(" <<<"$selfhosted" \
+  || fail "a self-hosted runs-on in ci.yml lacks the BAYAN_RUNNERS toggle or the fork guard"
 ! grep -n 'script-tests.sh' "$ci" || fail "ci.yml runs script-tests.sh beside scripts/test.sh, so the script tests run twice"
 grep -q 'scripts/ci/script-tests.sh \$sgroups' "$root/scripts/test.sh" || fail "scripts/test.sh does not run script-tests.sh"
 grep -q 'groups="unix"; \[ \$os = linux \] && groups="unix docs"' "$root/scripts/test.sh" || fail "scripts/test.sh does not run the docs group on Linux"

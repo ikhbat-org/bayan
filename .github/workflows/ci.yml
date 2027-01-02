@@ -54,8 +54,8 @@ jobs:
   # and the checks that need no shard, `slow-<rid>` the script tests' slow group. compiler-<rid> builds stage 1 once per OS
   # and plans a frozen time-balanced shard map (`tools/ci/plan-shards.byn`) from cached `golden-timings-<rid>-` timings:
   #   - linux-x64: 6 shards when timings are cached (12-shard unmapped fallback when cache is absent)
-  #   - osx-arm64: 4 shards when timings are cached (4 shards + other-osx-arm64 = 5 concurrent macOS jobs, fitting GitHub
-  #                Free's 5-macOS-slot cap in 1 wave; full macOS goldens kept on PRs while OD1 is unapproved; 12 fallback)
+  #   - osx-arm64: 4 shards when timings are cached (12 fallback); a PR into dev runs only the macOS-sensitive run/, cli/ and
+  #                emit/ cases in 1 shard (OD1), which with the two other-osx-arm64 jobs fits GitHub Free's 5-macOS-slot cap
   #   - win-x64:   6 shards when timings are cached (enabled by the Windows process pool; 12-shard fallback when absent)
   # Each OS's golden shards download its compiler-<rid> artifact (bayan-stage1 + frozen shard-map.tsv when planned) so every
   # shard of one run consumes the identical map. `windows-known-failures` reads `needs.compiler-win-x64.outputs.shards`
@@ -69,7 +69,8 @@ jobs:
   compiler-linux-x64:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
+    # release.yml's image, so both workflows share the stage1- cache; its older glibc also suits every runner that runs stage 1.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -168,7 +169,8 @@ jobs:
   compiler-osx-arm64:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
-    runs-on: macos-latest
+    # release.yml's image, so both workflows share the stage1- cache.
+    runs-on: macos-15
     timeout-minutes: 15
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -225,10 +227,12 @@ jobs:
         shell: bash
         run: |
           bash scripts/bootstrap-build.sh >/dev/null || { tail -n 40 tmp/bootstrap-build/stage*.log; exit 1; }
-      # Target 4 shards on macOS so 4 golden shards + other-osx-arm64 = 5 concurrent macOS jobs (1 wave); 12-shard fallback.
+      # Target 4 shards on macOS; 12-shard fallback. The narrowed cases of a PR into dev take 1 (14% of the full run's case time).
       - name: Plan shards and pack stage 1
         id: plan
         shell: bash
+        env:
+          NARROW: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
         run: |
           s1=""
           for f in bayan-stage1 bayan-stage1.exe; do if [ -f "tmp/bootstrap-build/$f" ]; then s1=$f; fi; done
@@ -237,7 +241,10 @@ jobs:
           shards=12
           parts="[1,2,3,4,5,6,7,8,9,10,11,12]"
           rm -f tmp/bootstrap-build/shard-map.tsv
-          if [ -s tmp/golden-timings.txt ]; then
+          if [ "$NARROW" = true ]; then
+            shards=1
+            parts="[1]"
+          elif [ -s tmp/golden-timings.txt ]; then
             if "tmp/bootstrap-build/$s1" test --list-cases tests/cases > tmp/golden-listing.txt \
               && "tmp/bootstrap-build/$s1" run tools/ci/plan-shards.byn -- tmp/golden-timings.txt tmp/golden-listing.txt 4 tmp/bootstrap-build/shard-map.tsv \
               && [ -s tmp/bootstrap-build/shard-map.tsv ]; then
@@ -360,7 +367,10 @@ jobs:
 
   # Golden shard i of `shards` on the OS's compiler-<rid> binary. fail-fast: false, so one failing shard does not cancel its
   # siblings and windows-known-failures still sees every report. Shard count comes dynamically from compiler-<rid> (6 Linux,
-  # 4 macOS, 6 Windows with cached timings; 12 fallback when absent).
+  # 4 macOS, 6 Windows with cached timings; 12 fallback when absent; 1 macOS on a PR into dev).
+  # With the repository variable BAYAN_RUNNERS=self (plan 029), the Linux shards run on wp1 and the Windows shards on wlt1; a
+  # fork's pull request, or any other value, keeps the hosted runners. A self-hosted workspace outlives its job, so the
+  # checkout of those two jobs also cleans it.
   golden-linux-x64:
     name: linux-x64 golden ${{ matrix.part }}/${{ needs.compiler-linux-x64.outputs.shards }}
     needs: compiler-linux-x64
@@ -368,7 +378,7 @@ jobs:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(needs.compiler-linux-x64.outputs.parts) }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.BAYAN_RUNNERS == 'self' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","bayan-wp1"]') || 'ubuntu-latest' }}
     timeout-minutes: 55
     # Ported tools and SourcesAreFormatted run on the pinned bayan; a CI checkout has no local `dev`, so pin the commit under test.
     env:
@@ -379,7 +389,7 @@ jobs:
         run: |
           git init -q .
           for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
-          git checkout -q --detach FETCH_HEAD
+          git checkout -q -f --detach FETCH_HEAD && git clean -qffdx
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
       - name: Cache zig
         uses: actions/cache@v5
@@ -494,7 +504,7 @@ jobs:
           BAYAN_CC_TIMEOUT_S: 1800
           BAYAN_TEST_TIMEOUT_MS: 300000
           BAYAN_TEST_TIMINGS: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'main') || github.event_name == 'workflow_dispatch') && format('{0}/tmp/golden-timings-{1}.tsv', github.workspace, matrix.part) || '' }}
-          TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, needs.compiler-osx-arm64.outputs.shards) }}
+          TEST_ARGS: ${{ format('--only golden --shard {0}/{1}', matrix.part, needs.compiler-osx-arm64.outputs.shards) }} ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' && '--golden-case run/ --golden-case cli/ --golden-case emit/' || '' }}
           SCRIPT_TESTS_GROUPS: fast
         run: bash scripts/test.sh $TEST_ARGS
       - name: Upload golden timings
@@ -525,7 +535,7 @@ jobs:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(needs.compiler-win-x64.outputs.parts) }}
-    runs-on: windows-latest
+    runs-on: ${{ vars.BAYAN_RUNNERS == 'self' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","windows","x64","bayan-wlt1"]') || 'windows-latest' }}
     timeout-minutes: 55
     env:
       PINNED_BAYAN_REF: HEAD
@@ -535,7 +545,7 @@ jobs:
         run: |
           git init -q .
           for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
-          git checkout -q --detach FETCH_HEAD
+          git checkout -q -f --detach FETCH_HEAD && git clean -qffdx
       - name: Cache zig
         uses: actions/cache@v5
         with:
@@ -651,6 +661,16 @@ jobs:
         shell: bash
         run: command -v /usr/bin/time || { sudo apt-get -o Acquire::Retries=3 update -q && sudo apt-get -o Acquire::Retries=3 install -y -q time; }
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      # scripts/pinned-bayan.sh's builds; the image version stands for the C compiler and libc.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned bayan
+        uses: actions/cache@v5
+        with:
+          path: .cache/bayan
+          key: pinned-bayan-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'scripts/pinned-bayan.sh') }}
       - name: Cache zig
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/cache@v5
@@ -736,9 +756,17 @@ jobs:
         run: '"$BAYAN_EXE" --version'
 
   other-osx-arm64:
-    name: osx-arm64 other parts
+    name: osx-arm64 other parts (${{ matrix.part }})
     needs: [changes, compiler-osx-arm64]
     if: needs.changes.outputs.docs_only != 'true'
+    # Two jobs of about equal length (run 53248609205: bayan 1369 s, runtime 101 s; bootstrap check 350 s, parity 186 s,
+    # scripts 619 s, repo 127 s). The second skips parts by name, so a new part of scripts/test.sh runs there.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: bayan, args: '--only bayan,runtime' }
+          - { part: scripts, args: '--skip golden --skip bayan --skip runtime' }
     runs-on: macos-latest
     # osx-arm64: 50 min on the 0.5.4 PR (test step 42.6 min); the 0.5.5 PR hit 55 and was cancelled (run 49207379005).
     timeout-minutes: 75
@@ -752,6 +780,17 @@ jobs:
           git init -q .
           for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      # scripts/pinned-bayan.sh's builds; the image version stands for the C compiler and libc.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned bayan
+        if: matrix.part == 'scripts'
+        uses: actions/cache@v5
+        with:
+          path: .cache/bayan
+          key: pinned-bayan-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'scripts/pinned-bayan.sh') }}
       - name: Cache zig
         uses: actions/cache@v5
         with:
@@ -777,6 +816,7 @@ jobs:
           mkdir -p tmp/bootstrap-build && tar -xf compiler.tar -C tmp/bootstrap-build && rm compiler.tar
           echo "BAYAN_EXE=$PWD/tmp/bootstrap-build/bayan-stage1" >> "$GITHUB_ENV"
       - name: Bootstrap check
+        if: matrix.part == 'scripts'
         shell: bash
         run: bash scripts/ci/bootstrap-check.sh
       # macos-latest hit the same 600 s zig cc timeout on src/semantics as Windows (ci run 43583631792,
@@ -786,14 +826,14 @@ jobs:
         env:
           BAYAN_CC_TIMEOUT_S: 1800
           BAYAN_TEST_TIMEOUT_MS: 300000
-          TEST_ARGS: --skip golden
+          TEST_ARGS: ${{ matrix.args }}
           SCRIPT_TESTS_GROUPS: fast
         run: bash scripts/test.sh $TEST_ARGS
       - name: Upload test logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-logs-osx-arm64-other
+          name: test-logs-osx-arm64-other-${{ matrix.part }}
           path: |
             tmp/test.*/
             test-report-*.txt
@@ -897,6 +937,16 @@ jobs:
           for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
       # The tests cross-compile and `bayan doctor` expects zig; no runner image has it.
+      # scripts/pinned-bayan.sh's builds; the image version stands for the C compiler and libc.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned bayan
+        uses: actions/cache@v5
+        with:
+          path: .cache/bayan
+          key: pinned-bayan-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'scripts/pinned-bayan.sh') }}
       - name: Cache zig
         uses: actions/cache@v5
         with:
@@ -946,7 +996,7 @@ jobs:
   slow-osx-arm64:
     name: osx-arm64 slow script tests
     # Owner 2026-12-11: the slow script tests skip regular PRs into dev and run on release PRs into main and dispatch.
-    # Waits for other-osx-arm64 so wave 1 stays within GitHub Free's 5-macOS-slot cap (4 golden shards + other-osx-arm64).
+    # Waits for other-osx-arm64, since wave 1 (4 golden shards + 2 other-osx-arm64) already fills GitHub Free's 5 macOS slots.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     needs: [compiler-osx-arm64, other-osx-arm64]
     runs-on: macos-latest
@@ -960,6 +1010,16 @@ jobs:
           git init -q .
           for i in 1 2 3; do git fetch -q --depth=2 --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" && break; [ "$i" -eq 3 ] && exit 1; sleep 5; done
           git checkout -q --detach FETCH_HEAD
+      # scripts/pinned-bayan.sh's builds; the image version stands for the C compiler and libc.
+      - name: Image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the pinned bayan
+        uses: actions/cache@v5
+        with:
+          path: .cache/bayan
+          key: pinned-bayan-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('bootstrap/**', 'scripts/pinned-bayan.sh') }}
       - name: Cache zig
         uses: actions/cache@v5
         with:
