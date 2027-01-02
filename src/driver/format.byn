@@ -477,7 +477,13 @@ List<u8>? formatFile(
                     for d in p.lexed.diagnostics {
                         // coverage-exempt: Q1123
                         if !d.code.isEmpty && inputForms(d.code) && d.hasFix && (!inputOnly || d.code == "BYN1821") {
-                            fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                            if d.code == "BYN1804" {
+                                fixes.append(
+                                    t8BlockCommentFix(current, from: p.lexed.source, with: p.lexed.tokens, for: d),
+                                )
+                            } else {
+                                fixes.append(T8Fix { span: d.fixSpan, replacement: d.fixReplacement })
+                            }
                         }
                     }
                     for d in lints {
@@ -548,6 +554,106 @@ List<u8>? formatFile(
         return null
     }
     return current
+}
+
+/// Adjusts a BYN1804 block-comment fix when the comment sits inline between code on the same line:
+/// hoists the `//` line(s) onto their own line(s) above the statement so the code before `/*` and
+/// after `*/` stays joined on one line and still parses (DT-3).
+T8Fix t8BlockCommentFix(
+    List<u8> bytes,
+    from lexer.SourceText source,
+    with List<lexer.Token> tokens,
+    for T8Diagnostic d
+) uses alloc {
+    let start = d.span.start
+    let end = d.span.end
+    let bom = bytes.length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0
+    var lineStart = start
+    while lineStart > bom && bytes[lineStart - 1] != '\n' {
+        lineStart -= 1
+    }
+    var hasCodeBefore = false
+    for i in lineStart..start {
+        if bytes[i] != ' ' && bytes[i] != '\t' {
+            hasCodeBefore = true
+            break
+        }
+    }
+    var after = end
+    while after < bytes.length && (bytes[after] == ' ' || bytes[after] == '\t' || bytes[after] == '\r') {
+        after += 1
+    }
+    let hasCodeAfter = after < bytes.length && bytes[after] != '\n'
+    if !hasCodeBefore || !hasCodeAfter || end - start < 4 {
+        return T8Fix { span: d.fixSpan, replacement: d.fixReplacement }
+    }
+    // Never insert comment lines inside a multi-line token (such as a raw string) that ended on this line.
+    var i = tokens.length - 1
+    while i >= 0 {
+        let tok = tokens[i]
+        if tok.start < lineStart && tok.end > lineStart {
+            lineStart = tok.start
+            while lineStart > bom && bytes[lineStart - 1] != '\n' {
+                lineStart -= 1
+            }
+        }
+        break if tok.end <= lineStart
+        i -= 1
+    }
+    var indentEnd = lineStart
+    while indentEnd < start && (bytes[indentEnd] == ' ' || bytes[indentEnd] == '\t') {
+        indentEnd += 1
+    }
+    let indent = source.getText(T8TextSpan.fromBounds(lineStart, until: indentEnd))
+    var starts = List<i64>()
+    var ends = List<i64>()
+    var at = start + 2
+    while true {
+        var lineEnd = at
+        while lineEnd < end - 2 && bytes[lineEnd] != '\n' {
+            lineEnd += 1
+        }
+        var a = at
+        var b = lineEnd
+        while a < b && (bytes[a] == ' ' || bytes[a] == '\t' || bytes[a] == '\r') {
+            a += 1
+        }
+        while b > a && (bytes[b - 1] == ' ' || bytes[b - 1] == '\t' || bytes[b - 1] == '\r') {
+            b -= 1
+        }
+        starts.append(a)
+        ends.append(b)
+        break if lineEnd >= end - 2
+        at = lineEnd + 1
+    }
+    var i64 first = 0
+    var last = starts.length - 1
+    if last > first && starts[last] == ends[last] {
+        last -= 1
+    }
+    if last > first && starts[first] == ends[first] {
+        first += 1
+    }
+    var sb = StrBuf()
+    for k in first..last + 1 {
+        sb.append(indent)
+        sb.append(starts[k] == ends[k] ? "//" : "// ")
+        sb.append(source.getText(T8TextSpan.fromBounds(starts[k], until: ends[k])))
+        sb.append("\n")
+    }
+    let beforeEndsWs = start > lineStart && (bytes[start - 1] == ' ' || bytes[start - 1] == '\t')
+    let afterStartsWs = end < bytes.length && (bytes[end] == ' ' || bytes[end] == '\t')
+    var beforeEnd = start
+    if beforeEndsWs && afterStartsWs {
+        while beforeEnd > indentEnd && (bytes[beforeEnd - 1] == ' ' || bytes[beforeEnd - 1] == '\t') {
+            beforeEnd -= 1
+        }
+    }
+    sb.append(source.getText(T8TextSpan.fromBounds(lineStart, until: beforeEnd)))
+    if !beforeEndsWs && !afterStartsWs {
+        sb.append(" ")
+    }
+    return T8Fix { span: T8TextSpan.fromBounds(lineStart, until: end), replacement: $"{sb.finish()}" }
 }
 
 /// Format.cs:366 `Restyle`: the bytes with primitive type names and boolean operators in the project's spelling (spec §3.1, §7.2). A
