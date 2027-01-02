@@ -1,6 +1,6 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
-cases	cli	4575
+cases	cli	4578
 cases	diag	1697
 cases	diag-json	4
 cases	emit	3
@@ -6786,6 +6786,15 @@ file	d7abfd31ab244514d864f7c8008e02d07b887323	tests/cases/cli/SelfhostDefaultT9T
 file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildRecompilesOneUnit-split/expected.exitcode
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildRecompilesOneUnit-split/expected.stderr
 file	c035d1dc2c28f0fbcb39c9f1cb85f40963c94244	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildRecompilesOneUnit-split/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-2/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-2/expected.stderr
+file	b6b7aa4050f501aa6bffa08b73db39afeadfc167	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-2/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-3/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-3/expected.stderr
+file	1c9b4f1aa422e464b590e85c72afae4dd3baad73	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split-3/expected.stdout
+file	573541ac9702dd3969c9bc859d2b91ec1f7e6e56	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split/expected.exitcode
+file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split/expected.stderr
+file	581440c4f014aeee94a47a1274c2873b79cb8a07	tests/cases/cli/SelfhostDefaultT9Tests/ASplitBuildReusesASharedUnit-split/expected.stdout
 file	b8626c4cff2849624fb67f87cd0ad72b163671ad	tests/cases/cli/SelfhostDefaultT9Tests/AnOddCCompiler-cc-noexe/expected.exitcode
 file	fd8f651e2f9de42c0b421b5469f4c13d861c6204	tests/cases/cli/SelfhostDefaultT9Tests/AnOddCCompiler-cc-noexe/expected.names
 file	f379cbaa964f4b8c6e9de69f7e07ccce5dfd5689	tests/cases/cli/SelfhostDefaultT9Tests/AnOddCCompiler-cc-noexe/expected.stderr
