@@ -98,19 +98,80 @@ public bool isContextualKeyword(TokenKind kind) => kind switch {
 }
 EOF
   cat > "$r/src/semantics/builtins.byn" <<'EOF'
+ModId t9Create(ref Ctx c) {
+    let _ = t9MakeIo(
+        ref c,
+        by: m,
+        for: "open",
+        as: .ioOpen,
+        to: builtinType(.file),
+        from: List<BuiltinParameter>(),
+        at: ioError,
+    )
+    let _ = t9Make(
+        ref c,
+        by: m,
+        for: "decode",
+        as: .utf8Decode,
+        to: prim(.string),
+        from: List<BuiltinParameter>(),
+        at: "Utf8.decode",
+    )
+    return m
+}
+
+T9Member? t9MemberShape(ref Ctx c, for Type receiver, by string name) {
+    switch kindOf(receiver) {
+        case .builtin:
+            switch builtinKindOf(i) {
+                case .file:
+                    switch name {
+                        case "read": return null
+                    }
+                default: return null
+            }
+        default: return null
+    }
+    return null
+}
+
 PropertyResult? builtinProperty(ref Ctx c, for Type type, by string name) {
-    switch name {
-        case "length": return t9Property(.stringLength, as: prim(.i64))
-        case "utf16": return t9Property(.stringUtf16, as: textViewType(.utf16))
+    if isString(type) || isText(type) {
+        switch name {
+            case "length": return t9Property(.stringLength, as: prim(.i64))
+            case "utf16": return t9Property(.stringUtf16, as: textViewType(.utf16))
+        }
+        return null
+    }
+    switch kindOf(type) {
+        case .primitive:
+            return t9Property(.charValue, as: prim(.u32)) if type == prim(.char) && name == "value"
+        default: return null
     }
     return null
 }
 
 BuiltinMethod? method(ref Ctx c, for Type type, by string name) {
-    switch name {
-        case "copy": return null
-        case "joined": return null
-        case "append": return null
+    if isText(type) {
+        return null if name == "copy"
+    }
+    switch kindOf(type) {
+        case .textView:
+            switch textViewKindOf(i) {
+                case .utf16:
+                    return null if name == "copy"
+                default: return null
+            }
+        case .span:
+            switch name {
+                case "joined": return null
+            }
+        case .list:
+            switch name {
+                case "joined": return null
+                case "append": return null
+            }
+        default: return null
     }
     return null
 }
@@ -122,13 +183,23 @@ List<string> names(ref Ctx c, for Type t) {
     return List<string>()
 }
 EOF
+  cat > "$r/src/semantics/callbacks.byn" <<'EOF'
+FuncId findCallbacks(ref Ctx c, for string name) {
+    return -1 if name != "reserve" && name != "call"
+    return -1
+}
+
+bool t023IsReservedMember(in Ctx c, for Type type, by string name) =>
+    kindOf(type) == .handle && (name == "arm" || name == "permanent")
+EOF
+  cat > "$r/src/semantics/listquery.byn" <<'EOF'
+bool t057IsListQuery(in Ctx c, for Type type, by string name) =>
+    kindOf(type) == .list && (name == "where" || name == "first")
+EOF
   { printf 'kind\tf1\tf2\tf3\n'
     printf 'retired\tBYN1300\tmerged into BYN1005. Never reuse it.\n'
     printf 'reserved\tBYN3323\tno fibers yet.\n'
     printf 'round4\tBYN1813\tNegatedIsInput\t`!(x is .s)`. // target: 19xx input form\n'
-    printf 'kw\tactor\t6\nkw\terror\t5\nkw\tstruct\t5\n'
-    printf 'mem\tIoInput\treadAllBytes\t21\nmem\tList\tappend\t15\nmem\tList<string>\tjoined\t13\nmem\tSpan<string>\tjoined\t13\n'
-    printf 'mem\tUtf16\tcopy\t12\nmem\trune\tcopy\t16\nmem\tstring\tlength\t5\nmem\tstring\tutf16\t6\n'
   } > "$r/scripts/docs/data/csharp-facts.tsv"
   cat > "$r/docs/STATUS.md" <<'EOF'
 # Bayan status

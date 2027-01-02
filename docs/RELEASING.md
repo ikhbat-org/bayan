@@ -35,7 +35,7 @@ Revisions applied: 0001–0023
 
 ## Generated docs
 
-`docs/DIAGNOSTICS.md`, the keyword and stdlib rows of `docs/STATUS.md` and the spec index `docs/specs/README.md` are generated. Regenerate after changing `DiagnosticCodes.cs`, a diagnostic page, `Keywords.cs`, `TokenKind.cs`, `BuiltinMembers.cs`, a spec header or the version:
+`docs/DIAGNOSTICS.md`, the keyword and stdlib rows of `docs/STATUS.md` and the spec index `docs/specs/README.md` are generated. Regenerate after changing `src/semantics/codes.byn`, a diagnostic page, `src/lexer/tokens.byn`, `src/parser/recover.byn`, `src/semantics/builtins.byn`, a spec header or the version:
 
 ```sh
 bash scripts/docs/gen-diagnostics.sh --write   # docs/DIAGNOSTICS.md
@@ -49,7 +49,7 @@ All three generated docs are release docs: each generator writes the `Version:` 
 - `gen-diagnostics.sh` reads the diagnostic tables of `src/`, `scripts/docs/data/csharp-facts.tsv` (read once from the retired C# `DiagnosticCodes.cs`: its `// BYNnnnn is retired|reserved` comments and `// Reserved: round 4` block) and the hand-kept `docs/diagnostics-allocated.txt` (`plan|reserved|retired BYNnnnn Name-or-- note` per line: plan codes with no descriptor, reservations with none, retirements only in a page), and which `docs/diagnostics/BYNnnnn.md` pages exist. Edit `docs/diagnostics-allocated.txt` on a new allocation, reservation or retirement, then regenerate.
 <!-- prose-check: on -->
 <!-- prose-check: off -->
-- `gen-status.sh` reads the `kw` and `mem` rows of `scripts/docs/data/csharp-facts.tsv` for keywords and stdlib members (extracted once from the retired C# `Keywords.cs`, `TokenKind.cs` and `BuiltinMembers.cs`).
+- `gen-status.sh` reads `src/lexer/tokens.byn` and `src/parser/recover.byn` for keywords, and `src/semantics/builtins.byn` (plus `src/semantics/callbacks.byn` and `src/semantics/listquery.byn`) for stdlib receivers and members.
 <!-- prose-check: on -->
 - `gen-spec-index.sh` reads each `docs/specs/NNN-*/NNN-spec.md` title and `Status:`, `Release:` and `Sources:` header lines, plus any plan, tasks and api files beside it. It fails on a Status that starts with none of `done`, `in progress`, `approved`, `open`, `deferred`, `draft`, `rejected` or `superseded`.
 
