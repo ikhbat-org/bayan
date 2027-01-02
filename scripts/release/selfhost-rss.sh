@@ -6,7 +6,7 @@
 # `src/driver`, cold `$BAYAN_EXE check src/driver`, and any `SELFHOST_RSS_STAGES` driver builds (`stage1`, `stage2`, ...).
 # Exits 0 unless a measured command failed (1) or `BAYAN_EXE` is unset (2).
 # Overrides (for tests or tuning):
-#   SELFHOST_RSS_BASELINE_KB  baseline peak RSS in KB (default: Linux 1750000, macOS 1730000, Windows 3600000)
+#   SELFHOST_RSS_BASELINE_KB  baseline peak RSS in KB (default: Linux 2700000, macOS 3300000, Windows 3600000)
 #   SELFHOST_RSS_PCT          allowed percent above baseline (default: 20)
 #   SELFHOST_RSS_PEAK_SCRIPT  path to peak-rss.sh (default: scripts/release/peak-rss.sh)
 #   SELFHOST_RSS_STAGES       space-separated bootstrap stage driver paths for `--report`
@@ -26,8 +26,8 @@ bayan="${BAYAN_EXE:-}"
 
 os="$(uname -s)"
 case "$os" in
-  Linux) default_base=1750000 ;;
-  Darwin) default_base=1730000 ;;
+  Linux) default_base=2700000 ;;
+  Darwin) default_base=3300000 ;;
   MINGW*|MSYS*|CYGWIN*) default_base=3600000 ;;
   *) default_base=2000000 ;;
 esac

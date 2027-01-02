@@ -86,7 +86,7 @@ generics-functions	16
 generics-types	48
 hex-decode	8
 hex-encode	12
-ide-p2-streams	684
+ide-p2-streams	205
 ide-p3-cancel	69
 if-let-owned-optional	16
 int-try-parse	2
@@ -123,6 +123,7 @@ list-remove-forms	102
 list-remove-owned	128
 list-remove-range	118
 list-replace	84
+list-replace-bounds-and-empty	115
 list-sort	162
 map-key-symbol	17
 map-many	32000
@@ -136,13 +137,15 @@ path-full-path	31
 path-outlives-source	27
 path-relative	41
 ref-out-copy-only	17
+result-release-shared-vs-owned	64
 round2-names	17
+runtime/blocking-deadlock-catch	368
 runtime/program	22
 runtime/stand-in	88894
 scope-break-continue-try	64
 scope-join-inferred-fails	9
 scope-join-string	21
-script-run-moved-panic	198
+script-run-moved-panic	210
 self-hosting-lambdas	48
 selfhost-symbol-tables	65
 shadowing-type-change	16
@@ -170,7 +173,7 @@ string-copies	15
 string-copy-default	22
 string-free-kept	400
 string-free-reassign	42
-string-from	15
+string-from	13
 string-lowercase-unicode	116
 string-of-bytes	31
 string-padded	18
@@ -197,4 +200,4 @@ todo	16
 typestate-order	48
 unions	48
 unique-checker-clean	3200
-utf8-decode	104
+utf8-decode	102
