@@ -3,13 +3,13 @@ error BYN2725: `List<i64>` is not copyable, so it cannot be `T` in a `where T : 
   10 │     let a = twice(xs)
      │             ^^^^^^^^^ the generic code needs this of its type arguments
      │
-  help: `List<i64>` is unique: it owns its storage; pass a copyable type, or drop `struct` from the
-        `where` clause
+  help: pass a copyable type, or drop `struct` from the `where` clause; `List<i64>` is unique: it
+        owns its storage
 
 error BYN2725: `Handle` is not copyable, so it cannot be `T` in a `where T : struct` constraint
 
   11 │     let h = twice(Handle { fd: 1 })
      │             ^^^^^^^^^^^^^^^^^^^^^^^ the generic code needs this of its type arguments
      │
-  help: `Handle` is declared `struct unique`; pass a copyable type, or drop `struct` from the
-        `where` clause
+  help: pass a copyable type, or drop `struct` from the `where` clause; `Handle` is declared
+        `struct unique`

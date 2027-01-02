@@ -15453,8 +15453,8 @@ file	5b1506a28f8234465a05f707af914afcaa6959e2	tests/cases/diag/param-trailing-co
 file	b6f91cc650bb8fbe455dc9a73857a69ff6fd51d5	tests/cases/diag/parse-binary-chain-too-deep.diag
 file	d21c7ac5b018bc03696047163709d89eea542c61	tests/cases/diag/parse-blank-line-continuation.diag
 file	f9b085cb12f65614c44b9b41ab0770a56586e8c4	tests/cases/diag/parse-cast-nesting-too-deep.diag
-file	c671eb857fa20194edd3551a82da82758b2cdd22	tests/cases/diag/parse-comptime-arm-nesting-too-deep.diag
-file	2ded5dea570ed30f65d0599684b0c94570da0cd9	tests/cases/diag/parse-comptime-items-nesting-too-deep.diag
+file	f4fc54e06d14464b43db04431b6b7d6e628b375c	tests/cases/diag/parse-comptime-arm-nesting-too-deep.diag
+file	64ad3ae0772a66878a8f21b0e6a8e615f626880d	tests/cases/diag/parse-comptime-items-nesting-too-deep.diag
 file	f2ba64c1c7620cff6189839aea505665ccdce4dc	tests/cases/diag/parse-else-if-nesting-too-deep.diag
 file	8c66e192df7ea032df0a6acfea247a5473153e2b	tests/cases/diag/parse-frontend-audit-fixes.diag
 file	30a50727b31627772e7f52da0f528bf381e3c9e7	tests/cases/diag/parse-nested-interpolation-recovery.diag
@@ -16141,8 +16141,8 @@ file	5856524eacaccd040e03ef9ace4e23c8e4dc09e7	tests/cases/diag/view-copied-out-o
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/view-stored-through-view-control.diag
 file	7e6c558d99348ac7682d6eb9bbf75548409f7d7a	tests/cases/diag/view-stored-through-view.diag
 file	aa2004739e616abda442be296054aabf2ce1f60d	tests/cases/diag/void-value.diag
-file	3380b7e28ed83dd092793296a011d9ad3f18fbb3	tests/cases/diag/where-struct-generic-type.diag
-file	dd0ab8573f96e0df7df0248df84bfe5cb46da930	tests/cases/diag/where-struct-unique.diag
+file	927c60ca83d2fedd84a4b6084ff57b0e08819e50	tests/cases/diag/where-struct-generic-type.diag
+file	115e20468152a1f563e2f476d3b53f45855029c6	tests/cases/diag/where-struct-unique.diag
 file	dc0fc5ba74d281f414ead50fb492b55cc2881ca1	tests/cases/diag/where-unknown-parameter.diag
 file	2c9a2c00517ff5473fd3b2afc361d1dd5e3490e8	tests/cases/diag/while-let-borrow-escapes.diag
 file	2106a1afd28f119d488ea9d08b0fb1a819aea0d2	tests/cases/diag/while-let-not-optional.diag
@@ -28221,7 +28221,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	bcae59656f5e59ba3916429a683c7dd44a877526	tests/cases/emit/run-c.sha256
+file	54b9fdf4b209f0a97fca68f1430ab7157c8a2cdb	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
