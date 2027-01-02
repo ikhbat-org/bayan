@@ -351,3 +351,42 @@ test "findAll and replaced stay linear when an earlier branch scans to the end a
     assert vm.tried.length == 0
     assert vm.dead.length == deadAfterFirst
 }
+
+bool inCasedBlocks(u32 cp) {
+    var k = 0
+    while k < casedBlocks.length {
+        return true if cp >= casedBlocks[k] && cp <= casedBlocks[k + 1]
+        k += 2
+    }
+    return false
+}
+
+test "casedBlocks covers every rune with a simple case mapping and (?i) classes match all four Latin pairs (RS-6)" {
+    assert compiled("(?i)[\u{1D79}]").matches("\u{A77D}")
+    assert compiled("(?i)[\u{A77D}]").matches("\u{1D79}")
+    assert compiled("(?i)[\u{1D7D}]").matches("\u{2C63}")
+    assert compiled("(?i)[\u{2C63}]").matches("\u{1D7D}")
+    assert compiled("(?i)[\u{1D8E}]").matches("\u{A7C6}")
+    assert compiled("(?i)[\u{A7C6}]").matches("\u{1D8E}")
+    assert compiled("(?i)[\u{AB53}]").matches("\u{A7B3}")
+    assert compiled("(?i)[\u{A7B3}]").matches("\u{AB53}")
+    // Every non-surrogate Unicode scalar value outside `casedBlocks` must map to itself under simple case mapping.
+    var u32 cp = 0
+    while cp <= 0x10FFFF {
+        using let arena = Arena()
+        provide allocator: arena {
+            var sb = StrBuf()
+            var count = 0
+            while cp <= 0x10FFFF && count < 4096 {
+                if (cp < 0xD800 || cp > 0xDFFF) && !inCasedBlocks(cp) {
+                    sb.append(runeText(cp))
+                    count += 1
+                }
+                cp += 1
+            }
+            let chunk = sb.view
+            assert chunk.lowercased() == chunk
+            assert chunk.uppercased() == chunk
+        }
+    }
+}
