@@ -155,3 +155,8 @@ test "lsp: dt-4 multi-file module resolves siblings, overlays open buffer, and f
 
     deleteWorkDir(dir)
 }
+
+test "driver t29: lsp takes no argument, and fails when its input ends before shutdown" {
+    assert lspCommand(["lsp", "x"]) == exitUsage
+    assert lspCommand(["lsp"]) == exitFailure
+}

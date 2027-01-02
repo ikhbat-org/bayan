@@ -1,0 +1,278 @@
+// 019 T29 (coverage ratchet): query.byn paths no golden case reaches: the option errors, `symbols`, `definition`,
+// `references`, `callees` and `unused` over a file of every declaration kind, the index round trip and the cache sweep.
+
+const string t29QuerySource = """
+const i64 bound = 3
+const i64[2] steps = [1, 2]
+
+interface IShape {
+    i64 area()
+}
+
+@sealed
+struct Square : IShape {
+    i64 side
+    i64 doubled => side * 2
+
+    Square(i64 side) {
+        this.side = side
+    }
+
+    i64 area() => side * side
+}
+
+struct Point {
+    i64 x
+    i64 y
+}
+
+struct Segment {
+    Point start
+    Point end
+}
+
+enum Color {
+    red
+    green
+}
+
+union Slot {
+    full(i64 item)
+    empty
+}
+
+union error WorkError {
+    failed
+}
+
+i64 leaf(i64 n) fails WorkError {
+    fail .failed if n > bound
+    return n
+}
+
+i64 mid(i64 n) fails WorkError => try leaf(n)
+
+i64 top(i64 n) fails WorkError => try mid(n)
+
+i64 lonely() => 1
+
+Slot slotOf(i64 n) => Slot.full(n)
+
+i64 width(Segment s) => s.end.x - s.start.x
+
+void main() {
+    let square = Square(2)
+    print($"{square.area()} {square.doubled}")
+    let segment = Segment { start: Point { x: 1, y: 2 }, end: Point { x: 3, y: 4 } }
+    print($"{width(segment)}")
+    for color in Color.values {
+        print($"{color == Color.red}")
+    }
+    let _ = slotOf(steps[0])
+    print($"{top(1) catch 0}")
+}
+
+test "leaf" {
+    assert (leaf(1) catch 0) == 1
+}
+"""
+
+/// What `bayan query` prints for `args`; "" after an error, its exit code in `code`.
+string t29Query(List<string> args, to ref i32 code) uses alloc, clock, console, env, fs, random {
+    let opt = qParseOptions(args) ?? panic("the options do not parse")
+    var err = ""
+    return qExecuteWithCode(opt, to: ref err, by: ref code) ?? ""
+}
+
+/// The query fixture written to a directory of its own.
+string t29QueryFile() uses alloc, fs {
+    let dir = Path.fullPath(Test.tempDir())
+    goldenWrite(dir, for: "sample.byn", as: t29QuerySource)
+    return Path.combine(dir, "sample.byn")
+}
+
+test "driver t29: qParseOptions reads every option and refuses a bad one" {
+    let file = t29QueryFile()
+    let opt = qParseOptions(
+        [
+            "references",
+            file,
+            "--symbol",
+            "leaf",
+            "--query",
+            "le",
+            "--kind",
+            "function",
+            "--file",
+            "sample.byn",
+            "--json",
+            "--include-derived",
+            "--depth",
+            "3",
+            "--limit",
+            "7",
+            "--max-bytes",
+            "300",
+            "--budget",
+            "50",
+        ],
+    )
+        ?? panic("the options do not parse")
+    assert opt.op == "references" && opt.path == file && opt.symbol == "leaf" && opt.query == "le"
+    assert opt.kind == "function" && opt.file == "sample.byn" && opt.includeDerived
+    assert opt.depth == 3 && opt.limit == 7 && opt.maxBytes == 300 && opt.budgetTokens == 50
+    assert qEffectiveMaxBytes(opt) == 200
+    let named = qParseOptions(["callees", file, "leaf"]) ?? panic("the options do not parse")
+    assert named.path == file && named.symbol == "leaf"
+    assert qParseOptions(["symbols"]) is null
+    assert qParseOptions(["nope", file]) is null
+    assert qParseOptions(["symbols", $"{file}.none"]) is null
+    assert qParseOptions(["references", file]) is null
+    assert qParseOptions(["symbols", file, "--nope"]) is null
+    assert qParseOptions(["symbols", file, "--limit"]) is null
+    for (option, low, high) in [
+        ("--depth", "0", "9"),
+        ("--limit", "0", "201"),
+        ("--max-bytes", "255", "65537"),
+        ("--budget", "0", "65537"),
+    ] {
+        assert qParseOptions(["symbols", file, option, low]) is null
+        assert qParseOptions(["symbols", file, option, high]) is null
+        assert qParseOptions(["symbols", file, option, "x"]) is null
+    }
+}
+
+test "driver t29: query symbols lists every kind, filtered and truncated" {
+    let file = t29QueryFile()
+    var i32 code = 0
+    let all = t29Query(["symbols", file, "--limit", "200", "--max-bytes", "65536"], to: ref code)
+    assert code == exitOk && all.contains("\"truncated\":false")
+    for kind in [
+        "struct",
+        "field",
+        "property",
+        "constructor",
+        "method",
+        "interface",
+        "enum",
+        "union",
+        "error_union",
+        "function",
+        "test",
+    ] {
+        t29Same(all.contains($"\"kind\":\"{kind}\"") ? "" : $"no {kind} in {all}", as: "")
+    }
+    let found = t29Query(["symbols", file, "--query", "lone", "--kind", "function"], to: ref code)
+    assert code == exitOk && found.startsWith("{\"total\":1,") && found.contains("\"name\":\"lonely\"")
+    let none = t29Query(["symbols", file, "--query", "noSuchName"], to: ref code)
+    assert code == exitOk && none.startsWith("{\"total\":0,")
+    assert t29Query(["symbols", file, "--limit", "1"], to: ref code).contains("\"truncated\":true")
+    assert t29Query(["symbols", file, "--max-bytes", "256"], to: ref code).contains("\"truncated\":true")
+    assert t29Query(["symbols", file, "--budget", "100"], to: ref code).contains("\"remaining\":")
+}
+
+test "driver t29: query definition, references, callees and unused" {
+    let file = t29QueryFile()
+    var i32 code = 0
+    let definition = t29Query(["definition", file, "leaf"], to: ref code)
+    assert code == exitOk && definition.contains("\"qualified\":\"main.leaf\"")
+    let references = t29Query(["references", file, "leaf", "--depth", "3"], to: ref code)
+    assert code == exitOk && references.contains("\"from\":\"main.mid\"") && references.contains("\"from\":\"main.top\"")
+    assert references.contains("\"kind\":\"call\"")
+    for name in ["Point", "Slot", "Color"] {
+        let text = t29Query(["references", file, name], to: ref code)
+        t29Same(
+            code == exitOk && text.contains("\"references\":[{") ? "" : $"no reference to {name}: {text}",
+            as: "",
+        )
+    }
+    let callees = t29Query(["callees", file, "top", "--depth", "3"], to: ref code)
+    assert code == exitOk && callees.contains("\"target\":\"main.mid\"") && callees.contains("\"target\":\"main.leaf\"")
+    let unused = t29Query(["unused", file], to: ref code)
+    assert code == exitOk && unused.contains("\"lonely\"")
+    for name in ["WorkError", "steps", "IShape", "Square"] {
+        assert t29Query(["references", file, name], to: ref code) != "" && code == exitOk
+    }
+    for op in ["definition", "references", "callees"] {
+        assert t29Query([op, file, "noSuchName"], to: ref code) == "" && code == exitUsage
+    }
+    for op in ["references", "callees"] {
+        assert t29Query([op, file, "leaf", "--max-bytes", "256"], to: ref code) != "" && code == exitOk
+    }
+}
+
+test "driver t29: query over a project reads its modules" {
+    let dir = Path.fullPath(Test.tempDir())
+    goldenWrite(dir, for: "package.byn", as: "Package {\n    name: \"local/asked\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(dir, for: "src/kit/kit.byn", as: "public i64 one() => 1\n")
+    goldenWrite(dir, for: "src/app/main.byn", as: "import kit\n\nvoid main() {\n    print($\"{kit.one()}\")\n}\n")
+    var i32 code = 0
+    let references = t29Query(["references", dir, "one"], to: ref code)
+    assert code == exitOk && references.contains("src/app/main.byn")
+    let module = t29Query(["symbols", Path.combine(dir, "src/kit")], to: ref code)
+    assert code == exitOk && module.contains("\"name\":\"one\"")
+    let file = t29Query(["definition", Path.combine(dir, "src/kit/kit.byn"), "one"], to: ref code)
+    assert code == exitOk && file.contains("\"name\":\"one\"")
+}
+
+test "driver t29: query exit codes" {
+    let file = t29QueryFile()
+    assert queryCommand(["query"]) == exitUsage
+    assert queryCommand(["query", "symbols", file]) == exitOk
+    assert queryCommand(["query", "sig", "noSuchName", file]) == exitUsage
+}
+
+test "driver t29: an index survives its text form, and a malformed one is refused" {
+    let symbol = QSymbol {
+        name: "a",
+        qualified: "main.a",
+        kind: "function",
+        container: "",
+        visibility: "public",
+        file: "a b.byn",
+        line: 3,
+        endLine: 9,
+        signature: "i64 a()\n",
+    }
+    let index = QIndex {
+        displayRoot: "/tmp/x",
+        hasCompileErrors: true,
+        symbols: [symbol],
+        funcNodes: [],
+        edges: [QIndexEdge { callerNode: 0, calleeNode: 1, file: "a b.byn", line: 4, col: 5, kind: "call" }],
+        staticRefs: [],
+    }
+    let text = qSerializeIndex(index)
+    let back = qDeserializeIndex(text) ?? panic("the index does not read back")
+    assert back.hasCompileErrors && back.symbols[0].signature == "i64 a()\n" && back.edges[0].col == 5
+    t29Same(qSerializeIndex(back), as: text)
+    assert qDeserializeIndex("") is null
+    assert qDeserializeIndex("BAYAN_QIDX 1\n") is null
+    assert qDeserializeIndex("BAYAN_QIDX 2\n") is null
+    for cut in [20, 40, text.length / 2, text.length - 4] {
+        assert qDeserializeIndex(text[0..cut]) is null
+    }
+}
+
+test "driver t29: qEvictCache keeps the newest entries and drops a stale temporary file" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "evict")
+    deleteWorkDir(dir)
+    let now = Instant.now().nanos
+    for i in 0..(qCacheMaxEntries + 2) {
+        let name = $"k{i}.idx"
+        goldenWrite(dir, for: name, as: "x")
+        // `k0` is the newest
+        Fs.setModified(Path.combine(dir, name), to: Instant.fromNanos(now - i * 1000000000)) catch { panic("stamp") }
+    }
+    goldenWrite(dir, for: "old.idx.tmp.1", as: "x")
+    Fs.setModified(Path.combine(dir, "old.idx.tmp.1"), to: Instant.fromNanos(now - 2 * qStaleTempNanos)) catch {
+        panic("stamp")
+    }
+    goldenWrite(dir, for: "new.idx.tmp.1", as: "x")
+    qEvictCache(dir)
+    assert !Fs.fileExists(Path.combine(dir, "old.idx.tmp.1")) && Fs.fileExists(Path.combine(dir, "new.idx.tmp.1"))
+    assert Fs.fileExists(Path.combine(dir, "k0.idx"))
+    assert !Fs.fileExists(Path.combine(dir, $"k{qCacheMaxEntries + 1}.idx"))
+    qEvictCache(Path.combine(dir, "none"))
+    deleteWorkDir(dir)
+}

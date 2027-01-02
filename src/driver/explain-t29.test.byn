@@ -13,3 +13,36 @@ test "driver spec 038 R2: a number that had another meaning before 0.5.9 says so
     assert(withOldCode("# page\n", for: "BYN2202", as: null) == "# page\n")
     assert(withOldCode(null, for: "BYN2202", as: null) is null)
 }
+
+test "driver t29: oldCode follows every row of the spec 038 map" {
+    let map = Io.readText("docs/specs/038-diagnostic-codes/038-map.tsv") catch { panic("cannot read the map") }
+    var i64 rows = 0
+    for line in map.parts(by: "\n") {
+        var cells = List<string>()
+        for cell in line.parts(by: "\t") {
+            cells.append($"{cell}")
+        }
+        continue if cells.length != 3 || cells[0] == "old"
+        rows += 1
+        let changed = cells[1] != "retired" && cells[1] != cells[0]
+        t29Same(oldCode($"BYN{cells[0]}") ?? "-", as: changed ? $"{cells[2]}, now BYN{cells[1]}" : "-")
+    }
+    assert rows > 400
+    assert oldCode("BYN9999") is null
+}
+
+test "driver t29: explainText trims and uppercases a code, and refuses a malformed one" {
+    assert (explainText(" byn2365 ") ?? "").startsWith("# BYN2365: typed hole\n")
+    assert explainText("BYN236") is null
+    assert explainText("ABC2365") is null
+    assert explainText("BYN23x5") is null
+    assert explainText("BYN23/5") is null
+    assert explainText("BYN9999") is null
+}
+
+test "driver t29: explain takes one known code" {
+    assert explainCommand(["explain"]) == exitUsage
+    assert explainCommand(["explain", "BYN2365", "BYN1005"]) == exitUsage
+    assert explainCommand(["explain", "nope"]) == exitUsage
+    assert explainCommand(["explain", "BYN2365"]) == exitOk
+}

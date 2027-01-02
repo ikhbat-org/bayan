@@ -16,3 +16,56 @@ test "driver t29: t2ExprName and t2NodeName name the kinds the walk never sees" 
     assert t2NodeName(semantics.NodeSyntaxKind.listPattern) == "ListPattern"
     assert t2NodeName(semantics.NodeSyntaxKind.functionDecl) == "FunctionDecl"
 }
+
+test "driver t29: t2ToJson names the syntax each run case is written with" {
+    let cases = [
+        ("generator-do-while", "DoWhileStmt YieldStmt ForStmt"),
+        ("channel-sender-close", "WhileLetStmt MoveExpr TryExpr SwitchStmt"),
+        ("typestate-order", "BecomeStmt IsExpr SwitchExpr ThisExpr"),
+        ("interface-associated-type-early", "StructLiteralExpr"),
+        ("type-alias-static-call", "StructLiteralExpr"),
+        ("unit-format", "InterpolatedExpr"),
+        ("extern-c-abs", "CallExpr"),
+        ("memory-stackalloc", "StackallocExpr IndexExpr"),
+        ("control-flow", "GuardedStmt WhileStmt DoWhileStmt BreakStmt ContinueStmt ConditionalExpr IfStmt"),
+        ("struct-requires", "WithExpr CatchExpr"),
+        ("catch-only-variant", "FailStmt CatchExpr"),
+        ("with-move-unique", "WithExpr MoveExpr"),
+        ("errors-defer-failing", "DeferStmt GuardedStmt"),
+        ("collection-literals", "SpreadExpr CollectionExpr"),
+        ("enums", "SwitchExpr TargetMemberExpr"),
+        ("ctor-init-control", "AssignStmt"),
+        ("function-value-in-arena-kept-valid", "ContextStmt"),
+        ("positional-requires", "CallExpr"),
+        ("switch-move-guard", "CallExpr"),
+        ("data-enums", "CallExpr"),
+        ("dyn-ref-dispatch", "CallExpr"),
+    ]
+    for (name, nodes) in cases {
+        using let arena = Arena()
+        provide allocator: arena {
+            let c = semantics.fromPath(
+                $"tests/cases/run/{name}.byn",
+                by: T5CompilationOptions { includeTests: true },
+                wholeDirectory: false,
+            )
+            let text = t2ToJson(c)
+            assert text.startsWith("{\n  \"version\": 1,\n") && text.endsWith("]\n}\n")
+            for node in nodes.parts(by: " ") {
+                let quoted = $"\"{node}\""
+                t29Same(text.contains(quoted) ? "" : $"{name} has no {quoted}", as: "")
+            }
+        }
+    }
+}
+
+test "driver t29: features needs --used and a program that compiles" {
+    let dir = Path.fullPath(Test.tempDir())
+    goldenWrite(dir, for: "bad.byn", as: "void main() {\n    let x = unknownName\n}\n")
+    let d = newDCtx()
+    assert featuresCommand(["features", "tests/cases/run/control-flow.byn"], by: d) == exitUsage
+    assert featuresCommand(["features", "--used", Path.combine(dir, "none.byn")], by: d) == exitUsage
+    assert featuresCommand(["features", "--used", Path.combine(dir, "bad.byn")], by: d) == exitFailure
+    goldenWrite(dir, for: "good/main.byn", as: "void main() {\n    print(\"one\")\n}\n")
+    assert featuresCommand(["features", "--used", Path.combine(dir, "good/main.byn")], by: d) == exitOk
+}

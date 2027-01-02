@@ -576,3 +576,54 @@ test "deps t29: bayan deps lists every Dep, transitive ones included, before the
     let missing = depT29Run(root, by: ["deps", "midad"])
     assert missing.exitCode == 0 && missing.stdout == "local/lawh ../gone -\n"
 }
+
+test "deps t29: the --dep, BAYAN_DEPS and BAYAN_DEPS_UNPINNED readers" {
+    assert t5DepLastIndex("a.b.c", for: 0x2E) == 3 && t5DepLastIndex("abc", for: 0x2E) == -1
+    assert t5DepIndex("a=b=c", for: 0x3D) == 1 && t5DepIndex("abc", for: 0x3D) == -1
+    assert t5DepHiddenEntry("H a\nS b\n") && t5DepHiddenEntry("h a\n") && !t5DepHiddenEntry("H a\nH b\n")
+    let root = Path.fullPath(".")
+    for bad in ["x", "=x", "a=", "a=rel"] {
+        assert t5DepFlags([bad]) is null
+    }
+    let flags = t5DepFlags([$"a={root}"]) ?? panic("the flag does not parse")
+    assert flags.length == 1 && flags[0].name == "a" && flags[0].path == root
+    assert t5DepEnv("x") is null && t5DepEnv("a=rel") is null
+    let none = t5DepEnv(null) ?? panic("no value does not parse")
+    assert none.length == 0
+    let env = t5DepEnv($"a={root};;b={root}") ?? panic("the value does not parse")
+    assert env.length == 2 && env[1].name == "b"
+    assert t5DepNames(null).length == 0 && t5DepNames("a; ;b").joined(by: ",") == "a,b"
+    assert depsRelative("/a/b", to: "/a/c") == "../c"
+    assert listHasText(["a", "b"], by: "b") && !listHasText(["a"], by: "b")
+}
+
+test "deps t29: in process, a pinned dependency is checked against its rev" {
+    let root = Path.fullPath(Test.tempDir())
+    depT29Fixture(root, by: ", rev: \"v1\"")
+    let midad = Path.combine(root, "midad")
+    let lawh = Path.combine(root, "lawh")
+    var d = newDCtx()
+    assert checkCommand(["check", midad], by: d) == exitOk
+    assert buildCommand(["build", midad], by: ref d) == exitOk
+    assert depsCommand(["deps", midad], by: d) == exitOk
+    assert depsCommand(["deps", midad, "--dep", $"local/lawh={lawh}"], by: d) == exitOk
+    assert depsCommand(["deps", midad, "extra"], by: d) == exitUsage
+    assert depsCommand(["deps", midad, "--dep", "x"], by: d) == exitUsage
+    assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
+    assert checkCommand(["check", "--dep-unpinned", "local/other", midad], by: d) == exitUsage
+    assert checkCommand(["check", "--dep", $"local/other={lawh}", midad], by: d) == exitUsage
+    // a file of a package that is no project directory reads the graph above it
+    assert t5DepsPlain(Path.combine(midad, "src/app/main.byn")) is not null
+    assert !t5DepHasLink(lawh)
+    // an uncommitted change
+    goldenWrite(lawh, for: "src/kit/text/more.byn", as: "public i64 more() => 1\n")
+    assert checkCommand(["check", midad], by: d) == exitFailure
+    assert buildCommand(["build", midad], by: ref d) == exitFailure
+    // another commit than the rev's
+    assert depT29Git(lawh, by: ["add", "-A"]) == 0
+    assert depT29Git(lawh, by: ["commit", "-qm", "two"]) == 0
+    assert checkCommand(["check", midad], by: d) == exitFailure
+    assert checkCommand(["check", "--dep-unpinned", "local/lawh", midad], by: d) == exitOk
+    goldenWrite(root, for: "midad/package.byn", as: "Package { name: 3 }\n")
+    assert depsCommand(["deps", midad], by: d) == exitFailure
+}

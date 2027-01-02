@@ -9,3 +9,164 @@ test "driver t29: decideStyle on a terminal of width 0 keeps 100 columns" {
     let style = decideStyle("never", by: false, through: true, for: 0)
     assert style.width == 100 && !style.color
 }
+
+/// `bayan` with `args`, in process.
+i32 t29Main(List<string> args) {
+    var d = newDCtx()
+    return run(args.span, through: ref d)
+}
+
+test "driver t29: run answers version and help, and refuses what it does not know" {
+    assert t29Main([]) == exitUsage
+    for word in ["--version", "-v", "version", "--help", "-h", "help"] {
+        assert t29Main([word]) == exitOk
+    }
+    assert t29Main(["help", "--help"]) == exitOk
+    assert t29Main(["help", "nope"]) == exitUsage
+    assert t29Main(["nope"]) == exitUsage
+    assert t29Main(["fmt"]) == exitUsage
+    for command in [
+        "new",
+        "init",
+        "build",
+        "run",
+        "test",
+        "check",
+        "types",
+        "features",
+        "mutate",
+        "lex",
+        "parse",
+        "dump-contracts",
+        "format",
+        "fix",
+        "audit",
+        "explain",
+        "cc",
+        "doctor",
+        "clean",
+        "cache",
+        "lsp",
+        "mcp",
+        "query",
+        "dist",
+        "bundle",
+        "deps",
+    ] {
+        assert t29Main(["help", command]) == exitOk
+        assert t29Main([command, "--help"]) == exitOk
+    }
+}
+
+test "driver t29: run hands a command its arguments" {
+    for command in ["lex", "parse", "dump-contracts", "features", "explain", "mutate", "new", "query", "cache"] {
+        t29Same($"{command} {t29Main([command])}", as: $"{command} {exitUsage}")
+    }
+    for command in [
+        "types",
+        "format",
+        "fix",
+        "audit",
+        "check",
+        "build",
+        "run",
+        "test",
+        "dist",
+        "bundle",
+        "lsp",
+        "deps",
+        "clean",
+        "init",
+    ] {
+        t29Same($"{command} {t29Main([command, "--nope"])}", as: $"{command} {exitUsage}")
+    }
+    assert t29Main(["cc", "--target", "nope"]) == exitUsage
+    assert t29Main(["cc", "--mode", "nope"]) == exitUsage
+    assert t29Main(["cc", "--cpu", "nope"]) == exitUsage
+    assert t29Main(["cc", "--target"]) == exitUsage
+    assert t29Main(["cache", "stats"]) == exitOk
+}
+
+test "driver t29: --color and --ascii are read before the command" {
+    for option in ["--ascii", "--color=never", "--color=always"] {
+        assert t29Main([option, "version"]) == exitOk
+        assert t29Main(["version", option]) == exitOk
+    }
+    assert t29Main(["--color", "always", "nope"]) == exitUsage
+    assert t29Main(["--color", "bogus", "version"]) == exitUsage
+    assert t29Main(["--color=bogus", "version"]) == exitUsage
+    assert t29Main(["version", "--color"]) == exitUsage
+    var d = newDCtx()
+    var kept = List<string>()
+    let List<string> args = ["run", "--ascii", "a", "--", "--color", "x"]
+    assert takeGlobalOptions(args.span, to: ref kept, through: ref d)
+    assert kept.joined(by: " ") == "run a -- --color x" && d.ascii && d.color == "auto"
+}
+
+test "driver t29: a help flag is not the value of an option that takes one" {
+    let help = "  -o <file>  out\n  -v, --verbose  more\n  --mode debug|safe\n"
+    assert helpTakesValue(help, by: "-o") && helpTakesValue(help, by: "--mode")
+    assert !helpTakesValue(help, by: "-v") && !helpTakesValue(help, by: "--verbose")
+    assert !helpTakesValue(help, by: "--none")
+    assert asksHelp(["build", "a", "-h"], by: help)
+    assert !asksHelp(["build", "-o", "-h"], by: help)
+    assert !asksHelp(["build", "--", "-h"], by: help)
+}
+
+test "driver t29: a new project passes features, check, fix, deps, build, run and clean in process" {
+    let dir = t29ScaffoldDir("whole")
+    assert t29Main(["new", dir, "--vcs", "none"]) == exitOk
+    assert t29Main(["check", dir]) == exitOk
+    assert t29Main(["features", "--used", dir]) == exitOk
+    assert t29Main(["format", dir]) == exitOk
+    assert t29Main(["fix", dir]) == exitOk
+    assert t29Main(["deps", dir]) == exitOk
+    assert t29Main(["build", dir]) == exitOk
+    assert t29Main(["run", dir]) == exitOk
+    assert t29Main(["run", dir]) == exitOk
+    assert t29Main(["clean", dir]) == exitOk
+    assert !t5DirectoryExists(Path.combine(dir, "out"))
+    deleteWorkDir(dir)
+}
+
+test "driver t29: a new project passes test, with and without coverage, in process" {
+    let dir = t29ScaffoldDir("tested")
+    assert t29Main(["new", dir, "--vcs", "none"]) == exitOk
+    assert t29Main(["test", dir]) == exitOk
+    assert t29Main(["test", "--coverage", "--json", dir]) == exitOk
+    assert t29Text(dir, for: "out/test/bayan-quality.json").contains("coverage")
+    deleteWorkDir(dir)
+}
+
+test "driver t29: a new project is built by dist once per version, and clean --dist removes it" {
+    let dir = t29ScaffoldDir("shipped")
+    assert t29Main(["new", dir, "--vcs", "none"]) == exitOk
+    assert t29Main(["dist", dir, "--allow-dirty", "--mode", "debug"]) == exitOk
+    assert t29Text(dir, for: "dist/0.1.0/BUILDINFO.json").contains("\"local/shipped\"")
+    assert t29Main(["dist", dir, "--allow-dirty"]) == exitUsage
+    assert t29Main(["dist", dir, "--allow-dirty", "--force", "--target", "nope"]) == exitUsage
+    assert t29Main(["dist", dir, "--mode", "slow"]) == exitUsage
+    assert t29Main(["dist", dir, "--cpu", "slow"]) == exitUsage
+    assert t29Main(["clean", dir, "--dist"]) == exitOk
+    assert !t5DirectoryExists(Path.combine(dir, "dist"))
+    deleteWorkDir(dir)
+}
+
+test "driver t29: dist refuses a directory with no manifest, a library and a program that does not compile" {
+    let dir = t29ScaffoldDir("plain")
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    assert t29Main(["dist", dir]) == exitUsage
+    assert t29Main(["clean", dir]) == exitUsage
+    let lib = t29ScaffoldDir("kit")
+    assert t29Main(["new", lib, "--lib", "--vcs", "none"]) == exitOk
+    assert t29Main(["dist", lib, "--allow-dirty"]) == exitUsage
+    let bad = t29ScaffoldDir("bad")
+    assert t29Main(["new", bad, "--vcs", "none"]) == exitOk
+    goldenWrite(bad, for: "src/app/main.byn", as: "print(unknownName)\n")
+    for command in ["dist", "build", "run", "test", "check", "types"] {
+        t29Same($"{command} {t29Main([command, bad])}", as: $"{command} {exitFailure}")
+    }
+    deleteWorkDir(dir)
+    deleteWorkDir(lib)
+    deleteWorkDir(bad)
+}

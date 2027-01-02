@@ -27,3 +27,48 @@ test "driver t29: lex --json prints the JSON dump of a file" {
     assert lexCommand(["lex", "--json", Path.combine(dir, "a.byn")]) == exitOk
     deleteWorkDir(dir)
 }
+
+test "driver t29: parse, dump-contracts and lex refuse a wrong or broken file" {
+    let dir = t29CacheDir("commands-bad")
+    goldenWrite(dir, for: "bad.byn", as: "void main( {\n")
+    goldenWrite(dir, for: "good.byn", as: "i64 half(i64 n) expects n > 0 => n / 2\n")
+    let bad = Path.combine(dir, "bad.byn")
+    let good = Path.combine(dir, "good.byn")
+    let d = newDCtx()
+    assert parseCommand(["parse"], by: d) == exitUsage
+    assert parseCommand(["parse", good, bad], by: d) == exitUsage
+    assert parseCommand(["parse", Path.combine(dir, "none.byn")], by: d) == exitUsage
+    assert parseCommand(["parse", bad], by: d) == exitFailure
+    assert parseCommand(["parse", "--ast", good], by: d) == exitOk
+    assert dumpContractsCommand(["dump-contracts"]) == exitUsage
+    assert dumpContractsCommand(["dump-contracts", bad]) == exitUsage
+    assert dumpContractsCommand(["dump-contracts", Path.combine(dir, "none.byn")]) == exitUsage
+    assert dumpContractsCommand(["dump-contracts", good]) == exitOk
+    deleteWorkDir(dir)
+}
+
+test "driver t29: check and types over a program, a typed hole and a failure" {
+    let dir = t29CacheDir("commands-check")
+    goldenWrite(dir, for: "good/main.byn", as: "void main() {\n    print(\"one\")\n}\n")
+    goldenWrite(
+        dir,
+        for: "hole/main.byn",
+        as: "i64 twice(i64 n) {\n    return ???\n}\n\nvoid main() {\n    print($\"{twice(1)}\")\n}\n",
+    )
+    goldenWrite(dir, for: "bad/main.byn", as: "void main() {\n    let x = unknownName\n    let y = ???\n}\n")
+    let good = Path.combine(dir, "good/main.byn")
+    let hole = Path.combine(dir, "hole/main.byn")
+    let bad = Path.combine(dir, "bad/main.byn")
+    let d = newDCtx()
+    assert checkCommand(["check", good], by: d) == exitOk
+    assert checkCommand(["check", "--diagnostics", "json", good], by: d) == exitOk
+    assert checkCommand(["check", "--count-lint", "nesting.depth", good], by: d) == exitOk
+    assert checkCommand(["check", "--count-lint", "nope", good], by: d) == exitUsage
+    assert checkCommand(["check", hole], by: d) == exitFailure
+    assert checkCommand(["check", "--allow-holes", hole], by: d) == exitOk
+    assert checkCommand(["check", "--allow-holes", bad], by: d) == exitFailure
+    assert checkCommand(["check", "--diagnostics", "json", bad], by: d) == exitFailure
+    assert typesCommand(["types", good], by: d) == exitOk
+    assert typesCommand(["types", bad], by: d) == exitFailure
+    deleteWorkDir(dir)
+}

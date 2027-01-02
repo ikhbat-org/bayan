@@ -47,3 +47,29 @@ test "doctor dt-5: rejects unexpected arguments with exitUsage" {
     assert doctorCommand(["doctor", "nonsense"], by: in d) == exitUsage
     assert doctorCommand(["doctor", "--unknown"], by: in d) == exitUsage
 }
+
+test "driver t29: t5Version is the first line a program prints, or null when it fails" {
+    if Target.os is .windows {
+        return
+    }
+    assert t5Version("sh", by: ["-c", "echo ' v1 '; echo v2"]) == "v1"
+    assert t5Version("sh", by: ["-c", "echo v3 >&2"]) == "v3"
+    assert t5Version("sh", by: ["-c", "echo v4; exit 3"]) is null
+    assert t5Version("/nonexistent/program", by: []) is null
+}
+
+test "driver t29: the checks of a compiler that is absent or cannot run, and of a cache that cannot be written" {
+    let none = t5CCompilerCheck(boundList([]), fromEnv: false)
+    assert none.level == .broken && none.detail == "none found"
+    let given = t5CCompilerCheck(boundList(["/nonexistent/cc"]), fromEnv: true)
+    assert given.level == .broken && given.detail == "BAYAN_CC is `/nonexistent/cc`, which can't be run"
+    let found = t5CCompilerCheck(boundList(["/nonexistent/cc"]), fromEnv: false)
+    assert found.level == .broken && found.detail == "`/nonexistent/cc` can't be run"
+    let cache = t5CacheBroken("/x", by: "why")
+    assert cache.level == .broken && cache.detail == "/x isn't writable: why"
+}
+
+test "driver t29: doctor finds the compiler these tests were built with" {
+    let d = newDCtx()
+    assert doctorCommand(["doctor"], by: d) == exitOk
+}
