@@ -120,3 +120,18 @@ test "express2 t29: private members read inside and outside their struct" {
     let text = "struct P {\n    private i64 x\n    i64 same(P o) => o.x + x\n    static P make() => P { x: 1 }\n}\n\nvoid main() {\n    let p = P.make()\n    print($\"{p.same(p)}\")\n}\n"
     assert t29s0Same(t29s0Diags(text), as: "")
 }
+
+test "express2 t29: BYN2801 Text to Unicode fix matches std.text import state (ST-8)" {
+    let noImport = "void main() uses alloc {\n    let _ = Text.graphemes(\"ab\")\n}\n"
+    let plainImport = "import std.text\nvoid main() uses alloc {\n    let _ = Text.graphemes(\"ab\")\n}\n"
+    let aliasedImport = "import std.text as txt\nvoid main() uses alloc {\n    let _ = Text.graphemes(\"ab\")\n}\n"
+    assert t29s0Same(t29s0Fixes(noImport), as: "BYN2801 `Text.graphemes` is now `Unicode.graphemes`;")
+    assert t29s0Same(
+        t29s0Fixes(plainImport),
+        as: "BYN2801 `Text.graphemes` is now `Unicode.graphemes` => 53+4 Unicode;",
+    )
+    assert t29s0Same(
+        t29s0Fixes(aliasedImport),
+        as: "BYN2801 `Text.graphemes` is now `Unicode.graphemes` => 60+4 txt.Unicode;",
+    )
+}

@@ -1,0 +1,7 @@
+// BYN2801 for `Text.<unicode member>` without `import std.text` emits no broken quick-fix.
+
+void main() uses alloc, console {
+    for g in Text.graphemes("ab") {
+        print(g)
+    }
+}
