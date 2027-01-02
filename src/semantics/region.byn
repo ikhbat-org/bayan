@@ -87,6 +87,17 @@ struct Loan {
     List<i64> viewed = []
 }
 
+/// SR-A: a borrow that leaves the function (`return`, `fail`, `out`/`ref` parameter or `this` field store) and must
+/// not be invalidated by a deferred mutation that runs after it.
+struct EscapeLoan {
+    LocalId  owner
+    TextSpan span
+    string   holder
+    bool     onFail      = false
+    bool     isExit      = false
+    LocalId  holderLocal = -1
+}
+
 struct Mutation {
     LocalId   target
     TextSpan  span
@@ -163,6 +174,7 @@ struct Regions {
     Map<LocalId, i64>            depthOf           = []
     Map<LocalId, i64>            declaredAt        = []
     List<Loan>                   loans             = []
+    List<EscapeLoan>             escapes           = []
     List<Mutation>               mutations         = []
     /// Pattern bindings sharing their subject's storage (`t25NoteShares`), while reporting.
     List<Share>                  shares            = []
