@@ -557,6 +557,9 @@ jobs:
   laws:
     needs: [version-check, stage1-linux-x64]
     if: ${{ !cancelled() && needs.version-check.result == 'success' && needs.stage1-linux-x64.result == 'success' && github.event_name != 'push' }}
+    permissions:
+      contents: read
+      issues: write
     uses: ./.github/workflows/laws-nightly.yml
     with:
       stage1_artifact: release-stage1-linux-x64
