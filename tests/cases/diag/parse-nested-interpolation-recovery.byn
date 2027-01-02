@@ -1,0 +1,5 @@
+// FE-10: recovery inside an interpolation hole must skip nested interpolated strings.
+void f(i64 a, i64 b, i64 c, i64 d) {
+    let s = $"{a b $"{c}" d}"
+    let _ = s
+}

@@ -188,3 +188,13 @@ test "parser t29: rare primary expressions" {
             """
     assert sb.finish() == expected
 }
+
+test "parser fe10: nested interpolation during hole recovery emits one diagnostic" {
+    var p = t3ParserOf("void f() { let s = $\"{a b $\"{c}\" d}\" }\n")
+    let _ = parseCompilationUnit(ref p)
+    assert p.lexed.diagnostics.length == 1 && p.lexed.diagnostics[0].code == "BYN1000"
+
+    var q = t3ParserOf("void f() { let s = $\"{a:$\"{c}\" d}\" }\n")
+    let _ = parseCompilationUnit(ref q)
+    assert q.lexed.diagnostics.length == 1 && q.lexed.diagnostics[0].code == "BYN1000"
+}
