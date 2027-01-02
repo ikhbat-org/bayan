@@ -1,0 +1,15 @@
+// A `not` pattern over a partial payload (`not .circle(> 0.0)`) does not cover `.circle`.
+
+union Shape {
+    circle(f64 r)
+    sq(f64 s)
+}
+
+i64 bad(Shape s) => s switch {
+    .circle(1.0) => 1,
+    not .circle(> 0.0) => 2,
+}
+
+void main() {
+    print($"{bad(.sq(1.0))}")
+}

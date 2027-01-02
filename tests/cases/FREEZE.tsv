@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1692
+cases	diag	1697
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	951
-cases	run	1052
+cases	run	1056
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15377,6 +15377,7 @@ file	0af6602e803e3d4fa4c559a5f508051bd51f6743	tests/cases/diag/not-formattable.d
 file	713f5f4261b2a085e2ddff1aa918f8661f66e731	tests/cases/diag/not-indexable.diag
 file	bb913c9060db9b103881e6789d70aab81f272ce3	tests/cases/diag/not-iterable.diag
 file	b496d820a23b6ddba254aef47525b9d2a4c7e2ce	tests/cases/diag/not-null-let-pattern.diag
+file	f4248b29dc59179405903d9f9df8834f5b3e4689	tests/cases/diag/not-pattern-partial-payload.diag
 file	d2dd6dcdb87f3551ef8aa5ec0a57337efb0fbf30	tests/cases/diag/not-sendable-child-handle.diag
 file	33934a6a0bacdca7b697e218644f28f47f3d9a72	tests/cases/diag/not-sendable-field-path.diag
 file	240d80bd22727d768a5efa846179a80c9fb458fa	tests/cases/diag/not-sendable-generic-item.diag
@@ -15726,6 +15727,7 @@ file	e42c49c8dd1812144064088edc4b03abf6c01f55	tests/cases/diag/rt-internal-outsi
 file	464e471c36cbb3bc0226a35821ff9e6ae91982c4	tests/cases/diag/rule-target-not-field.diag
 file	84cbfc100e3ad386766d2180bdf504d628f30ee2	tests/cases/diag/run-batch-untrusted.diag
 file	0944ad1980b781680f7029f380d3c0d92fc45a4a	tests/cases/diag/run-untrusted.diag
+file	277ad9bbde49c7d86be983f333af9f1fa6845a79	tests/cases/diag/rune-compare-int.diag
 file	0f6325bc2b1e1358149b4d684d5e8b7f2d1e1d61	tests/cases/diag/saturating-from-invalid.diag
 file	0615688c28a2c9e92deed514adf002dc85099a8a	tests/cases/diag/scope-cancel-definite-assignment.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/scope-cancel-offset-other-file/main.diag
@@ -15948,6 +15950,8 @@ file	5e45a5ae4a3d554498ca0bf1864699c78dca570f	tests/cases/diag/text-copy-move.di
 file	1d0978f8c5de40b3dd08a5d16496a9113aee9678	tests/cases/diag/text-needs-copy.diag
 file	9f76dce9bb9325fd29efbdbfa22cbe522aa09f98	tests/cases/diag/text-not-allowed.diag
 file	eca03c260c96235437b2041d0d7e7995f8db653c	tests/cases/diag/text-std-text-name.diag
+file	a47faa972f35f43b4e4e66623c4a906e965b9a6e	tests/cases/diag/text-unicode-aliased-import.diag
+file	6fd418f6bcabf91212d7eb2c7e1792de1821c068	tests/cases/diag/text-unicode-no-import.diag
 file	18ca5a9549b25dce85062c7d7e6a5c7f1b35a330	tests/cases/diag/text-view-escapes.diag
 file	be2ed840ad558a17dcd4b043245f10216091c3b8	tests/cases/diag/text-view-of-temporary.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/this-borrow-controls.diag
@@ -16128,6 +16132,7 @@ file	5856524eacaccd040e03ef9ace4e23c8e4dc09e7	tests/cases/diag/view-copied-out-o
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/view-stored-through-view-control.diag
 file	7e6c558d99348ac7682d6eb9bbf75548409f7d7a	tests/cases/diag/view-stored-through-view.diag
 file	aa2004739e616abda442be296054aabf2ce1f60d	tests/cases/diag/void-value.diag
+file	3380b7e28ed83dd092793296a011d9ad3f18fbb3	tests/cases/diag/where-struct-generic-type.diag
 file	dd0ab8573f96e0df7df0248df84bfe5cb46da930	tests/cases/diag/where-struct-unique.diag
 file	dc0fc5ba74d281f414ead50fb492b55cc2881ca1	tests/cases/diag/where-unknown-parameter.diag
 file	2c9a2c00517ff5473fd3b2afc361d1dd5e3490e8	tests/cases/diag/while-let-borrow-escapes.diag
@@ -28207,7 +28212,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	ccba3504bc12dd94454970150d16d252a69d2016	tests/cases/emit/run-c.sha256
+file	bcae59656f5e59ba3916429a683c7dd44a877526	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -50044,6 +50049,7 @@ file	cb6e5ed4d8639a530576fe07e5332e9dcbf6424a	tests/cases/run/extern-c-opaque.st
 file	f582a18d1b1690dab7fc2c76ef52fda473ca1df3	tests/cases/run/extern-c-span-pointer-empty.stdout
 file	f1e5eeed2d935fb330d6755eeb3e46d18fa7aac1	tests/cases/run/extern-c-span-pointer.stdout
 file	89a46b94bef5bd95f3f0872be18ca1275a5524b5	tests/cases/run/extern-c-variadic.stdout
+file	f592b79c82f1bdfe12b72ed5f1d90b4857e696c7	tests/cases/run/f32-const-rounding.stdout
 file	9fc243e087eb418a0589926053ecfb6e99eb0828	tests/cases/run/fail-narrows.stdout
 file	9073b2f808f96cde37c525ed51fa9085672f1135	tests/cases/run/fail-statement.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/ffi-callback-alias-reentered-panics.exitcode
@@ -50591,6 +50597,7 @@ file	04a9376e8a6351dfdebf8609a5b805de3aafc9a6	tests/cases/run/narrowing-rules.st
 file	83da2f9068665324bcfb32ad958917baa7a26e89	tests/cases/run/narrowing-sibling-branch-end.stdout
 file	20abc90a315f81019770c4c03559b720adf87f96	tests/cases/run/narrowing-take-payload.stdout
 file	8cf69bd4486684617e240e934a2a9eee5ebd5ca4	tests/cases/run/narrowing-take-source-order.stdout
+file	755bfdca7a26c4f64f602190c6d1f4b11c6d1f36	tests/cases/run/not-pattern-exhaustive.stdout
 file	89b2a0a19bb96b40f4ce9d25e44b3efd4362a2af	tests/cases/run/null-narrowing.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/on-panic-order.exitcode
 file	d9780b407e9f140bda998f27e92db286dae5b035	tests/cases/run/on-panic-order.stderr
@@ -50804,6 +50811,7 @@ file	ee921d34597f6d1997cee4d3affde5c930313fc6	tests/cases/run/shield-delays.stdo
 file	e8ddfa7457c52e78ac640953b67cc089c19ae34c	tests/cases/run/shield-nested-inner-expires.stdout
 file	5abe939f0ff56bc79c5d8d856e3b720f283a107d	tests/cases/run/shield-nested.stdout
 file	a0afc47a46e65b76f19f9233f2a34e4130f10910	tests/cases/run/shield-timeout.stdout
+file	d972c4bbe50c6d1bdb5dc488ddd1d2ab5be97dbd	tests/cases/run/shift-literal-left.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/signals-blocking-io.exitcode
 file	f1f0e5a65a231483300f33f4f7e745a15420ff54	tests/cases/run/signals-blocking-io.stderr
 file	07186eb298925bead5f073fd0d13166567722886	tests/cases/run/signals-blocking-io.stdout
@@ -50967,6 +50975,7 @@ file	36c21774a27efcf27c9333edabeea1abdc2b6a5a	tests/cases/run/text-borrow.stdout
 file	3ad688f186ee7ed0440ff179614224e7811ab6a1	tests/cases/run/text-list-kept.stdout
 file	05fe2596381431302523ffa25d5c7644491a2ddd	tests/cases/run/text-read-parity.stdout
 file	a6960c0c07a77e8b452485c05e45841eca3f1537	tests/cases/run/text-structs-kept.stdout
+file	f250e0699653fdc14aab9ac7b355a033e9d8f1aa	tests/cases/run/text-wrapped-equality.stdout
 file	3608fa8f6b077d363517ddaf690e413a9a22ba3e	tests/cases/run/time-from-nanos.stdout
 file	ccdd260b46a54dbd211f054f2d7bb3e5d3a822a6	tests/cases/run/time-now.stdout
 file	d28df75f82493c1bd536052eb29aff48a1d57716	tests/cases/run/to-hex.stdout
@@ -56076,7 +56085,7 @@ file	2ceb02046c7ade5ef99172885b7f70c62624c150	tests/cases/sem/SelfhostSemanticsT
 file	1bfb5610940509a07513efeaed592287397934c2	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-34/expected.sections
 file	27286b9ebc2228627a0ccc249c1ea7d1b106b21a	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-35/expected.sections
 file	2f994513f76670b11cc64af075e7808ad641fbd1	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-36/expected.sections
-file	a601a48e49d56691f09334c27a39765c1e2cf4c1	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-37/expected.sections
+file	45a0027b1731880197714a27a2aebdf9e42eb84f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-37/expected.sections
 file	9364f244f261071ce8571f36c63b3af2b40a1e9f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-38/expected.sections
 file	3369a86423011dd664b54ebf09f4fd62254555ca	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-39/expected.sections
 file	6319eeafb7048be7cd601fa2e5360c97c0c7d79f	tests/cases/sem/SelfhostSemanticsT19Tests/CaseMatches-4/expected.sections

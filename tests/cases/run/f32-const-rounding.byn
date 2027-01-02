@@ -1,0 +1,30 @@
+// Constant f32 values round to f32 for integers above 2^24 and every arithmetic operator, matching run time.
+
+const f32 cBig = 16777217
+const f32 cBig2 = 16777219
+const f32 cAdd = 0.1 + 0.2
+const f32 cSub = 16777216.0 - 0.5
+const f32 cMul = 0.1 * 0.2
+const f32 cDiv = 1.0 / 3.0
+const f32 cRem = 1.0 % 0.3
+
+f32 id(f32 x) => x
+
+void main() {
+    let f32 rBig = id(16777217)
+    let f32 rBig2 = id(16777219)
+    let f32 a = id(0.1)
+    let f32 b = id(0.2)
+    let f32 rAdd = a + b
+    let f32 rSub = id(16777216.0) - id(0.5)
+    let f32 rMul = a * b
+    let f32 rDiv = id(1.0) / id(3.0)
+    let f32 rRem = id(1.0) % id(0.3)
+    print($"big: {cBig == 16777216.0} {rBig == 16777216.0} {f64(cBig) == f64(rBig)}")
+    print($"big2: {f64(cBig2) == f64(rBig2)} {f64(cBig2)}")
+    print($"add: {f64(cAdd) == f64(rAdd)}")
+    print($"sub: {f64(cSub) == f64(rSub)}")
+    print($"mul: {f64(cMul) == f64(rMul)}")
+    print($"div: {f64(cDiv) == f64(rDiv)}")
+    print($"rem: {f64(cRem) == f64(rRem)}")
+}

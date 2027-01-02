@@ -1,0 +1,31 @@
+error BYN2725: `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  18 │ struct Box : IGet<List<i64>> {
+     │              ^^^^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: `List<i64>` is unique: it owns its storage; pass a copyable type, or drop `struct` from the
+        `where` clause
+
+error BYN2725: `T` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  23 │     S<T> inner
+     │     ^^^^ the generic code needs this of its type arguments
+     │
+  help: type parameter `T` may stand for a unique type; pass a copyable type, or drop `struct` from
+        the `where` clause
+
+error BYN2725: `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  27 │     let a = S<List<i64>> { item: [1, 2, 3] }
+     │             ^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: `List<i64>` is unique: it owns its storage; pass a copyable type, or drop `struct` from the
+        `where` clause
+
+error BYN2725: `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint
+
+  29 │     let Opt<List<i64>> u = .none
+     │         ^^^^^^^^^^^^^^ the generic code needs this of its type arguments
+     │
+  help: `List<i64>` is unique: it owns its storage; pass a copyable type, or drop `struct` from the
+        `where` clause

@@ -232,3 +232,10 @@ test "cprint t29: a unit-keyed Map compares keys as their storage integers (spec
     assert equalHelper(ref cc, from: ref c, for: ticks, at: "a", to: "b") == "(a == b)"
     assert t8KeyHash(ref cc, from: ref c, for: ticks) == "bynh_hash_u32"
 }
+
+test "cprint t29: equalHelper compares Text by content (ST-5)" {
+    var c = t29Ctx("void main() {}\n")
+    var cc = CCtx {}
+    let text = semantics.builtinType(.text)
+    assert equalHelper(ref cc, from: ref c, for: text, at: "a", to: "b") == "byn_str_eq(byn_text_str(a), byn_text_str(b))"
+}

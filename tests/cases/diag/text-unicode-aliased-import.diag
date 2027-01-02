@@ -1,0 +1,8 @@
+error BYN2801: `Text.graphemes` is now `Unicode.graphemes`
+
+  5 │     for g in Text.graphemes("ab") {
+    │              ^^^^^^^^^^^^^^ the old name
+    │
+  help: write `txt.Unicode.graphemes`
+    │ 5 │     for g in txt.Unicode.graphemes("ab") {
+    │   │              +++++++++++

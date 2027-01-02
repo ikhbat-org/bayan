@@ -1,0 +1,52 @@
+// Exhaustive switches using `not` patterns over bool, enum, union and optional types.
+
+enum Status {
+    draft
+    live
+    archived
+}
+
+union Shape {
+    circle(f64 r)
+    sq(f64 s)
+}
+
+i64 boolOne(bool flag) => flag switch {
+    true => 1,
+    not true => 2,
+}
+
+i64 boolBoth(bool flag) => flag switch {
+    not false => 10,
+    not true => 20,
+}
+
+i64 statusPick(Status s) => s switch {
+    .draft => 1,
+    not .draft => 2,
+}
+
+i64 statusPair(Status s) => s switch {
+    .draft => 1,
+    .live => 2,
+    not (.draft or .live) => 3,
+}
+
+i64 shapePick(Shape s) => s switch {
+    .circle(_) => 1,
+    not .circle(_) => 2,
+}
+
+i64 optBool(bool? flag) => flag switch {
+    true => 1,
+    not true => 2,
+}
+
+void main() {
+    print($"{boolOne(flag: true)} {boolOne(flag: false)}")
+    print($"{boolBoth(flag: true)} {boolBoth(flag: false)}")
+    print($"{statusPick(.draft)} {statusPick(.archived)}")
+    print($"{statusPair(.draft)} {statusPair(.live)} {statusPair(.archived)}")
+    print($"{shapePick(.circle(1.0))} {shapePick(.sq(2.0))}")
+    print($"{optBool(flag: true)} {optBool(flag: false)} {optBool(flag: null)}")
+}

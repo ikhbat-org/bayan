@@ -1021,6 +1021,22 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
             }
             if bKind == .text {
                 if name is "uppercased" or "lowercased" or "titlecased" or "caseFolded" or "equalsCaseless" or "simpleUppercase" or "simpleLowercase" or "simpleTitlecase" or "simpleCaseFold" or "normalized" or "isNormalized" or "graphemes" {
+                    var stdTextPlain = false
+                    var stdTextAlias = ""
+                    for (alias, modId) in c.files[b.file].imports {
+                        if c.modules[modId].name == "std.text" {
+                            if listContainsString(in c.files[b.file].plainImports, by: alias) {
+                                stdTextPlain = true
+                            } else if stdTextAlias == "" {
+                                stdTextAlias = alias
+                            }
+                        }
+                    }
+                    let hasFix = stdTextPlain || stdTextAlias != ""
+                    let targetName = stdTextPlain ? "Unicode" : $"{stdTextAlias}.Unicode"
+                    let help = stdTextPlain ? $"write `Unicode.{name}` (from `std.text`)"
+                        : stdTextAlias != "" ? $"write `{stdTextAlias}.Unicode.{name}`"
+                        : $"import `std.text` and write `Unicode.{name}`"
                     report(
                         ref b,
                         through: ref c,
@@ -1028,10 +1044,10 @@ BExpr bindMember(ref Binder b, through ref Ctx c, for in parser.MemberExpr m) {
                         at: m.span,
                         by: ($"Text.{name}", $"Unicode.{name}", "", "", ""),
                         label: "the old name",
-                        help: $"write `Unicode.{name}` (from `std.text`)",
-                        hasFix: true,
-                        fixSpan: parser.exprSpan(in m.target),
-                        fixReplacement: "Unicode",
+                        help: help,
+                        hasFix: hasFix,
+                        fixSpan: hasFix ? parser.exprSpan(in m.target) : TextSpan { start: 0, length: 0 },
+                        fixReplacement: hasFix ? targetName : "",
                     )
                     return recordSyntaxNode(
                         ref c,

@@ -797,7 +797,7 @@ void t13CheckConstraintsAt(
 ) {
     var any = false
     for p in parameters {
-        if c.typeParams[p].constraints.length != 0 {
+        if c.typeParams[p].copyable || c.typeParams[p].constraints.length != 0 {
             any = true
         }
     }

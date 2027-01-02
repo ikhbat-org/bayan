@@ -525,3 +525,39 @@ test "generics t29: a requires clause false on a default written in another file
         as: "BYN7901 1 25+7 this `expects` reads only `a`; a type with `requires` checks it once | BYN7104 0 26+5 `h2(1)` violates `expects a > 0` of `h2`",
     )
 }
+
+test "generics t29: where T : struct is checked on generic types (ST-1)" {
+    let text = """
+            struct S<T> where T : struct {
+                T item
+            }
+
+            union U<T> where T : struct {
+                none
+                some(T v)
+            }
+
+            interface IGet<T> where T : struct {
+                T get() uses alloc
+            }
+
+            struct B : IGet<List<i64>> {
+                List<i64> get() uses alloc => [1]
+            }
+
+            struct Outer<T> {
+                S<T> inner
+            }
+
+            void main() uses alloc {
+                let a = S<List<i64>> { item: [1] }
+                let U<List<i64>> u = .none
+                let _ = move a
+                let _ = move u
+            }
+            """
+    assert t29gnIs(
+        text,
+        as: "BYN2725 175+15 `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint | BYN2725 256+4 `T` is not copyable, so it cannot be `T` in a `where T : struct` constraint | BYN2725 307+12 `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint | BYN2725 342+12 `List<i64>` is not copyable, so it cannot be `T` in a `where T : struct` constraint",
+    )
+}

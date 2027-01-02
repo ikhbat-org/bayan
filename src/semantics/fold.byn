@@ -13,6 +13,8 @@ Constant t6Real(f64 d) => Constant { kind: .real, real: d }
 
 Constant t6Flag(bool flag) => Constant { kind: .flag, flag: flag }
 
+bool t6IsSingle(Type type) => type == prim(.f32) || type == prim(.cFloat)
+
 /// `ConstantFolding.Wrap`: a non-integer `type` leaves `n` as it is.
 Big t6Wrap(Big n, as Type type) {
     return n if !isInteger(type)
@@ -25,7 +27,7 @@ Constant? foldUnary(ref Ctx c, for parser.UnaryOp op, by in Constant operand, as
             return operand
         case .negate:
             return t6Integer(bigNeg(operand.integer)) if operand.kind == .integer
-            return t6Real(-operand.real) if operand.kind == .real
+            return t6Real(t6IsSingle(type) ? f64(-f32(operand.real)) : -operand.real) if operand.kind == .real
             return null
         case .notKeyword:
             return t6Flag(flag: !operand.flag) if operand.kind == .flag
@@ -48,12 +50,13 @@ Constant? foldBinary(ref Ctx c, for parser.BinaryOp op, from in Constant l, by i
         case .real:
             let a = l.real
             let b = r.real
+            let single = t6IsSingle(type)
             switch op {
-                case .add: return t6Real(a + b)
-                case .sub: return t6Real(a - b)
-                case .mul: return t6Real(a * b)
-                case .div: return t6Real(a / b)
-                case .rem: return t6Real(a % b)
+                case .add: return t6Real(single ? f64(f32(a) + f32(b)) : a + b)
+                case .sub: return t6Real(single ? f64(f32(a) - f32(b)) : a - b)
+                case .mul: return t6Real(single ? f64(f32(a) * f32(b)) : a * b)
+                case .div: return t6Real(single ? f64(f32(a) / f32(b)) : a / b)
+                case .rem: return t6Real(single ? f64(f32(a) % f32(b)) : a % b)
                 default:
                     // IEEE 754: every ordered comparison with NaN is false, as at run time.
                     return t6Flag(flag: false) if (a != a || b != b) && op is .lt or .gt or .le or .ge
@@ -257,7 +260,7 @@ Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
                 return null
             }
             if isFloat(t) {
-                return t6Real(bigToF32(n)) if t == prim(.f32)
+                return t6Real(bigToF32(n)) if t6IsSingle(t)
                 return t6Real(bigToF64(n))
             }
             if t == prim(.char) {
@@ -269,7 +272,7 @@ Constant? foldCast(ref Ctx c, for in Constant value, from Type a, to Type t) {
             }
         case .real:
             let d = value.real
-            return t6Real(t == prim(.f32) ? f64(f32(d)) : d) if isFloat(t)
+            return t6Real(t6IsSingle(t) ? f64(f32(d)) : d) if isFloat(t)
             // `I(x)` truncates toward zero; `nan` and out of range are left to the run-time trap (revision 0028 item 6).
             if isInteger(t) {
                 let n = truncatedFloat(d) ?? return null

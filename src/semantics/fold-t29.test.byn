@@ -258,3 +258,20 @@ test "fold t29: flag bit or of two false flags" {
         as: "flag:false",
     )
 }
+
+test "fold t29: f32 binary folding rounds each operator to f32 (ST-3)" {
+    var c = t2Ctx()
+    let f32t = prim(.f32)
+    let a = t6Real(f64(f32(0.1)))
+    let b = t6Real(f64(f32(0.2)))
+    let add = foldBinary(ref c, for: .add, from: in a, by: in b, as: f32t)
+    let sub = foldBinary(ref c, for: .sub, from: in t6Real(16777216.0), by: in t6Real(1.0), as: f32t)
+    let mul = foldBinary(ref c, for: .mul, from: in a, by: in b, as: f32t)
+    let div = foldBinary(ref c, for: .div, from: in t6Real(1.0), by: in t6Real(3.0), as: f32t)
+    let rem = foldBinary(ref c, for: .rem, from: in t6Real(1.0), by: in t6Real(f64(f32(0.3))), as: f32t)
+    assert add is not null && add.real == f64(f32(0.1) + f32(0.2))
+    assert sub is not null && sub.real == f64(f32(16777216.0) - f32(1.0))
+    assert mul is not null && mul.real == f64(f32(0.1) * f32(0.2))
+    assert div is not null && div.real == f64(f32(1.0) / f32(3.0))
+    assert rem is not null && rem.real == f64(f32(1.0) % f32(0.3))
+}
