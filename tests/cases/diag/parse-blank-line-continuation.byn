@@ -1,0 +1,31 @@
+// FE-4: a blank line outside brackets ends continuation after operators and `=`.
+void f(i64? x, bool c) {
+    let a = x is
+
+    null
+    let b = x except
+
+    null
+    let d = 1 in
+
+    0..10
+    let e = 0..
+
+    10
+    let g = c ?
+
+    1 :
+
+    2
+    let h =
+
+    1
+    var y = 0
+    y =
+
+    2
+    let ok = (x is
+
+    null)
+    let _ = (a, b, d, e, g, h, y, ok)
+}

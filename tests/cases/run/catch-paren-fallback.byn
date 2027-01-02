@@ -1,0 +1,23 @@
+// FE-1: `f() catch (log())` must not swallow the following statement when `f()` succeeds or fails.
+union error E {
+    boom
+}
+
+void ok() fails E {
+}
+
+void bad() fails E {
+    fail E.boom
+}
+
+void log() uses console {
+    print("log")
+}
+
+void main() uses console {
+    print("before")
+    ok() catch (log())
+    print("after")
+    bad() catch (log())
+    print("end")
+}

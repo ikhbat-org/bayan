@@ -417,6 +417,7 @@ Stmt parseSimpleStatement(ref Parser p, at i64 start, to ref bool ended) {
                 let _ = p.advance()
             }
             checkAssignable(ref p, for: in expr)
+            reportBlankLineContinuation(ref p)
             let value = parseExpression(ref p)
             let span = p.spanFrom(start)
             let key = simpleKey(ref p, at: start, to: ref ended)

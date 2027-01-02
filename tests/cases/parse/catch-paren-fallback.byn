@@ -1,0 +1,13 @@
+// FE-1: parenthesized catch fallbacks must not swallow the following statement.
+void check() {
+    let a = f() catch (0)
+    return a
+    f() catch (h())
+    print("after")
+    let b = f() catch (c ? 1 : 2)
+    print("after")
+    let d = f() catch (cfg.fallback)
+    print("after")
+    let e = f() catch (E.boom) 0
+    let g = f() catch (.boom) 0
+}

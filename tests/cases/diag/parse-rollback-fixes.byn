@@ -1,0 +1,2 @@
+// FE-5: rolled-back attribute diagnostics must not corrupt fix-overlap tracking.
+@allow(x) @allow(y) if (a) { if (b) { g() } } else h()

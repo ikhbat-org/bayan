@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1682
+cases	diag	1690
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -9,8 +9,8 @@ cases	lex	20101
 cases	manifest	43
 cases	new	3
 cases	out	3
-cases	parse	950
-cases	run	1047
+cases	parse	951
+cases	run	1048
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -15180,6 +15180,7 @@ file	9791c47d5b022fffefd2fb92725d58b5d359599b	tests/cases/diag/lambda-typed-para
 file	136a2cef5ed64559d5c9305d8ab0ebc0f58c8a58	tests/cases/diag/lambda-void-body-value.diag
 file	175408ff373db0c7703d66d9585b5f9af2e3f4fe	tests/cases/diag/lambda-wrap-row-loop.diag
 file	4f98ebeb50f7f60b9c9b51a2e35109c680c2064f	tests/cases/diag/let-fat-arrow-function-type.diag
+file	e05c72f7a096053dd4c9799ab9a77e67c1112f7a	tests/cases/diag/lex-numeric-suffix-nfc.diag
 file	967ee4529d6eccaf8e53993d0db0056321f87563	tests/cases/diag/lexer-four-questions.diag
 file	e2b3eb4ead2c170fa7e699cd1542b3c52f35016c	tests/cases/diag/line-join-and.diag
 file	d771569307dcfee764dd3bd0a8854078758647ad	tests/cases/diag/line-join-enum-shorthand.diag
@@ -15439,12 +15440,19 @@ file	a071a15f690b3f6e239f7a4e851050913ee76f48	tests/cases/diag/panic-handler-str
 file	0037532ae8a75548db09e2912d609a2e79f058ad	tests/cases/diag/panic-handler-symbol-intern.diag
 file	316eafe3ef909b286951ea706ce1f6731f9df823	tests/cases/diag/panic-on-panic-renamed.diag
 file	5b1506a28f8234465a05f707af914afcaa6959e2	tests/cases/diag/param-trailing-comma-invalid.diag
+file	b6f91cc650bb8fbe455dc9a73857a69ff6fd51d5	tests/cases/diag/parse-binary-chain-too-deep.diag
+file	d21c7ac5b018bc03696047163709d89eea542c61	tests/cases/diag/parse-blank-line-continuation.diag
 file	f9b085cb12f65614c44b9b41ab0770a56586e8c4	tests/cases/diag/parse-cast-nesting-too-deep.diag
 file	c671eb857fa20194edd3551a82da82758b2cdd22	tests/cases/diag/parse-comptime-arm-nesting-too-deep.diag
 file	2ded5dea570ed30f65d0599684b0c94570da0cd9	tests/cases/diag/parse-comptime-items-nesting-too-deep.diag
 file	f2ba64c1c7620cff6189839aea505665ccdce4dc	tests/cases/diag/parse-else-if-nesting-too-deep.diag
 file	8c66e192df7ea032df0a6acfea247a5473153e2b	tests/cases/diag/parse-frontend-audit-fixes.diag
+file	30a50727b31627772e7f52da0f528bf381e3c9e7	tests/cases/diag/parse-nested-interpolation-recovery.diag
 file	105866d6fe2083f177f23a23b1a2abc190102c68	tests/cases/diag/parse-nesting-too-deep.diag
+file	c6a0a3b1044062d8b82566f4c2b21171cf6630fe	tests/cases/diag/parse-pattern-chain-too-deep.diag
+file	520b78290dd58a9b038223cd9201715727115c1f	tests/cases/diag/parse-postfix-chain-too-deep.diag
+file	2f753cf5dea150c3964be5f8ae610c2b74698702	tests/cases/diag/parse-rollback-fixes.diag
+file	0787903546fff03b317e170497cb2171878e04cb	tests/cases/diag/parse-type-chain-too-deep.diag
 file	26c1ad3dc84c533b2eddfdb569bb93f560cf641d	tests/cases/diag/partial-catch-error-outlives-arena.diag
 file	47f095abb5a12d57a2c758cefb4b38483bb24c7e	tests/cases/diag/participle-changes-this.diag
 file	fd9b761cf57422faadcd5fc046f6791e4ea8ef0a	tests/cases/diag/particle-as-member-name.diag
@@ -28197,7 +28205,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	056c642dfb3a69cda2eea96a7921e4abdddc4600	tests/cases/emit/run-c.sha256
+file	e1b9284d8b577e855c59fa3b693361c2b4f8dd04	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49599,6 +49607,7 @@ file	1358d8e9ffb762c4b06d80e4e4b8cfb4a5e76fea	tests/cases/parse/bases-where.ast
 file	f03253e06509d0e3d3985177e462eac93cd2a71e	tests/cases/parse/because.ast
 file	7c75c3668d04515ec76abdb4893bed4d840170c6	tests/cases/parse/catch-block-assign.ast
 file	12e6241e9bce4cc719a78241de47621aa398e776	tests/cases/parse/catch-block.ast
+file	a6d6b19ffecee448c5cecf9e6ef74815e94b55ab	tests/cases/parse/catch-paren-fallback.ast
 file	cc8ff1916a68c5e86a7da1e0080d6aba9a108666	tests/cases/parse/catch-struct-literal.ast
 file	aa209a5facfde81c0a521c0556cac00cb590a614	tests/cases/parse/catch-switch.ast
 file	5a0fd2a88d86bf62e0bec5700f20cd3ed2aebafc	tests/cases/parse/clauses-line-start.ast
@@ -49805,6 +49814,7 @@ file	f2cf038e5fcd63e2ac0c3be2bb9d3f0e6b85da5b	tests/cases/run/cancel-status-prop
 file	02b26a08060e7a51ebf43275f551dfef8911f77d	tests/cases/run/catch-fallback-parenthesized.stdout
 file	dd2a3e643e53b63491aad3da08acb53f25fbf2db	tests/cases/run/catch-never-statement.stdout
 file	27ba77ddaf61532f217964734769a42cdabc17dc	tests/cases/run/catch-only-variant.stdout
+file	a3aa10b3bef34d6000c81782d99e6d0b08321805	tests/cases/run/catch-paren-fallback.stdout
 file	7f3afe75ff10c339b750c0186dedd245623d0c7f	tests/cases/run/catch-place-or-new.stdout
 file	8253c6c3df1762477a1877780996580e6d5291c2	tests/cases/run/catch-switch-block-arm.stdout
 file	782d135995d77a16a5f20eb870c6a85c5f05b0d1	tests/cases/run/channel-across-workers.stdout

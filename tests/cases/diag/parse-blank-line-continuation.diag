@@ -1,0 +1,55 @@
+error BYN1300: expected an expression, found a blank line
+
+  3 │     let a = x is
+    │                 ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  6 │     let b = x except
+    │                     ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  9 │     let d = 1 in
+    │                 ^ the statement ends here
+    │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  12 │     let e = 0..
+     │                ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  15 │     let g = c ?
+     │                ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  17 │     1 :
+     │        ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  20 │     let h =
+     │            ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
+
+error BYN1300: expected an expression, found a blank line
+
+  24 │     y =
+     │        ^ the statement ends here
+     │
+  help: remove the blank line, or finish the expression on this line
