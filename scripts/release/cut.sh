@@ -141,6 +141,10 @@ if [ "$grammar_manifesto_approved" != 1 ] && [ "$top" = "$(cd -P "$root" && pwd 
   done
   [ -z "$gm_edited" ] || die "$gm_edited changed since $gm_base; owner approval is required (re-run with --grammar-manifesto-approved or BAYAN_GRAMMAR_MANIFESTO_APPROVED=1)"
 fi
+if [ -d "$root/docs/audits" ] && [ -f "$root/scripts/release/audit-gate.sh" ]; then
+  bash "$root/scripts/release/audit-gate.sh" "$v" --root "$root" >/dev/null \
+    || die "open HIGH audit findings block $v (run bash scripts/release/audit-gate.sh $v)"
+fi
 if [ "$check_only" = 1 ]; then
   exit 0
 fi

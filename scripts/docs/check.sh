@@ -175,6 +175,23 @@ fi
 # (i) the feature history
 while IFS= read -r line; do fail "$line"; done < <(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/check-history.sh" 2>&1 || true)
 
+# (o) roadmap dependencies and series-file parity
+if [ -f "$root/docs/bayan-roadmap.md" ] && [ -f "$here/scripts/docs/roadmap-check.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/roadmap-check.sh" 2>&1)" || fail "$out"
+fi
+
+# (p) manifesto axiom-to-test paths and fenced examples
+if [ -f "$root/docs/manifesto/bayan-manifesto.md" ] && [ -f "$root/docs/manifesto/axiom-to-test.md" ] \
+  && [ -f "$here/scripts/docs/manifesto-examples.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/manifesto-examples.sh" 2>&1)" || fail "$out"
+fi
+
+# (q) spec-tag probes and generated STATUS blocks
+if [ -f "$root/docs/bayan-spec.md" ] && [ -f "$root/docs/STATUS.md" ] \
+  && [ -f "$here/scripts/docs/spec-tag-probes.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/spec-tag-probes.sh" 2>&1)" || fail "$out"
+fi
+
 # (j) the writing rules, warn-only
 if [ -f "$here/scripts/docs/prose-check.sh" ]; then
   n="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/prose-check.sh" 2>&1 | grep -c '^prose: ' || true)"
