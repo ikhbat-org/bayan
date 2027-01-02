@@ -501,11 +501,13 @@ string ldErrorReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses all
     let proto = $"static void {name}({cType(ref cc, from: ref c, for: type)}* p)"
     return name if !helperReserve(ref cc, for: name, from: proto)
     var body = StrBuf()
-    body.append("{\n    switch (p->code) {\n")
+    body.append(cc.split ? "{\n" : "{\n    switch (p->code) {\n")
+    var chain = "if"
     for v in variants {
         let code = errorCodeExpr(cc, from: c, for: v)
         let ef = errorFieldName(cc, from: c, for: v)
-        body.append($"    case {code}:\n")
+        body.append(cc.split ? $"    {chain} (p->code == {code}) {{\n" : $"    case {code}:\n")
+        chain = "else if"
         var k = c.errorVariants[v].fields.length - 1
         while k >= 0 {
             let field = c.errorVariants[v].fields[k]
@@ -515,9 +517,9 @@ string ldErrorReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses all
             }
             k -= 1
         }
-        body.append("        break;\n")
+        body.append(cc.split ? "    }\n" : "        break;\n")
     }
-    body.append("    default: break;\n    }\n}\n")
+    body.append(cc.split ? "}\n" : "    default: break;\n    }\n}\n")
     let _ = helperFill(ref cc, for: name, from: proto, as: body.finish())
     return name
 }

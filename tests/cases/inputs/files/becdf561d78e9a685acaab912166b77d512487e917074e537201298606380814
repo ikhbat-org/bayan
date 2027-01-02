@@ -1,0 +1,6 @@
+import shared
+
+void main() {
+    let n = shared.doubled(3) catch 0
+    print($"{shared.label(n)} {shared.norm(shared.Point { x: 1, y: 2 })}")
+}

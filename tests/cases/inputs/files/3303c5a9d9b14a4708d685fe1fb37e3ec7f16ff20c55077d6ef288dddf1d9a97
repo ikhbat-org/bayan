@@ -1,0 +1,8 @@
+import extra
+import shared
+
+void main() {
+    let n = shared.doubled(4) catch 0
+    let a = extra.area(extra.Box { width: 3, name: "b" }) catch 0
+    print($"{shared.label(n)} {shared.norm(shared.Point { x: 1, y: 2 })} {a}")
+}
