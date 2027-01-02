@@ -489,6 +489,7 @@ T11CoverageMap t5Instrument(ref semantics.Ctx c, to ref T11LCtx l) uses alloc {
     l.coverage.statements = map.probes.statements.take()
     l.coverage.branches = map.probes.branches.take()
     l.coverage.errors = map.probes.errors.take()
+    l.coverage.functions = map.probes.functions.take()
     return map
 }
 

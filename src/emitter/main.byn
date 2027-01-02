@@ -57,6 +57,7 @@ string t10Emit(ref semantics.Ctx c, by string mode, through bool covering, as bo
             statements: map.probes.statements.take(),
             branches: map.probes.branches.take(),
             errors: map.probes.errors.take(),
+            functions: map.probes.functions.take(),
         }
     }
     if mutating {

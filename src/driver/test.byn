@@ -486,6 +486,7 @@ i32 testCommand(in List<string> kept, by ref DCtx d) uses alloc, clock, console,
                 l.coverage.statements = map.probes.statements.take()
                 l.coverage.branches = map.probes.branches.take()
                 l.coverage.errors = map.probes.errors.take()
+                l.coverage.functions = map.probes.functions.take()
             }
             compiled.verifyOwnership = t5VerifyOwnership()
             let program = emitter.lower(ref compiled, to: ref l)

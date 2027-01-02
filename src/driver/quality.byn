@@ -18,6 +18,13 @@ struct QualityBranch {
     string status
 }
 
+/// One function or method entry counter in a file: `status` is hit, missed or unknown.
+struct QualityFunction {
+    string name
+    i64    line
+    string status
+}
+
 /// `ReportErrorPath` (QualityReport.cs:21).
 struct QualityErrorPath {
     string       function
@@ -34,6 +41,7 @@ struct QualityFile {
     List<i64>              missedLines  = []
     List<i64>              unknownLines = []
     List<QualityBranch>    branches     = []
+    List<QualityFunction>  functions    = []
     List<QualityErrorPath> errorPaths   = []
 }
 
@@ -51,6 +59,7 @@ struct QualityReport {
     List<QualityFile> files      = []
     QualityTally      lines      = {}
     QualityTally      branches   = {}
+    QualityTally      functions  = {}
     QualityTally      errorPaths = {}
 }
 
@@ -119,6 +128,16 @@ QualityReport qualityCoverage(
                 },
             )
         }
+        for c in map.counters {
+            continue if c.file != path || c.kind != "function"
+            report.files[f].functions.append(
+                QualityFunction {
+                    name: c.function ?? "",
+                    line: c.line,
+                    status: hits.contains(c.id) ? "hit" : unhit,
+                },
+            )
+        }
         // `GroupBy(c => (c.Function!, c.Variant!))`, in first-appearance order.
         var Map<string, i64> errorIndex = []
         for c in map.counters {
@@ -145,6 +164,8 @@ QualityReport qualityCoverage(
         report.lines.total += f.coveredLines.length + f.missedLines.length + f.unknownLines.length
         report.branches.covered += qualityHitBranches(in f)
         report.branches.total += f.branches.length
+        report.functions.covered += qualityHitFunctions(in f)
+        report.functions.total += f.functions.length
         report.errorPaths.covered += qualityHitErrorPaths(in f)
         report.errorPaths.total += f.errorPaths.length
     }
@@ -156,6 +177,17 @@ i64 qualityHitBranches(in QualityFile f) {
     var i64 n = 0
     for b in f.branches {
         if b.status == "hit" {
+            n += 1
+        }
+    }
+    return n
+}
+
+/// Number of covered functions/methods in `f`.
+i64 qualityHitFunctions(in QualityFile f) {
+    var i64 n = 0
+    for fn in f.functions {
+        if fn.status == "hit" {
             n += 1
         }
     }
@@ -195,6 +227,7 @@ string qualityJson(in QualityReport r) uses alloc {
     t11JsonOpen(ref w, for: "totals", by: "{")
     t11JsonTally(ref w, for: "lines", by: in r.lines)
     t11JsonTally(ref w, for: "branches", by: in r.branches)
+    t11JsonTally(ref w, for: "functions", by: in r.functions)
     t11JsonTally(ref w, for: "errorPaths", by: in r.errorPaths)
     t11JsonClose(ref w, by: "}")
     t11JsonClose(ref w, by: "}")
@@ -241,6 +274,21 @@ void qualityWriteCoverage(ref T11Json w, for in QualityFile f) uses alloc {
         t11JsonClose(ref w, by: "]")
     }
     t11JsonClose(ref w, by: "}")
+    t11JsonOpen(ref w, for: "functions", by: "{")
+    t11JsonValue(ref w, for: "covered", by: $"{qualityHitFunctions(in f)}")
+    t11JsonValue(ref w, for: "total", by: $"{f.functions.length}")
+    for status in ["missed", "unknown"] {
+        t11JsonOpen(ref w, for: status, by: "[")
+        for fn in f.functions {
+            continue if fn.status != status
+            t11JsonOpen(ref w, for: null, by: "{")
+            t11JsonValue(ref w, for: "name", by: t11JsonString(fn.name))
+            t11JsonValue(ref w, for: "line", by: $"{fn.line}")
+            t11JsonClose(ref w, by: "}")
+        }
+        t11JsonClose(ref w, by: "]")
+    }
+    t11JsonClose(ref w, by: "}")
     t11JsonOpen(ref w, for: "errorPaths", by: "[")
     for e in f.errorPaths {
         t11JsonOpen(ref w, for: null, by: "{")
@@ -281,17 +329,23 @@ string qualityPercent(in QualityTally t) uses alloc => t.total == 0 ? "100%" : $
 string qualityCoverageSummary(in QualityReport r) uses alloc {
     var sb = StrBuf()
     sb.append(
-        $"coverage: lines {r.lines.covered}/{r.lines.total} ({qualityPercent(in r.lines)}), branches {r.branches.covered}/{r.branches.total} ({qualityPercent(in r.branches)}), error paths {r.errorPaths.covered}/{r.errorPaths.total} ({qualityPercent(in r.errorPaths)})\n",
+        $"coverage: lines {r.lines.covered}/{r.lines.total} ({qualityPercent(in r.lines)}), branches {r.branches.covered}/{r.branches.total} ({qualityPercent(in r.branches)}), functions {r.functions.covered}/{r.functions.total} ({qualityPercent(in r.functions)}), error paths {r.errorPaths.covered}/{r.errorPaths.total} ({qualityPercent(in r.errorPaths)})\n",
     )
     for f in r.files {
         let lines = f.coveredLines.length + f.missedLines.length + f.unknownLines.length
         sb.append(
-            $"  {f.path}: lines {f.coveredLines.length}/{lines}, branches {qualityHitBranches(in f)}/{f.branches.length}, error paths {qualityHitErrorPaths(in f)}/{f.errorPaths.length}\n",
+            $"  {f.path}: lines {f.coveredLines.length}/{lines}, branches {qualityHitBranches(in f)}/{f.branches.length}, functions {qualityHitFunctions(in f)}/{f.functions.length}, error paths {qualityHitErrorPaths(in f)}/{f.errorPaths.length}\n",
         )
         for b in f.branches {
             continue if b.status == "hit"
             sb.append(
                 $"{b.status == "missed" ? "uncovered" : "unknown"} branch: {f.path}:{b.line}:{b.column} never {b.outcome ? "true" : "false"}\n",
+            )
+        }
+        for fn in f.functions {
+            continue if fn.status == "hit"
+            sb.append(
+                $"{fn.status == "missed" ? "uncovered" : "unknown"} function: {f.path}:{fn.line} {fn.name}\n",
             )
         }
         for e in f.errorPaths {

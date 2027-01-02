@@ -133,5 +133,22 @@ printf '{"version": 1, "kind": "coverage", "files": [%s]}\n' "$(rep b/b.byn 5 5 
 set +e; run --add-report "$d/host.json" > /dev/null; rx=$?; set -e
 [ "$rx" = 2 ] || fail "an added report with other totals did not exit 2 (exit $rx)" "$(cat "$d/err.txt")"
 
+# functions merging and ratcheting (and baselines without functions stay valid)
+repf() { printf '{"path": "@/src/%s", "lines": {"covered": %s, "total": %s, "missed": [%s], "unknown": []}, "branches": {"covered": %s, "total": 2, "missed": [%s], "unknown": []}, "functions": {"covered": %s, "total": 2, "missed": [%s], "unknown": []}, "errorPaths": []}' \
+  "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"; }
+fixture "$(repf a/a.byn 2 4 '3, 4' 1 '{"line": 1, "column": 1, "outcome": true}' 1 '{"name": "f2", "line": 10}')" "$(repf b/b.byn 3 4 2 0 "$twice" 1 '{"name": "S.unused", "line": 20}')" "$(repf a/gone.byn 1 1 '' 2 '' 2 '')" a
+fixture "$(repf a/a.byn 2 4 '1, 2' 1 '{"line": 1, "column": 1, "outcome": false}' 1 '{"name": "f1", "line": 1}')" "$(repf b/b.byn 3 4 2 0 "$twice" 1 '{"name": "S.unused", "line": 20}')" "$(repf a/gone.byn 1 1 '' 2 '' 2 '')" b
+# baseline without `functions` key still passes
+base 0.75 ''
+out=$(run) || fail "baseline without functions failed when reports include functions" "$out$(cat "$d/err.txt")"
+[ "$(python3 -I -c 'import json, sys; print([(f["path"], f["functions"]["covered"], f["functions"]["total"], f["functions"]["missed"]) for f in json.load(open(sys.argv[1]))["files"]])' "$d/out.json")" \
+  = "[('src/a/a.byn', 2, 2, []), ('src/b/b.byn', 1, 2, [{'name': 'S.unused', 'line': 20}])]" ] || fail "merged functions are not a.byn 2/2 and b.byn 1/2" "$(cat "$d/out.json")"
+# baseline with `functions` ratchets b.byn
+printf '{"version": 1, "files": {"src/a/a.byn": {"mutation": null, "coverage": 1.0, "branches": 1.0, "functions": 1.0}, "src/b/b.byn": {"mutation": null, "coverage": 0.75, "branches": null, "functions": 0.5}}}\n' > "$t/tests/quality-baseline.json"
+out=$(run) || fail "functions at baseline figure exited non-zero" "$out$(cat "$d/err.txt")"
+printf '{"version": 1, "files": {"src/a/a.byn": {"mutation": null, "coverage": 1.0, "branches": 1.0, "functions": 1.0}, "src/b/b.byn": {"mutation": null, "coverage": 0.75, "branches": null, "functions": 0.75}}}\n' > "$t/tests/quality-baseline.json"
+out=$(run) && fail "functions below baseline figure exited 0" "$out"
+grep -qx 'coverage: src/b/b.byn: functions 0.5 < 0.75' <<<"$out" || fail "functions drop is not named" "$out"
+
 [ ! -e "$d/calls" ] || fail "dotnet was called" "$(cat "$d/calls")"
 echo PASS

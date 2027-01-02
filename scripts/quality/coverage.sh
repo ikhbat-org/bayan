@@ -128,20 +128,28 @@ for p in reports:
             continue
         lines = f["lines"]
         br = f.get("branches") or {"total": 0, "missed": [], "unknown": []}
-        # uncovered lines and branches, missed or unknown, as counts (two branches can share a line, column and outcome);
-        # the merge keeps those no package covered
+        fn = f.get("functions") or {"total": 0, "missed": [], "unknown": []}
+        # uncovered lines, branches and functions, missed or unknown, as counts (two branches can share a line, column
+        # and outcome); the merge keeps those no package covered
         ul = Counter(lines.get("missed", []) + lines.get("unknown", []))
         ub = Counter((b["line"], b["column"], b["outcome"]) for b in br.get("missed", []) + br.get("unknown", []))
+        uf = Counter((x["name"], x["line"]) for x in fn.get("missed", []) + fn.get("unknown", []))
         kl = set(lines.get("unknown", []))
         kb = set((b["line"], b["column"], b["outcome"]) for b in br.get("unknown", []))
+        kf = set((x["name"], x["line"]) for x in fn.get("unknown", []))
         m = merged.get(path)
         if m is None:
-            merged[path] = {"lines": lines["total"], "ul": ul, "branches": br["total"], "ub": ub, "kl": kl, "kb": kb}
-        elif m["lines"] != lines["total"] or m["branches"] != br["total"]:
-            print(f"coverage.sh: {path}: two packages count {m['lines']}/{lines['total']} lines, {m['branches']}/{br['total']} branches", file=sys.stderr)
+            merged[path] = {
+                "lines": lines["total"], "ul": ul,
+                "branches": br["total"], "ub": ub,
+                "functions": fn["total"], "uf": uf,
+                "kl": kl, "kb": kb, "kf": kf,
+            }
+        elif m["lines"] != lines["total"] or m["branches"] != br["total"] or m["functions"] != fn["total"]:
+            print(f"coverage.sh: {path}: two packages count {m['lines']}/{lines['total']} lines, {m['branches']}/{br['total']} branches, {m['functions']}/{fn['total']} functions", file=sys.stderr)
             sys.exit(2)
         else:
-            m["ul"] &= ul; m["ub"] &= ub; m["kl"] |= kl; m["kb"] |= kb
+            m["ul"] &= ul; m["ub"] &= ub; m["uf"] &= uf; m["kl"] |= kl; m["kb"] |= kb; m["kf"] |= kf
 files = []
 for path in sorted(merged):
     m = merged[path]
@@ -149,28 +157,32 @@ for path in sorted(merged):
                   "lines": {"covered": m["lines"] - sum(m["ul"].values()), "total": m["lines"],
                             "missed": sorted(m["ul"].elements())},
                   "branches": {"covered": m["branches"] - sum(m["ub"].values()), "total": m["branches"],
-                               "missed": [{"line": l, "column": c, "outcome": o} for l, c, o in sorted(m["ub"].elements())]}})
+                               "missed": [{"line": l, "column": c, "outcome": o} for l, c, o in sorted(m["ub"].elements())]},
+                  "functions": {"covered": m["functions"] - sum(m["uf"].values()), "total": m["functions"],
+                                "missed": [{"name": name, "line": l} for name, l in sorted(m["uf"].elements(), key=lambda x: (x[1], x[0]))]}})
 json.dump({"version": 1, "kind": "coverage", "tool": "bayan test --coverage", "files": files}, open(out, "w"), indent=2)
 print(f"wrote {out}")
 by = {f["path"]: f for f in files}
 low = 0
 for path, fig in sorted(json.load(open(baseline))["files"].items()):
-    if fig.get("coverage") is None and fig.get("branches") is None:
+    if fig.get("coverage") is None and fig.get("branches") is None and fig.get("functions") is None:
         continue
     f = by.get(path)
     if f is None:
         print(f"coverage: {path}: in the baseline, not in the report"); low += 1; continue
     below = []
     ex, m, nex = exempt.get(path, set()), merged[path], 0
-    for name, key in (("lines", "lines"), ("branches", "branches")):
-        want = fig.get("coverage" if key == "lines" else "branches")
+    for name, key in (("lines", "lines"), ("branches", "branches"), ("functions", "functions")):
+        want = fig.get("coverage" if key == "lines" else key)
         if want is None:
             continue
         t = f[key]
         if key == "lines":
             n = sum(1 for l in t["missed"] if l in ex and l not in m["kl"])
-        else:
+        elif key == "branches":
             n = sum(1 for b in t["missed"] if b["line"] in ex and (b["line"], b["column"], b["outcome"]) not in m["kb"])
+        else:
+            n = sum(1 for x in t["missed"] if x["line"] in ex and (x["name"], x["line"]) not in m["kf"])
         nex += n
         total = t["total"] - n
         got = round(t["covered"] / total, 4) if total else (1.0 if t["total"] else None)

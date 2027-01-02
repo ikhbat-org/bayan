@@ -72,6 +72,17 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
                 ],
                 "unknown": []
               },
+              "functions": {
+                "covered": 0,
+                "total": 1,
+                "missed": [
+                  {
+                    "name": "check",
+                    "line": 5
+                  }
+                ],
+                "unknown": []
+              },
               "errorPaths": [
                 {
                   "function": "check",
@@ -91,6 +102,10 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
               "covered": 2,
               "total": 4
             },
+            "functions": {
+              "covered": 0,
+              "total": 1
+            },
             "errorPaths": {
               "covered": 0,
               "total": 1
@@ -102,7 +117,7 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
     t29Same(qualityJson(in report).replaced(fj, by: "<f>"), as: json)
     t29Same(
         qualityCoverageSummary(in report).replaced(f, by: "<f>"),
-        as: "coverage: lines 3/4 (75%), branches 2/4 (50%), error paths 0/1 (0%)\n  <f>: lines 3/4, branches 2/4, error paths 0/1\nuncovered branch: <f>:6:18 never true\nuncovered branch: <f>:13:7 never true\nuncovered error path: <f>: check E.bad\n",
+        as: "coverage: lines 3/4 (75%), branches 2/4 (50%), functions 0/1 (0%), error paths 0/1 (0%)\n  <f>: lines 3/4, branches 2/4, functions 0/1, error paths 0/1\nuncovered branch: <f>:6:18 never true\nuncovered branch: <f>:13:7 never true\nuncovered function: <f>:5 check\nuncovered error path: <f>: check E.bad\n",
     )
     let listing = "  union error E {\n      bad\n  }\n  \n  i64 check(i64 n) fails E {\n+     fail .bad if n < 0\n+     return n\n  }\n  \n- let r = check(1) catch switch {\n      E.bad => 0\n  }\n+ print(r > 0 ? \"pos\" : \"neg\")\n"
     t29Same(qualityListing(in report.files[0], from: t11ReadAllLines(t29QualityText)), as: listing)
@@ -144,6 +159,17 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
                   }
                 ]
               },
+              "functions": {
+                "covered": 0,
+                "total": 1,
+                "missed": [],
+                "unknown": [
+                  {
+                    "name": "check",
+                    "line": 5
+                  }
+                ]
+              },
               "errorPaths": [
                 {
                   "function": "check",
@@ -164,6 +190,10 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
               "covered": 2,
               "total": 4
             },
+            "functions": {
+              "covered": 0,
+              "total": 1
+            },
             "errorPaths": {
               "covered": 0,
               "total": 1
@@ -175,7 +205,7 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
     t29Same(qualityJson(in timedOut).replaced(fj, by: "<f>"), as: timedOutJson)
     t29Same(
         qualityCoverageSummary(in timedOut).replaced(f, by: "<f>"),
-        as: "coverage: lines 3/4 (75%), branches 2/4 (50%), error paths 0/1 (0%)\n  <f>: lines 3/4, branches 2/4, error paths 0/1\nunknown branch: <f>:6:18 never true\nunknown branch: <f>:13:7 never true\nunknown error path: <f>: check E.bad\n",
+        as: "coverage: lines 3/4 (75%), branches 2/4 (50%), functions 0/1 (0%), error paths 0/1 (0%)\n  <f>: lines 3/4, branches 2/4, functions 0/1, error paths 0/1\nunknown branch: <f>:6:18 never true\nunknown branch: <f>:13:7 never true\nunknown function: <f>:5 check\nunknown error path: <f>: check E.bad\n",
     )
     t29Same(
         qualityListing(in timedOut.files[0], from: t11ReadAllLines(t29QualityText)),
@@ -185,7 +215,7 @@ test "driver t29: qualityCoverage, its JSON, listing and summary with some count
     let noneReport = qualityCoverage("t29", by: in map, from: in none, for: false, through: 0, as: 0)
     t29Same(
         qualityCoverageSummary(in noneReport).replaced(f, by: "<f>"),
-        as: "coverage: lines 0/4 (0%), branches 0/4 (0%), error paths 0/1 (0%)\n  <f>: lines 0/4, branches 0/4, error paths 0/1\nuncovered branch: <f>:6:18 never true\nuncovered branch: <f>:6:18 never false\nuncovered branch: <f>:13:7 never true\nuncovered branch: <f>:13:7 never false\nuncovered error path: <f>: check E.bad\n",
+        as: "coverage: lines 0/4 (0%), branches 0/4 (0%), functions 0/1 (0%), error paths 0/1 (0%)\n  <f>: lines 0/4, branches 0/4, functions 0/1, error paths 0/1\nuncovered branch: <f>:6:18 never true\nuncovered branch: <f>:6:18 never false\nuncovered branch: <f>:13:7 never true\nuncovered branch: <f>:13:7 never false\nuncovered function: <f>:5 check\nuncovered error path: <f>: check E.bad\n",
     )
     deleteWorkDir(Path.combine(Path.fullPath(Test.tempDir()), "quality-t29"))
 }
@@ -298,6 +328,12 @@ test "driver t29: qualityCoverage of a hand-built map over two files, a std file
                 "missed": [],
                 "unknown": []
               },
+              "functions": {
+                "covered": 0,
+                "total": 0,
+                "missed": [],
+                "unknown": []
+              },
               "errorPaths": [
                 {
                   "function": "f",
@@ -332,6 +368,12 @@ test "driver t29: qualityCoverage of a hand-built map over two files, a std file
                 ],
                 "unknown": []
               },
+              "functions": {
+                "covered": 0,
+                "total": 0,
+                "missed": [],
+                "unknown": []
+              },
               "errorPaths": [
                 {
                   "function": "",
@@ -351,6 +393,10 @@ test "driver t29: qualityCoverage of a hand-built map over two files, a std file
               "covered": 1,
               "total": 2
             },
+            "functions": {
+              "covered": 0,
+              "total": 0
+            },
             "errorPaths": {
               "covered": 1,
               "total": 2
@@ -363,8 +409,66 @@ test "driver t29: qualityCoverage of a hand-built map over two files, a std file
     let timedOut = qualityCoverage("t29", by: in map, from: in hits, for: true, through: 0, as: 0)
     t29Same(
         $"{qualityCoverageSummary(in report)}--\n{qualityCoverageSummary(in timedOut)}",
-        as: "coverage: lines 1/3 (33.333%), branches 1/2 (50%), error paths 1/2 (50%)\n  a.byn: lines 1/2, branches 1/1, error paths 1/1\n  b.byn: lines 0/1, branches 0/1, error paths 0/1\nuncovered branch: b.byn:1:3 never false\nuncovered error path: b.byn:  \n--\ncoverage: lines 1/3 (33.333%), branches 1/2 (50%), error paths 1/2 (50%)\n  a.byn: lines 1/2, branches 1/1, error paths 1/1\n  b.byn: lines 0/1, branches 0/1, error paths 0/1\nunknown branch: b.byn:1:3 never false\nunknown error path: b.byn:  \n",
+        as: "coverage: lines 1/3 (33.333%), branches 1/2 (50%), functions 0/0 (100%), error paths 1/2 (50%)\n  a.byn: lines 1/2, branches 1/1, functions 0/0, error paths 1/1\n  b.byn: lines 0/1, branches 0/1, functions 0/0, error paths 0/1\nuncovered branch: b.byn:1:3 never false\nuncovered error path: b.byn:  \n--\ncoverage: lines 1/3 (33.333%), branches 1/2 (50%), functions 0/0 (100%), error paths 1/2 (50%)\n  a.byn: lines 1/2, branches 1/1, functions 0/0, error paths 1/1\n  b.byn: lines 0/1, branches 0/1, functions 0/0, error paths 0/1\nunknown branch: b.byn:1:3 never false\nunknown error path: b.byn:  \n",
     )
+}
+
+test "driver t29: native function/method coverage reports covered and uncovered free functions and struct methods" {
+    let dir = Path.combine(Path.fullPath(Test.tempDir()), "quality-fn-cov")
+    let source = """
+        struct Box {
+            i64 n
+
+            public i64 get() {
+                return n
+            }
+
+            public i64 doubled() {
+                return n * 2
+            }
+        }
+
+        i64 calledFree(i64 x) {
+            return x + 1
+        }
+
+        i64 missedFree(i64 x) {
+            return x - 1
+        }
+
+        void main() {
+            let b = Box { n: 2 }
+            print($"{calledFree(b.get())}")
+        }
+        """
+    goldenWrite(dir, for: "main.byn", as: source)
+    var c = semantics.fromPath(Path.combine(dir, "main.byn"), by: T5CompilationOptions {}, wholeDirectory: false)
+    var l = T11LCtx {}
+    let map = t5Instrument(ref c, to: ref l)
+    var Map<i64, u64> hits = []
+    for counter in map.counters {
+        if counter.kind == "function" {
+            let fnName = counter.function ?? ""
+            if fnName == "Box.get" || fnName == "calledFree" || fnName == "main" {
+                hits[counter.id] = 1
+            }
+        }
+    }
+    let report = qualityCoverage("t29", by: in map, from: in hits, for: false, through: 0, as: 0)
+    assert(report.functions.covered == 3 && report.functions.total == 5)
+    assert(report.files.length == 1 && report.files[0].functions.length == 5)
+    let f = Path.combine(dir, "main.byn")
+    let summary = qualityCoverageSummary(in report).replaced(f, by: "<f>")
+    assert(summary.contains("functions 3/5 (60%)"))
+    assert(summary.contains("uncovered function: <f>:8 Box.doubled\n"))
+    assert(summary.contains("uncovered function: <f>:17 missedFree\n"))
+    assert(!summary.contains("uncovered function: <f>:4 Box.get"))
+    assert(!summary.contains("uncovered function: <f>:13 calledFree"))
+    let jsonText = qualityJson(in report)
+    assert(jsonText.contains("\"functions\": {"))
+    assert(jsonText.contains("\"name\": \"Box.doubled\""))
+    assert(jsonText.contains("\"name\": \"missedFree\""))
+    deleteWorkDir(dir)
 }
 
 test "driver t29: qualityWarnings finds the marked file among other sources" {

@@ -77,6 +77,7 @@ public LoweredProgram lower(ref Ctx c, to ref LCtx l) uses alloc {
         statements: l.coverage.statements.take(),
         branches: l.coverage.branches.take(),
         errors: l.coverage.errors.take(),
+        functions: l.coverage.functions.take(),
     }
     return LoweredProgram {
         functions: move functions,
@@ -102,6 +103,19 @@ LoweredFunction lowerFunction(ref Ctx c, through ref LCtx l, for FuncId fn) uses
     ldScanOwnedText(c, through: ref l, for: body)
     ldScanOwnedTextLists(c, through: ref l, for: body)
     ldScanBoundBorrows(ref c, through: ref l, for: body)
+    if l.covering && l.coverage.functions.contains(fn) {
+        let probe = l.coverage.functions[fn]
+        emit(
+            ref l,
+            for: semantics.addExprStmt(
+                ref c,
+                from: BExprStmt {
+                    span: probe.span,
+                    expr: ltree.addLCount(ref l.tree, from: T10LCount { span: probe.span, id: probe.id }),
+                },
+            ),
+        )
+    }
     if c.functions[fn].kind == .constructor {
         let s = c.functions[fn].owner
         var defaults = List<BExpr>()
