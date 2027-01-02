@@ -85,6 +85,16 @@ test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minute
     assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
 }
 
+test "a run of unclosed `[` is matched in linear time, not quadratic (RS-8)" {
+    let n = 100000
+    let brackets = "[".repeated(n)
+    assert Glob.matches(brackets, for: brackets)
+    assert !Glob.matches(brackets, for: $"{brackets}x")
+    let afterClosed = $"[a]{brackets}"
+    assert Glob.matches(afterClosed, for: $"a{brackets}")
+    assert !Glob.matches(afterClosed, for: $"b{brackets}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))

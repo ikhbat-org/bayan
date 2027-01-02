@@ -1855,13 +1855,14 @@ Group locate(string pattern, for string path, from i64 scan, by List<i64> remove
         while from < text.length && indexIn(at, at: from) < scan {
             from += 1
         }
-        let open = firstGroup(text, from: from)
+        let nextClose = buildNextClose(text)
+        let open = firstGroup(text, from: from, by: nextClose)
         if open < 0 {
             var failed = List<bool>()
-            let hit = matchFrom(text, from: 0, for: path, at: 0, through: ref failed)
+            let hit = matchFrom(text, from: 0, for: path, at: 0, by: nextClose, through: ref failed)
             return Group { open: -1, close: -1, first: -1, options: 0, hit: hit }
         }
-        let group = shapeOf(text, from: open)
+        let group = shapeOf(text, from: open, by: nextClose)
         return Group {
             open: indexIn(at, at: open),
             close: indexIn(at, at: group.close),
@@ -1873,16 +1874,19 @@ Group locate(string pattern, for string path, from i64 scan, by List<i64> remove
 }
 
 /// The closed group whose `{` is at `open` in `text`, its fields as indexes of `text`, in one pass.
-Group shapeOf(string text, from i64 open) {
+Group shapeOf(string text, from i64 open, by List<i64> nextClose) {
     var depth = 0
     var first = -1
     var options = 1
     var k = open
     while k < text.length {
         let c = text.bytes[k]
-        if c == '[' && classEnd(text, at: k) > 0 {
-            k = classEnd(text, at: k)
-            continue
+        if c == '[' {
+            let end = classEndAt(text, at: k, by: nextClose)
+            if end > 0 {
+                k = end
+                continue
+            }
         }
         if c == '{' {
             depth += 1
@@ -1909,21 +1913,25 @@ i64 delimiterOf(string pattern, by List<i64> removed, for Group group, at i64 in
         while indexIn(at, at: open) != group.open {
             open += 1
         }
-        return indexIn(at, at: delimiterIn(text, from: open, at: index))
+        let nextClose = buildNextClose(text)
+        return indexIn(at, at: delimiterIn(text, from: open, at: index, by: nextClose))
     }
 }
 
 /// Delimiter `index` of the closed group whose `{` is at `open` in `text`: 0 is the `{`, then each `,` outside a nested
 /// group or `[...]`, then the `}`; -1 past the `}`.
-i64 delimiterIn(string text, from i64 open, at i64 index) {
+i64 delimiterIn(string text, from i64 open, at i64 index, by List<i64> nextClose) {
     var depth = 0
     var n = 0
     var k = open
     while k < text.length {
         let c = text.bytes[k]
-        if c == '[' && classEnd(text, at: k) > 0 {
-            k = classEnd(text, at: k)
-            continue
+        if c == '[' {
+            let end = classEndAt(text, at: k, by: nextClose)
+            if end > 0 {
+                k = end
+                continue
+            }
         }
         if c == '{' {
             depth += 1
@@ -1976,15 +1984,18 @@ i64 indexIn(List<i64> map, at i64 i) => map.length == 0 ? i : map[i]
 
 /// The `{` of the first closed group of `text` at or after `scan`, outside any `[...]`, or -1. Each `{` is pushed and
 /// popped by the `}` that closes it; the first closed group is the lowest `{` popped, final once the stack is empty.
-i64 firstGroup(string text, from i64 scan) uses alloc {
+i64 firstGroup(string text, from i64 scan, by List<i64> nextClose) uses alloc {
     var open = -1
     var pending = List<i64>()
     var i = scan
     while i < text.length {
         let b = text.bytes[i]
-        if b == '[' && classEnd(text, at: i) > 0 {
-            i = classEnd(text, at: i)
-            continue
+        if b == '[' {
+            let end = classEndAt(text, at: i, by: nextClose)
+            if end > 0 {
+                i = end
+                continue
+            }
         }
         if b == '{' {
             pending.append(i)
@@ -2012,16 +2023,30 @@ bool literalFits(string pattern, for string path) {
 
 /// Whether `pattern` from `pi` matches `path` from `si` to its end. `failed` marks the `(pi, si)` pairs already found
 /// not to match (empty until a `*` first needs it), so each pair is tried once and `*` runs take polynomial time.
-bool matchFrom(string pattern, from i64 pi, for string path, at i64 si, through ref List<bool> failed) uses alloc {
+bool matchFrom(
+    string pattern,
+    from i64 pi,
+    for string path,
+    at i64 si,
+    by List<i64> nextClose,
+    through ref List<bool> failed
+) uses alloc {
     let key = pi * (path.length + 1) + si
     if failed.length > 0 && failed[key] { return false }
-    let hit = matchRest(pattern, from: pi, for: path, at: si, through: ref failed)
+    let hit = matchRest(pattern, from: pi, for: path, at: si, by: nextClose, through: ref failed)
     if !hit && failed.length > 0 { failed[key] = true }
     return hit
 }
 
 /// `matchFrom` without the `failed` lookup.
-bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through ref List<bool> failed) uses alloc {
+bool matchRest(
+    string pattern,
+    from i64 pi,
+    for string path,
+    at i64 si,
+    by List<i64> nextClose,
+    through ref List<bool> failed
+) uses alloc {
     var i = pi
     var j = si
     while i < pattern.length {
@@ -2034,11 +2059,20 @@ bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through 
                 let k = i + 2
                 if k == pattern.length { return true }
                 if pattern.bytes[k] == '/' {
-                    if matchFrom(pattern, from: k + 1, for: path, at: j, through: ref failed) { return true }
+                    if matchFrom(pattern, from: k + 1, for: path, at: j, by: nextClose, through: ref failed) {
+                        return true
+                    }
                     var m = j
                     while m < path.length {
                         if path.bytes[m] == '/'
-                                && matchFrom(pattern, from: k + 1, for: path, at: m + 1, through: ref failed) {
+                                && matchFrom(
+                                    pattern,
+                                    from: k + 1,
+                                    for: path,
+                                    at: m + 1,
+                                    by: nextClose,
+                                    through: ref failed,
+                                ) {
                             return true
                         }
                         m += 1
@@ -2048,7 +2082,9 @@ bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through 
             }
             var m = j
             while m <= path.length {
-                if matchFrom(pattern, from: i + 1, for: path, at: m, through: ref failed) { return true }
+                if matchFrom(pattern, from: i + 1, for: path, at: m, by: nextClose, through: ref failed) {
+                    return true
+                }
                 if m == path.length || path.bytes[m] == '/' { return false }
                 m += charLength(charAt(path, at: m))
             }
@@ -2058,8 +2094,8 @@ bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through 
             if j >= path.length || path.bytes[j] == '/' { return false }
             i += 1
             j += charLength(charAt(path, at: j))
-        } else if c == '[' && classEnd(pattern, at: i) > 0 {
-            let end = classEnd(pattern, at: i)
+        } else if c == '[' && classEndAt(pattern, at: i, by: nextClose) > 0 {
+            let end = classEndAt(pattern, at: i, by: nextClose)
             if j >= path.length || path.bytes[j] == '/' { return false }
             let ch = charAt(path, at: j)
             if !inClass(pattern, from: i, to: end, for: ch) { return false }
@@ -2074,16 +2110,42 @@ bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through 
     return j == path.length
 }
 
-/// The index just past the `]` closing the class that opens at `open`, or -1.
-i64 classEnd(string pattern, at i64 open) {
+/// For each byte index `i` of `pattern`, the smallest index `>= i` holding `]`, or -1 when none lies at or after `i`.
+/// Empty when `pattern` contains no `]` at all, so `classEndAt` returns -1 in O(1) without allocating a table.
+List<i64> buildNextClose(string pattern) uses alloc {
+    var last = -1
+    var k = pattern.length - 1
+    while k >= 0 {
+        if pattern.bytes[k] == ']' {
+            last = k
+            break
+        }
+        k -= 1
+    }
+    var next = List<i64>()
+    return next if last < 0
+    for _ in 0..pattern.length {
+        next.append(-1)
+    }
+    var i = pattern.length - 1
+    var close = -1
+    while i >= 0 {
+        if pattern.bytes[i] == ']' { close = i }
+        next[i] = close
+        i -= 1
+    }
+    return next
+}
+
+/// The index just past the `]` closing the class that opens at `open`, or -1, in O(1) using `nextClose`.
+i64 classEndAt(string pattern, at i64 open, by List<i64> nextClose) {
+    return -1 if nextClose.length == 0
     var i = open + 1
     if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') { i += 1 }
     if i < pattern.length && pattern.bytes[i] == ']' { i += 1 }
-    while i < pattern.length {
-        if pattern.bytes[i] == ']' { return i + 1 }
-        i += 1
-    }
-    return -1
+    return -1 if i >= pattern.length
+    let close = nextClose[i]
+    return close < 0 ? -1 : close + 1
 }
 
 /// Whether the character `ch` (as `charAt` gives it) is in the class `pattern[open..end]`.
@@ -2237,6 +2299,16 @@ test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minute
     assert Glob.matches(open, for: open)
     assert !Glob.matches(open, for: "x")
     assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
+}
+
+test "a run of unclosed `[` is matched in linear time, not quadratic (RS-8)" {
+    let n = 100000
+    let brackets = "[".repeated(n)
+    assert Glob.matches(brackets, for: brackets)
+    assert !Glob.matches(brackets, for: $"{brackets}x")
+    let afterClosed = $"[a]{brackets}"
+    assert Glob.matches(afterClosed, for: $"a{brackets}")
+    assert !Glob.matches(afterClosed, for: $"b{brackets}")
 }
 
 test "{a,b} groups are tried one alternative at a time, not all built first" {
