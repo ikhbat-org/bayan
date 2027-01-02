@@ -1,0 +1,7 @@
+// FE-7: numeric suffixes must enforce NFC normalization (BYN1043).
+unit é : i64
+
+void main() {
+    let x = 5é
+    let _ = x
+}

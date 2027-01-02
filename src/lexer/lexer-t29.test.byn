@@ -228,3 +228,11 @@ test "lexer: question runs ?, ??, ???, ????" {
     assert t29Is("???", as: "Hole 0+3;EndOfFile 3+0;")
     assert t29Is("????", as: "EndOfFile 4+0; BYN1003 0+4 unexpected character `????`;")
 }
+
+test "lexer fe7: numeric suffix enforces NFC normalization" {
+    assert t29Is(
+        "5e\u{0301}",
+        as: "IntegerLiteral 0+1;NumericSuffix 1+3;EndOfFile 4+0; BYN1043 1+3 identifier `e\u{0301}` is not in Unicode normalization form C fix `é`;",
+    )
+    assert t29Is("5é", as: "IntegerLiteral 0+1;NumericSuffix 1+2;EndOfFile 3+0;")
+}

@@ -843,6 +843,7 @@ public struct LexResult {
 
         if isIdentifierStartAt(pos) {
             let suffixStart = pos
+            var ascii = true
             while pos < source.bytes.length {
                 let b = source.bytes[pos]
                 if b < 0x80 {
@@ -852,12 +853,17 @@ public struct LexResult {
                     pos += 1
                     continue
                 }
+                break if bidiControlAt(source.bytes.span, at: pos).length > 0
                 let d = decodeAt(source.bytes.span, at: pos)
                 break if !d.valid || !isIdentifierContinue(d.value)
+                ascii = false
                 pos += d.length
             }
-            add(.numericSuffix, at: TextSpan { start: suffixStart, length: pos - suffixStart })
             let suffix = source.bytes.span[suffixStart..pos]
+            unless ascii {
+                checkNfc(suffix, at: suffixStart)
+            }
+            add(.numericSuffix, at: TextSpan { start: suffixStart, length: pos - suffixStart })
             let builtIn = sameBytes(suffix, as: "u".bytes)
                 || sameBytes(suffix, as: "l".bytes)
                 || sameBytes(suffix, as: "ul".bytes)
