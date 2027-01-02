@@ -1,0 +1,34 @@
+error BYN3305: `xs` does not live as long as `s`, which borrows it
+
+  10 │     s = xs.span
+     │         ^^^^^^^ `xs` is freed before the `defer` on line 7 runs
+     │
+  help: declare `xs` before the `defer`, or copy the data with `.copy()`
+
+error BYN3305: `xs` does not live as long as `s`, which borrows it
+
+  19 │         s = xs.span
+     │             ^^^^^^^ `xs` is freed before the `defer` on line 16 runs
+     │
+  help: declare `xs` before the `defer`, or copy the data with `.copy()`
+
+error BYN3305: arena `a` does not live as long as `keep`, which borrows it
+
+  29 │         keep = $"value {n + 1}"
+     │                ^^^^^^^^^^^^^^^^ arena `a` is freed before the `defer` on line 25 runs
+     │
+  help: declare `a` before the `defer`, or copy the data with `.copy()`
+
+error BYN3305: arena `a` does not live as long as `keep`, which borrows it
+
+  39 │         keep.append($"value {n + 1}")
+     │                     ^^^^^^^^^^^^^^^^ arena `a` is freed before the `defer` on line 35 runs
+     │
+  help: declare `a` before the `defer`, or copy the data with `.copy()`
+
+error BYN3305: arena `a` does not live as long as `keep`, which borrows it
+
+  49 │         keep = $"value {n + 1}"
+     │                ^^^^^^^^^^^^^^^^ arena `a` is freed before the `defer` on line 45 runs
+     │
+  help: declare `a` before the `defer`, or copy the data with `.copy()`
