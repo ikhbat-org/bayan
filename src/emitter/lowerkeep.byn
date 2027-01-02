@@ -122,14 +122,27 @@ bool ldProveReads(ref Ctx c, for FuncId fn, at i64 k) uses alloc {
     if k != ldReceiver {
         s.tracked[c.functions[fn].parameters[k]] = true
     }
-    // An item of a `for` over the parameter is held to the same rule; one found late needs the walk again.
+    return ldBodyReads(ref c, through: ref s, at: c.functions[fn].body, for: c.functions[fn].file)
+}
+
+/// Whether `body` only reads what `s` tracks. An item of a `for` over it is held to the same rule; one found late needs
+/// the walk again.
+bool ldBodyReads(ref Ctx c, through ref LdReadScan s, at BNode body, for semantics.FileId file) uses alloc {
     var known = -1
     while known != s.tracked.length && !s.keeps {
         known = s.tracked.length
         s.path.clear()
-        ldScanReads(ref c, through: ref s, at: c.functions[fn].body, for: c.functions[fn].file)
+        ldScanReads(ref c, through: ref s, at: body, for: file)
     }
     return !s.keeps
+}
+
+/// Q1400: whether the `body` of a `for` over a map may keep the key of `entry`, the loop's (key, value) variable, past
+/// the map, which owns the key's text and frees it on remove, clear and drop.
+bool ldKeepsKey(ref Ctx c, for LocalId entry, at BStmt body, from semantics.FileId file) uses alloc {
+    var s = LdReadScan { keyOnly: true }
+    s.tracked[entry] = true
+    return !ldBodyReads(ref c, through: ref s, at: body, for: file)
 }
 
 struct LdReadScan {
@@ -137,6 +150,8 @@ struct LdReadScan {
     public Map<LocalId, bool> tracked = []
     /// Whether `this` is tracked.
     public bool               ofThis  = false
+    /// Whether the key alone of a tracked map entry counts (`ldKeepsKey`).
+    public bool               keyOnly = false
     /// The nodes from the body down to the current one.
     public List<BNode>        path    = []
     /// A use that may keep it was found.
@@ -204,7 +219,15 @@ bool ldUseReads(ref Ctx c, through ref LdReadScan s, at i64 at) uses alloc {
     var part = false
     switch semantics.boundKind(parent) {
         case .field: part = c.bFields[i].receiver == n
-        case .tupleElement: part = c.bTupleElements[i].receiver == n
+        case .tupleElement:
+            return true if s.keyOnly && c.bTupleElements[i].index == 1
+            part = c.bTupleElements[i].receiver == n
+        case .localDecl:
+            // The name `for (k, _) in m` gives the key.
+            let name = c.bLocalDecls[i].local
+            return false if !s.keyOnly || c.locals[name].kind != .forVariable
+            s.tracked[name] = true
+            return true
         case .index: part = c.bIndexes[i].target == n
         case .conversion: part = c.bConversions[i].operand == n
         case .builtinCall:

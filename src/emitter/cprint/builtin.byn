@@ -514,6 +514,9 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
         case .mapSlotEntry:
             let m = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
             return $"(({cType(ref cc, from: ref c, for: bType)}){{{m}.keys[{arg}], {m}.vals[{arg}]}})"
+        case .mapSlotEntryCopy:
+            let m = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
+            return $"(({cType(ref cc, from: ref c, for: bType)}){{byn_str_copy({m}.keys[{arg}], {m}.h.alloc), {m}.vals[{arg}]}})"
         case .mapCopy:
             let mt = cType(ref cc, from: ref c, for: rt)
             let kt = cType(ref cc, from: ref c, for: c.mapTypes[ri].key)

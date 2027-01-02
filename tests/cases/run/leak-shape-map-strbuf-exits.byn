@@ -1,0 +1,104 @@
+// mode: debug
+// Q1400 and Q1380 (0.6.1): built `string` map keys and `StrBuf` blocks on every way out of a block: the end, a `return`, a
+// `break`, a `continue`, a `fail` and a `try`. `scripts/hardening/sanitize.sh --leak-shapes` fails on any byte
+// LeakSanitizer finds unreachable at exit.
+union error Bad { stop(i64 at) }
+
+i64 keysEarly(i64 n) {
+    var m = Map<string, i64>()
+    for i in 0..n {
+        m[$"early-{i % 4}"] = i
+        return m.length if i == 6
+    }
+    return -1
+}
+
+i64 keysFail(i64 n) fails Bad {
+    var m = Map<string, i64>()
+    for i in 0..n {
+        m[$"fail-{i % 4}"] = i
+        fail .stop(m.length) if i == 6
+    }
+    return m.length
+}
+
+i64 keysTry(i64 n) fails Bad {
+    var m = Map<string, i64>()
+    m[$"outer-{n}"] = 1
+    m[$"outer-{n}"] = 2
+    let inner = try keysFail(n)
+    return inner + m[$"outer-{n}"]
+}
+
+i64 keysRead(i64 n) {
+    var m = Map<string, i64>()
+    for i in 0..n {
+        m[$"read-{i}"] = i
+    }
+    var i64 sum = 0
+    for (k, v) in m {
+        continue if k == "read-1"
+        break if v == 5
+        sum += k.length + m[k]
+    }
+    for e in m {
+        sum += e.key.length + e.value
+    }
+    return sum
+}
+
+i64 bufEarly(i64 n) {
+    for i in 0..n {
+        var sb = StrBuf()
+        sb.append("0123456789")
+        continue if i < 3
+        return sb.length + i
+    }
+    return -1
+}
+
+i64 bufFail(i64 n) fails Bad {
+    var sb = StrBuf()
+    for i in 0..n {
+        sb.append("0123456789")
+        fail .stop(sb.length) if i == 6
+    }
+    return sb.length
+}
+
+i64 bufTry(i64 n) fails Bad {
+    var sb = StrBuf()
+    sb.append("outer")
+    let inner = try bufFail(n)
+    return inner + sb.length
+}
+
+Text bufText(i64 n) fails Bad {
+    var sb = StrBuf()
+    for _ in 0..n {
+        sb.append("0123456789")
+    }
+    fail .stop(sb.length) if n > 5
+    return sb.toText()
+}
+
+i64 textLength(i64 n) fails Bad {
+    let text = try bufText(n)
+    return text.length
+}
+
+i64 caught(i64 n) {
+    let a = keysTry(n) catch 100
+    let b = bufTry(n) catch 200
+    let c = textLength(n) catch 300
+    return a + b + c
+}
+
+void main() {
+    var i64 t = 0
+    for _ in 0..200 {
+        t += keysEarly(10) + keysRead(8) + bufEarly(5)
+        t += caught(3) + caught(10)
+    }
+    print($"exits {t}")
+}

@@ -168,6 +168,7 @@ public enum BuiltinMember {
     mapSlotCount
     mapSlotLive
     mapSlotEntry
+    mapSlotEntryCopy
     arrayLength
     arrayAsSpan
     arenaReset
