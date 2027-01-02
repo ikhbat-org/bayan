@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -93,13 +93,17 @@ void byn_main__main(void);
 
 int64_t byn_main__twice(int32_t p_n) {
 #line 1 "csharp-primitive-names.byn"
+    (void)byn_cov[3]++;
+#line 1 "csharp-primitive-names.byn"
     return ((int64_t)byn_mul_i32(p_n, ((int32_t)2), byn_file_0, 1));
 }
-#line 99 "main.c"
+#line 101 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_count = {0};
     double l1_ratio = {0};
+#line 3 "csharp-primitive-names.byn"
+    (void)byn_cov[4]++;
 #line 4 "csharp-primitive-names.byn"
     (void)byn_cov[0]++;
 #line 4 "csharp-primitive-names.byn"
@@ -121,7 +125,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 125 "main.c"
+#line 129 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

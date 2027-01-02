@@ -66,7 +66,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[18];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -142,6 +142,8 @@ static bool bynh_eq_res_i64(bynt_res_i64 a, bynt_res_i64 b) {
 
 bynt_res_i64 byn_main__lookup(byn_str p_key) {
     bynt_res_i64 t0 = {0};
+#line 8 "errors-result.byn"
+    (void)byn_cov[16]++;
 #line 9 "errors-result.byn"
     (void)byn_cov[0]++;
 #line 9 "errors-result.byn"
@@ -178,13 +180,15 @@ switch_end_1:;
 #line 10 "errors-result.byn"
     return t0;
 }
-#line 182 "main.c"
+#line 184 "main.c"
 
 int64_t byn_main__orZero(bynt_res_i64 p_r) {
 #line 17 "errors-result.byn"
+    (void)byn_cov[17]++;
+#line 17 "errors-result.byn"
     return (((p_r.err.code == 0) ? (byn_cov[4]++, true) : (byn_cov[5]++, false)) ? bynh_value_res_i64(p_r, byn_file_0, 17) : INT64_C(0));
 }
-#line 188 "main.c"
+#line 192 "main.c"
 
 void byn_main__main(void) {
     bynt_res_i64 l0_a = {0};
@@ -294,7 +298,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 298 "main.c"
+#line 302 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -96,7 +96,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[18];
+static uint64_t byn_cov[20];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -163,6 +163,8 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
     byn_str l7_t = {0};
     bynt_opt_str t8 = {0};
     byn_writer t9 = {0};
+#line 2 "string-from-invalid.byn"
+    (void)byn_cov[18]++;
 #line 3 "string-from-invalid.byn"
     (void)byn_cov[0]++;
 #line 3 "string-from-invalid.byn"
@@ -220,7 +222,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 #line 8 "string-from-invalid.byn"
     return byn_strbuf_text(t9);
 }
-#line 224 "main.c"
+#line 226 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr3_u8 l0_overlongNul = {0};
@@ -238,6 +240,8 @@ byn_err byn_main__main(void) {
     byn_str l12__ = {0};
     byn_err t13 = {0};
     byn_str t14 = {0};
+#line 11 "string-from-invalid.byn"
+    (void)byn_cov[19]++;
 #line 12 "string-from-invalid.byn"
     (void)byn_cov[4]++;
 #line 12 "string-from-invalid.byn"
@@ -374,7 +378,7 @@ byn_err byn_main__main(void) {
     l12__ = t14;
     return (byn_err){0};
 }
-#line 378 "main.c"
+#line 382 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

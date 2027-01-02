@@ -98,7 +98,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[66];
+static uint64_t byn_cov[71];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -397,6 +397,8 @@ int64_t byn_main__sum(bynt_list_i64 p_xs) {
     int64_t t3 = {0};
     int64_t t4 = {0};
     byn_own_slot own_p_xs = {0};
+#line 14 "unique-checker-clean.byn"
+    (void)byn_cov[66]++;
 #line 15 "unique-checker-clean.byn"
     (void)byn_cov[0]++;
 #line 15 "unique-checker-clean.byn"
@@ -436,7 +438,7 @@ break_1:;
 #line 14 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 440 "main.c"
+#line 442 "main.c"
 
 bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 l0_ys = {0};
@@ -448,6 +450,8 @@ bynt_list_i64 byn_main__grow(bynt_list_i64 p_xs, int64_t p_count) {
     bynt_list_i64 t6 = {0};
     byn_own_slot own_p_xs = {0};
     byn_own_slot own_l0_ys = {0};
+#line 20 "unique-checker-clean.byn"
+    (void)byn_cov[67]++;
 #line 21 "unique-checker-clean.byn"
     (void)byn_cov[4]++;
 #line 21 "unique-checker-clean.byn"
@@ -499,7 +503,7 @@ break_1:;
 #line 20 "unique-checker-clean.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 503 "main.c"
+#line 507 "main.c"
 
 bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_list_i64 l0_items = {0};
@@ -512,6 +516,8 @@ bynt_main__Bag byn_main__pack(byn_str p_name, int64_t p_count) {
     bynt_main__Bag t7 = {0};
     byn_own_slot own_l0_items = {0};
     byn_own_slot own_l4_bag = {0};
+#line 26 "unique-checker-clean.byn"
+    (void)byn_cov[68]++;
 #line 27 "unique-checker-clean.byn"
     (void)byn_cov[8]++;
 #line 27 "unique-checker-clean.byn"
@@ -571,11 +577,13 @@ break_1:;
 #line 27 "unique-checker-clean.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 575 "main.c"
+#line 581 "main.c"
 
 int64_t byn_main__count(byn_main_Payload p_p) {
     int64_t t0 = {0};
     bynt_list_i64 l1_items = {0};
+#line 34 "unique-checker-clean.byn"
+    (void)byn_cov[69]++;
 #line 35 "unique-checker-clean.byn"
     if (((p_p.tag == ((int32_t)0)) && (bynh_chk_set_list_i64(&l1_items, p_p.u.items.items, NULL, false, byn_file_0, 35), true))) {
 #line 35 "unique-checker-clean.byn"
@@ -596,7 +604,7 @@ switch_end_1:;
 #line 34 "unique-checker-clean.byn"
     return t0;
 }
-#line 600 "main.c"
+#line 608 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_batches = {0};
@@ -679,6 +687,8 @@ void byn_main__main(void) {
     byn_own_slot own_l56_local = {0};
     byn_own_slot own_l60_other = {0};
     byn_alloc* ctx0 = byn_context;
+#line 39 "unique-checker-clean.byn"
+    (void)byn_cov[70]++;
 #line 40 "unique-checker-clean.byn"
     (void)byn_cov[14]++;
 #line 40 "unique-checker-clean.byn"
@@ -1205,7 +1215,7 @@ break_13:;
 #line 40 "unique-checker-clean.byn"
     bynh_rel_list_list_i64(&l0_batches);
 }
-#line 1209 "main.c"
+#line 1219 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

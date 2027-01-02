@@ -86,7 +86,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -156,6 +156,8 @@ static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
 void byn_main__main(void) {
     bynt_main__Bag l0_b = {0};
     byn_dyn_main__IThing l1_d = {0};
+#line 17 "dyn-ref-this-list-field.byn"
+    (void)byn_cov[4]++;
 #line 18 "dyn-ref-this-list-field.byn"
     (void)byn_cov[0]++;
 #line 18 "dyn-ref-this-list-field.byn"
@@ -181,19 +183,23 @@ void byn_main__main(void) {
 #line 18 "dyn-ref-this-list-field.byn"
     bynh_rel_main__Bag(&l0_b);
 }
-#line 185 "main.c"
+#line 187 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-this-list-field.byn"
+    (void)byn_cov[5]++;
+#line 8 "dyn-ref-this-list-field.byn"
     return (*self).n;
 }
-#line 191 "main.c"
+#line 195 "main.c"
 
 byn_dyn_main__IThing byn_main__Bag__first(bynt_main__Bag* self) {
 #line 14 "dyn-ref-this-list-field.byn"
+    (void)byn_cov[6]++;
+#line 14 "dyn-ref-this-list-field.byn"
     return ((byn_dyn_main__IThing){&(*bynh_at_list_main__S((*self).items, (int64_t)INT64_C(0), false, byn_file_0, 14)), &bynh_vtab_main__S_main__IThing});
 }
-#line 197 "main.c"
+#line 203 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

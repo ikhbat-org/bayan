@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[82];
+static uint64_t byn_cov[85];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -156,6 +156,8 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
     bynt_list_str t2 = {0};
     byn_writer t3 = {0};
     byn_str t4 = {0};
+#line 2 "io-list-dir.byn"
+    (void)byn_cov[82]++;
 #line 3 "io-list-dir.byn"
     (void)byn_cov[0]++;
 #line 3 "io-list-dir.byn"
@@ -259,13 +261,15 @@ byn_err byn_main__count(byn_str p_path, byn_str* byn_out) {
 #line 3 "io-list-dir.byn"
     bynh_rel_list_str(&l0_names);
 }
-#line 263 "main.c"
+#line 265 "main.c"
 
 byn_str byn_main__describe(byn_str p_path) {
     byn_err t0 = {0};
     byn_str t1 = {0};
     byn_err t2 = {0};
     byn_str t3 = {0};
+#line 7 "io-list-dir.byn"
+    (void)byn_cov[83]++;
 #line 7 "io-list-dir.byn"
     t0 = byn_main__count(p_path, &t1);
 #line 7 "io-list-dir.byn"
@@ -302,7 +306,7 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 7 "io-list-dir.byn"
     return t1;
 }
-#line 306 "main.c"
+#line 310 "main.c"
 
 byn_err byn_main__main(void) {
     byn_str l0_text = {0};
@@ -315,6 +319,8 @@ byn_err byn_main__main(void) {
     byn_str l7_name = {0};
     bynt_list_str t8 = {0};
     int64_t t9 = {0};
+#line 13 "io-list-dir.byn"
+    (void)byn_cov[84]++;
 #line 14 "io-list-dir.byn"
     (void)byn_cov[16]++;
 #line 14 "io-list-dir.byn"
@@ -684,7 +690,7 @@ break_1:;
     bynh_rel_list_str(&l4_names);
     return (byn_err){0};
 }
-#line 688 "main.c"
+#line 694 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

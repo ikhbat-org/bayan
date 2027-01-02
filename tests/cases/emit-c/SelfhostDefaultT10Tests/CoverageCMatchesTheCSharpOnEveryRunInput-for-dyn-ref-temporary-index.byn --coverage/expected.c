@@ -90,7 +90,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -179,6 +179,8 @@ bynt_list_list_main__C byn_main__make(void) {
     bynt_list_main__C t2 = {0};
     bynt_list_list_main__C t3 = {0};
     bynt_list_list_main__C t4 = {0};
+#line 10 "for-dyn-ref-temporary-index.byn"
+    (void)byn_cov[9]++;
 #line 11 "for-dyn-ref-temporary-index.byn"
     (void)byn_cov[0]++;
 #line 11 "for-dyn-ref-temporary-index.byn"
@@ -218,13 +220,15 @@ bynt_list_list_main__C byn_main__make(void) {
 #line 11 "for-dyn-ref-temporary-index.byn"
     bynh_rel_list_main__C(&l0_l);
 }
-#line 222 "main.c"
+#line 224 "main.c"
 
 void byn_main__main(void) {
     byn_dyn_main__IC l0_x = {0};
     bynt_list_list_main__C t1 = {0};
     bynt_list_main__C t2 = {0};
     int64_t t3 = {0};
+#line 17 "for-dyn-ref-temporary-index.byn"
+    (void)byn_cov[10]++;
 #line 18 "for-dyn-ref-temporary-index.byn"
     (void)byn_cov[5]++;
 #line 18 "for-dyn-ref-temporary-index.byn"
@@ -264,15 +268,17 @@ break_1:;
 #line 18 "for-dyn-ref-temporary-index.byn"
     bynh_rel_list_list_main__C(&t1);
 }
-#line 268 "main.c"
+#line 272 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
+#line 8 "for-dyn-ref-temporary-index.byn"
+    (void)byn_cov[11]++;
 #line 8 "for-dyn-ref-temporary-index.byn"
     (void)byn_cov[8]++;
 #line 8 "for-dyn-ref-temporary-index.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 8);
 }
-#line 276 "main.c"
+#line 282 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

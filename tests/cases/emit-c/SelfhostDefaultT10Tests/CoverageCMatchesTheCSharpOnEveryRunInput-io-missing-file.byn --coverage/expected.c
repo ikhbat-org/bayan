@@ -66,7 +66,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -142,6 +142,8 @@ byn_str byn_main__describe(byn_str p_path) {
     byn_writer t5 = {0};
     int64_t l6_after = {0};
     byn_writer t7 = {0};
+#line 2 "io-missing-file.byn"
+    (void)byn_cov[4]++;
 #line 2 "io-missing-file.byn"
     t0 = (byn_err){ .code = byn_io_read_text(p_path, &t1, byn_context) };
 #line 2 "io-missing-file.byn"
@@ -261,12 +263,14 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 2 "io-missing-file.byn"
     return t1;
 }
-#line 265 "main.c"
+#line 267 "main.c"
 
 void byn_main__main(void) {
     bynt_list_u8 l0_bytes = {0};
     byn_err t1 = {0};
     bynt_list_u8 t2 = {0};
+#line 17 "io-missing-file.byn"
+    (void)byn_cov[5]++;
 #line 18 "io-missing-file.byn"
     (void)byn_cov[0]++;
 #line 18 "io-missing-file.byn"
@@ -299,7 +303,7 @@ void byn_main__main(void) {
 #line 19 "io-missing-file.byn"
     bynh_rel_list_u8(&l0_bytes);
 }
-#line 303 "main.c"
+#line 307 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

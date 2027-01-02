@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -104,9 +104,11 @@ void byn_main__main(void);
 
 byn_str byn_main__rel(byn_str p_from, byn_str p_target) {
 #line 3 "path-relative.byn"
+    (void)byn_cov[3]++;
+#line 3 "path-relative.byn"
     return byn_path_relative(p_from, p_target, byn_context, byn_file_0, 3);
 }
-#line 110 "main.c"
+#line 112 "main.c"
 
 void byn_main__main(void) {
     bynt_arr16_tup2_str_str l0_pairs = {0};
@@ -155,7 +157,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 159 "main.c"
+#line 161 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

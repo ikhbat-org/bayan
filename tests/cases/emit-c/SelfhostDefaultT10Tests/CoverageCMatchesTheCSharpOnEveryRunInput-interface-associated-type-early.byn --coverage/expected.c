@@ -73,7 +73,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -108,6 +108,8 @@ int64_t byn_main__Ints__first(bynt_main__Ints* self);
 
 
 void byn_main__show(bynt_main__Holder__main__Ints p_h) {
+#line 21 "interface-associated-type-early.byn"
+    (void)byn_cov[4]++;
 #line 22 "interface-associated-type-early.byn"
     (void)byn_cov[0]++;
 #line 22 "interface-associated-type-early.byn"
@@ -119,7 +121,7 @@ void byn_main__show(bynt_main__Holder__main__Ints p_h) {
         byn_w_println(w);
     }
 }
-#line 123 "main.c"
+#line 125 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Outer l0_o = {0};
@@ -142,13 +144,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 int64_t byn_main__Ints__first(bynt_main__Ints* self) {
 #line 18 "interface-associated-type-early.byn"
+    (void)byn_cov[5]++;
+#line 18 "interface-associated-type-early.byn"
     return INT64_C(1);
 }
-#line 152 "main.c"
+#line 156 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -106,7 +106,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[38];
+static uint64_t byn_cov[39];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -211,6 +211,8 @@ byn_err byn_main__main(void) {
     byn_process l12_whole = {0};
     byn_err t13 = {0};
     byn_process t14 = {0};
+#line 5 "io-run-omitted.byn"
+    (void)byn_cov[38]++;
 #line 6 "io-run-omitted.byn"
     (void)byn_cov[0]++;
 #line 6 "io-run-omitted.byn"
@@ -464,7 +466,7 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 468 "main.c"
+#line 470 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

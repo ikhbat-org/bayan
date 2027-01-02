@@ -73,7 +73,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[27];
+static uint64_t byn_cov[31];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -112,6 +112,8 @@ void byn_main__main(void);
 byn_err byn_main__check(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 14 "fail-statement.byn"
+    (void)byn_cov[27]++;
 #line 15 "fail-statement.byn"
     (void)byn_cov[0]++;
 #line 15 "fail-statement.byn"
@@ -148,19 +150,23 @@ byn_err byn_main__check(int64_t p_n, int64_t* byn_out) {
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 152 "main.c"
+#line 154 "main.c"
 
 bynt_opt_i64 byn_main__positive(int64_t p_n) {
 #line 22 "fail-statement.byn"
+    (void)byn_cov[28]++;
+#line 22 "fail-statement.byn"
     return (((p_n > INT64_C(0)) ? (byn_cov[10]++, true) : (byn_cov[11]++, false)) ? ((bynt_opt_i64){true, p_n}) : ((bynt_opt_i64){0}));
 }
-#line 158 "main.c"
+#line 162 "main.c"
 
 byn_err byn_main__require(int64_t p_n, int64_t* byn_out) {
     int64_t l0_v = {0};
     bynt_opt_i64 t1 = {0};
     byn_err t2 = {0};
     int64_t t3 = {0};
+#line 24 "fail-statement.byn"
+    (void)byn_cov[29]++;
 #line 25 "fail-statement.byn"
     (void)byn_cov[12]++;
 #line 25 "fail-statement.byn"
@@ -190,10 +196,12 @@ byn_err byn_main__require(int64_t p_n, int64_t* byn_out) {
     *byn_out = l0_v;
     return (byn_err){0};
 }
-#line 194 "main.c"
+#line 200 "main.c"
 
 byn_err byn_main__size(int64_t p_n, byn_main_Size* byn_out) {
     byn_err t0 = {0};
+#line 30 "fail-statement.byn"
+    (void)byn_cov[30]++;
 #line 31 "fail-statement.byn"
     (void)byn_cov[16]++;
 #line 31 "fail-statement.byn"
@@ -222,7 +230,7 @@ byn_err byn_main__size(int64_t p_n, byn_main_Size* byn_out) {
     *byn_out = ((byn_main_Size)1);
     return (byn_err){0};
 }
-#line 226 "main.c"
+#line 234 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -338,7 +346,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 342 "main.c"
+#line 350 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

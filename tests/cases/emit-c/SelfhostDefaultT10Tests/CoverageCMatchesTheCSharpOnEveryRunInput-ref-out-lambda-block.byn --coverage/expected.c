@@ -86,7 +86,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -159,6 +159,8 @@ static void bynh_cdrop_byn_main__main__lambda2(void* self) {
 
 void byn_main__pass(byn_odyn_main__IFn__0 p_f, byn_odyn_main__IFn__0* p_g) {
     byn_odyn_main__IFn__0 t0 = {0};
+#line 2 "ref-out-lambda-block.byn"
+    (void)byn_cov[5]++;
 #line 3 "ref-out-lambda-block.byn"
     (void)byn_cov[0]++;
 #line 3 "ref-out-lambda-block.byn"
@@ -173,12 +175,14 @@ void byn_main__pass(byn_odyn_main__IFn__0 p_f, byn_odyn_main__IFn__0* p_g) {
     bynh_odyn_drop_own_odyn_main__IFn__0(p_f);
     p_f.data = NULL;
 }
-#line 177 "main.c"
+#line 179 "main.c"
 
 void byn_main__main(void) {
     byn_odyn_main__IFn__0 l0_last = {0};
     int32_t l1_k = {0};
     bynt_tup1_i32 t2 = {0};
+#line 6 "ref-out-lambda-block.byn"
+    (void)byn_cov[6]++;
 #line 7 "ref-out-lambda-block.byn"
     (void)byn_cov[1]++;
 #line 7 "ref-out-lambda-block.byn"
@@ -207,20 +211,20 @@ void byn_main__main(void) {
     bynh_odyn_drop_own_odyn_main__IFn__0(l0_last);
     l0_last.data = NULL;
 }
-#line 211 "main.c"
+#line 215 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_x) {
     (void)env;
 #line 7 "ref-out-lambda-block.byn"
     return p_x;
 }
-#line 218 "main.c"
+#line 222 "main.c"
 
 int64_t byn_main__main__lambda2(void* env, int64_t p_x) {
 #line 10 "ref-out-lambda-block.byn"
     return byn_add_i64(p_x, ((int64_t)((bynt_tup1_i32*)env)->item1), byn_file_0, 10);
 }
-#line 224 "main.c"
+#line 228 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -98,6 +98,8 @@ void byn_main__main(void);
 
 int32_t byn_main__firstDigit(int32_t p_value) {
 #line 1 "requires-block.byn"
+    (void)byn_cov[6]++;
+#line 1 "requires-block.byn"
     if (((!((p_value >= ((int32_t)0)) && (p_value < ((int32_t)10)))) ? (byn_cov[0]++, true) : (byn_cov[1]++, false))) {
 #line 1 "requires-block.byn"
         (void)byn_panic_str(BYN_STR("contract violated: value in 0..10", 33), byn_file_0, 1);
@@ -107,7 +109,7 @@ int32_t byn_main__firstDigit(int32_t p_value) {
 #line 2 "requires-block.byn"
     return p_value;
 }
-#line 111 "main.c"
+#line 113 "main.c"
 
 void byn_main__main(void) {
     bynt_arr2_i32 l0_digits = {0};
@@ -146,7 +148,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 150 "main.c"
+#line 152 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

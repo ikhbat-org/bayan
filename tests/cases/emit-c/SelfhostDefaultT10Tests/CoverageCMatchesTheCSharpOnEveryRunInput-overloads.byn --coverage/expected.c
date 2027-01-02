@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -101,15 +101,19 @@ bynt_main__Pos byn_main__Pos__plus__o1(bynt_main__Pos* self, int64_t p_a, int64_
 
 int64_t byn_main__shift(int64_t p_x, int64_t p_d) {
 #line 10 "overloads.byn"
+    (void)byn_cov[3]++;
+#line 10 "overloads.byn"
     return byn_add_i64(p_x, p_d, byn_file_0, 10);
 }
-#line 107 "main.c"
+#line 109 "main.c"
 
 int64_t byn_main__shift__o1(int64_t p_x, int64_t p_a, int64_t p_b) {
 #line 11 "overloads.byn"
+    (void)byn_cov[4]++;
+#line 11 "overloads.byn"
     return byn_add_i64(byn_sub_i64(p_x, p_a, byn_file_0, 11), p_b, byn_file_0, 11);
 }
-#line 113 "main.c"
+#line 117 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Pos l0_p = {0};
@@ -148,19 +152,23 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 152 "main.c"
+#line 156 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus(bynt_main__Pos* self, int64_t p_d) {
 #line 6 "overloads.byn"
+    (void)byn_cov[5]++;
+#line 6 "overloads.byn"
     return ((bynt_main__Pos){byn_add_i64((*self).x, p_d, byn_file_0, 6)});
 }
-#line 158 "main.c"
+#line 164 "main.c"
 
 bynt_main__Pos byn_main__Pos__plus__o1(bynt_main__Pos* self, int64_t p_a, int64_t p_b) {
 #line 7 "overloads.byn"
+    (void)byn_cov[6]++;
+#line 7 "overloads.byn"
     return ((bynt_main__Pos){byn_add_i64(byn_sub_i64((*self).x, p_a, byn_file_0, 7), p_b, byn_file_0, 7)});
 }
-#line 164 "main.c"
+#line 172 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

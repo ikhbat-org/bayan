@@ -59,7 +59,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[27];
+static uint64_t byn_cov[29];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -114,6 +114,8 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
+#line 6 "io-error-signaled-timeout.byn"
+    (void)byn_cov[27]++;
 #line 7 "io-error-signaled-timeout.byn"
     (void)byn_cov[0]++;
 #line 7 "io-error-signaled-timeout.byn"
@@ -162,7 +164,7 @@ byn_err byn_main__job(int64_t p_n, int64_t* byn_out) {
     *byn_out = p_n;
     return (byn_err){0};
 }
-#line 166 "main.c"
+#line 168 "main.c"
 
 void byn_main__report(int64_t p_n) {
     int64_t l0_r = {0};
@@ -173,6 +175,8 @@ void byn_main__report(int64_t p_n) {
     int32_t l5_s = {0};
     int64_t l6_after = {0};
     byn_err l7_e = {0};
+#line 13 "io-error-signaled-timeout.byn"
+    (void)byn_cov[28]++;
 #line 14 "io-error-signaled-timeout.byn"
     (void)byn_cov[13]++;
 #line 14 "io-error-signaled-timeout.byn"
@@ -274,7 +278,7 @@ void byn_main__report(int64_t p_n) {
         byn_w_println(w);
     }
 }
-#line 278 "main.c"
+#line 282 "main.c"
 
 void byn_main__main(void) {
 #line 35 "io-error-signaled-timeout.byn"
@@ -294,7 +298,7 @@ void byn_main__main(void) {
 #line 38 "io-error-signaled-timeout.byn"
     (void)byn_main__report(INT64_C(3));
 }
-#line 298 "main.c"
+#line 302 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

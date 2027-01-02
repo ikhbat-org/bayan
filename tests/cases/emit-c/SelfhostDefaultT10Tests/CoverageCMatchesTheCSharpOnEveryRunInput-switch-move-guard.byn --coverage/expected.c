@@ -83,7 +83,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[23];
+static uint64_t byn_cov[24];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -258,6 +258,8 @@ void byn_main__main(void) {
     byn_own_slot own_l15_p = {0};
     byn_own_slot own_l18_x = {0};
     byn_own_slot own_l19_y = {0};
+#line 14 "switch-move-guard.byn"
+    (void)byn_cov[23]++;
 #line 15 "switch-move-guard.byn"
     (void)byn_cov[0]++;
 #line 15 "switch-move-guard.byn"
@@ -495,7 +497,7 @@ switch_end_3:;
 #line 15 "switch-move-guard.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 499 "main.c"
+#line 501 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

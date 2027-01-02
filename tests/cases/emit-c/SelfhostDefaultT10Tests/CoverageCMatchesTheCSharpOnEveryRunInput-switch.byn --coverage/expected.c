@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[17];
+static uint64_t byn_cov[19];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,6 +100,8 @@ void byn_main__main(void);
 
 byn_str byn_main__describe(int64_t p_n) {
     byn_str t0 = {0};
+#line 1 "switch.byn"
+    (void)byn_cov[17]++;
 #line 2 "switch.byn"
     if ((p_n < INT64_C(0))) {
 #line 2 "switch.byn"
@@ -141,10 +143,12 @@ switch_end_1:;
 #line 1 "switch.byn"
     return t0;
 }
-#line 145 "main.c"
+#line 147 "main.c"
 
 void byn_main__category(byn_str p_s) {
     byn_str l0_other = {0};
+#line 13 "switch.byn"
+    (void)byn_cov[18]++;
 #line 14 "switch.byn"
     (void)byn_cov[0]++;
 #line 15 "switch.byn"
@@ -178,7 +182,7 @@ void byn_main__category(byn_str p_s) {
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("other", 5));
 switch_end_1:;
 }
-#line 182 "main.c"
+#line 186 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_n = {0};
@@ -293,7 +297,7 @@ switch_end_4:;
 #line 36 "switch.byn"
     (void)byn_print(((byn_builtin_Stream)0), l7_label);
 }
-#line 297 "main.c"
+#line 301 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

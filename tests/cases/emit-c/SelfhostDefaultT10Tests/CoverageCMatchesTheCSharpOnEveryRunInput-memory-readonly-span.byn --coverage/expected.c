@@ -83,7 +83,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[20];
+static uint64_t byn_cov[22];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -158,6 +158,8 @@ int64_t byn_main__count(bynt_span_u8 p_data, uint8_t p_target) {
     int64_t t3 = {0};
     int64_t t4 = {0};
     int64_t t5 = {0};
+#line 1 "memory-readonly-span.byn"
+    (void)byn_cov[20]++;
 #line 2 "memory-readonly-span.byn"
     (void)byn_cov[0]++;
 #line 2 "memory-readonly-span.byn"
@@ -195,13 +197,15 @@ break_1:;
 #line 6 "memory-readonly-span.byn"
     return l0_n;
 }
-#line 199 "main.c"
+#line 201 "main.c"
 
 int64_t byn_main__sum(bynt_span_i64 p_values) {
     int64_t l0_total = {0};
     int64_t l1_v = {0};
     bynt_span_i64 t2 = {0};
     int64_t t3 = {0};
+#line 9 "memory-readonly-span.byn"
+    (void)byn_cov[21]++;
 #line 10 "memory-readonly-span.byn"
     (void)byn_cov[6]++;
 #line 10 "memory-readonly-span.byn"
@@ -235,7 +239,7 @@ break_1:;
 #line 14 "memory-readonly-span.byn"
     return l0_total;
 }
-#line 239 "main.c"
+#line 243 "main.c"
 
 void byn_main__main(void) {
     byn_str l0_text = {0};
@@ -329,7 +333,7 @@ void byn_main__main(void) {
 #line 20 "memory-readonly-span.byn"
     bynh_rel_list_i64(&l3_numbers);
 }
-#line 333 "main.c"
+#line 337 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -109,6 +109,8 @@ static byn_str bynh_trimmed_by(byn_str s, bynt_span_rune by) {
 void byn_main__main(void) {
     byn_str l0_s = {0};
     bynt_arr2_rune t1 = {0};
+#line 2 "string-trimmed.byn"
+    (void)byn_cov[6]++;
 #line 3 "string-trimmed.byn"
     (void)byn_cov[0]++;
 #line 3 "string-trimmed.byn"
@@ -176,7 +178,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 180 "main.c"
+#line 182 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

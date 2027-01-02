@@ -59,7 +59,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[18];
+static uint64_t byn_cov[21];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -96,6 +96,8 @@ void byn_main__main(void);
 
 byn_err byn_main__mk(bool p_ok, int32_t* byn_out) {
     byn_err t0 = {0};
+#line 3 "errors-catch-block-assign.byn"
+    (void)byn_cov[18]++;
 #line 4 "errors-catch-block-assign.byn"
     (void)byn_cov[0]++;
 #line 4 "errors-catch-block-assign.byn"
@@ -116,10 +118,12 @@ byn_err byn_main__mk(bool p_ok, int32_t* byn_out) {
     *byn_out = ((int32_t)7);
     return (byn_err){0};
 }
-#line 120 "main.c"
+#line 122 "main.c"
 
 byn_err byn_main__touch(bool p_ok) {
     byn_err t0 = {0};
+#line 8 "errors-catch-block-assign.byn"
+    (void)byn_cov[19]++;
 #line 9 "errors-catch-block-assign.byn"
     (void)byn_cov[5]++;
 #line 9 "errors-catch-block-assign.byn"
@@ -136,13 +140,15 @@ byn_err byn_main__touch(bool p_ok) {
     }
     return (byn_err){0};
 }
-#line 140 "main.c"
+#line 144 "main.c"
 
 int32_t byn_main__get(bool p_ok) {
     bool l0_failed = {0};
     int32_t l1_n = {0};
     byn_err t2 = {0};
     int32_t t3 = {0};
+#line 12 "errors-catch-block-assign.byn"
+    (void)byn_cov[20]++;
 #line 13 "errors-catch-block-assign.byn"
     (void)byn_cov[9]++;
 #line 13 "errors-catch-block-assign.byn"
@@ -169,7 +175,7 @@ int32_t byn_main__get(bool p_ok) {
 #line 18 "errors-catch-block-assign.byn"
     return l1_n;
 }
-#line 173 "main.c"
+#line 179 "main.c"
 
 void byn_main__main(void) {
     bool l0_hit = {0};
@@ -207,7 +213,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 211 "main.c"
+#line 217 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

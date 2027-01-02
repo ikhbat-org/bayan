@@ -93,7 +93,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -167,15 +167,19 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 void byn_main__poke(byn_dyn_main__IC p_r) {
 #line 11 "dyn-ref-argument-plain-field.byn"
+    (void)byn_cov[7]++;
+#line 11 "dyn-ref-argument-plain-field.byn"
     (void)byn_cov[0]++;
 #line 11 "dyn-ref-argument-plain-field.byn"
     (void)p_r.vt->bump(p_r.data);
 }
-#line 175 "main.c"
+#line 177 "main.c"
 
 void byn_main__main(void) {
     bynt_main__B l0_b = {0};
     bynt_span_i64 l1_t = {0};
+#line 12 "dyn-ref-argument-plain-field.byn"
+    (void)byn_cov[8]++;
 #line 13 "dyn-ref-argument-plain-field.byn"
     (void)byn_cov[1]++;
 #line 13 "dyn-ref-argument-plain-field.byn"
@@ -207,15 +211,17 @@ void byn_main__main(void) {
 #line 13 "dyn-ref-argument-plain-field.byn"
     bynh_rel_main__B(&l0_b);
 }
-#line 211 "main.c"
+#line 215 "main.c"
 
 void byn_main__C__bump(bynt_main__C* self) {
+#line 5 "dyn-ref-argument-plain-field.byn"
+    (void)byn_cov[9]++;
 #line 5 "dyn-ref-argument-plain-field.byn"
     (void)byn_cov[6]++;
 #line 5 "dyn-ref-argument-plain-field.byn"
     (*self).n = byn_add_i64((*self).n, INT64_C(1), byn_file_0, 5);
 }
-#line 219 "main.c"
+#line 225 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

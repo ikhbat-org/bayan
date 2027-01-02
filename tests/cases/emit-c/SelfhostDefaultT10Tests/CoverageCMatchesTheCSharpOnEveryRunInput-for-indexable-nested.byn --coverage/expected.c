@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -105,6 +105,8 @@ void byn_main__main(void) {
     byn_str l4_y = {0};
     int64_t t5 = {0};
     int64_t t6 = {0};
+#line 11 "for-indexable-nested.byn"
+    (void)byn_cov[8]++;
 #line 12 "for-indexable-nested.byn"
     (void)byn_cov[0]++;
 #line 12 "for-indexable-nested.byn"
@@ -161,19 +163,23 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 165 "main.c"
+#line 167 "main.c"
 
 int64_t byn_main__Letters__get_count(bynt_main__Letters* self) {
 #line 6 "for-indexable-nested.byn"
+    (void)byn_cov[9]++;
+#line 6 "for-indexable-nested.byn"
     return (*self).size;
 }
-#line 171 "main.c"
+#line 175 "main.c"
 
 byn_str byn_main__Letters__get(bynt_main__Letters* self, int64_t p_index) {
 #line 8 "for-indexable-nested.byn"
+    (void)byn_cov[10]++;
+#line 8 "for-indexable-nested.byn"
     return (((p_index == INT64_C(0)) ? (byn_cov[4]++, true) : (byn_cov[5]++, false)) ? BYN_STR("a", 1) : (((p_index == INT64_C(1)) ? (byn_cov[6]++, true) : (byn_cov[7]++, false)) ? BYN_STR("b", 1) : BYN_STR("c", 1)));
 }
-#line 177 "main.c"
+#line 183 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,6 +100,8 @@ byn_str byn_main__keep(void) {
     byn_writer l0_buf = {0};
     byn_str l1_s = {0};
     byn_str t2 = {0};
+#line 2 "string-copy-default.byn"
+    (void)byn_cov[9]++;
 #line 3 "string-copy-default.byn"
     (void)byn_cov[0]++;
 #line 3 "string-copy-default.byn"
@@ -131,10 +133,12 @@ byn_str byn_main__keep(void) {
 #line 3 "string-copy-default.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 135 "main.c"
+#line 137 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
+#line 11 "string-copy-default.byn"
+    (void)byn_cov[10]++;
 #line 12 "string-copy-default.byn"
     (void)byn_cov[6]++;
 #line 12 "string-copy-default.byn"
@@ -151,7 +155,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 155 "main.c"
+#line 159 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -164,6 +164,8 @@ static void bynh_rel_map_main__Pad_i32(bynt_map_main__Pad_i32* p) {
 
 bynt_main__Pad byn_main__build(int64_t p_id) {
     bynt_main__Pad l0_p = {0};
+#line 7 "map-key-struct-padding.byn"
+    (void)byn_cov[9]++;
 #line 8 "map-key-struct-padding.byn"
     (void)byn_cov[0]++;
 #line 8 "map-key-struct-padding.byn"
@@ -181,10 +183,12 @@ bynt_main__Pad byn_main__build(int64_t p_id) {
 #line 11 "map-key-struct-padding.byn"
     return l0_p;
 }
-#line 185 "main.c"
+#line 187 "main.c"
 
 void byn_main__main(void) {
     bynt_map_main__Pad_i32 l0_m = {0};
+#line 14 "map-key-struct-padding.byn"
+    (void)byn_cov[10]++;
 #line 15 "map-key-struct-padding.byn"
     (void)byn_cov[4]++;
 #line 15 "map-key-struct-padding.byn"
@@ -220,7 +224,7 @@ void byn_main__main(void) {
 #line 15 "map-key-struct-padding.byn"
     bynh_rel_map_main__Pad_i32(&l0_m);
 }
-#line 224 "main.c"
+#line 228 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

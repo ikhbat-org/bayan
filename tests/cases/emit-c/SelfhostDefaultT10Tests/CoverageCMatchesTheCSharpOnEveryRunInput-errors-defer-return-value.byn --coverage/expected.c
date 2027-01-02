@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[9];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,6 +100,8 @@ void byn_main__main(void);
 int64_t byn_main__field(void) {
     bynt_main__P l0_p = {0};
     int64_t t1 = {0};
+#line 5 "errors-defer-return-value.byn"
+    (void)byn_cov[7]++;
 #line 6 "errors-defer-return-value.byn"
     (void)byn_cov[0]++;
 #line 6 "errors-defer-return-value.byn"
@@ -117,11 +119,13 @@ int64_t byn_main__field(void) {
 #line 7 "errors-defer-return-value.byn"
     l0_p.v = INT64_C(5);
 }
-#line 121 "main.c"
+#line 123 "main.c"
 
 int64_t byn_main__local(void) {
     int64_t l0_x = {0};
     int64_t t1 = {0};
+#line 11 "errors-defer-return-value.byn"
+    (void)byn_cov[8]++;
 #line 12 "errors-defer-return-value.byn"
     (void)byn_cov[3]++;
 #line 12 "errors-defer-return-value.byn"
@@ -139,7 +143,7 @@ int64_t byn_main__local(void) {
 #line 13 "errors-defer-return-value.byn"
     l0_x = INT64_C(2);
 }
-#line 143 "main.c"
+#line 147 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -158,7 +162,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 162 "main.c"
+#line 166 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

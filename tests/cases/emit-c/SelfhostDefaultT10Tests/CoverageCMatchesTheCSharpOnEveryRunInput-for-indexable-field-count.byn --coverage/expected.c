@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -140,9 +140,11 @@ break_1:;
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 5 "for-indexable-field-count.byn"
+    (void)byn_cov[3]++;
+#line 5 "for-indexable-field-count.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 5);
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

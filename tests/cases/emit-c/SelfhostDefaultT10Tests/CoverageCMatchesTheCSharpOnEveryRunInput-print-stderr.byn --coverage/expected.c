@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -92,6 +92,8 @@ void byn_main__main(void);
 
 
 void byn_main__onCrash(byn_panic_info p_p) {
+#line 2 "print-stderr.byn"
+    (void)byn_cov[8]++;
 #line 3 "print-stderr.byn"
     (void)byn_cov[0]++;
 #line 3 "print-stderr.byn"
@@ -104,10 +106,12 @@ void byn_main__onCrash(byn_panic_info p_p) {
         byn_w_println(w);
     }
 }
-#line 108 "main.c"
+#line 110 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_n = {0};
+#line 6 "print-stderr.byn"
+    (void)byn_cov[9]++;
 #line 7 "print-stderr.byn"
     (void)byn_cov[1]++;
 #line 7 "print-stderr.byn"
@@ -152,7 +156,7 @@ void byn_main__main(void) {
 #line 13 "print-stderr.byn"
     (void)byn_panic_str(BYN_STR("broken", 6), byn_file_0, 13);
 }
-#line 156 "main.c"
+#line 160 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

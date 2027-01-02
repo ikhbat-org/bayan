@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -134,6 +134,8 @@ void byn_main__main(void) {
     byn_str l7_output = {0};
     byn_str l8_errors = {0};
     byn_err l9_e = {0};
+#line 4 "io-run-signal.byn"
+    (void)byn_cov[7]++;
 #line 5 "io-run-signal.byn"
     (void)byn_cov[0]++;
 #line 5 "io-run-signal.byn"
@@ -220,7 +222,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 224 "main.c"
+#line 226 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

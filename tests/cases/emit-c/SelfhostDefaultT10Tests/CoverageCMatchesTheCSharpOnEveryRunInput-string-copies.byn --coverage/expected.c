@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -139,6 +139,8 @@ void byn_main__main(void) {
     bynt_list_str l1_xs = {0};
     byn_str t2 = {0};
     byn_str t3 = {0};
+#line 2 "string-copies.byn"
+    (void)byn_cov[9]++;
 #line 3 "string-copies.byn"
     (void)byn_cov[0]++;
 #line 3 "string-copies.byn"
@@ -198,7 +200,7 @@ void byn_main__main(void) {
 #line 6 "string-copies.byn"
     bynh_rel_list_str(&l1_xs);
 }
-#line 202 "main.c"
+#line 204 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

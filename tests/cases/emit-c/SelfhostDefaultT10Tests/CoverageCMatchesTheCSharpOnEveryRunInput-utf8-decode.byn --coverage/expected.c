@@ -85,7 +85,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[18];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -152,6 +152,8 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
     bynt_opt_str t8 = {0};
     byn_str l9_lossy = {0};
     byn_writer t10 = {0};
+#line 3 "utf8-decode.byn"
+    (void)byn_cov[16]++;
 #line 4 "utf8-decode.byn"
     (void)byn_cov[0]++;
 #line 4 "utf8-decode.byn"
@@ -220,7 +222,7 @@ byn_str byn_main__describe(bynt_span_u8 p_bytes) {
 #line 9 "utf8-decode.byn"
     return byn_strbuf_text(t10);
 }
-#line 224 "main.c"
+#line 226 "main.c"
 
 byn_err byn_main__main(void) {
     bynt_arr2_u8 l0_hi = {0};
@@ -240,6 +242,8 @@ byn_err byn_main__main(void) {
     byn_writer t14 = {0};
     byn_err t15 = {0};
     byn_str t16 = {0};
+#line 12 "utf8-decode.byn"
+    (void)byn_cov[17]++;
 #line 13 "utf8-decode.byn"
     (void)byn_cov[4]++;
 #line 13 "utf8-decode.byn"
@@ -353,7 +357,7 @@ byn_err byn_main__main(void) {
     byn_str_release(&t16);
     return (byn_err){0};
 }
-#line 357 "main.c"
+#line 361 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

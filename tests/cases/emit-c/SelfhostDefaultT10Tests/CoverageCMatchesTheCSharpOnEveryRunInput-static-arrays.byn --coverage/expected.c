@@ -106,7 +106,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[30];
+static uint64_t byn_cov[32];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -182,6 +182,8 @@ int64_t byn_main__search(bynt_span_u32 p_table, uint32_t p_key) {
     int64_t l1_hi = {0};
     int64_t l2_mid = {0};
     int64_t t3 = {0};
+#line 7 "static-arrays.byn"
+    (void)byn_cov[30]++;
 #line 8 "static-arrays.byn"
     (void)byn_cov[0]++;
 #line 8 "static-arrays.byn"
@@ -227,13 +229,15 @@ break_1:;
 #line 18 "static-arrays.byn"
     return (((((l0_lo < p_table.len) ? (byn_cov[14]++, true) : (byn_cov[15]++, false)) && (((*bynh_at_span_u32(p_table, (int64_t)l0_lo, false, byn_file_0, 18)) == p_key) ? (byn_cov[16]++, true) : (byn_cov[17]++, false))) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)) ? l0_lo : INT64_C(-1));
 }
-#line 231 "main.c"
+#line 233 "main.c"
 
 bynt_span_u32 byn_main__head(void) {
 #line 21 "static-arrays.byn"
+    (void)byn_cov[31]++;
+#line 21 "static-arrays.byn"
     return bynh_slice_arr12_u32(&(*(bynt_arr12_u32*)&byn_main__primes), (int64_t)INT64_C(0), 0, (int64_t)INT64_C(3), 0, false, byn_file_0, 21);
 }
-#line 237 "main.c"
+#line 241 "main.c"
 
 void byn_main__main(void) {
     bynt_arr6_u32 l0_keys = {0};
@@ -391,7 +395,7 @@ break_3:;
         byn_w_println(w);
     }
 }
-#line 395 "main.c"
+#line 399 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

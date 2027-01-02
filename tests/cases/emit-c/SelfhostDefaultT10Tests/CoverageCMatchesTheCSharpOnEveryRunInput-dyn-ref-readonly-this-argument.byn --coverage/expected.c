@@ -87,7 +87,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -162,6 +162,8 @@ static int64_t* bynh_at_span_i64(bynt_span_i64 s, int64_t i, bool from_end, cons
 
 void byn_main__show(byn_dyn_main__ICount p_c) {
 #line 15 "dyn-ref-readonly-this-argument.byn"
+    (void)byn_cov[7]++;
+#line 15 "dyn-ref-readonly-this-argument.byn"
     (void)byn_cov[0]++;
 #line 15 "dyn-ref-readonly-this-argument.byn"
     {
@@ -172,10 +174,12 @@ void byn_main__show(byn_dyn_main__ICount p_c) {
         byn_w_println(w);
     }
 }
-#line 176 "main.c"
+#line 178 "main.c"
 
 void byn_main__main(void) {
     bynt_main__B l0_b = {0};
+#line 17 "dyn-ref-readonly-this-argument.byn"
+    (void)byn_cov[8]++;
 #line 18 "dyn-ref-readonly-this-argument.byn"
     (void)byn_cov[1]++;
 #line 18 "dyn-ref-readonly-this-argument.byn"
@@ -191,16 +195,20 @@ void byn_main__main(void) {
 #line 18 "dyn-ref-readonly-this-argument.byn"
     bynh_rel_main__B(&l0_b);
 }
-#line 195 "main.c"
+#line 199 "main.c"
 
 int64_t byn_main__B__count(bynt_main__B* self) {
 #line 6 "dyn-ref-readonly-this-argument.byn"
+    (void)byn_cov[9]++;
+#line 6 "dyn-ref-readonly-this-argument.byn"
     return (*self).items.len;
 }
-#line 201 "main.c"
+#line 207 "main.c"
 
 void byn_main__B__run(bynt_main__B* self) {
     bynt_span_i64 l0_s = {0};
+#line 8 "dyn-ref-readonly-this-argument.byn"
+    (void)byn_cov[10]++;
 #line 9 "dyn-ref-readonly-this-argument.byn"
     (void)byn_cov[4]++;
 #line 9 "dyn-ref-readonly-this-argument.byn"
@@ -220,7 +228,7 @@ void byn_main__B__run(bynt_main__B* self) {
         byn_w_println(w);
     }
 }
-#line 224 "main.c"
+#line 232 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

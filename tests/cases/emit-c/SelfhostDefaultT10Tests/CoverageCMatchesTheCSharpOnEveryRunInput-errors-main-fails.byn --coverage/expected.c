@@ -59,7 +59,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[13];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -94,6 +94,8 @@ byn_err byn_main__main(void);
 
 byn_err byn_main__load(bool p_present) {
     byn_err t0 = {0};
+#line 6 "errors-main-fails.byn"
+    (void)byn_cov[11]++;
 #line 7 "errors-main-fails.byn"
     (void)byn_cov[0]++;
 #line 7 "errors-main-fails.byn"
@@ -110,11 +112,13 @@ byn_err byn_main__load(bool p_present) {
     }
     return (byn_err){0};
 }
-#line 114 "main.c"
+#line 116 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 10 "errors-main-fails.byn"
+    (void)byn_cov[12]++;
 #line 11 "errors-main-fails.byn"
     (void)byn_cov[4]++;
 #line 12 "errors-main-fails.byn"
@@ -161,7 +165,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("main cleanup", 12));
     return (byn_err){0};
 }
-#line 165 "main.c"
+#line 169 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

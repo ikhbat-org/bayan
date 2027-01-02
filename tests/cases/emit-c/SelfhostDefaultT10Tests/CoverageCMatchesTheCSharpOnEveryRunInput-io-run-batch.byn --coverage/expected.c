@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -149,6 +149,8 @@ byn_str byn_main__describe(byn_str p_path) {
     byn_process t5 = {0};
     byn_writer t6 = {0};
     byn_str t7 = {0};
+#line 3 "io-run-batch.byn"
+    (void)byn_cov[8]++;
 #line 4 "io-run-batch.byn"
     (void)byn_cov[0]++;
 #line 4 "io-run-batch.byn"
@@ -223,9 +225,11 @@ byn_str byn_main__describe(byn_str p_path) {
 #line 4 "io-run-batch.byn"
     bynh_rel_list_str(&l0_none);
 }
-#line 227 "main.c"
+#line 229 "main.c"
 
 void byn_main__main(void) {
+#line 13 "io-run-batch.byn"
+    (void)byn_cov[9]++;
 #line 14 "io-run-batch.byn"
     (void)byn_cov[6]++;
 #line 14 "io-run-batch.byn"
@@ -235,7 +239,7 @@ void byn_main__main(void) {
 #line 15 "io-run-batch.byn"
     (void)byn_print(((byn_builtin_Stream)0), byn_main__describe(BYN_STR("echo.exe", 8)));
 }
-#line 239 "main.c"
+#line 243 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

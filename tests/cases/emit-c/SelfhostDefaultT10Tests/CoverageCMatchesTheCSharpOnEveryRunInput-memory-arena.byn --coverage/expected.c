@@ -86,7 +86,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[29];
+static uint64_t byn_cov[31];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -201,6 +201,8 @@ bynt_list_i64 byn_main__squares(int64_t p_n) {
     int64_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
+#line 6 "memory-arena.byn"
+    (void)byn_cov[29]++;
 #line 7 "memory-arena.byn"
     (void)byn_cov[0]++;
 #line 7 "memory-arena.byn"
@@ -244,7 +246,7 @@ break_1:;
 #line 7 "memory-arena.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 248 "main.c"
+#line 250 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -266,6 +268,8 @@ void byn_main__main(void) {
     int32_t t16 = {0};
     int32_t t17 = {0};
     byn_alloc* ctx0 = byn_context;
+#line 14 "memory-arena.byn"
+    (void)byn_cov[30]++;
 #line 15 "memory-arena.byn"
     (void)byn_cov[4]++;
 #line 15 "memory-arena.byn"
@@ -475,7 +479,7 @@ break_3:;
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 479 "main.c"
+#line 483 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

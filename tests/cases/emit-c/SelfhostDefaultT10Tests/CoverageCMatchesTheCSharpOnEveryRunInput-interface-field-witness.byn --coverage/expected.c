@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -147,6 +147,8 @@ void byn_main__main(void) {
 byn_str byn_main__Box__show(bynt_main__Box* self) {
     byn_writer t0 = {0};
 #line 8 "interface-field-witness.byn"
+    (void)byn_cov[4]++;
+#line 8 "interface-field-witness.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 8 "interface-field-witness.byn"
     {
@@ -158,16 +160,20 @@ byn_str byn_main__Box__show(bynt_main__Box* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_text(t0);
 }
-#line 162 "main.c"
+#line 164 "main.c"
 
 int64_t byn_main__Empty__get_size(bynt_main__Empty* self) {
 #line 7 "interface-field-witness.byn"
+    (void)byn_cov[5]++;
+#line 7 "interface-field-witness.byn"
     return INT64_C(5);
 }
-#line 168 "main.c"
+#line 172 "main.c"
 
 byn_str byn_main__Empty__show(bynt_main__Empty* self) {
     byn_writer t0 = {0};
+#line 8 "interface-field-witness.byn"
+    (void)byn_cov[4]++;
 #line 8 "interface-field-witness.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 8 "interface-field-witness.byn"
@@ -180,7 +186,7 @@ byn_str byn_main__Empty__show(bynt_main__Empty* self) {
 #line 8 "interface-field-witness.byn"
     return byn_strbuf_text(t0);
 }
-#line 184 "main.c"
+#line 190 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

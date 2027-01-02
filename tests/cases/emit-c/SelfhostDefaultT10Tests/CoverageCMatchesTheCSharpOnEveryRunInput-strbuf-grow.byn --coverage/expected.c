@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[22];
+static uint64_t byn_cov[24];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -108,6 +108,8 @@ int64_t byn_main__fill(byn_writer* p_sb, int64_t p_n) {
     int64_t l1_i = {0};
     int64_t t2 = {0};
     int64_t t3 = {0};
+#line 1 "strbuf-grow.byn"
+    (void)byn_cov[22]++;
 #line 2 "strbuf-grow.byn"
     (void)byn_cov[0]++;
 #line 2 "strbuf-grow.byn"
@@ -164,7 +166,7 @@ break_1:;
 #line 12 "strbuf-grow.byn"
     return l0_sum;
 }
-#line 168 "main.c"
+#line 170 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -176,6 +178,8 @@ void byn_main__main(void) {
     byn_writer l6_general = {0};
     int64_t l7_sum = {0};
     byn_alloc* ctx0 = byn_context;
+#line 15 "strbuf-grow.byn"
+    (void)byn_cov[23]++;
 #line 17 "strbuf-grow.byn"
     (void)byn_cov[10]++;
 #line 17 "strbuf-grow.byn"
@@ -267,7 +271,7 @@ void byn_main__main(void) {
 #line 28 "strbuf-grow.byn"
     byn_strbuf_release(&l6_general);
 }
-#line 271 "main.c"
+#line 275 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[14];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,15 +100,19 @@ int64_t byn_main__main__lambda1(void* env, int64_t p_n);
 
 int64_t byn_main__run(bynt_fn1u1_i64_console_i64 p_f, int64_t p_x) {
 #line 1 "lambda-block-body-loop.byn"
+    (void)byn_cov[12]++;
+#line 1 "lambda-block-body-loop.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 106 "main.c"
+#line 108 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_round = {0};
     int32_t t1 = {0};
     int32_t t2 = {0};
     int64_t l3_found = {0};
+#line 3 "lambda-block-body-loop.byn"
+    (void)byn_cov[13]++;
 #line 4 "lambda-block-body-loop.byn"
     (void)byn_cov[0]++;
 #line 4 "lambda-block-body-loop.byn"
@@ -147,7 +151,7 @@ void byn_main__main(void) {
     }
 break_1:;
 }
-#line 151 "main.c"
+#line 155 "main.c"
 
 int64_t byn_main__main__lambda1(void* env, int64_t p_n) {
     int64_t l0_i = {0};
@@ -209,7 +213,7 @@ break_1:;
         byn_w_println(w);
     }
 }
-#line 213 "main.c"
+#line 217 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

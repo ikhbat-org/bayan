@@ -83,7 +83,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -127,6 +127,8 @@ int64_t byn_main__g(bynt_fn0_fn0f_i64 p_f) {
     byn_err t1 = {0};
     int64_t t2 = {0};
 #line 4 "function-type-key-nested-fails.byn"
+    (void)byn_cov[5]++;
+#line 4 "function-type-key-nested-fails.byn"
     t0 = p_f.fn(p_f.env);
 #line 4 "function-type-key-nested-fails.byn"
     t1 = t0.fn(t0.env, &t2);
@@ -138,13 +140,15 @@ int64_t byn_main__g(bynt_fn0_fn0f_i64 p_f) {
 #line 4 "function-type-key-nested-fails.byn"
     return t2;
 }
-#line 142 "main.c"
+#line 144 "main.c"
 
 int64_t byn_main__h(bynt_fn0f_fn0_i64 p_f) {
     bynt_fn0_i64 l0_inner = {0};
     bynt_fn0_i64 l1_got = {0};
     byn_err t2 = {0};
     bynt_fn0_i64 t3 = {0};
+#line 5 "function-type-key-nested-fails.byn"
+    (void)byn_cov[6]++;
 #line 6 "function-type-key-nested-fails.byn"
     (void)byn_cov[0]++;
 #line 6 "function-type-key-nested-fails.byn"
@@ -165,9 +169,11 @@ int64_t byn_main__h(bynt_fn0f_fn0_i64 p_f) {
 #line 8 "function-type-key-nested-fails.byn"
     return l1_got.fn(l1_got.env);
 }
-#line 169 "main.c"
+#line 173 "main.c"
 
 void byn_main__main(void) {
+#line 10 "function-type-key-nested-fails.byn"
+    (void)byn_cov[7]++;
 #line 11 "function-type-key-nested-fails.byn"
     (void)byn_cov[3]++;
 #line 11 "function-type-key-nested-fails.byn"
@@ -189,21 +195,21 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 193 "main.c"
+#line 199 "main.c"
 
 int64_t byn_main__h__lambda1(void* env) {
     (void)env;
 #line 6 "function-type-key-nested-fails.byn"
     return INT64_C(9);
 }
-#line 200 "main.c"
+#line 206 "main.c"
 
 bynt_fn0f_i64 byn_main__main__lambda1(void* env) {
     (void)env;
 #line 11 "function-type-key-nested-fails.byn"
     return ((bynt_fn0f_i64){byn_main__main__lambda1__lambda1, NULL});
 }
-#line 207 "main.c"
+#line 213 "main.c"
 
 byn_err byn_main__main__lambda1__lambda1(void* env, int64_t* byn_out) {
     (void)env;
@@ -211,7 +217,7 @@ byn_err byn_main__main__lambda1__lambda1(void* env, int64_t* byn_out) {
     *byn_out = INT64_C(1);
     return (byn_err){0};
 }
-#line 215 "main.c"
+#line 221 "main.c"
 
 byn_err byn_main__main__lambda2(void* env, bynt_fn0_i64* byn_out) {
     (void)env;
@@ -219,14 +225,14 @@ byn_err byn_main__main__lambda2(void* env, bynt_fn0_i64* byn_out) {
     *byn_out = ((bynt_fn0_i64){byn_main__main__lambda2__lambda1, NULL});
     return (byn_err){0};
 }
-#line 223 "main.c"
+#line 229 "main.c"
 
 int64_t byn_main__main__lambda2__lambda1(void* env) {
     (void)env;
 #line 12 "function-type-key-nested-fails.byn"
     return INT64_C(2);
 }
-#line 230 "main.c"
+#line 236 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

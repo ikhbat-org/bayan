@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -101,6 +101,8 @@ void byn_main__main(void) {
     bynt_main__Countdown l0_steps = {0};
     int64_t l1_n = {0};
     int64_t l2_n = {0};
+#line 14 "for-enumerator-var.byn"
+    (void)byn_cov[9]++;
 #line 15 "for-enumerator-var.byn"
     (void)byn_cov[0]++;
 #line 15 "for-enumerator-var.byn"
@@ -171,9 +173,11 @@ break_3:;
 #line 23 "for-enumerator-var.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("done", 4));
 }
-#line 175 "main.c"
+#line 177 "main.c"
 
 bool byn_main__Countdown__moveNext(bynt_main__Countdown* self) {
+#line 6 "for-enumerator-var.byn"
+    (void)byn_cov[10]++;
 #line 7 "for-enumerator-var.byn"
     (void)byn_cov[7]++;
 #line 7 "for-enumerator-var.byn"
@@ -183,13 +187,15 @@ bool byn_main__Countdown__moveNext(bynt_main__Countdown* self) {
 #line 8 "for-enumerator-var.byn"
     return ((*self).left >= INT64_C(0));
 }
-#line 187 "main.c"
+#line 191 "main.c"
 
 int64_t byn_main__Countdown__get_current(bynt_main__Countdown* self) {
 #line 11 "for-enumerator-var.byn"
+    (void)byn_cov[11]++;
+#line 11 "for-enumerator-var.byn"
     return (*self).left;
 }
-#line 193 "main.c"
+#line 199 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

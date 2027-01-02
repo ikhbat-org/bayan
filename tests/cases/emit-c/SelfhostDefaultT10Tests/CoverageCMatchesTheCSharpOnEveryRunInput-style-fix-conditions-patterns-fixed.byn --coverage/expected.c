@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[50];
+static uint64_t byn_cov[69];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -157,23 +157,29 @@ static void bynh_rel_list_i32(bynt_list_i32* p) {
 }
 
 bool byn_main__digit(uint32_t p_c) {
+#line 13 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[50]++;
 #line 14 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[0]++;
 #line 14 "style-fix-conditions-patterns-fixed.byn"
     return ((p_c >= UINT32_C(48)) && (p_c <= UINT32_C(57)));
 }
-#line 166 "main.c"
+#line 168 "main.c"
 
 bool byn_main__small(int32_t p_x) {
+#line 17 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[51]++;
 #line 18 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[1]++;
 #line 18 "style-fix-conditions-patterns-fixed.byn"
     return ((p_x >= ((int32_t)-1)) && (p_x <= ((int32_t)10)));
 }
-#line 174 "main.c"
+#line 178 "main.c"
 
 bool byn_main__additive(byn_main_Op p_op) {
     bool l0_yes = {0};
+#line 21 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[52]++;
 #line 22 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[2]++;
 #line 22 "style-fix-conditions-patterns-fixed.byn"
@@ -183,34 +189,42 @@ bool byn_main__additive(byn_main_Op p_op) {
 #line 23 "style-fix-conditions-patterns-fixed.byn"
     return l0_yes;
 }
-#line 187 "main.c"
+#line 193 "main.c"
 
 bool byn_main__mixed(int32_t p_c) {
+#line 26 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[53]++;
 #line 27 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[4]++;
 #line 27 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c == ((int32_t)0)) || ((p_c >= ((int32_t)7)) && (p_c <= ((int32_t)9)))) || (p_c == ((int32_t)12)));
 }
-#line 195 "main.c"
+#line 203 "main.c"
 
 bool byn_main__named(byn_str p_s) {
+#line 30 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[54]++;
 #line 31 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[5]++;
 #line 31 "style-fix-conditions-patterns-fixed.byn"
     return (byn_str_eq(p_s, BYN_STR("a", 1)) || byn_str_eq(p_s, BYN_STR("b", 1)));
 }
-#line 203 "main.c"
+#line 213 "main.c"
 
 bool byn_main__field(bynt_main__Box p_b) {
+#line 34 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[55]++;
 #line 35 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[6]++;
 #line 35 "style-fix-conditions-patterns-fixed.byn"
     return ((p_b.op == ((byn_main_Op)2)) || (p_b.op == ((byn_main_Op)0)));
 }
-#line 211 "main.c"
+#line 223 "main.c"
 
 bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
     int32_t t0 = {0};
+#line 38 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[56]++;
 #line 39 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[7]++;
 #line 39 "style-fix-conditions-patterns-fixed.byn"
@@ -218,95 +232,117 @@ bool byn_main__indexed(bynt_list_i32 p_xs, int32_t p_i) {
 #line 39 "style-fix-conditions-patterns-fixed.byn"
     return ((t0 == ((int32_t)1)) || (t0 == ((int32_t)2)));
 }
-#line 222 "main.c"
+#line 236 "main.c"
 
 bool byn_main__control(int32_t p_c) {
+#line 42 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[57]++;
 #line 43 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[8]++;
 #line 43 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c < ((int32_t)32)) || ((p_c >= ((int32_t)127)) && (p_c <= ((int32_t)159)))) || (p_c == ((int32_t)1564)));
 }
-#line 230 "main.c"
+#line 246 "main.c"
 
 bool byn_main__flipped(int32_t p_c) {
+#line 46 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[58]++;
 #line 48 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[9]++;
 #line 48 "style-fix-conditions-patterns-fixed.byn"
     return ((p_c < ((int32_t)32)) || (p_c >= ((int32_t)127)));
 }
-#line 238 "main.c"
+#line 256 "main.c"
 
 bool byn_main__lone(int32_t p_c) {
+#line 51 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[59]++;
 #line 53 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[10]++;
 #line 53 "style-fix-conditions-patterns-fixed.byn"
     return (p_c < ((int32_t)32));
 }
-#line 246 "main.c"
+#line 266 "main.c"
 
 bool byn_main__between(int32_t p_c) {
+#line 56 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[60]++;
 #line 58 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[11]++;
 #line 58 "style-fix-conditions-patterns-fixed.byn"
     return (((p_c > ((int32_t)3)) ? (byn_cov[12]++, true) : (byn_cov[13]++, false)) && ((p_c < ((int32_t)9)) ? (byn_cov[14]++, true) : (byn_cov[15]++, false)));
 }
-#line 254 "main.c"
+#line 276 "main.c"
 
 int32_t byn_main__size(bynt_list_i32 p_xs) {
+#line 61 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[61]++;
 #line 62 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[16]++;
 #line 62 "style-fix-conditions-patterns-fixed.byn"
     return ((int32_t)2);
 }
-#line 262 "main.c"
+#line 286 "main.c"
 
 bool byn_main__calls(bynt_list_i32 p_xs) {
+#line 65 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[62]++;
 #line 67 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[17]++;
 #line 67 "style-fix-conditions-patterns-fixed.byn"
     return (((byn_main__size(p_xs) == ((int32_t)1)) ? (byn_cov[18]++, true) : (byn_cov[19]++, false)) || ((byn_main__size(p_xs) == ((int32_t)2)) ? (byn_cov[20]++, true) : (byn_cov[21]++, false)));
 }
-#line 270 "main.c"
+#line 296 "main.c"
 
 bool byn_main__partial(int32_t p_x, bool p_y) {
+#line 70 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[63]++;
 #line 72 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[22]++;
 #line 72 "style-fix-conditions-patterns-fixed.byn"
     return ((((p_x == ((int32_t)1)) ? (byn_cov[25]++, true) : (byn_cov[26]++, false)) || ((p_x == ((int32_t)2)) ? (byn_cov[27]++, true) : (byn_cov[28]++, false))) || (p_y ? (byn_cov[23]++, true) : (byn_cov[24]++, false)));
 }
-#line 278 "main.c"
+#line 306 "main.c"
 
 bool byn_main__single(int32_t p_x) {
+#line 75 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[64]++;
 #line 76 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[29]++;
 #line 76 "style-fix-conditions-patterns-fixed.byn"
     return (p_x == ((int32_t)1));
 }
-#line 286 "main.c"
+#line 316 "main.c"
 
 bool byn_main__reversed(int32_t p_x) {
+#line 79 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[65]++;
 #line 80 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[30]++;
 #line 80 "style-fix-conditions-patterns-fixed.byn"
     return (((p_x >= ((int32_t)9)) ? (byn_cov[31]++, true) : (byn_cov[32]++, false)) && ((p_x <= ((int32_t)1)) ? (byn_cov[33]++, true) : (byn_cov[34]++, false)));
 }
-#line 294 "main.c"
+#line 326 "main.c"
 
 bool byn_main__floats(double p_x) {
+#line 83 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[66]++;
 #line 84 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[35]++;
 #line 84 "style-fix-conditions-patterns-fixed.byn"
     return (((p_x == (1.0)) ? (byn_cov[36]++, true) : (byn_cov[37]++, false)) || ((p_x == (2.0)) ? (byn_cov[38]++, true) : (byn_cov[39]++, false)));
 }
-#line 302 "main.c"
+#line 336 "main.c"
 
 bool byn_main__optional(bynt_opt_i32 p_x) {
+#line 87 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[67]++;
 #line 88 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[40]++;
 #line 88 "style-fix-conditions-patterns-fixed.byn"
     return ((bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, ((int32_t)1)})) ? (byn_cov[41]++, true) : (byn_cov[42]++, false)) || (bynh_eq_opt_i32(p_x, ((bynt_opt_i32){true, ((int32_t)2)})) ? (byn_cov[43]++, true) : (byn_cov[44]++, false)));
 }
-#line 310 "main.c"
+#line 346 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i32 l0_xs = {0};
@@ -331,6 +367,8 @@ void byn_main__main(void) {
     bool t19 = {0};
     bool t20 = {0};
     bool t21 = {0};
+#line 91 "style-fix-conditions-patterns-fixed.byn"
+    (void)byn_cov[68]++;
 #line 92 "style-fix-conditions-patterns-fixed.byn"
     (void)byn_cov[45]++;
 #line 92 "style-fix-conditions-patterns-fixed.byn"
@@ -435,7 +473,7 @@ void byn_main__main(void) {
 #line 92 "style-fix-conditions-patterns-fixed.byn"
     bynh_rel_list_i32(&l0_xs);
 }
-#line 439 "main.c"
+#line 477 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

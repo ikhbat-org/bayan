@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[1];
+static uint64_t byn_cov[2];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -91,6 +91,8 @@ void byn_main__main(void);
 
 
 void byn_main__main(void) {
+#line 2 "time-now.byn"
+    (void)byn_cov[1]++;
 #line 3 "time-now.byn"
     (void)byn_cov[0]++;
 #line 3 "time-now.byn"
@@ -103,7 +105,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 107 "main.c"
+#line 109 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

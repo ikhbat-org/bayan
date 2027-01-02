@@ -79,7 +79,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[52];
+static uint64_t byn_cov[53];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -219,6 +219,8 @@ void byn_main__showList(bynt_span_i64 p_xs, byn_str p_name) {
     bynt_span_i64 t2 = {0};
     int64_t t3 = {0};
     int64_t t4 = {0};
+#line 1 "collection-copy.byn"
+    (void)byn_cov[52]++;
 #line 2 "collection-copy.byn"
     (void)byn_cov[0]++;
 #line 2 "collection-copy.byn"
@@ -271,7 +273,7 @@ break_1:;
 #line 2 "collection-copy.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 275 "main.c"
+#line 277 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -607,7 +609,7 @@ break_9:;
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 611 "main.c"
+#line 613 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

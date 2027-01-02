@@ -73,7 +73,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[28];
+static uint64_t byn_cov[30];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -150,6 +150,8 @@ byn_str byn_main__show(bynt_list_i64 p_xs) {
     byn_writer t4 = {0};
     int64_t t5 = {0};
     byn_str t6 = {0};
+#line 1 "list-remove-forms.byn"
+    (void)byn_cov[28]++;
 #line 2 "list-remove-forms.byn"
     (void)byn_cov[0]++;
 #line 2 "list-remove-forms.byn"
@@ -208,7 +210,7 @@ break_1:;
 #line 2 "list-remove-forms.byn"
     byn_strbuf_release(&l0_line);
 }
-#line 212 "main.c"
+#line 214 "main.c"
 
 bynt_list_i64 byn_main__make(void) {
     bynt_list_i64 l0_xs = {0};
@@ -217,6 +219,8 @@ bynt_list_i64 byn_main__make(void) {
     int32_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
+#line 7 "list-remove-forms.byn"
+    (void)byn_cov[29]++;
 #line 8 "list-remove-forms.byn"
     (void)byn_cov[4]++;
 #line 8 "list-remove-forms.byn"
@@ -260,7 +264,7 @@ break_1:;
 #line 8 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 264 "main.c"
+#line 268 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_through = {0};
@@ -435,7 +439,7 @@ void byn_main__main(void) {
 #line 13 "list-remove-forms.byn"
     bynh_rel_list_i64(&l0_through);
 }
-#line 439 "main.c"
+#line 443 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

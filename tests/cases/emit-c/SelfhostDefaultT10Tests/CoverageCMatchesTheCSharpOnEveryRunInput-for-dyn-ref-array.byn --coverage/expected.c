@@ -78,7 +78,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -177,9 +177,11 @@ break_1:;
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 8 "for-dyn-ref-array.byn"
+    (void)byn_cov[5]++;
+#line 8 "for-dyn-ref-array.byn"
     return byn_mul_i64((*self).s, (*self).s, byn_file_0, 8);
 }
-#line 183 "main.c"
+#line 185 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

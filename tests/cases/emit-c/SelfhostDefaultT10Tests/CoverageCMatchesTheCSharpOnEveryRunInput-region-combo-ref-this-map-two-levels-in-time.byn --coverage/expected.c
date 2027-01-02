@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -155,24 +155,30 @@ static byn_str* bynh_slot_map_i64_str(bynt_map_i64_str* m, int64_t k, byn_str d)
 }
 
 byn_str byn_main__mk(byn_str p_s, byn_arena* p_a) {
+#line 2 "region-combo-ref-this-map-two-levels-in-time.byn"
+    (void)byn_cov[7]++;
 #line 3 "region-combo-ref-this-map-two-levels-in-time.byn"
     (void)byn_cov[0]++;
 #line 3 "region-combo-ref-this-map-two-levels-in-time.byn"
     return byn_str_copy(p_s, byn_arena_alloc(p_a));
 }
-#line 164 "main.c"
+#line 166 "main.c"
 
 byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
+#line 6 "region-combo-ref-this-map-two-levels-in-time.byn"
+    (void)byn_cov[8]++;
 #line 7 "region-combo-ref-this-map-two-levels-in-time.byn"
     (void)byn_cov[1]++;
 #line 7 "region-combo-ref-this-map-two-levels-in-time.byn"
     return byn_main__mk(p_s, p_a);
 }
-#line 172 "main.c"
+#line 176 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     bynt_main__Bag l1_b = {0};
+#line 18 "region-combo-ref-this-map-two-levels-in-time.byn"
+    (void)byn_cov[9]++;
 #line 20 "region-combo-ref-this-map-two-levels-in-time.byn"
     (void)byn_cov[2]++;
 #line 20 "region-combo-ref-this-map-two-levels-in-time.byn"
@@ -195,15 +201,17 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 199 "main.c"
+#line 205 "main.c"
 
 void byn_main__Bag__put(bynt_main__Bag* self, byn_str p_v) {
+#line 13 "region-combo-ref-this-map-two-levels-in-time.byn"
+    (void)byn_cov[10]++;
 #line 14 "region-combo-ref-this-map-two-levels-in-time.byn"
     (void)byn_cov[6]++;
 #line 14 "region-combo-ref-this-map-two-levels-in-time.byn"
     (*bynh_slot_map_i64_str(&(*self).m, INT64_C(1), ((byn_str){0}))) = p_v;
 }
-#line 207 "main.c"
+#line 215 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

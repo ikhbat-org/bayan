@@ -59,7 +59,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -96,6 +96,8 @@ byn_err byn_main__f(void) {
     bool l0_c = {0};
     bool t1 = {0};
     byn_err t2 = {0};
+#line 6 "defer-modifier-errdefer.byn"
+    (void)byn_cov[8]++;
 #line 7 "defer-modifier-errdefer.byn"
     (void)byn_cov[0]++;
 #line 7 "defer-modifier-errdefer.byn"
@@ -130,10 +132,12 @@ byn_err byn_main__f(void) {
     return t2;
     return (byn_err){0};
 }
-#line 134 "main.c"
+#line 136 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
+#line 14 "defer-modifier-errdefer.byn"
+    (void)byn_cov[9]++;
 #line 15 "defer-modifier-errdefer.byn"
     (void)byn_cov[6]++;
 #line 15 "defer-modifier-errdefer.byn"
@@ -146,7 +150,7 @@ void byn_main__main(void) {
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("caught", 6));
     }
 }
-#line 150 "main.c"
+#line 154 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

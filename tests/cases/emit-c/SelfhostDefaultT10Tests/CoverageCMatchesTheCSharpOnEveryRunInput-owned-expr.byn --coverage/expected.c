@@ -68,7 +68,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[29];
+static uint64_t byn_cov[34];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -221,6 +221,8 @@ int64_t byn_main__eval(byn_main_Expr p_e) {
     byn_main_Expr* l5_l = {0};
     byn_main_Expr* l6_r = {0};
     int64_t t7 = {0};
+#line 7 "owned-expr.byn"
+    (void)byn_cov[29]++;
 #line 8 "owned-expr.byn"
     if (((p_e.tag == ((int32_t)0)) && ((l1_v = p_e.u.lit.v), true))) {
 #line 8 "owned-expr.byn"
@@ -252,10 +254,12 @@ switch_end_1:;
 #line 7 "owned-expr.byn"
     return t0;
 }
-#line 256 "main.c"
+#line 258 "main.c"
 
 byn_main_Expr byn_main__sum(int64_t p_n) {
     byn_main_Expr* t0 = {0};
+#line 14 "owned-expr.byn"
+    (void)byn_cov[30]++;
 #line 15 "owned-expr.byn"
     (void)byn_cov[0]++;
 #line 15 "owned-expr.byn"
@@ -272,11 +276,13 @@ byn_main_Expr byn_main__sum(int64_t p_n) {
 #line 18 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 1, .u.add = {t0, bynh_own_main__Expr(byn_main__sum(byn_sub_i64(p_n, INT64_C(1), byn_file_0, 18)))}});
 }
-#line 276 "main.c"
+#line 280 "main.c"
 
 byn_main_Expr byn_main__sample(void) {
     byn_main_Expr* t0 = {0};
     byn_main_Expr* t1 = {0};
+#line 22 "owned-expr.byn"
+    (void)byn_cov[31]++;
 #line 22 "owned-expr.byn"
     t0 = bynh_own_main__Expr(((byn_main_Expr){.tag = 0, .u.lit = {INT64_C(1)}}));
 #line 22 "owned-expr.byn"
@@ -284,7 +290,7 @@ byn_main_Expr byn_main__sample(void) {
 #line 22 "owned-expr.byn"
     return ((byn_main_Expr){.tag = 2, .u.mul = {t1, bynh_own_main__Expr(byn_main__sum(INT64_C(4)))}});
 }
-#line 288 "main.c"
+#line 294 "main.c"
 
 int64_t byn_main__depth(byn_main_Expr p_e) {
     int64_t l0_a = {0};
@@ -295,6 +301,8 @@ int64_t byn_main__depth(byn_main_Expr p_e) {
     byn_main_Expr* l5_l = {0};
     int64_t l6_b = {0};
     byn_main_Expr* l7_r = {0};
+#line 24 "owned-expr.byn"
+    (void)byn_cov[32]++;
 #line 25 "owned-expr.byn"
     (void)byn_cov[5]++;
 #line 26 "owned-expr.byn"
@@ -342,7 +350,7 @@ int64_t byn_main__depth(byn_main_Expr p_e) {
     }
 switch_end_1:;
 }
-#line 346 "main.c"
+#line 354 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
@@ -356,6 +364,8 @@ void byn_main__main(void) {
     byn_main_Expr l8_again = {0};
     byn_main_Expr t9 = {0};
     byn_alloc* ctx0 = byn_context;
+#line 39 "owned-expr.byn"
+    (void)byn_cov[33]++;
 #line 40 "owned-expr.byn"
     (void)byn_cov[17]++;
 #line 40 "owned-expr.byn"
@@ -471,7 +481,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 475 "main.c"
+#line 485 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

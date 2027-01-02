@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[28];
+static uint64_t byn_cov[30];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -112,6 +112,8 @@ byn_err byn_main__total(int64_t p_limit, int64_t p_failAt, int64_t* byn_out) {
     byn_err t2 = {0};
     bynt_opt_i64 t3 = {0};
     int64_t l4_row = {0};
+#line 17 "for-try.byn"
+    (void)byn_cov[28]++;
 #line 18 "for-try.byn"
     (void)byn_cov[0]++;
 #line 18 "for-try.byn"
@@ -172,7 +174,7 @@ break_1:;
     *byn_out = l0_sum;
     return (byn_err){0};
 }
-#line 176 "main.c"
+#line 178 "main.c"
 
 byn_err byn_main__main(void) {
     byn_err t0 = {0};
@@ -227,10 +229,12 @@ byn_err byn_main__main(void) {
     }
     return (byn_err){0};
 }
-#line 231 "main.c"
+#line 233 "main.c"
 
 byn_err byn_main__Rows__next(bynt_main__Rows* self, bynt_opt_i64* byn_out) {
     byn_err t0 = {0};
+#line 9 "for-try.byn"
+    (void)byn_cov[29]++;
 #line 10 "for-try.byn"
     (void)byn_cov[13]++;
 #line 10 "for-try.byn"
@@ -267,7 +271,7 @@ byn_err byn_main__Rows__next(bynt_main__Rows* self, bynt_opt_i64* byn_out) {
     *byn_out = ((bynt_opt_i64){true, (*self).at});
     return (byn_err){0};
 }
-#line 271 "main.c"
+#line 275 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

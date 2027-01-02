@@ -87,7 +87,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[18];
+static uint64_t byn_cov[21];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -166,6 +166,8 @@ static int64_t* bynh_at_list_i64(bynt_list_i64 s, int64_t i, bool from_end, cons
 }
 
 void byn_main__keep(bynt_main__S p_s) {
+#line 12 "move-after-borrow-last-use.byn"
+    (void)byn_cov[18]++;
 #line 13 "move-after-borrow-last-use.byn"
     (void)byn_cov[0]++;
 #line 13 "move-after-borrow-last-use.byn"
@@ -180,7 +182,7 @@ void byn_main__keep(bynt_main__S p_s) {
 #line 12 "move-after-borrow-last-use.byn"
     bynh_rel_main__S(&p_s);
 }
-#line 184 "main.c"
+#line 186 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
@@ -196,6 +198,8 @@ void byn_main__main(void) {
     bynt_span_i64 l10_view = {0};
     bynt_list_i64 l11_zs = {0};
     bynt_list_i64 t12 = {0};
+#line 16 "move-after-borrow-last-use.byn"
+    (void)byn_cov[19]++;
 #line 17 "move-after-borrow-last-use.byn"
     (void)byn_cov[1]++;
 #line 17 "move-after-borrow-last-use.byn"
@@ -311,13 +315,15 @@ void byn_main__main(void) {
 #line 17 "move-after-borrow-last-use.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 315 "main.c"
+#line 319 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 9 "move-after-borrow-last-use.byn"
+    (void)byn_cov[20]++;
+#line 9 "move-after-borrow-last-use.byn"
     return (*bynh_at_list_i64((*self).xs, (int64_t)INT64_C(0), false, byn_file_0, 9));
 }
-#line 321 "main.c"
+#line 327 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

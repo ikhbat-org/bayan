@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[8];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -130,6 +130,8 @@ void byn_main__main(void) {
     bynt_list_i64 t2 = {0};
     bynt_main__Ledger t3 = {0};
     bynt_main__Ledger t4 = {0};
+#line 6 "with-self-move.byn"
+    (void)byn_cov[7]++;
 #line 7 "with-self-move.byn"
     (void)byn_cov[0]++;
 #line 7 "with-self-move.byn"
@@ -183,7 +185,7 @@ void byn_main__main(void) {
 #line 7 "with-self-move.byn"
     bynh_rel_list_i64(&l0_items);
 }
-#line 187 "main.c"
+#line 189 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

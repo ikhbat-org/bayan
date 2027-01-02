@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -98,6 +98,8 @@ bynt_main__L byn_main__L__make(int64_t p_a);
 
 void byn_main__main(void) {
     bynt_main__L l0_m = {0};
+#line 6 "type-alias-static-call.byn"
+    (void)byn_cov[2]++;
 #line 7 "type-alias-static-call.byn"
     (void)byn_cov[0]++;
 #line 7 "type-alias-static-call.byn"
@@ -113,13 +115,15 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 117 "main.c"
+#line 119 "main.c"
 
 bynt_main__L byn_main__L__make(int64_t p_a) {
 #line 3 "type-alias-static-call.byn"
+    (void)byn_cov[3]++;
+#line 3 "type-alias-static-call.byn"
     return ((bynt_main__L){p_a});
 }
-#line 123 "main.c"
+#line 127 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

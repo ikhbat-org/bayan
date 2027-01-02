@@ -66,7 +66,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -132,6 +132,8 @@ bynt_list_i64 byn_main__evens(int64_t p_n) {
     int64_t t3 = {0};
     bynt_list_i64 t4 = {0};
     bynt_list_i64 t5 = {0};
+#line 1 "provide-alloc.byn"
+    (void)byn_cov[8]++;
 #line 2 "provide-alloc.byn"
     (void)byn_cov[0]++;
 #line 2 "provide-alloc.byn"
@@ -175,12 +177,14 @@ break_1:;
 #line 2 "provide-alloc.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 179 "main.c"
+#line 181 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     bynt_list_i64 l1_xs = {0};
     byn_alloc* ctx0 = byn_context;
+#line 9 "provide-alloc.byn"
+    (void)byn_cov[9]++;
 #line 10 "provide-alloc.byn"
     (void)byn_cov[4]++;
 #line 10 "provide-alloc.byn"
@@ -214,7 +218,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 218 "main.c"
+#line 222 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

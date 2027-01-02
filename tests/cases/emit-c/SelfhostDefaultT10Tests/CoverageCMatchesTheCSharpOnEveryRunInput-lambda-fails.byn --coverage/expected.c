@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[25];
+static uint64_t byn_cov[30];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -137,6 +137,8 @@ static byn_err bynh_fnthunk_byn_main__parse(void* env, byn_str a0, int64_t* byn_
 byn_err byn_main__parse(byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
+#line 6 "lambda-fails.byn"
+    (void)byn_cov[25]++;
 #line 7 "lambda-fails.byn"
     (void)byn_cov[0]++;
 #line 7 "lambda-fails.byn"
@@ -171,11 +173,13 @@ byn_err byn_main__parse(byn_str p_s, int64_t* byn_out) {
     *byn_out = p_s.len;
     return (byn_err){0};
 }
-#line 175 "main.c"
+#line 177 "main.c"
 
 byn_err byn_main__check(byn_str p_s, bynt_fn1f_str_i64 p_f, int64_t* byn_out) {
     byn_err t0 = {0};
     int64_t t1 = {0};
+#line 12 "lambda-fails.byn"
+    (void)byn_cov[26]++;
 #line 12 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 12 "lambda-fails.byn"
@@ -197,11 +201,13 @@ byn_err byn_main__check(byn_str p_s, bynt_fn1f_str_i64 p_f, int64_t* byn_out) {
     *byn_out = t1;
     return (byn_err){0};
 }
-#line 201 "main.c"
+#line 205 "main.c"
 
 int64_t byn_main__orZero(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     byn_err t0 = {0};
     int64_t t1 = {0};
+#line 14 "lambda-fails.byn"
+    (void)byn_cov[27]++;
 #line 14 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 14 "lambda-fails.byn"
@@ -212,7 +218,7 @@ int64_t byn_main__orZero(byn_str p_s, bynt_fn1f_str_i64 p_f) {
 #line 14 "lambda-fails.byn"
     return t1;
 }
-#line 216 "main.c"
+#line 222 "main.c"
 
 int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     byn_err t0 = {0};
@@ -221,6 +227,8 @@ int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
     int64_t t3 = {0};
     int64_t l4_at = {0};
     byn_str l5_reason = {0};
+#line 16 "lambda-fails.byn"
+    (void)byn_cov[28]++;
 #line 16 "lambda-fails.byn"
     t0 = p_f.fn(p_f.env, p_s, &t1);
 #line 16 "lambda-fails.byn"
@@ -250,7 +258,7 @@ int64_t byn_main__why(byn_str p_s, bynt_fn1f_str_i64 p_f) {
 #line 16 "lambda-fails.byn"
     return t1;
 }
-#line 254 "main.c"
+#line 262 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -267,6 +275,8 @@ void byn_main__main(void) {
     byn_err t11 = {0};
     int64_t t12 = {0};
     byn_err l13_e = {0};
+#line 21 "lambda-fails.byn"
+    (void)byn_cov[29]++;
 #line 22 "lambda-fails.byn"
     (void)byn_cov[11]++;
 #line 22 "lambda-fails.byn"
@@ -367,7 +377,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 371 "main.c"
+#line 381 "main.c"
 
 byn_err byn_main__main__lambda1(void* env, byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
@@ -410,7 +420,7 @@ byn_err byn_main__main__lambda1(void* env, byn_str p_s, int64_t* byn_out) {
     *byn_out = t2;
     return (byn_err){0};
 }
-#line 414 "main.c"
+#line 424 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

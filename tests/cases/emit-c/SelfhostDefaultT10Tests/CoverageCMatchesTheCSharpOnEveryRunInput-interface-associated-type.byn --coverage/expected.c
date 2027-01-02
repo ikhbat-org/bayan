@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -114,18 +114,24 @@ void byn_main__main(void) {
 
 int64_t byn_main__Digits__get_count(bynt_main__Digits* self) {
 #line 4 "interface-associated-type.byn"
+    (void)byn_cov[3]++;
+#line 4 "interface-associated-type.byn"
     return INT64_C(3);
 }
-#line 120 "main.c"
+#line 122 "main.c"
 
 int64_t byn_main__Digits__get(bynt_main__Digits* self, int64_t p_index) {
 #line 6 "interface-associated-type.byn"
+    (void)byn_cov[4]++;
+#line 6 "interface-associated-type.byn"
     return byn_mul_i64(p_index, INT64_C(10), byn_file_0, 6);
 }
-#line 126 "main.c"
+#line 130 "main.c"
 
 void byn_main__show__main__Digits(bynt_main__Digits p_items) {
     bynt_opt_i64 l0_none = {0};
+#line 9 "interface-associated-type.byn"
+    (void)byn_cov[5]++;
 #line 10 "interface-associated-type.byn"
     (void)byn_cov[1]++;
 #line 10 "interface-associated-type.byn"
@@ -141,7 +147,7 @@ void byn_main__show__main__Digits(bynt_main__Digits p_items) {
         byn_w_println(w);
     }
 }
-#line 145 "main.c"
+#line 151 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

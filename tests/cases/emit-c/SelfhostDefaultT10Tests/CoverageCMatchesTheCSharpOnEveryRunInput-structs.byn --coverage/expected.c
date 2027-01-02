@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[21];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -262,11 +262,15 @@ void byn_main__main(void) {
 
 int64_t byn_main__Point__get_sum(bynt_main__Point* self) {
 #line 5 "structs.byn"
+    (void)byn_cov[16]++;
+#line 5 "structs.byn"
     return byn_add_i64((*self).x, (*self).y, byn_file_0, 5);
 }
-#line 268 "main.c"
+#line 270 "main.c"
 
 void byn_main__Point__shift(bynt_main__Point* self, int64_t p_by) {
+#line 7 "structs.byn"
+    (void)byn_cov[17]++;
 #line 8 "structs.byn"
     (void)byn_cov[13]++;
 #line 8 "structs.byn"
@@ -276,21 +280,27 @@ void byn_main__Point__shift(bynt_main__Point* self, int64_t p_by) {
 #line 9 "structs.byn"
     (*self).y = byn_add_i64((*self).y, p_by, byn_file_0, 9);
 }
-#line 280 "main.c"
+#line 284 "main.c"
 
 bynt_main__Point byn_main__Point__origin(void) {
 #line 12 "structs.byn"
+    (void)byn_cov[18]++;
+#line 12 "structs.byn"
     return ((bynt_main__Point){INT64_C(0), INT64_C(0)});
-}
-#line 286 "main.c"
-
-int64_t byn_main__Point__dot(bynt_main__Point* self, bynt_main__Point p_other) {
-#line 14 "structs.byn"
-    return byn_add_i64(byn_mul_i64((*self).x, p_other.x, byn_file_0, 14), byn_mul_i64((*self).y, p_other.y, byn_file_0, 14), byn_file_0, 14);
 }
 #line 292 "main.c"
 
+int64_t byn_main__Point__dot(bynt_main__Point* self, bynt_main__Point p_other) {
+#line 14 "structs.byn"
+    (void)byn_cov[19]++;
+#line 14 "structs.byn"
+    return byn_add_i64(byn_mul_i64((*self).x, p_other.x, byn_file_0, 14), byn_mul_i64((*self).y, p_other.y, byn_file_0, 14), byn_file_0, 14);
+}
+#line 300 "main.c"
+
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
+#line 16 "structs.byn"
+    (void)byn_cov[20]++;
 #line 17 "structs.byn"
     (void)byn_cov[15]++;
 #line 17 "structs.byn"
@@ -305,7 +315,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_sb) {
         byn_w_str(w, BYN_STR(" }", 2));
     }
 }
-#line 309 "main.c"
+#line 319 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

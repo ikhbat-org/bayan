@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[49];
+static uint64_t byn_cov[56];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -148,6 +148,8 @@ byn_err byn_main__digit(byn_str p_s, int64_t* byn_out) {
     byn_err t0 = {0};
     uint8_t l1_c = {0};
     byn_err t2 = {0};
+#line 8 "errors-catch-block.byn"
+    (void)byn_cov[49]++;
 #line 9 "errors-catch-block.byn"
     (void)byn_cov[0]++;
 #line 9 "errors-catch-block.byn"
@@ -186,12 +188,14 @@ byn_err byn_main__digit(byn_str p_s, int64_t* byn_out) {
     *byn_out = ((int64_t)byn_sub_u8(l1_c, ((uint8_t)48), byn_file_0, 12));
     return (byn_err){0};
 }
-#line 190 "main.c"
+#line 192 "main.c"
 
 byn_err byn_main__check(byn_str p_s) {
     int64_t l0_d = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
+#line 15 "errors-catch-block.byn"
+    (void)byn_cov[50]++;
 #line 16 "errors-catch-block.byn"
     (void)byn_cov[14]++;
 #line 16 "errors-catch-block.byn"
@@ -226,12 +230,14 @@ byn_err byn_main__check(byn_str p_s) {
     }
     return (byn_err){0};
 }
-#line 230 "main.c"
+#line 234 "main.c"
 
 int64_t byn_main__orMinusOne(byn_str p_s) {
     int64_t l0_n = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
+#line 20 "errors-catch-block.byn"
+    (void)byn_cov[51]++;
 #line 21 "errors-catch-block.byn"
     (void)byn_cov[18]++;
 #line 21 "errors-catch-block.byn"
@@ -250,9 +256,11 @@ int64_t byn_main__orMinusOne(byn_str p_s) {
 #line 22 "errors-catch-block.byn"
     return byn_mul_i64(l0_n, INT64_C(10), byn_file_0, 22);
 }
-#line 254 "main.c"
+#line 260 "main.c"
 
 int64_t byn_main__failed(byn_err p_e) {
+#line 25 "errors-catch-block.byn"
+    (void)byn_cov[52]++;
 #line 26 "errors-catch-block.byn"
     (void)byn_cov[21]++;
 #line 26 "errors-catch-block.byn"
@@ -269,7 +277,7 @@ int64_t byn_main__failed(byn_err p_e) {
 #line 27 "errors-catch-block.byn"
     return INT64_C(0);
 }
-#line 273 "main.c"
+#line 281 "main.c"
 
 int64_t byn_main__describe(byn_str p_s) {
     int64_t l0_n = {0};
@@ -278,6 +286,8 @@ int64_t byn_main__describe(byn_str p_s) {
     byn_err t3 = {0};
     int64_t t4 = {0};
     byn_err l5_e = {0};
+#line 30 "errors-catch-block.byn"
+    (void)byn_cov[53]++;
 #line 31 "errors-catch-block.byn"
     (void)byn_cov[25]++;
 #line 31 "errors-catch-block.byn"
@@ -306,7 +316,7 @@ int64_t byn_main__describe(byn_str p_s) {
 #line 34 "errors-catch-block.byn"
     return l0_n;
 }
-#line 310 "main.c"
+#line 320 "main.c"
 
 int64_t byn_main__sumDigits(bynt_span_str p_items) {
     int64_t l0_total = {0};
@@ -316,6 +326,8 @@ int64_t byn_main__sumDigits(bynt_span_str p_items) {
     int64_t l4_d = {0};
     byn_err t5 = {0};
     int64_t t6 = {0};
+#line 37 "errors-catch-block.byn"
+    (void)byn_cov[54]++;
 #line 38 "errors-catch-block.byn"
     (void)byn_cov[27]++;
 #line 38 "errors-catch-block.byn"
@@ -371,12 +383,14 @@ break_1:;
 #line 46 "errors-catch-block.byn"
     return l0_total;
 }
-#line 375 "main.c"
+#line 387 "main.c"
 
 int64_t byn_main__mustDigit(byn_str p_s) {
     int64_t l0_d = {0};
     byn_err t1 = {0};
     int64_t t2 = {0};
+#line 49 "errors-catch-block.byn"
+    (void)byn_cov[55]++;
 #line 50 "errors-catch-block.byn"
     (void)byn_cov[37]++;
 #line 50 "errors-catch-block.byn"
@@ -395,7 +409,7 @@ int64_t byn_main__mustDigit(byn_str p_s) {
 #line 51 "errors-catch-block.byn"
     return l0_d;
 }
-#line 399 "main.c"
+#line 413 "main.c"
 
 void byn_main__main(void) {
     int64_t t0 = {0};
@@ -510,7 +524,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 514 "main.c"
+#line 528 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -59,7 +59,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -95,6 +95,8 @@ void byn_main__main(void);
 byn_err byn_main__work(bool p_shouldFail, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err l1_e = {0};
+#line 6 "errors-defer-failing.byn"
+    (void)byn_cov[11]++;
 #line 7 "errors-defer-failing.byn"
     (void)byn_cov[0]++;
 #line 8 "errors-defer-failing.byn"
@@ -140,7 +142,7 @@ byn_err byn_main__work(bool p_shouldFail, int64_t* byn_out) {
 #line 7 "errors-defer-failing.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("defer", 5));
 }
-#line 144 "main.c"
+#line 146 "main.c"
 
 void byn_main__main(void) {
     byn_err t0 = {0};
@@ -188,7 +190,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 192 "main.c"
+#line 194 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

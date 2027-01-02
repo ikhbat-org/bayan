@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[17];
+static uint64_t byn_cov[20];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -105,6 +105,8 @@ static void bynh_arena_drop(byn_arena* a) {
 
 byn_str byn_main__describe(bynt_main__Label p_label) {
     byn_writer t0 = {0};
+#line 6 "interpolation-expression.byn"
+    (void)byn_cov[17]++;
 #line 7 "interpolation-expression.byn"
     (void)byn_cov[0]++;
 #line 7 "interpolation-expression.byn"
@@ -121,15 +123,17 @@ byn_str byn_main__describe(bynt_main__Label p_label) {
 #line 7 "interpolation-expression.byn"
     return byn_strbuf_text(t0);
 }
-#line 125 "main.c"
+#line 127 "main.c"
 
 int64_t byn_main__width(byn_str p_s) {
+#line 10 "interpolation-expression.byn"
+    (void)byn_cov[18]++;
 #line 11 "interpolation-expression.byn"
     (void)byn_cov[1]++;
 #line 11 "interpolation-expression.byn"
     return p_s.len;
 }
-#line 133 "main.c"
+#line 137 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_n = {0};
@@ -150,6 +154,8 @@ void byn_main__main(void) {
     byn_str l15_inner = {0};
     byn_writer t16 = {0};
     byn_alloc* ctx0 = byn_context;
+#line 14 "interpolation-expression.byn"
+    (void)byn_cov[19]++;
 #line 15 "interpolation-expression.byn"
     (void)byn_cov[2]++;
 #line 15 "interpolation-expression.byn"
@@ -310,7 +316,7 @@ break_1:;
     bynh_arena_drop(l14_arena);
     l14_arena = NULL;
 }
-#line 314 "main.c"
+#line 320 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

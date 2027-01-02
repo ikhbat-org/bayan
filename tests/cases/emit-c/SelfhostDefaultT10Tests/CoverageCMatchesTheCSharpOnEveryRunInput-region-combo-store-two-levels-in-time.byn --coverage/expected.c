@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[11];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -99,32 +99,40 @@ static void bynh_arena_drop(byn_arena* a) {
 }
 
 byn_str byn_main__mk(byn_str p_s, byn_arena* p_a) {
+#line 2 "region-combo-store-two-levels-in-time.byn"
+    (void)byn_cov[7]++;
 #line 3 "region-combo-store-two-levels-in-time.byn"
     (void)byn_cov[0]++;
 #line 3 "region-combo-store-two-levels-in-time.byn"
     return byn_str_copy(p_s, byn_arena_alloc(p_a));
 }
-#line 108 "main.c"
+#line 110 "main.c"
 
 byn_str byn_main__mk2(byn_str p_s, byn_arena* p_a) {
+#line 6 "region-combo-store-two-levels-in-time.byn"
+    (void)byn_cov[8]++;
 #line 7 "region-combo-store-two-levels-in-time.byn"
     (void)byn_cov[1]++;
 #line 7 "region-combo-store-two-levels-in-time.byn"
     return byn_main__mk(p_s, p_a);
 }
-#line 116 "main.c"
+#line 120 "main.c"
 
 void byn_main__pass(byn_str p_s, byn_str* p_g) {
+#line 10 "region-combo-store-two-levels-in-time.byn"
+    (void)byn_cov[9]++;
 #line 11 "region-combo-store-two-levels-in-time.byn"
     (void)byn_cov[2]++;
 #line 11 "region-combo-store-two-levels-in-time.byn"
     (*p_g) = p_s;
 }
-#line 124 "main.c"
+#line 130 "main.c"
 
 void byn_main__main(void) {
     byn_arena* l0_arena = {0};
     byn_str l1_kept = {0};
+#line 14 "region-combo-store-two-levels-in-time.byn"
+    (void)byn_cov[10]++;
 #line 16 "region-combo-store-two-levels-in-time.byn"
     (void)byn_cov[3]++;
 #line 16 "region-combo-store-two-levels-in-time.byn"
@@ -145,7 +153,7 @@ void byn_main__main(void) {
     bynh_arena_drop(l0_arena);
     l0_arena = NULL;
 }
-#line 149 "main.c"
+#line 157 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

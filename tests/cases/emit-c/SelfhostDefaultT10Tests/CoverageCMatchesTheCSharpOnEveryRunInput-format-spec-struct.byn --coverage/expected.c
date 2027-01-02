@@ -80,7 +80,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[50];
+static uint64_t byn_cov[52];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -286,6 +286,8 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_output, b
     bynt_arr32_u8 t2 = {0};
     int64_t l3_gap = {0};
     int64_t t4 = {0};
+#line 4 "format-spec-struct.byn"
+    (void)byn_cov[50]++;
 #line 5 "format-spec-struct.byn"
     (void)byn_cov[11]++;
 #line 5 "format-spec-struct.byn"
@@ -387,9 +389,11 @@ void byn_main__Money__formatInto(bynt_main__Money* self, byn_writer* p_output, b
 #line 9 "format-spec-struct.byn"
     byn_strbuf_release(&l1_text);
 }
-#line 391 "main.c"
+#line 393 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
+#line 37 "format-spec-struct.byn"
+    (void)byn_cov[51]++;
 #line 38 "format-spec-struct.byn"
     (void)byn_cov[49]++;
 #line 38 "format-spec-struct.byn"
@@ -404,7 +408,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 408 "main.c"
+#line 412 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -140,12 +140,16 @@ void byn_main__main(void) {
 
 int64_t byn_main__Wrapper__i32__area(bynt_main__Wrapper__i32* self) {
 #line 10 "interface-default-generic.byn"
+    (void)byn_cov[4]++;
+#line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
     byn_writer t0 = {0};
+#line 3 "interface-default-generic.byn"
+    (void)byn_cov[5]++;
 #line 3 "interface-default-generic.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
@@ -159,16 +163,20 @@ byn_str byn_main__Wrapper__i32__describe(bynt_main__Wrapper__i32* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_text(t0);
 }
-#line 163 "main.c"
+#line 167 "main.c"
 
 int64_t byn_main__Wrapper__str__area(bynt_main__Wrapper__str* self) {
 #line 10 "interface-default-generic.byn"
+    (void)byn_cov[6]++;
+#line 10 "interface-default-generic.byn"
     return byn_mul_i64((*self).size, INT64_C(2), byn_file_0, 10);
 }
-#line 169 "main.c"
+#line 175 "main.c"
 
 byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
     byn_writer t0 = {0};
+#line 3 "interface-default-generic.byn"
+    (void)byn_cov[5]++;
 #line 3 "interface-default-generic.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-generic.byn"
@@ -182,7 +190,7 @@ byn_str byn_main__Wrapper__str__describe(bynt_main__Wrapper__str* self) {
 #line 3 "interface-default-generic.byn"
     return byn_strbuf_text(t0);
 }
-#line 186 "main.c"
+#line 194 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

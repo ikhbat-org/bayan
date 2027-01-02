@@ -68,7 +68,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -144,18 +144,24 @@ void byn_main__main(void) {
 
 int64_t byn_main__Square__area(bynt_main__Square* self) {
 #line 10 "interface-default-method.byn"
+    (void)byn_cov[5]++;
+#line 10 "interface-default-method.byn"
     return byn_mul_i64((*self).side, (*self).side, byn_file_0, 10);
 }
-#line 150 "main.c"
+#line 152 "main.c"
 
 int64_t byn_main__Circle__area(bynt_main__Circle* self) {
 #line 16 "interface-default-method.byn"
+    (void)byn_cov[6]++;
+#line 16 "interface-default-method.byn"
     return byn_mul_i64(byn_mul_i64(INT64_C(3), (*self).r, byn_file_0, 16), (*self).r, byn_file_0, 16);
 }
-#line 156 "main.c"
+#line 160 "main.c"
 
 byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
     byn_writer t0 = {0};
+#line 18 "interface-default-method.byn"
+    (void)byn_cov[7]++;
 #line 18 "interface-default-method.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 18 "interface-default-method.byn"
@@ -169,10 +175,12 @@ byn_str byn_main__Circle__describe(bynt_main__Circle* self) {
 #line 18 "interface-default-method.byn"
     return byn_strbuf_text(t0);
 }
-#line 173 "main.c"
+#line 179 "main.c"
 
 byn_str byn_main__Square__describe(bynt_main__Square* self) {
     byn_writer t0 = {0};
+#line 3 "interface-default-method.byn"
+    (void)byn_cov[8]++;
 #line 3 "interface-default-method.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 3 "interface-default-method.byn"
@@ -186,19 +194,23 @@ byn_str byn_main__Square__describe(bynt_main__Square* self) {
 #line 3 "interface-default-method.byn"
     return byn_strbuf_text(t0);
 }
-#line 190 "main.c"
+#line 198 "main.c"
 
 byn_str byn_main__Square__get_kind(bynt_main__Square* self) {
 #line 4 "interface-default-method.byn"
-    return BYN_STR("shape", 5);
-}
-#line 196 "main.c"
-
-byn_str byn_main__Circle__get_kind(bynt_main__Circle* self) {
+    (void)byn_cov[9]++;
 #line 4 "interface-default-method.byn"
     return BYN_STR("shape", 5);
 }
-#line 202 "main.c"
+#line 206 "main.c"
+
+byn_str byn_main__Circle__get_kind(bynt_main__Circle* self) {
+#line 4 "interface-default-method.byn"
+    (void)byn_cov[9]++;
+#line 4 "interface-default-method.byn"
+    return BYN_STR("shape", 5);
+}
+#line 214 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

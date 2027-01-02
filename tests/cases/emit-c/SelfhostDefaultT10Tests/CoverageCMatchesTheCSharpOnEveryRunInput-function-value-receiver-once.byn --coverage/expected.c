@@ -70,7 +70,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -113,20 +113,26 @@ static int64_t bynh_fnthunk_byn_main__inc(void* env, int64_t a0) {
 
 int64_t byn_main__inc(int64_t p_n) {
 #line 1 "function-value-receiver-once.byn"
+    (void)byn_cov[3]++;
+#line 1 "function-value-receiver-once.byn"
     return byn_add_i64(p_n, INT64_C(1), byn_file_0, 1);
 }
-#line 119 "main.c"
+#line 121 "main.c"
 
 int64_t byn_main__call(bynt_fn0_fn1_i64_i64 p_pick) {
     bynt_fn1_i64_i64 t0 = {0};
+#line 3 "function-value-receiver-once.byn"
+    (void)byn_cov[4]++;
 #line 3 "function-value-receiver-once.byn"
     t0 = p_pick.fn(p_pick.env);
 #line 3 "function-value-receiver-once.byn"
     return t0.fn(t0.env, INT64_C(2));
 }
-#line 128 "main.c"
+#line 132 "main.c"
 
 void byn_main__main(void) {
+#line 5 "function-value-receiver-once.byn"
+    (void)byn_cov[5]++;
 #line 6 "function-value-receiver-once.byn"
     (void)byn_cov[0]++;
 #line 6 "function-value-receiver-once.byn"
@@ -138,7 +144,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 142 "main.c"
+#line 148 "main.c"
 
 bynt_fn1_i64_i64 byn_main__main__lambda1(void* env) {
     (void)env;
@@ -151,7 +157,7 @@ bynt_fn1_i64_i64 byn_main__main__lambda1(void* env) {
 #line 8 "function-value-receiver-once.byn"
     return ((bynt_fn1_i64_i64){bynh_fnthunk_byn_main__inc, NULL});
 }
-#line 155 "main.c"
+#line 161 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

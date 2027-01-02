@@ -74,7 +74,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[3];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -127,6 +127,8 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
     byn_str t2 = {0};
     byn_str t3 = {0};
 #line 11 "interface-field-witness-dyn.byn"
+    (void)byn_cov[3]++;
+#line 11 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 11 "interface-field-witness-dyn.byn"
     t2 = p_n.vt->get_name(p_n.data);
@@ -148,7 +150,7 @@ byn_str byn_main__viaDyn(byn_dyn_main__INamed p_n) {
 #line 11 "interface-field-witness-dyn.byn"
     return t3;
 }
-#line 152 "main.c"
+#line 154 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Person l0_p = {0};
@@ -175,10 +177,12 @@ void byn_main__main(void) {
 #line 17 "interface-field-witness-dyn.byn"
     byn_str_release(&t2);
 }
-#line 179 "main.c"
+#line 181 "main.c"
 
 byn_str byn_main__Person__greet(bynt_main__Person* self) {
     byn_writer t0 = {0};
+#line 4 "interface-field-witness-dyn.byn"
+    (void)byn_cov[4]++;
 #line 4 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 4 "interface-field-witness-dyn.byn"
@@ -192,12 +196,14 @@ byn_str byn_main__Person__greet(bynt_main__Person* self) {
 #line 4 "interface-field-witness-dyn.byn"
     return byn_strbuf_text(t0);
 }
-#line 196 "main.c"
+#line 200 "main.c"
 
 byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
     byn_writer t0 = {0};
     byn_str t1 = {0};
     byn_str t2 = {0};
+#line 13 "interface-field-witness-dyn.byn"
+    (void)byn_cov[5]++;
 #line 13 "interface-field-witness-dyn.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 13 "interface-field-witness-dyn.byn"
@@ -218,7 +224,7 @@ byn_str byn_main__viaConstraint__main__Person(bynt_main__Person p_n) {
 #line 13 "interface-field-witness-dyn.byn"
     return t2;
 }
-#line 222 "main.c"
+#line 228 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

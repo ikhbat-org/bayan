@@ -77,7 +77,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[49];
+static uint64_t byn_cov[50];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -168,6 +168,8 @@ byn_err byn_main__main(void) {
     byn_str l10__ = {0};
     byn_err t11 = {0};
     byn_str t12 = {0};
+#line 2 "io-invalid-utf8.byn"
+    (void)byn_cov[49]++;
 #line 3 "io-invalid-utf8.byn"
     (void)byn_cov[0]++;
 #line 3 "io-invalid-utf8.byn"
@@ -473,7 +475,7 @@ byn_err byn_main__main(void) {
     bynh_rel_list_u8(&l7_bytes);
     return (byn_err){0};
 }
-#line 477 "main.c"
+#line 479 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -79,7 +79,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[21];
+static uint64_t byn_cov[24];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -297,6 +297,8 @@ void byn_main__main(void) {
 #line 298 "main.c"
 
 void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
+#line 6 "ref-this.byn"
+    (void)byn_cov[21]++;
 #line 7 "ref-this.byn"
     (void)byn_cov[17]++;
 #line 7 "ref-this.byn"
@@ -306,9 +308,11 @@ void byn_main__Stat__record(bynt_main__Stat* self, int64_t p_ms) {
 #line 8 "ref-this.byn"
     (*self).total = byn_add_i64((*self).total, p_ms, byn_file_0, 8);
 }
-#line 310 "main.c"
+#line 312 "main.c"
 
 void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
+#line 12 "ref-this.byn"
+    (void)byn_cov[22]++;
 #line 13 "ref-this.byn"
     (void)byn_cov[19]++;
 #line 13 "ref-this.byn"
@@ -318,13 +322,15 @@ void byn_main__Stat__recordTwice(bynt_main__Stat* self, int64_t p_ms) {
 #line 14 "ref-this.byn"
     (void)byn_main__Stat__record(&(*self), p_ms);
 }
-#line 322 "main.c"
+#line 326 "main.c"
 
 int64_t byn_main__Stat__average(bynt_main__Stat* self) {
 #line 17 "ref-this.byn"
+    (void)byn_cov[23]++;
+#line 17 "ref-this.byn"
     return byn_div_i64((*self).total, (*self).hits, byn_file_0, 17);
 }
-#line 328 "main.c"
+#line 334 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

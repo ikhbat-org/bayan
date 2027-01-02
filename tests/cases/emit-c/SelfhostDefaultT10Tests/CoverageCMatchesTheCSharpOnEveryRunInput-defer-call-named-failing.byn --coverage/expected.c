@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[7];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -94,6 +94,8 @@ void byn_main__main(void);
 
 
 void byn_main__failing(int32_t p_x) {
+#line 1 "defer-call-named-failing.byn"
+    (void)byn_cov[7]++;
 #line 2 "defer-call-named-failing.byn"
     (void)byn_cov[0]++;
 #line 2 "defer-call-named-failing.byn"
@@ -106,9 +108,11 @@ void byn_main__failing(int32_t p_x) {
         byn_w_println(w);
     }
 }
-#line 110 "main.c"
+#line 112 "main.c"
 
 void byn_main__panicking(int32_t p_x) {
+#line 5 "defer-call-named-failing.byn"
+    (void)byn_cov[8]++;
 #line 6 "defer-call-named-failing.byn"
     (void)byn_cov[1]++;
 #line 6 "defer-call-named-failing.byn"
@@ -121,10 +125,12 @@ void byn_main__panicking(int32_t p_x) {
         byn_w_println(w);
     }
 }
-#line 125 "main.c"
+#line 129 "main.c"
 
 void byn_main__work(void) {
     int32_t l0_x = {0};
+#line 9 "defer-call-named-failing.byn"
+    (void)byn_cov[9]++;
 #line 10 "defer-call-named-failing.byn"
     (void)byn_cov[2]++;
 #line 10 "defer-call-named-failing.byn"
@@ -142,7 +148,7 @@ void byn_main__work(void) {
 #line 11 "defer-call-named-failing.byn"
     (void)byn_main__failing(l0_x);
 }
-#line 146 "main.c"
+#line 152 "main.c"
 
 void byn_main__main(void) {
 #line 16 "defer-call-named-failing.byn"
@@ -150,7 +156,7 @@ void byn_main__main(void) {
 #line 16 "defer-call-named-failing.byn"
     (void)byn_main__work();
 }
-#line 154 "main.c"
+#line 160 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

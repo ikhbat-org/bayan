@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -94,6 +94,8 @@ void byn_main__main(void);
 void byn_main__f(void) {
     bool l0_c = {0};
     bool t1 = {0};
+#line 2 "defer-modifier-registration.byn"
+    (void)byn_cov[5]++;
 #line 3 "defer-modifier-registration.byn"
     (void)byn_cov[0]++;
 #line 3 "defer-modifier-registration.byn"
@@ -116,7 +118,7 @@ void byn_main__f(void) {
         (void)byn_print(((byn_builtin_Stream)0), BYN_STR("cleanup", 7));
     }
 }
-#line 120 "main.c"
+#line 122 "main.c"
 
 void byn_main__main(void) {
 #line 8 "defer-modifier-registration.byn"
@@ -124,7 +126,7 @@ void byn_main__main(void) {
 #line 8 "defer-modifier-registration.byn"
     (void)byn_main__f();
 }
-#line 128 "main.c"
+#line 130 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

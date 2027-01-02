@@ -92,7 +92,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[17];
+static uint64_t byn_cov[20];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -175,6 +175,8 @@ bynt_list_str byn_main__everyone(bynt_span_str p_names) {
     int64_t t3 = {0};
     bynt_list_str t4 = {0};
     bynt_list_str t5 = {0};
+#line 7 "loop-item-ledger.byn"
+    (void)byn_cov[17]++;
 #line 8 "loop-item-ledger.byn"
     (void)byn_cov[0]++;
 #line 8 "loop-item-ledger.byn"
@@ -218,15 +220,17 @@ break_1:;
 #line 8 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_all);
 }
-#line 222 "main.c"
+#line 224 "main.c"
 
 void byn_main__credit(byn_str p_name, bynt_list_str* p_totals) {
+#line 15 "loop-item-ledger.byn"
+    (void)byn_cov[18]++;
 #line 16 "loop-item-ledger.byn"
     (void)byn_cov[4]++;
 #line 16 "loop-item-ledger.byn"
     (void)bynh_add_list_str(&(*p_totals), p_name);
 }
-#line 230 "main.c"
+#line 234 "main.c"
 
 bynt_list_str byn_main__names(bynt_span_main__Expense p_expenses) {
     bynt_list_str l0_totals = {0};
@@ -239,6 +243,8 @@ bynt_list_str byn_main__names(bynt_span_main__Expense p_expenses) {
     int64_t t7 = {0};
     bynt_list_str t8 = {0};
     bynt_list_str t9 = {0};
+#line 19 "loop-item-ledger.byn"
+    (void)byn_cov[19]++;
 #line 20 "loop-item-ledger.byn"
     (void)byn_cov[5]++;
 #line 20 "loop-item-ledger.byn"
@@ -306,7 +312,7 @@ break_1:;
 #line 20 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_totals);
 }
-#line 310 "main.c"
+#line 316 "main.c"
 
 void byn_main__main(void) {
     bynt_list_str l0_ps = {0};
@@ -373,7 +379,7 @@ break_1:;
 #line 29 "loop-item-ledger.byn"
     bynh_rel_list_str(&l0_ps);
 }
-#line 377 "main.c"
+#line 383 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

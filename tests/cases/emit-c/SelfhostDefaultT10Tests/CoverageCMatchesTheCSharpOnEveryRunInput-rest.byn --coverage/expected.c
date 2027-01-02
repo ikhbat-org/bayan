@@ -82,7 +82,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[9];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -135,6 +135,8 @@ int64_t byn_main__total(bynt_span_i64 p_xs, int64_t p_scale) {
     int64_t l1_x = {0};
     bynt_span_i64 t2 = {0};
     int64_t t3 = {0};
+#line 3 "rest.byn"
+    (void)byn_cov[8]++;
 #line 4 "rest.byn"
     (void)byn_cov[0]++;
 #line 4 "rest.byn"
@@ -168,7 +170,7 @@ break_1:;
 #line 8 "rest.byn"
     return byn_mul_i64(l0_sum, p_scale, byn_file_0, 8);
 }
-#line 172 "main.c"
+#line 174 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_more = {0};
@@ -240,7 +242,7 @@ void byn_main__main(void) {
 #line 11 "rest.byn"
     bynh_rel_list_i64(&l0_more);
 }
-#line 244 "main.c"
+#line 246 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

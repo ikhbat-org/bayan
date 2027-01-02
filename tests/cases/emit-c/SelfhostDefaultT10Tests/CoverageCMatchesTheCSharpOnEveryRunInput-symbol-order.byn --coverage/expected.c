@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[15];
+static uint64_t byn_cov[17];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -100,6 +100,8 @@ void byn_main__main(void);
 byn_sym byn_main__read(byn_str p_text) {
     byn_writer l0_buf = {0};
     byn_sym t1 = {0};
+#line 2 "symbol-order.byn"
+    (void)byn_cov[15]++;
 #line 3 "symbol-order.byn"
     (void)byn_cov[0]++;
 #line 3 "symbol-order.byn"
@@ -119,7 +121,7 @@ byn_sym byn_main__read(byn_str p_text) {
 #line 3 "symbol-order.byn"
     byn_strbuf_release(&l0_buf);
 }
-#line 123 "main.c"
+#line 125 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_x = {0};
@@ -131,6 +133,8 @@ void byn_main__main(void) {
     byn_sym l6_d = {0};
     byn_sym l7_c = {0};
     byn_str t8 = {0};
+#line 8 "symbol-order.byn"
+    (void)byn_cov[16]++;
 #line 10 "symbol-order.byn"
     (void)byn_cov[3]++;
 #line 10 "symbol-order.byn"
@@ -233,7 +237,7 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 237 "main.c"
+#line 241 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

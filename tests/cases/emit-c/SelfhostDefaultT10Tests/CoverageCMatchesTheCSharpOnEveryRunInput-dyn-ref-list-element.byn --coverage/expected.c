@@ -81,7 +81,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -145,6 +145,8 @@ static void bynh_rel_list_main__S(bynt_list_main__S* p) {
 
 void byn_main__show(byn_dyn_main__IThing p_d) {
 #line 11 "dyn-ref-list-element.byn"
+    (void)byn_cov[9]++;
+#line 11 "dyn-ref-list-element.byn"
     {
         uint8_t wb[256];
         byn_writer wv = {wb, 256, 0, ((byn_builtin_Stream)0) == 1 ? BYN_WRITE_STDERR : BYN_WRITE_STDOUT, byn_file_0, 11};
@@ -153,12 +155,14 @@ void byn_main__show(byn_dyn_main__IThing p_d) {
         byn_w_println(w);
     }
 }
-#line 157 "main.c"
+#line 159 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__S l0_xs = {0};
     byn_dyn_main__IThing l1_d = {0};
     byn_dyn_main__IThing l2_e = {0};
+#line 13 "dyn-ref-list-element.byn"
+    (void)byn_cov[10]++;
 #line 14 "dyn-ref-list-element.byn"
     (void)byn_cov[0]++;
 #line 14 "dyn-ref-list-element.byn"
@@ -210,13 +214,15 @@ void byn_main__main(void) {
 #line 14 "dyn-ref-list-element.byn"
     bynh_rel_list_main__S(&l0_xs);
 }
-#line 214 "main.c"
+#line 218 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-list-element.byn"
+    (void)byn_cov[11]++;
+#line 8 "dyn-ref-list-element.byn"
     return (*self).n;
 }
-#line 220 "main.c"
+#line 226 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

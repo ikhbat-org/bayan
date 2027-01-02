@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -99,6 +99,8 @@ int64_t byn_main__Countdown__get_current(bynt_main__Countdown* self);
 
 
 bynt_main__Countdown byn_main__from(int64_t p_n) {
+#line 14 "for-enumerator-rvalue.byn"
+    (void)byn_cov[8]++;
 #line 15 "for-enumerator-rvalue.byn"
     (void)byn_cov[0]++;
 #line 15 "for-enumerator-rvalue.byn"
@@ -115,13 +117,15 @@ bynt_main__Countdown byn_main__from(int64_t p_n) {
 #line 16 "for-enumerator-rvalue.byn"
     return ((bynt_main__Countdown){p_n});
 }
-#line 119 "main.c"
+#line 121 "main.c"
 
 void byn_main__main(void) {
     int64_t l0_n = {0};
     bynt_main__Countdown l1_enumerator_0 = {0};
     int64_t l2_n = {0};
     bynt_main__Countdown l3_enumerator_2 = {0};
+#line 19 "for-enumerator-rvalue.byn"
+    (void)byn_cov[9]++;
 #line 20 "for-enumerator-rvalue.byn"
     (void)byn_cov[2]++;
 #line 20 "for-enumerator-rvalue.byn"
@@ -177,9 +181,11 @@ break_1:;
     }
 break_3:;
 }
-#line 181 "main.c"
+#line 185 "main.c"
 
 bool byn_main__Countdown__moveNext(bynt_main__Countdown* self) {
+#line 6 "for-enumerator-rvalue.byn"
+    (void)byn_cov[10]++;
 #line 7 "for-enumerator-rvalue.byn"
     (void)byn_cov[6]++;
 #line 7 "for-enumerator-rvalue.byn"
@@ -189,13 +195,15 @@ bool byn_main__Countdown__moveNext(bynt_main__Countdown* self) {
 #line 8 "for-enumerator-rvalue.byn"
     return ((*self).left >= INT64_C(0));
 }
-#line 193 "main.c"
+#line 199 "main.c"
 
 int64_t byn_main__Countdown__get_current(bynt_main__Countdown* self) {
 #line 11 "for-enumerator-rvalue.byn"
+    (void)byn_cov[11]++;
+#line 11 "for-enumerator-rvalue.byn"
     return (*self).left;
 }
-#line 199 "main.c"
+#line 207 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

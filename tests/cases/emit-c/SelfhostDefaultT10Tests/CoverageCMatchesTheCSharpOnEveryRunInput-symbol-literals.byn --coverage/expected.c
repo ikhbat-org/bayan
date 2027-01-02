@@ -112,7 +112,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[21];
+static uint64_t byn_cov[24];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -201,17 +201,21 @@ static void bynh_rel_list_sym(bynt_list_sym* p) {
 
 byn_sym byn_main__same(byn_sym p_a) {
 #line 7 "symbol-literals.byn"
+    (void)byn_cov[21]++;
+#line 7 "symbol-literals.byn"
     return p_a;
 }
-#line 207 "main.c"
+#line 209 "main.c"
 
 byn_sym byn_main__keyword(void) {
+#line 9 "symbol-literals.byn"
+    (void)byn_cov[22]++;
 #line 10 "symbol-literals.byn"
     (void)byn_cov[0]++;
 #line 10 "symbol-literals.byn"
     return ((byn_sym){5});
 }
-#line 215 "main.c"
+#line 219 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_typed = {0};
@@ -229,6 +233,8 @@ void byn_main__main(void) {
     int64_t t12 = {0};
     byn_sym l13_key = {0};
     int32_t l14_value = {0};
+#line 13 "symbol-literals.byn"
+    (void)byn_cov[23]++;
 #line 14 "symbol-literals.byn"
     (void)byn_cov[1]++;
 #line 14 "symbol-literals.byn"
@@ -398,7 +404,7 @@ break_1:;
 #line 19 "symbol-literals.byn"
     bynh_rel_list_sym(&l5_names);
 }
-#line 402 "main.c"
+#line 408 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

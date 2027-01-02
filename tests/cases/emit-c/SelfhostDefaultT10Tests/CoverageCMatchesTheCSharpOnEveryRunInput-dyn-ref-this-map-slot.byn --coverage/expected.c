@@ -85,7 +85,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[4];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -167,6 +167,8 @@ void byn_main__main(void) {
     bynt_main__Bag l0_b = {0};
     bynt_main__S t1 = {0};
     byn_dyn_main__IThing l2_d = {0};
+#line 17 "dyn-ref-this-map-slot.byn"
+    (void)byn_cov[4]++;
 #line 18 "dyn-ref-this-map-slot.byn"
     (void)byn_cov[0]++;
 #line 18 "dyn-ref-this-map-slot.byn"
@@ -194,19 +196,23 @@ void byn_main__main(void) {
 #line 18 "dyn-ref-this-map-slot.byn"
     bynh_rel_main__Bag(&l0_b);
 }
-#line 198 "main.c"
+#line 200 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 8 "dyn-ref-this-map-slot.byn"
+    (void)byn_cov[5]++;
+#line 8 "dyn-ref-this-map-slot.byn"
     return (*self).n;
 }
-#line 204 "main.c"
+#line 208 "main.c"
 
 byn_dyn_main__IThing byn_main__Bag__entry(bynt_main__Bag* self, int64_t p_k) {
 #line 14 "dyn-ref-this-map-slot.byn"
+    (void)byn_cov[6]++;
+#line 14 "dyn-ref-this-map-slot.byn"
     return ((byn_dyn_main__IThing){&(*bynh_slot_map_i64_main__S(&(*self).items, p_k, ((bynt_main__S){INT64_C(0)}))), &bynh_vtab_main__S_main__IThing});
 }
-#line 210 "main.c"
+#line 216 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

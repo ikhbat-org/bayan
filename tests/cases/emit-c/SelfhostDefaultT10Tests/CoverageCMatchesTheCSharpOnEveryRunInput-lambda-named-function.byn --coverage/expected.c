@@ -94,7 +94,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[19];
+static uint64_t byn_cov[27];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -159,11 +159,15 @@ static void bynh_fnthunk_byn_main__greet(void* env, byn_str a0) {
 
 bool byn_main__isBig(int64_t p_x) {
 #line 1 "lambda-named-function.byn"
+    (void)byn_cov[19]++;
+#line 1 "lambda-named-function.byn"
     return (p_x > INT64_C(2));
 }
-#line 165 "main.c"
+#line 167 "main.c"
 
 int64_t byn_main__clamp(int64_t p_x, int64_t p_max) {
+#line 3 "lambda-named-function.byn"
+    (void)byn_cov[20]++;
 #line 4 "lambda-named-function.byn"
     (void)byn_cov[0]++;
 #line 4 "lambda-named-function.byn"
@@ -178,10 +182,12 @@ int64_t byn_main__clamp(int64_t p_x, int64_t p_max) {
 #line 7 "lambda-named-function.byn"
     return p_x;
 }
-#line 182 "main.c"
+#line 186 "main.c"
 
 byn_str byn_main__shout(byn_str p_s) {
     byn_writer t0 = {0};
+#line 10 "lambda-named-function.byn"
+    (void)byn_cov[21]++;
 #line 10 "lambda-named-function.byn"
     t0 = byn_strbuf_temp(byn_context);
 #line 10 "lambda-named-function.byn"
@@ -195,9 +201,11 @@ byn_str byn_main__shout(byn_str p_s) {
 #line 10 "lambda-named-function.byn"
     return byn_strbuf_text(t0);
 }
-#line 199 "main.c"
+#line 205 "main.c"
 
 void byn_main__greet(byn_str p_name) {
+#line 12 "lambda-named-function.byn"
+    (void)byn_cov[22]++;
 #line 13 "lambda-named-function.byn"
     (void)byn_cov[5]++;
 #line 13 "lambda-named-function.byn"
@@ -210,21 +218,27 @@ void byn_main__greet(byn_str p_name) {
         byn_w_println(w);
     }
 }
-#line 214 "main.c"
+#line 222 "main.c"
 
 bool byn_main__keep(int64_t p_x, bynt_fn1_i64_bool p_p) {
 #line 16 "lambda-named-function.byn"
+    (void)byn_cov[23]++;
+#line 16 "lambda-named-function.byn"
     return p_p.fn(p_p.env, p_x);
 }
-#line 220 "main.c"
+#line 230 "main.c"
 
 byn_str byn_main__hooked(byn_str p_s, bynt_fn1_str_str p_hook) {
 #line 18 "lambda-named-function.byn"
+    (void)byn_cov[24]++;
+#line 18 "lambda-named-function.byn"
     return p_hook.fn(p_hook.env, p_s);
 }
-#line 226 "main.c"
+#line 238 "main.c"
 
 void byn_main__each(byn_str p_a, byn_str p_b, bynt_fn1_str_void p_act) {
+#line 20 "lambda-named-function.byn"
+    (void)byn_cov[25]++;
 #line 21 "lambda-named-function.byn"
     (void)byn_cov[6]++;
 #line 21 "lambda-named-function.byn"
@@ -234,7 +248,7 @@ void byn_main__each(byn_str p_a, byn_str p_b, bynt_fn1_str_void p_act) {
 #line 22 "lambda-named-function.byn"
     (void)p_act.fn(p_act.env, p_b);
 }
-#line 238 "main.c"
+#line 252 "main.c"
 
 void byn_main__main(void) {
     bynt_fn1_i64_bool l0_f = {0};
@@ -244,6 +258,8 @@ void byn_main__main(void) {
     bool t4 = {0};
     bynt_fn1u1_str_alloc_str l5_h = {0};
     bynt_fn1u1_str_console_void l6_say = {0};
+#line 25 "lambda-named-function.byn"
+    (void)byn_cov[26]++;
 #line 26 "lambda-named-function.byn"
     (void)byn_cov[8]++;
 #line 26 "lambda-named-function.byn"
@@ -319,7 +335,7 @@ void byn_main__main(void) {
 #line 36 "lambda-named-function.byn"
     (void)l6_say.fn(l6_say.env, BYN_STR("cy", 2));
 }
-#line 323 "main.c"
+#line 339 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[4];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -105,13 +105,17 @@ int32_t byn_main__main__lambda1(void* env, int32_t p_x);
 
 int32_t byn_main__apply(int32_t p_x, bynt_fn1_i32_i32 p_f) {
 #line 1 "lambda-capture-no-alloc.byn"
+    (void)byn_cov[2]++;
+#line 1 "lambda-capture-no-alloc.byn"
     return p_f.fn(p_f.env, p_x);
 }
-#line 111 "main.c"
+#line 113 "main.c"
 
 void byn_main__main(void) {
     int32_t l0_base = {0};
     bynt_tup1_i32 t1 = {0};
+#line 3 "lambda-capture-no-alloc.byn"
+    (void)byn_cov[3]++;
 #line 4 "lambda-capture-no-alloc.byn"
     (void)byn_cov[0]++;
 #line 4 "lambda-capture-no-alloc.byn"
@@ -129,13 +133,13 @@ void byn_main__main(void) {
         byn_w_println(w);
     }
 }
-#line 133 "main.c"
+#line 137 "main.c"
 
 int32_t byn_main__main__lambda1(void* env, int32_t p_x) {
 #line 5 "lambda-capture-no-alloc.byn"
     return byn_add_i32(p_x, ((bynt_tup1_i32*)env)->item1, byn_file_0, 5);
 }
-#line 139 "main.c"
+#line 143 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

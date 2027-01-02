@@ -71,7 +71,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[15];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -135,27 +135,35 @@ static void bynh_rel_list_i64(bynt_list_i64* p) {
 
 int64_t byn_main__sum(int64_t p_a, bynt_list_i64* p_xs) {
 #line 2 "ref-and-value-element-copy.byn"
+    (void)byn_cov[11]++;
+#line 2 "ref-and-value-element-copy.byn"
     return byn_add_i64(p_a, (*p_xs).len, byn_file_0, 2);
 }
-#line 141 "main.c"
+#line 143 "main.c"
 
 int64_t byn_main__sumArr(int64_t p_a, bynt_arr2_i64* p_xs) {
 #line 3 "ref-and-value-element-copy.byn"
+    (void)byn_cov[12]++;
+#line 3 "ref-and-value-element-copy.byn"
     return byn_add_i64(p_a, (*bynh_at_arr2_i64(&(*p_xs), (int64_t)INT64_C(1), false, byn_file_0, 3)), byn_file_0, 3);
 }
-#line 147 "main.c"
+#line 151 "main.c"
 
 void byn_main__add(int64_t p_a, int64_t* p_b) {
+#line 4 "ref-and-value-element-copy.byn"
+    (void)byn_cov[13]++;
 #line 4 "ref-and-value-element-copy.byn"
     (void)byn_cov[0]++;
 #line 4 "ref-and-value-element-copy.byn"
     (*p_b) = byn_add_i64((*p_b), p_a, byn_file_0, 4);
 }
-#line 155 "main.c"
+#line 161 "main.c"
 
 void byn_main__main(void) {
     bynt_list_i64 l0_xs = {0};
     bynt_arr2_i64 l1_ys = {0};
+#line 6 "ref-and-value-element-copy.byn"
+    (void)byn_cov[14]++;
 #line 7 "ref-and-value-element-copy.byn"
     (void)byn_cov[1]++;
 #line 7 "ref-and-value-element-copy.byn"
@@ -223,7 +231,7 @@ void byn_main__main(void) {
 #line 7 "ref-and-value-element-copy.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 227 "main.c"
+#line 235 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

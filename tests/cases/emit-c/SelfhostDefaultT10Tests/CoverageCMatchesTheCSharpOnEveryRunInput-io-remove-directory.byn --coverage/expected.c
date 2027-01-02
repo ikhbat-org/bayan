@@ -69,7 +69,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[83];
+static uint64_t byn_cov[84];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -116,6 +116,8 @@ byn_err byn_main__main(void) {
     byn_err t6 = {0};
     byn_err t7 = {0};
     byn_err t8 = {0};
+#line 2 "io-remove-directory.byn"
+    (void)byn_cov[83]++;
 #line 3 "io-remove-directory.byn"
     (void)byn_cov[0]++;
 #line 3 "io-remove-directory.byn"
@@ -554,7 +556,7 @@ byn_err byn_main__main(void) {
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("done", 4));
     return (byn_err){0};
 }
-#line 558 "main.c"
+#line 560 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -81,7 +81,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[12];
+static uint64_t byn_cov[15];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -146,6 +146,8 @@ int64_t byn_main__totalDyn(bynt_list_main__Sq p_xs) {
     bynt_main__Sq t4 = {0};
     int64_t t5 = {0};
     int64_t t6 = {0};
+#line 19 "for-dyn-ref-list.byn"
+    (void)byn_cov[12]++;
 #line 20 "for-dyn-ref-list.byn"
     (void)byn_cov[0]++;
 #line 20 "for-dyn-ref-list.byn"
@@ -185,7 +187,7 @@ break_1:;
 #line 24 "for-dyn-ref-list.byn"
     return l0_sum;
 }
-#line 189 "main.c"
+#line 191 "main.c"
 
 void byn_main__main(void) {
     bynt_list_main__Sq l0_xs = {0};
@@ -219,13 +221,15 @@ void byn_main__main(void) {
 #line 27 "for-dyn-ref-list.byn"
     bynh_rel_list_main__Sq(&l0_xs);
 }
-#line 223 "main.c"
+#line 225 "main.c"
 
 int64_t byn_main__Sq__area(bynt_main__Sq* self) {
 #line 8 "for-dyn-ref-list.byn"
+    (void)byn_cov[13]++;
+#line 8 "for-dyn-ref-list.byn"
     return byn_mul_i64((*self).s, (*self).s, byn_file_0, 8);
 }
-#line 229 "main.c"
+#line 233 "main.c"
 
 int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs) {
     int64_t l0_sum = {0};
@@ -234,6 +238,8 @@ int64_t byn_main__total__main__Sq(bynt_list_main__Sq p_xs) {
     int64_t t3 = {0};
     int64_t t4 = {0};
     int64_t t5 = {0};
+#line 11 "for-dyn-ref-list.byn"
+    (void)byn_cov[14]++;
 #line 12 "for-dyn-ref-list.byn"
     (void)byn_cov[8]++;
 #line 12 "for-dyn-ref-list.byn"
@@ -271,7 +277,7 @@ break_1:;
 #line 16 "for-dyn-ref-list.byn"
     return l0_sum;
 }
-#line 275 "main.c"
+#line 281 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

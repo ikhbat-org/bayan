@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[1];
+static uint64_t byn_cov[2];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -91,12 +91,14 @@ void byn_main__main(void);
 
 
 void byn_main__main(void) {
+#line 10 "interface-bare-fails-member.byn"
+    (void)byn_cov[1]++;
 #line 11 "interface-bare-fails-member.byn"
     (void)byn_cov[0]++;
 #line 11 "interface-bare-fails-member.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("ok", 2));
 }
-#line 100 "main.c"
+#line 102 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

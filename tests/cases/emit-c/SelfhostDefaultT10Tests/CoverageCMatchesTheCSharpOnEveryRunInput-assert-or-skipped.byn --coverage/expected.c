@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[11];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -92,6 +92,8 @@ void byn_main__main(void);
 
 
 int64_t byn_main__bump(int64_t* p_n) {
+#line 1 "assert-or-skipped.byn"
+    (void)byn_cov[11]++;
 #line 2 "assert-or-skipped.byn"
     (void)byn_cov[0]++;
 #line 2 "assert-or-skipped.byn"
@@ -101,7 +103,7 @@ int64_t byn_main__bump(int64_t* p_n) {
 #line 3 "assert-or-skipped.byn"
     return (*p_n);
 }
-#line 105 "main.c"
+#line 107 "main.c"
 
 void byn_main__main(void) {
     int64_t l0_a = {0};
@@ -250,7 +252,7 @@ void byn_main__main(void) {
         }
     }
 }
-#line 254 "main.c"
+#line 256 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

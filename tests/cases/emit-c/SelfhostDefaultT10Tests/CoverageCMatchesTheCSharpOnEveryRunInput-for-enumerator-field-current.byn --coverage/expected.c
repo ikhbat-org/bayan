@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[6];
+static uint64_t byn_cov[7];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -132,6 +132,8 @@ break_1:;
 #line 133 "main.c"
 
 bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
+#line 6 "for-enumerator-field-current.byn"
+    (void)byn_cov[6]++;
 #line 7 "for-enumerator-field-current.byn"
     (void)byn_cov[3]++;
 #line 7 "for-enumerator-field-current.byn"
@@ -145,7 +147,7 @@ bool byn_main__Ints__moveNext(bynt_main__Ints* self) {
 #line 9 "for-enumerator-field-current.byn"
     return ((*self).at < INT64_C(3));
 }
-#line 149 "main.c"
+#line 151 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

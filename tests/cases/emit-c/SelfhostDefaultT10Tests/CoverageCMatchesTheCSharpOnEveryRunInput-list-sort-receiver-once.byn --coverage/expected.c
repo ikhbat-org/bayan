@@ -74,7 +74,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -161,6 +161,8 @@ static void bynh_rel_list_list_i64(bynt_list_list_i64* p) {
 }
 
 int64_t byn_main__pick(void) {
+#line 1 "list-sort-receiver-once.byn"
+    (void)byn_cov[9]++;
 #line 2 "list-sort-receiver-once.byn"
     (void)byn_cov[0]++;
 #line 2 "list-sort-receiver-once.byn"
@@ -170,7 +172,7 @@ int64_t byn_main__pick(void) {
 #line 3 "list-sort-receiver-once.byn"
     return INT64_C(0);
 }
-#line 174 "main.c"
+#line 176 "main.c"
 
 void byn_main__main(void) {
     bynt_list_list_i64 l0_ls = {0};
@@ -220,7 +222,7 @@ void byn_main__main(void) {
 #line 6 "list-sort-receiver-once.byn"
     bynh_rel_list_list_i64(&l0_ls);
 }
-#line 224 "main.c"
+#line 226 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

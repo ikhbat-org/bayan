@@ -78,7 +78,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[8];
+static uint64_t byn_cov[13];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -123,12 +123,16 @@ static int64_t bynh_vt_main__S_main__IThing_get(void* self) {
 
 byn_dyn_main__IThing byn_main__take(bynt_main__Box* p_b) {
 #line 23 "dyn-ref-this-region.byn"
+    (void)byn_cov[8]++;
+#line 23 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*p_b).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 129 "main.c"
+#line 131 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
+#line 24 "dyn-ref-this-region.byn"
+    (void)byn_cov[9]++;
 #line 25 "dyn-ref-this-region.byn"
     (void)byn_cov[0]++;
 #line 25 "dyn-ref-this-region.byn"
@@ -138,25 +142,31 @@ void byn_main__main(void) {
 #line 26 "dyn-ref-this-region.byn"
     (void)byn_main__Box__run(&l0_b);
 }
-#line 142 "main.c"
+#line 146 "main.c"
 
 int64_t byn_main__S__get(bynt_main__S* self) {
 #line 5 "dyn-ref-this-region.byn"
+    (void)byn_cov[10]++;
+#line 5 "dyn-ref-this-region.byn"
     return (*self).n;
 }
-#line 148 "main.c"
+#line 154 "main.c"
 
 byn_dyn_main__IThing byn_main__Box__pick(bynt_main__Box* self) {
 #line 9 "dyn-ref-this-region.byn"
+    (void)byn_cov[11]++;
+#line 9 "dyn-ref-this-region.byn"
     return ((byn_dyn_main__IThing){&(*self).inner, &bynh_vtab_main__S_main__IThing});
 }
-#line 154 "main.c"
+#line 162 "main.c"
 
 void byn_main__Box__run(bynt_main__Box* self) {
     bynt_main__S l0_other = {0};
     byn_dyn_main__IThing l1_late = {0};
     byn_dyn_main__IThing t2 = {0};
     byn_dyn_main__IThing t3 = {0};
+#line 10 "dyn-ref-this-region.byn"
+    (void)byn_cov[12]++;
 #line 11 "dyn-ref-this-region.byn"
     (void)byn_cov[2]++;
 #line 11 "dyn-ref-this-region.byn"
@@ -198,7 +208,7 @@ void byn_main__Box__run(bynt_main__Box* self) {
         byn_w_println(w);
     }
 }
-#line 202 "main.c"
+#line 212 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -88,7 +88,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[5];
+static uint64_t byn_cov[6];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -251,6 +251,8 @@ void byn_main__main(void) {
 #line 252 "main.c"
 
 void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
+#line 19 "format-debug-struct.byn"
+    (void)byn_cov[5]++;
 #line 20 "format-debug-struct.byn"
     (void)byn_cov[4]++;
 #line 20 "format-debug-struct.byn"
@@ -265,7 +267,7 @@ void byn_main__Point__formatInto(bynt_main__Point* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 269 "main.c"
+#line 271 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

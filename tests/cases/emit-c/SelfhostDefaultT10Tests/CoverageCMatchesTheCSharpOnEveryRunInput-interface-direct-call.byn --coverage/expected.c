@@ -64,7 +64,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[2];
+static uint64_t byn_cov[5];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -130,21 +130,27 @@ void byn_main__main(void) {
 
 int64_t byn_main__Rect__area(bynt_main__Rect* self) {
 #line 11 "interface-direct-call.byn"
+    (void)byn_cov[2]++;
+#line 11 "interface-direct-call.byn"
     return byn_mul_i64((*self).w, (*self).h, byn_file_0, 11);
 }
-#line 136 "main.c"
+#line 138 "main.c"
 
 byn_str byn_main__Rect__get_name(bynt_main__Rect* self) {
 #line 13 "interface-direct-call.byn"
+    (void)byn_cov[3]++;
+#line 13 "interface-direct-call.byn"
     return BYN_STR("rect", 4);
 }
-#line 142 "main.c"
+#line 146 "main.c"
 
 int64_t byn_main__Rect__times(bynt_main__Rect* self, int64_t p_by) {
 #line 15 "interface-direct-call.byn"
+    (void)byn_cov[4]++;
+#line 15 "interface-direct-call.byn"
     return byn_mul_i64(byn_main__Rect__area(&(*self)), p_by, byn_file_0, 15);
 }
-#line 148 "main.c"
+#line 154 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

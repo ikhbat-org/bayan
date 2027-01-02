@@ -72,7 +72,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[20];
+static uint64_t byn_cov[22];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -136,6 +136,8 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n) {
     bynt_list_i64 l0_a = {0};
     bynt_list_i64 t1 = {0};
     bynt_opt_list_i64 t2 = {0};
+#line 2 "move-narrowed.byn"
+    (void)byn_cov[20]++;
 #line 3 "move-narrowed.byn"
     (void)byn_cov[0]++;
 #line 3 "move-narrowed.byn"
@@ -172,7 +174,7 @@ bynt_opt_list_i64 byn_main__make(int64_t p_n) {
 #line 4 "move-narrowed.byn"
     bynh_rel_list_i64(&l0_a);
 }
-#line 176 "main.c"
+#line 178 "main.c"
 
 void byn_main__main(void) {
     bynt_opt_list_i64 l0_b = {0};
@@ -181,6 +183,8 @@ void byn_main__main(void) {
     bynt_opt_list_i64 l3_d = {0};
     bynt_opt_list_i64 t4 = {0};
     bynt_list_i64 l5_l = {0};
+#line 10 "move-narrowed.byn"
+    (void)byn_cov[21]++;
 #line 11 "move-narrowed.byn"
     (void)byn_cov[8]++;
 #line 11 "move-narrowed.byn"
@@ -256,7 +260,7 @@ void byn_main__main(void) {
 #line 11 "move-narrowed.byn"
     bynh_rel_opt_list_i64(&l0_b);
 }
-#line 260 "main.c"
+#line 264 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

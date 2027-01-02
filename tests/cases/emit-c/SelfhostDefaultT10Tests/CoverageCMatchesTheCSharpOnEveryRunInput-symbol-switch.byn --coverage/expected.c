@@ -65,7 +65,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[10];
+static uint64_t byn_cov[12];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -99,6 +99,8 @@ void byn_main__main(void);
 
 
 void byn_main__pick(byn_sym p_s) {
+#line 2 "symbol-switch.byn"
+    (void)byn_cov[10]++;
 #line 3 "symbol-switch.byn"
     (void)byn_cov[0]++;
 #line 4 "symbol-switch.byn"
@@ -130,10 +132,12 @@ void byn_main__pick(byn_sym p_s) {
     }
 switch_end_1:;
 }
-#line 134 "main.c"
+#line 136 "main.c"
 
 void byn_main__main(void) {
     byn_sym l0_s = {0};
+#line 10 "symbol-switch.byn"
+    (void)byn_cov[11]++;
 #line 11 "symbol-switch.byn"
     (void)byn_cov[4]++;
 #line 11 "symbol-switch.byn"
@@ -173,7 +177,7 @@ switch_end_1:;
 #line 17 "symbol-switch.byn"
     (void)byn_main__pick(((byn_sym){3}));
 }
-#line 177 "main.c"
+#line 181 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -63,7 +63,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[16];
+static uint64_t byn_cov[18];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -171,6 +171,8 @@ void byn_main__main(void) {
 #line 172 "main.c"
 
 void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
+#line 4 "format-into-both-forms.byn"
+    (void)byn_cov[16]++;
 #line 5 "format-into-both-forms.byn"
     (void)byn_cov[6]++;
 #line 5 "format-into-both-forms.byn"
@@ -183,9 +185,11 @@ void byn_main__B__formatInto(bynt_main__B* self, byn_writer* p_b) {
         byn_w_str(w, BYN_STR(")", 1));
     }
 }
-#line 187 "main.c"
+#line 189 "main.c"
 
 void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_format_spec p_spec) {
+#line 8 "format-into-both-forms.byn"
+    (void)byn_cov[17]++;
 #line 9 "format-into-both-forms.byn"
     (void)byn_cov[7]++;
 #line 9 "format-into-both-forms.byn"
@@ -234,7 +238,7 @@ void byn_main__B__formatInto__o1(bynt_main__B* self, byn_writer* p_output, byn_f
         }
     }
 }
-#line 238 "main.c"
+#line 242 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

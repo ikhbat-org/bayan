@@ -120,7 +120,7 @@ static void byn_mutant_read(void) {
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[43];
+static uint64_t byn_cov[49];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -186,6 +186,8 @@ byn_err byn_main__f(int64_t p_x, int64_t* byn_out) {
     byn_err t0 = {0};
     byn_err t1 = {0};
     byn_err t2 = {0};
+#line 15 "b.byn"
+    (void)byn_cov[43]++;
 #line 16 "b.byn"
     (void)byn_cov[0]++;
 #line 16 "b.byn"
@@ -236,7 +238,7 @@ byn_err byn_main__f(int64_t p_x, int64_t* byn_out) {
     *byn_out = (byn_mutant_is(25) ? ((int64_t){0}) : p_x);
     return (byn_err){0};
 }
-#line 240 "main.c"
+#line 242 "main.c"
 
 byn_err byn_main__g(int64_t p_x, int64_t* byn_out) {
     int64_t l0_y = {0};
@@ -247,6 +249,8 @@ byn_err byn_main__g(int64_t p_x, int64_t* byn_out) {
     int64_t t5 = {0};
     int64_t l6_w = {0};
     int64_t t7 = {0};
+#line 22 "b.byn"
+    (void)byn_cov[44]++;
 #line 23 "b.byn"
     (void)byn_cov[20]++;
 #line 23 "b.byn"
@@ -339,10 +343,12 @@ switch_end_1:;
     return (byn_err){0};
 switch_end_2:;
 }
-#line 343 "main.c"
+#line 347 "main.c"
 
 int64_t byn_main__consume(bynt_list_i64 p_xs) {
     int64_t t0 = {0};
+#line 37 "b.byn"
+    (void)byn_cov[45]++;
 #line 37 "b.byn"
     t0 = p_xs.len;
 #line 37 "b.byn"
@@ -352,7 +358,7 @@ int64_t byn_main__consume(bynt_list_i64 p_xs) {
 #line 37 "b.byn"
     bynh_rel_list_i64(&p_xs);
 }
-#line 356 "main.c"
+#line 362 "main.c"
 
 int64_t byn_main__again(void) {
     bynt_list_i64 l0_xs = {0};
@@ -360,6 +366,8 @@ int64_t byn_main__again(void) {
     bynt_list_i64 t2 = {0};
     bynt_list_i64 t3 = {0};
     int64_t t4 = {0};
+#line 39 "b.byn"
+    (void)byn_cov[46]++;
 #line 40 "b.byn"
     (void)byn_cov[35]++;
 #line 40 "b.byn"
@@ -391,13 +399,15 @@ int64_t byn_main__again(void) {
 #line 40 "b.byn"
     bynh_rel_list_i64(&l0_xs);
 }
-#line 395 "main.c"
+#line 403 "main.c"
 
 void byn_main__main(void) {
     bynt_main__Box l0_b = {0};
     int64_t l1_r = {0};
     byn_err t2 = {0};
     int64_t t3 = {0};
+#line 46 "b.byn"
+    (void)byn_cov[47]++;
 #line 47 "b.byn"
     (void)byn_cov[39]++;
 #line 47 "b.byn"
@@ -446,13 +456,15 @@ void byn_main__main(void) {
         }
     }
 }
-#line 450 "main.c"
+#line 460 "main.c"
 
 int64_t byn_main__Box__get(bynt_main__Box* self) {
 #line 12 "b.byn"
+    (void)byn_cov[48]++;
+#line 12 "b.byn"
     return (*self).value;
 }
-#line 456 "main.c"
+#line 468 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

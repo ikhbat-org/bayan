@@ -142,7 +142,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[69];
+static uint64_t byn_cov[72];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -411,15 +411,19 @@ static void bynh_rel_map_sym_main__TokenKind(bynt_map_sym_main__TokenKind* p) {
 }
 
 byn_sym byn_main__readName(byn_str p_src, int64_t p_start, int64_t p_end) {
+#line 14 "selfhost-symbol-tables.byn"
+    (void)byn_cov[69]++;
 #line 15 "selfhost-symbol-tables.byn"
     (void)byn_cov[0]++;
 #line 15 "selfhost-symbol-tables.byn"
     return byn_sym_intern(bynh_slice_str(p_src, (int64_t)p_start, 0, (int64_t)p_end, 0, false, byn_file_0, 15));
 }
-#line 420 "main.c"
+#line 422 "main.c"
 
 int32_t byn_main__resolve(byn_sym p_name, bynt_list_map_sym_i32 p_scopes) {
     int64_t l0_i = {0};
+#line 18 "selfhost-symbol-tables.byn"
+    (void)byn_cov[70]++;
 #line 19 "selfhost-symbol-tables.byn"
     (void)byn_cov[1]++;
 #line 19 "selfhost-symbol-tables.byn"
@@ -454,7 +458,7 @@ break_1:;
 #line 24 "selfhost-symbol-tables.byn"
     return ((int32_t)-1);
 }
-#line 458 "main.c"
+#line 462 "main.c"
 
 void byn_main__main(void) {
     bynt_map_sym_main__TokenKind l0_keywords = {0};
@@ -492,6 +496,8 @@ void byn_main__main(void) {
     byn_sym l32_name = {0};
     bynt_list_sym t33 = {0};
     int64_t t34 = {0};
+#line 27 "selfhost-symbol-tables.byn"
+    (void)byn_cov[71]++;
 #line 28 "selfhost-symbol-tables.byn"
     (void)byn_cov[11]++;
 #line 28 "selfhost-symbol-tables.byn"
@@ -845,7 +851,7 @@ break_9:;
 #line 28 "selfhost-symbol-tables.byn"
     bynh_rel_map_sym_main__TokenKind(&l0_keywords);
 }
-#line 849 "main.c"
+#line 855 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};

@@ -58,7 +58,7 @@ static const uint8_t byn_exit_codes[] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
 #define byn_cov_pid() ((unsigned long long)getpid())
 #endif
 
-static uint64_t byn_cov[9];
+static uint64_t byn_cov[10];
 static char* byn_cov_path;
 
 static void byn_cov_write(void) {
@@ -92,6 +92,8 @@ void byn_main__main(void);
 
 
 int64_t byn_main__pick(int64_t p_n) {
+#line 1 "if-never-return.byn"
+    (void)byn_cov[9]++;
 #line 2 "if-never-return.byn"
     (void)byn_cov[0]++;
 #line 2 "if-never-return.byn"
@@ -114,7 +116,7 @@ int64_t byn_main__pick(int64_t p_n) {
 #line 6 "if-never-return.byn"
     return p_n;
 }
-#line 118 "main.c"
+#line 120 "main.c"
 
 void byn_main__main(void) {
 #line 9 "if-never-return.byn"
@@ -142,7 +144,7 @@ void byn_main__main(void) {
 #line 11 "if-never-return.byn"
     (void)byn_print(((byn_builtin_Stream)0), BYN_STR("unreachable", 11));
 }
-#line 146 "main.c"
+#line 148 "main.c"
 
 int main(int argc, char** argv) {
     byn_err err = {0};
