@@ -1,7 +1,8 @@
 # 2027-01-02 Full-Codebase Audit (Post-0.6.0 / `dev` @ `0d2ed428ad`) — Summary & Status
 
 Status: in progress (audit complete; fixes underway on `dev` for `0.6.1`)
-Release target: `0.6.1`
+Release: 0.6.1
+Sources: src/, runtime/, tools/, docs/
 Base commit: `0d2ed428ad` (`dev`)
 Auditors: 5 parallel resumable `claude-worker` (`claude-opus-5-6`) sessions (`audit-060-frontend`, `audit-060-semantics`, `audit-060-emitter`, `audit-060-driver`, `audit-060-runtime-std`)
 
