@@ -1,0 +1,107 @@
+// mode: debug
+// Q1400 (0.6.1): `Map<string, V>` owns copies of its `string` keys (freed on remove, clear, and drop; copied on
+// `copy(to:)`) and fresh computed `string` key temporaries passed to map operations are released at statement end.
+
+string makeKey(i64 i) => $"fn-key-{i}"
+
+i64 shapeInsertOverwriteLookup() {
+    var m = Map<string, i64>()
+    var i64 sum = 0
+    for i in 0..200 {
+        let k = i % 50
+        m[$"k-{k}"] = i
+        m[makeKey(k)] = i * 2
+        let localKey = $"lk-{k}"
+        m[localKey] = (m.tryGet(at: localKey) ?? 0) + 1
+    }
+    m[""] = 7
+    sum += m[""]
+    for k in 0..50 {
+        sum += m[$"k-{k}"]
+        sum += m[makeKey(k)]
+        sum += m.tryGet(at: $"lk-{k}") ?? 0
+        sum += 1 if m.contains($"k-{k}")
+        sum += 1000 if m.contains($"missing-{k}")
+    }
+    let removedEmpty = m.remove("")
+    sum += 1 if removedEmpty
+    return sum
+}
+
+i64 shapeSlotAndNonDetached() {
+    var counts = Map<string, i64>()
+    var buckets = Map<string, List<i64>>()
+    var labels = Map<string, string>()
+    for i in 0..100 {
+        let k = i % 25
+        counts.slot(key: $"slot-{k}") += 1
+        buckets[$"bucket-{k}"] = [i, i + 1]
+        labels[$"label-{k}"] = "ok"
+    }
+    var i64 total = 0
+    for k in 0..25 {
+        total += counts[$"slot-{k}"]
+        total += buckets[$"bucket-{k}"].length
+        total += 1 if buckets.contains($"bucket-{k}")
+        total += labels[$"label-{k}"].length
+        total += 1 if labels.tryGet(at: $"label-{k}") is not null
+        total += 1000 if labels.tryGet(at: $"none-{k}") is not null
+    }
+    return total
+}
+
+i64 shapeRemoveAndClear() {
+    var m = Map<string, i64>()
+    var i64 removed = 0
+    for round in 0..5 {
+        for i in 0..40 {
+            m[$"r-{round}-{i}"] = i
+        }
+        for i in 0..40 {
+            if i % 2 == 0 && m.remove($"r-{round}-{i}") {
+                removed += 1
+            }
+        }
+        let _ = m.remove($"never-{round}")
+        m.clear()
+    }
+    let tag = "clear"
+    m[$"after-{tag}"] = 99
+    return removed + m[$"after-{tag}"]
+}
+
+i64 shapeCopyAndDrop() {
+    using var arena = Arena()
+    var copied = Map<string, i64>()
+    {
+        var src = Map<string, i64>()
+        for i in 0..30 {
+            src[$"c-{i}"] = i + 1
+        }
+        let _ = src.remove($"c-5")
+        copied = src.copy(to: arena)
+    }
+    // `src` is dropped; `copied` must still hold valid keys in `arena`.
+    var i64 sum = 0
+    for i in 0..30 {
+        sum += copied.tryGet(at: $"c-{i}") ?? 0
+    }
+    return sum
+}
+
+i64 shapeLiteral() {
+    var i64 sum = 0
+    for i in 0..50 {
+        let m = [$"lit-a-{i}": i, $"lit-b-{i}": i + 1]
+        sum += m[$"lit-a-{i}"] + m[$"lit-b-{i}"]
+    }
+    return sum
+}
+
+void main() {
+    print($"insert {shapeInsertOverwriteLookup()}")
+    print($"slot {shapeSlotAndNonDetached()}")
+    print($"remove {shapeRemoveAndClear()}")
+    print($"copy {shapeCopyAndDrop()}")
+    print($"literal {shapeLiteral()}")
+}

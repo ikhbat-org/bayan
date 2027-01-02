@@ -484,9 +484,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             return symbolText(ref cc, for: t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r))
         case .mapClear:
             let keys = ltree.ownsHeap(c, for: c.mapTypes[ri].key)
+            let strKey = semantics.isString(c.mapTypes[ri].key)
             let values = ltree.ownsHeap(c, for: c.mapTypes[ri].value)
             let m = t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)
-            if keys || values {
+            if keys || strKey || values {
                 let mt = cType(ref cc, from: ref c, for: rt)
                 let name = $"bynh_clear_{ldReleaseKey(cc, from: ref c, for: rt)}"
                 var sb = StrBuf()
@@ -496,6 +497,8 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 }
                 if keys {
                     sb.append($"        {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[ri].key)}(&m->keys[i]);\n")
+                } else if strKey {
+                    sb.append("        byn_release(m->h.alloc, (void*)m->keys[i].ptr);\n        m->keys[i] = (byn_str){NULL, 0};\n")
                 }
                 sb.append("    }\n    byn_map_clear(&m->h);\n}\n")
                 let _ = helper(ref cc, for: name, from: $"static void {name}({mt}* m)", as: sb.finish())
@@ -514,11 +517,12 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
             let kt = cType(ref cc, from: ref c, for: c.mapTypes[ri].key)
             let vt = cType(ref cc, from: ref c, for: c.mapTypes[ri].value)
             let name = $"bynh_copy_{key(ref c, for: rt)}"
+            let copyKeys = semantics.isString(c.mapTypes[ri].key) ? "    for (int64_t i = 0; i < r.h.len; i++) r.keys[i] = byn_str_copy(r.keys[i], a);\n" : ""
             let _ = helper(
                 ref cc,
                 for: name,
                 from: $"static {mt} {name}({mt} m, byn_alloc* a)",
-                as: $"{{\n    {mt} r;\n    byn_map_copy(&m.h, m.keys, (int64_t)sizeof({kt}), (void**)&r.keys, m.vals, (int64_t)sizeof({vt}), (void**)&r.vals, &r.h, a);\n    return r;\n}}\n",
+                as: $"{{\n    {mt} r;\n    byn_map_copy(&m.h, m.keys, (int64_t)sizeof({kt}), (void**)&r.keys, m.vals, (int64_t)sizeof({vt}), (void**)&r.vals, &r.h, a);\n{copyKeys}    return r;\n}}\n",
             )
             return $"{name}({t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: r)}, byn_arena_alloc({arg}))"
         case .mapIndex or .mapIndexSet or .mapSlot or .mapTryGet or .mapContains or .mapRemove:
@@ -528,7 +532,10 @@ public string emitBuiltin(ref CCtx cc, for ref CFunc f, from ref Ctx c, through 
                 cargs.append(t11Expr(ref cc, for: ref f, from: ref c, through: in t, at: a))
             }
             // P13 (T246): a key a slot of a map in a lock's `T` may insert is moved or relocated into `byn_general` first.
-            if member is .mapIndexSet or .mapSlot && cargs.length > 0 && t246InShared(in c, through: in t, for: r) {
+            // Q1400: a `string` key is copied into `m->h.alloc` by `bynh_slot_*` on insert.
+            if member is .mapIndexSet or .mapSlot && cargs.length > 0
+                    && !semantics.isString(c.mapTypes[ri].key)
+                    && t246InShared(in c, through: in t, for: r) {
                 cargs[0] = t246Store(ref cc, from: ref c, for: c.mapTypes[ri].key, as: cargs[0], by: args[0])
             }
             return mapMethod(

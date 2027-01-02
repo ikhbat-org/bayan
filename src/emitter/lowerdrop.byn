@@ -1698,10 +1698,23 @@ void ldMarkBuiltinArguments(ref Ctx c, through ref LCtx l, for BExpr e) uses all
 void ldMarkMemberArguments(ref Ctx c, through ref LCtx l, for BExpr e, as semantics.BuiltinMember member) uses alloc {
     return if !l.tempsOn
     let i = i64(e & 0xFFFFFFFF)
+    // Q1400: a map lookup/remove key is only read, never aliased by the returned value; a `string` key passed to
+    // `mapIndexSet`/`mapSlot` is copied into the map on insert, so a fresh computed key temporary is released either way.
+    if member is .mapIndex or .mapTryGet or .mapContains or .mapRemove {
+        if c.bBuiltinCalls[i].arguments.length > 0 {
+            ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[0])
+        }
+        return
+    }
+    if member is .mapIndexSet or .mapSlot {
+        if c.bBuiltinCalls[i].arguments.length > 0
+                && semantics.isString(semantics.exprType(in c, for: c.bBuiltinCalls[i].arguments[0])) {
+            ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[0])
+        }
+        return
+    }
     return if !ldDetached(ref c, for: c.bBuiltinCalls[i].type)
-    return if member is .listAdd
-        or .mapIndexSet
-        or .mapSlot
+    return if member == .listAdd
     let copiesItems = member is .listAppendAll or .listReplace
     for k in 0..c.bBuiltinCalls[i].arguments.length {
         ldMarkTemporary(ref c, through: ref l, for: c.bBuiltinCalls[i].arguments[k], readOnly: !copiesItems)
@@ -2260,6 +2273,14 @@ bool ldTextAllowed(Ctx c, by BNode parent, for BNode n) {
         case .interpolated or .returnStmt: return true
         case .binary: return c.bBinaries[i].op is .eq or .ne
         case .builtinCall:
+            if c.bBuiltinCalls[i].member is .mapIndexSet
+                    or .mapSlot
+                    or .mapIndex
+                    or .mapTryGet
+                    or .mapContains
+                    or .mapRemove {
+                return c.bBuiltinCalls[i].arguments.length > 0 && c.bBuiltinCalls[i].arguments[0] == n
+            }
             return c.bBuiltinCalls[i].member is .stringLength
                 or .stringEquals
                 or .stringContains
