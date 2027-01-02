@@ -1181,6 +1181,7 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
                 ),
             )
             emitAssign(ref c, through: ref l, to: localExpr(ref c, at: span, for: map), as: empty)
+            let keyType = c.mapTypes[i64(type & 0xFFFFFFFF)].key
             let valueType = c.mapTypes[i64(type & 0xFFFFFFFF)].value
             var guards = List<LocalId>()
             if ldLaterLeaves(in c, for: in elements0, from: 2) {
@@ -1191,6 +1192,9 @@ BExpr lowerCollection(ref Ctx c, through ref LCtx l, for BExpr e) uses alloc {
             }
             var i64 k = 0
             while k < elements0.length {
+                if semantics.isString(keyType) {
+                    ldMarkTemporary(ref c, through: ref l, for: elements0[k])
+                }
                 var ops = List<BExpr>()
                 ops.append(elements0[k])
                 ops.append(elements0[k + 1])

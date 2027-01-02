@@ -50408,6 +50408,7 @@ file	6b802fb5a88d07d9d72b27ed0dc2e7bbca72d734	tests/cases/run/leak-shape-list-ar
 file	5e806c15eaec91d09b0d9b5ffada34669e8983d0	tests/cases/run/leak-shape-list-control.stdout
 file	0457b1926f185be96ee639b999ac4488b286fd75	tests/cases/run/leak-shape-list-receiver.stdout
 file	9b42cd41c50d82c3089a7e16f82032ecb315c9c1	tests/cases/run/leak-shape-lock-map-assign.stdout
+file	5433928cea1fd3ea7d68a89f266a380ecacfd8db	tests/cases/run/leak-shape-map-string-keys.stdout
 file	ee87183a7837a4d357a73c612e79176d0becbf62	tests/cases/run/leak-shape-map.stdout
 file	a44f2a5af5635ba76278e7323c1f9d3cecc614fb	tests/cases/run/leak-shape-moved-argument.stdout
 file	4688b5c90636628f30990e4c02e50957a51b2fb5	tests/cases/run/leak-shape-moved-receiver.stdout

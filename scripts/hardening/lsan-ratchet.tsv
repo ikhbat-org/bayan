@@ -125,7 +125,6 @@ list-remove-range	118
 list-replace	84
 list-sort	162
 map-key-symbol	17
-map-many	32000
 mutex-move-out	33
 mutex-store-survives-fiber	26
 path-combine	57

@@ -276,12 +276,14 @@ public string mapMethod(
     switch member {
         case .mapIndexSet or .mapSlot:
             // A missing key is inserted with `d`: zero for a write target, the value type's default for `slot`.
+            // Q1400: a `string` key is copied into `m->h.alloc` on insert so the map owns its key text.
             let name = $"bynh_slot_{key(ref c, for: t)}"
+            let storeKey = semantics.isString(c.mapTypes[i].key) ? "byn_str_copy(k, m->h.alloc)" : "k"
             let _ = helper(
                 ref cc,
                 for: name,
                 from: $"static {vt}* {name}({mt}* m, {kt} k, {vt} d)",
-                as: $"{{\n    if (!m->h.alloc) m->h.alloc = byn_context;\n    bool added;\n    int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof({kt}), (void**)&m->vals, (int64_t)sizeof({vt}), &k, {hash}(k), {eq}, &added);\n    if (added) {{\n        m->keys[i] = k;\n        m->vals[i] = d;\n    }}\n    return &m->vals[i];\n}}\n",
+                as: $"{{\n    if (!m->h.alloc) m->h.alloc = byn_context;\n    bool added;\n    int64_t i = byn_map_insert(&m->h, (void**)&m->keys, (int64_t)sizeof({kt}), (void**)&m->vals, (int64_t)sizeof({vt}), &k, {hash}(k), {eq}, &added);\n    if (added) {{\n        m->keys[i] = {storeKey};\n        m->vals[i] = d;\n    }}\n    return &m->vals[i];\n}}\n",
             )
             let d = member == .mapSlot ? args[1] : $"(({vt}){zeroInit(in c, for: c.mapTypes[i].value)})"
             return $"(*{name}(&{map}, {args[0]}, {d}))"
@@ -317,10 +319,12 @@ public string mapMethod(
             let name = $"bynh_remove_{ldReleaseKey(cc, from: ref c, for: t)}"
             var body = $"{{\n    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n}}\n"
             let keys = ltree.ownsHeap(c, for: c.mapTypes[i].key)
+            let strKey = semantics.isString(c.mapTypes[i].key)
             let values = ltree.ownsHeap(c, for: c.mapTypes[i].value)
-            if keys || values {
-                // Q1329 (6b): the removed entry is marked dead, then its key and value are released, as the map's
-                // drop releases its live ones (an `Owned<dyn I>` value's box, a `List` value's buffer).
+            if keys || strKey || values {
+                // Q1329 (6b), Q1400: the removed entry is marked dead, then its key and value are released, as the
+                // map's drop releases its live ones (an `Owned<dyn I>` value's box, a `List` value's buffer, or an
+                // owned `string` key copy).
                 var sb = StrBuf()
                 sb.append($"{{\n    int64_t i = byn_map_find(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n")
                 sb.append("    if (i < 0) return false;\n    m->h.dead[i] = true;\n    m->h.live--;\n")
@@ -329,6 +333,8 @@ public string mapMethod(
                 }
                 if keys {
                     sb.append($"    {ldReleaseHelper(ref cc, from: ref c, for: c.mapTypes[i].key)}(&m->keys[i]);\n")
+                } else if strKey {
+                    sb.append("    byn_release(m->h.alloc, (void*)m->keys[i].ptr);\n    m->keys[i] = (byn_str){NULL, 0};\n")
                 }
                 sb.append("    return true;\n}\n")
                 body = sb.finish()

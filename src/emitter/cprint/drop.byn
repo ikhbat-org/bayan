@@ -327,12 +327,15 @@ string ldReleaseHelper(ref CCtx cc, from ref Ctx c, for Type type) uses alloc {
         case .map:
             let entry = c.mapTypes[i]
             let keys = ltree.ownsHeap(c, for: entry.key)
+            let strKey = semantics.isString(entry.key)
             let values = ltree.ownsHeap(c, for: entry.value)
-            if keys || values {
+            if keys || strKey || values {
                 body.append("    for (int64_t k = 0; k < p->h.len; k++) {\n        if (p->h.dead[k]) continue;\n")
                 if keys {
                     let inner = ldReleaseCall(ref cc, from: ref c, for: entry.key, by: ring, at: "&p->keys[k]")
                     body.append($"        {inner};\n")
+                } else if strKey {
+                    body.append("        byn_release(p->h.alloc, (void*)p->keys[k].ptr);\n")
                 }
                 if values {
                     let inner = ldReleaseCall(ref cc, from: ref c, for: entry.value, by: ring, at: "&p->vals[k]")
