@@ -249,7 +249,7 @@ test "driver t29: an index survives its text form, and a malformed one is refuse
     assert qDeserializeIndex("") is null
     assert qDeserializeIndex("BAYAN_QIDX 1\n") is null
     assert qDeserializeIndex("BAYAN_QIDX 2\n") is null
-    for cut in [20, 40, text.length / 2, text.length - 4] {
+    for cut in [i64(20), i64(40), text.length / 2, text.length - 4] {
         assert qDeserializeIndex(text[0..cut]) is null
     }
 }
