@@ -41,10 +41,12 @@ union ReadState {
     objectValue
     objectNext
     done
+    failed(JsonError error)
 }
 
 /// A pull reader over one JSON text: `next()` gives the next token, `null` after the value and its trailing
-/// whitespace, and fails on the first byte that breaks RFC 8259.
+/// whitespace, and fails on the first byte that breaks RFC 8259 (and keeps failing with that same error on any
+/// further call).
 public struct JsonReader {
     string     text
     i64        pos       = 0
@@ -59,8 +61,21 @@ public struct JsonReader {
         return JsonReader { text: text, open: List<bool>() }
     }
 
-    /// The next token, or `null` once the value has been read and only whitespace follows it.
+    /// The next token, or `null` once the value has been read and only whitespace follows it. After an error, every
+    /// further call fails with the same error.
     public JsonToken? next(ref this) uses alloc fails JsonError {
+        if state is .failed(let err) {
+            fail err
+        }
+        return nextToken() catch switch {
+            JsonError e => {
+                state = .failed(error: e)
+                fail e
+            },
+        }
+    }
+
+    JsonToken? nextToken(ref this) uses alloc fails JsonError {
         skipSpace()
         if state is .done {
             fail .syntax(

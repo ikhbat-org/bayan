@@ -656,10 +656,19 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
     var starts = List<i64>()
     if open >= 0 {
         var depth = 0
+        var noCloseFrom = pattern.length
         var k = open
         starts.append(open)
         while k < pattern.length && close < 0 {
             let b = pattern.bytes[k]
+            if b == '[' && k < noCloseFrom {
+                let end = classEnd(pattern, at: k)
+                if end > 0 {
+                    k = end
+                    continue
+                }
+                noCloseFrom = k
+            }
             if b == '{' {
                 depth += 1
             } else if b == '}' {
@@ -687,10 +696,30 @@ void collect(string pattern, to ref List<string> found) uses fs, alloc {
     walk(pattern, from: baseOf(pattern), until: depth, through: ref seen, to: ref found)
 }
 
+/// The index just past the `]` closing the `[…]` class that opens at `open`, or -1 (the same rule as `Glob.matches`).
+i64 classEnd(string pattern, at i64 open) {
+    var i = open + 1
+    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') {
+        i += 1
+    }
+    if i < pattern.length && pattern.bytes[i] == ']' {
+        i += 1
+    }
+    while i < pattern.length {
+        if pattern.bytes[i] == ']' {
+            return i + 1
+        }
+        i += 1
+    }
+    return -1
+}
+
 /// The directory levels a walk for `pattern` descends below its base: `maxDepth` with `**` or `{`, else one more than the
 /// `/` after the base.
 i64 depthOf(string pattern) {
-    if pattern.contains("**") || pattern.contains("{") { return maxDepth }
+    if pattern.contains("**") || pattern.contains("{") {
+        return maxDepth
+    }
     return count(pattern[baseOf(pattern).length..], for: "/") + 1
 }
 
@@ -917,6 +946,42 @@ test "the walk depth counts the `/` after the base, not those in it" {
     assert depthOf("a/b/*/x/*.byn") == 3
     assert depthOf("*.byn") == 1
     assert depthOf("a/**/*.byn") == maxDepth
+}
+
+test "glob agrees with Glob.matches when `,`, `{` or `}` sits inside `[…]` within `{…}` (RS-5)" {
+    let root = Test.tempDir()
+    let d = $"{root}/d"
+    Io.createDirectory(d) catch { assert false }
+    let names = ["a,b", "a{b", "a}b", "a]b", "c", "x"]
+    var allFiles = List<string>()
+    for name in names {
+        let p = $"{d}/{name}"
+        Io.writeFile(p, "".bytes) catch { assert false }
+        allFiles.append(p)
+    }
+    let open = "{"
+    let close = "}"
+    let patterns = [
+        $"{d}/{open}a[,]b,c{close}",
+        $"{d}/{open}a[{open}]b,c{close}",
+        $"{d}/{open}a[{close}]b,c{close}",
+        $"{d}/{open}a[]{close}]b,c{close}",
+        $"{d}/{open}a[!{close}]b,c{close}",
+    ]
+    for pat in patterns {
+        var expected = List<string>()
+        for f in allFiles {
+            if Glob.matches(pat, for: f) {
+                expected.append(f)
+            }
+        }
+        let want = joined(sortedUnique(ref expected))
+        let got = joined(glob(pat))
+        assert got == want
+    }
+    assert joined(glob($"{d}/{open}a[,]b,c{close}")) == $"{d}/a,b {d}/c"
+    assert joined(glob($"{d}/{open}a[{open}]b,c{close}")) == $"{d}/a{open}b {d}/c"
+    assert joined(glob($"{d}/{open}a[{close}]b,c{close}")) == $"{d}/a{close}b {d}/c"
 }
 
 test "the found paths are sorted in O(n log n), not O(n²), when they come out of order (`{z,…,a}` alternatives)" {
@@ -1203,6 +1268,51 @@ test "encode refuses a tree nested past 128 levels" {
 )
 test "parse refuses broken text" (string input, string expected) {
     assert errorOf(input) == expected
+    // Once JsonReader fails, subsequent next() calls must keep failing with the same error (RS-7).
+    var reader = JsonReader.over(input)
+    var first = "ok"
+    while true {
+        let tok = reader.next() catch switch {
+            JsonError e => {
+                first = describe(e)
+                break
+            },
+        }
+        break if tok is null
+    }
+    assert first == expected
+    assert nextErrorOf(ref reader) == expected
+    assert nextErrorOf(ref reader) == expected
+}
+
+/// `ok`, or the error one `reader.next()` call fails with, as `describe` writes it.
+string nextErrorOf(ref JsonReader reader) uses alloc {
+    let _ = reader.next() catch switch {
+        JsonError e => return describe(e),
+    }
+    return "ok"
+}
+
+test "a reader stays failed after tooDeep and leading-zero errors (RS-7)" {
+    var r1 = JsonReader.over("01")
+    let e1 = nextErrorOf(ref r1)
+    assert e1 == "syntax leading zero in a number @0 1:1"
+    assert nextErrorOf(ref r1) == e1
+    assert nextErrorOf(ref r1) == e1
+    var r2 = JsonReader.over("[".repeated(129))
+    var d1 = "ok"
+    while true {
+        let tok = r2.next() catch switch {
+            JsonError e => {
+                d1 = describe(e)
+                break
+            },
+        }
+        break if tok is null
+    }
+    assert d1 == "tooDeep @128 1:129"
+    assert nextErrorOf(ref r2) == d1
+    assert nextErrorOf(ref r2) == d1
 }
 
 test "line and column are reported past one line" {
@@ -1275,10 +1385,12 @@ union ReadState {
     objectValue
     objectNext
     done
+    failed(JsonError error)
 }
 
 /// A pull reader over one JSON text: `next()` gives the next token, `null` after the value and its trailing
-/// whitespace, and fails on the first byte that breaks RFC 8259.
+/// whitespace, and fails on the first byte that breaks RFC 8259 (and keeps failing with that same error on any
+/// further call).
 public struct JsonReader {
     string     text
     i64        pos       = 0
@@ -1293,8 +1405,21 @@ public struct JsonReader {
         return JsonReader { text: text, open: List<bool>() }
     }
 
-    /// The next token, or `null` once the value has been read and only whitespace follows it.
+    /// The next token, or `null` once the value has been read and only whitespace follows it. After an error, every
+    /// further call fails with the same error.
     public JsonToken? next(ref this) uses alloc fails JsonError {
+        if state is .failed(let err) {
+            fail err
+        }
+        return nextToken() catch switch {
+            JsonError e => {
+                state = .failed(error: e)
+                fail e
+            },
+        }
+    }
+
+    JsonToken? nextToken(ref this) uses alloc fails JsonError {
         skipSpace()
         if state is .done {
             fail .syntax(
@@ -1794,208 +1919,85 @@ public struct Glob {
     /// alternatives nest and may hold `/`; an unclosed `{` is itself. A character is one UTF-8 code point (`é` is one,
     /// in a path and in a set); where the bytes are not well-formed UTF-8, each such byte counts as one character
     /// that equals only the same byte.
-    /// Everything it builds (each alternative, the `*` table) lives in an arena freed on return, so a caller matching
-    /// many paths (`fs.glob` walking a tree) keeps nothing per call.
+    /// Everything it builds (brace/bracket tables, the backtrack stack and visited table) lives in an arena freed on
+    /// return, so a caller matching many paths (`fs.glob` walking a tree) keeps nothing per call.
     public static bool matches(string pattern, for string path) uses alloc {
+        return false unless literalFits(pattern, for: path)
         using let arena = Arena()
         provide allocator: arena {
-            var removed = List<i64>()
-            return expandMatches(pattern, for: path, from: 0, through: ref removed)
+            return matchPattern(pattern, for: path)
         }
     }
 }
 
-/// Whether `pattern` without the byte ranges in `removed` (pairs `from, to`: the groups already expanded, each cut down to
-/// one option), with its first closed `{a,b}` group at or after `scan` (an index of `pattern`; outside any `[...]`; an
-/// unclosed `{` is skipped) replaced by each option in turn and expanded again until no group is left, matches `path`.
-/// An option is two ranges pushed on `removed` and popped after it is tried; the text is rebuilt for each step in an arena
-/// freed before the next, so memory grows with the pattern's length plus its nesting depth, not their product. A text
-/// whose leading literal text is not where `path` starts is not expanded further. The group is found in one pass, so a
-/// run of unclosed `{` costs linear time.
-bool expandMatches(string pattern, for string path, from i64 scan, through ref List<i64> removed) uses alloc {
-    let step = locate(pattern, for: path, from: scan, by: removed)
-    return step.hit if step.open < 0
-    for k in 0..step.options {
-        // Option 0's bounds come with the group, so a group of one option (nested `{{…}}`) rebuilds the text once.
-        let from = k == 0 ? step.open : delimiterOf(pattern, by: removed, for: step, at: k)
-        let to = k == 0 ? step.first : delimiterOf(pattern, by: removed, for: step, at: k + 1)
-        removed.append(step.open)
-        removed.append(from + 1)
-        removed.append(to)
-        removed.append(step.close + 1)
-        let hit = expandMatches(pattern, for: path, from: step.open, through: ref removed)
-        for _ in 0..4 {
-            let _ = removed.removeLast()
-        }
-        return true if hit
-    }
-    return false
+/// Matched `{…}` groups of a pattern, indexed by byte offset; all three lists are empty when no closed group exists.
+struct BraceTable {
+    /// For a matched `{`, `,` or `}`, the index of the group's closing `}`; -1 otherwise.
+    List<i64> groupEnd
+    /// For a matched `{`, `,` or `}`, the index of the group's opening `{`; -1 otherwise.
+    List<i64> groupOpen
+    /// For a matched `{` or `,`, the index of the next `,` of that group, or -1 for the last option.
+    List<i64> nextAlt
 }
 
-/// The first closed `{a,b}` group of a pattern, as indexes of the pattern: `open` at its `{`, `close` at its `}`, `first`
-/// at the `,` or `}` that ends its first option, `options` the number of options. `open` is -1 when there is none, and
-/// `hit` then says whether the text matched.
-struct Group {
-    i64 open
-    i64 close
-    i64 first
-    i64 options
-    bool hit
-}
-
-/// The first closed group of `pattern` without `removed`, at or after `scan`; when there is none (or the leading literal
-/// text does not fit `path`), whether that text matches `path`.
-Group locate(string pattern, for string path, from i64 scan, by List<i64> removed) uses alloc {
-    using let arena = Arena()
-    provide allocator: arena {
-        var at = List<i64>()
-        let text = kept(pattern, by: removed, to: ref at)
-        return Group { open: -1, close: -1, first: -1, options: 0, hit: false } unless literalFits(text, for: path)
-        var from = 0
-        while from < text.length && indexIn(at, at: from) < scan {
-            from += 1
-        }
-        let open = firstGroup(text, from: from)
-        if open < 0 {
-            var failed = List<bool>()
-            let hit = matchFrom(text, from: 0, for: path, at: 0, through: ref failed)
-            return Group { open: -1, close: -1, first: -1, options: 0, hit: hit }
-        }
-        let group = shapeOf(text, from: open)
-        return Group {
-            open: indexIn(at, at: open),
-            close: indexIn(at, at: group.close),
-            first: indexIn(at, at: group.first),
-            options: group.options,
-            hit: false,
-        }
-    }
-}
-
-/// The closed group whose `{` is at `open` in `text`, its fields as indexes of `text`, in one pass.
-Group shapeOf(string text, from i64 open) {
-    var depth = 0
-    var first = -1
-    var options = 1
-    var k = open
-    while k < text.length {
-        let c = text.bytes[k]
-        if c == '[' && classEnd(text, at: k) > 0 {
-            k = classEnd(text, at: k)
-            continue
-        }
-        if c == '{' {
-            depth += 1
-        } else if c == '}' {
-            depth -= 1
-        }
-        if depth == 0 || (c == ',' && depth == 1) {
-            if first < 0 { first = k }
-            if depth == 0 { return Group { open: open, close: k, first: first, options: options, hit: false } }
-            options += 1
-        }
-        k += 1
-    }
-    return Group { open: -1, close: -1, first: -1, options: 0, hit: false }
-}
-
-/// Delimiter `index` of `group` in `pattern` without `removed` (as `delimiterIn` counts them), as an index of `pattern`.
-i64 delimiterOf(string pattern, by List<i64> removed, for Group group, at i64 index) uses alloc {
-    using let arena = Arena()
-    provide allocator: arena {
-        var at = List<i64>()
-        let text = kept(pattern, by: removed, to: ref at)
-        var open = 0
-        while indexIn(at, at: open) != group.open {
-            open += 1
-        }
-        return indexIn(at, at: delimiterIn(text, from: open, at: index))
-    }
-}
-
-/// Delimiter `index` of the closed group whose `{` is at `open` in `text`: 0 is the `{`, then each `,` outside a nested
-/// group or `[...]`, then the `}`; -1 past the `}`.
-i64 delimiterIn(string text, from i64 open, at i64 index) {
-    var depth = 0
-    var n = 0
-    var k = open
-    while k < text.length {
-        let c = text.bytes[k]
-        if c == '[' && classEnd(text, at: k) > 0 {
-            k = classEnd(text, at: k)
-            continue
-        }
-        if c == '{' {
-            depth += 1
-        } else if c == '}' {
-            depth -= 1
-        }
-        if k == open || depth == 0 || (c == ',' && depth == 1) {
-            return k if n == index
-            return -1 if depth == 0
-            n += 1
-        }
-        k += 1
-    }
-    return -1
-}
-
-/// `pattern` without the byte ranges in `removed` (pairs `from, to`, which may overlap), with the index in `pattern` of
-/// each byte kept appended to `at` (nothing appended when `removed` is empty: `pattern` itself, read by `indexIn`).
-string kept(string pattern, by List<i64> removed, to ref List<i64> at) uses alloc {
-    return pattern if removed.length == 0
-    var cover = List<i64>()
-    for _ in 0..(pattern.length + 1) {
-        cover.append(0)
-    }
-    var r = 0
-    while r < removed.length {
-        cover[removed[r]] += 1
-        cover[removed[r + 1]] -= 1
-        r += 2
-    }
-    var sb = StrBuf()
-    var depth = 0
-    var run = -1
+/// Finds every closed `{a,b}` group (outside `[…]`) in one linear pass over `pattern`. An unclosed `{` (and any `,`
+/// directly inside it) stays at -1 and is matched as a literal byte.
+BraceTable buildBraces(string pattern, by List<i64> nextClose) uses alloc {
+    var hasOpen = false
+    var hasClose = false
     for i in 0..pattern.length {
-        depth += cover[i]
-        if depth == 0 {
-            at.append(i)
-            if run < 0 { run = i }
-        } else if run >= 0 {
-            sb.append(pattern[run..i])
-            run = -1
+        let b = pattern.bytes[i]
+        if b == '{' {
+            hasOpen = true
+        } else if b == '}' {
+            hasClose = true
         }
     }
-    if run >= 0 { sb.append(pattern[run..pattern.length]) }
-    return sb.finish()
-}
-
-/// The index in the pattern of byte `i` of the text `kept` made with the indexes `at`.
-i64 indexIn(List<i64> map, at i64 i) => map.length == 0 ? i : map[i]
-
-/// The `{` of the first closed group of `text` at or after `scan`, outside any `[...]`, or -1. Each `{` is pushed and
-/// popped by the `}` that closes it; the first closed group is the lowest `{` popped, final once the stack is empty.
-i64 firstGroup(string text, from i64 scan) uses alloc {
-    var open = -1
-    var pending = List<i64>()
-    var i = scan
-    while i < text.length {
-        let b = text.bytes[i]
-        if b == '[' && classEnd(text, at: i) > 0 {
-            i = classEnd(text, at: i)
-            continue
+    var groupEnd = List<i64>()
+    var groupOpen = List<i64>()
+    var nextAlt = List<i64>()
+    if !hasOpen || !hasClose {
+        return BraceTable { groupEnd: move groupEnd, groupOpen: move groupOpen, nextAlt: move nextAlt }
+    }
+    for _ in 0..pattern.length {
+        groupEnd.append(-1)
+        groupOpen.append(-1)
+        nextAlt.append(-1)
+    }
+    var openStack = List<i64>()
+    var prevDelim = List<i64>()
+    var i = 0
+    while i < pattern.length {
+        let b = pattern.bytes[i]
+        if b == '[' {
+            let end = classEndAt(pattern, at: i, by: nextClose)
+            if end > 0 {
+                i = end
+                continue
+            }
         }
         if b == '{' {
-            pending.append(i)
-        } else if b == '}' && pending.length > 0 {
-            let o = pending.removeLast()
-            if open < 0 || o < open { open = o }
-            if pending.length == 0 { break }
+            openStack.append(i)
+            prevDelim.append(i)
+        } else if b == ',' && openStack.length > 0 {
+            let top = prevDelim.length - 1
+            nextAlt[prevDelim[top]] = i
+            prevDelim[top] = i
+        } else if b == '}' && openStack.length > 0 {
+            let open = openStack.removeLast()
+            let _ = prevDelim.removeLast()
+            var k = open
+            while k >= 0 {
+                groupEnd[k] = i
+                groupOpen[k] = open
+                k = nextAlt[k]
+            }
+            groupEnd[i] = i
+            groupOpen[i] = open
         }
         i += 1
     }
-    return open
+    return BraceTable { groupEnd: move groupEnd, groupOpen: move groupOpen, nextAlt: move nextAlt }
 }
 
 /// Whether the text of `pattern` before its first `*`, `?`, `[` or `{` is where `path` starts.
@@ -2003,87 +2005,296 @@ bool literalFits(string pattern, for string path) {
     var i = 0
     while i < pattern.length {
         let b = pattern.bytes[i]
-        if b == '*' || b == '?' || b == '[' || b == '{' { return true }
-        if i >= path.length || path.bytes[i] != b { return false }
+        if b == '*' || b == '?' || b == '[' || b == '{' {
+            return true
+        }
+        if i >= path.length || path.bytes[i] != b {
+            return false
+        }
         i += 1
     }
     return true
 }
 
-/// Whether `pattern` from `pi` matches `path` from `si` to its end. `failed` marks the `(pi, si)` pairs already found
-/// not to match (empty until a `*` first needs it), so each pair is tried once and `*` runs take polynomial time.
-bool matchFrom(string pattern, from i64 pi, for string path, at i64 si, through ref List<bool> failed) uses alloc {
-    let key = pi * (path.length + 1) + si
-    if failed.length > 0 && failed[key] { return false }
-    let hit = matchRest(pattern, from: pi, for: path, at: si, through: ref failed)
-    if !hit && failed.length > 0 { failed[key] = true }
-    return hit
+/// Whether a `**` starting at `i` is at the start of a path segment (start of pattern or right after `/`, looking
+/// across matched brace delimiters).
+bool atDoubleStarStart(string pattern, by BraceTable braces, from i64 i, for string path, at i64 j) {
+    var k = i
+    while k > 0 {
+        let prev = k - 1
+        let b = pattern.bytes[prev]
+        if b == '/' {
+            return true
+        }
+        if braces.groupEnd.length == 0 || braces.groupEnd[prev] < 0 {
+            return false
+        }
+        if b == '{' {
+            k = prev
+        } else if b == ',' {
+            k = braces.groupOpen[prev]
+        } else if b == '}' {
+            return path.bytes[j - 1] == '/' if j > 0
+            k = braces.groupOpen[prev]
+        } else {
+            return false
+        }
+    }
+    return true
 }
 
-/// `matchFrom` without the `failed` lookup.
-bool matchRest(string pattern, from i64 pi, for string path, at i64 si, through ref List<bool> failed) uses alloc {
-    var i = pi
-    var j = si
-    while i < pattern.length {
-        let c = pattern.bytes[i]
-        if c == '*' {
-            if failed.length == 0 {
-                for _ in 0..(pattern.length + 1) * (path.length + 1) { failed.append(false) }
+/// If a `**` ending at `afterStars` (`i + 2`) is followed (after any closing brace delimiters) by the end of the
+/// pattern, returns `pattern.length`; if followed by `/`, returns the index just past that `/`; otherwise -1.
+i64 doubleStarNext(string pattern, by BraceTable braces, from i64 afterStars) {
+    var k = afterStars
+    while k < pattern.length {
+        if braces.groupEnd.length == 0 || braces.groupEnd[k] < 0 {
+            break
+        }
+        let b = pattern.bytes[k]
+        if b == ',' {
+            k = braces.groupEnd[k] + 1
+        } else if b == '}' || (b == '{' && braces.nextAlt[k] < 0) {
+            k += 1
+        } else {
+            break
+        }
+    }
+    return pattern.length if k == pattern.length
+    return k + 1 if pattern.bytes[k] == '/'
+    return -1
+}
+
+/// Matches `pattern` against `path` iteratively with memoized `(patternIndex, pathIndex)` states, so neither long
+/// runs of `*` nor nested/repeated `{a,b}` alternatives can overflow the stack or take exponential time.
+bool matchPattern(string pattern, for string path) uses alloc {
+    let nextClose = buildNextClose(pattern)
+    let braces = buildBraces(pattern, by: nextClose)
+    let stride = path.length + 1
+    var visited = List<bool>()
+    var stackP = List<i64>()
+    var stackS = List<i64>()
+    var i = 0
+    var j = 0
+    while true {
+        var matched = true
+        while i < pattern.length {
+            let c = pattern.bytes[i]
+            if braces.groupEnd.length > 0 && braces.groupEnd[i] >= 0 {
+                if c == '{' {
+                    let next = braces.nextAlt[i]
+                    if next < 0 {
+                        i += 1
+                        continue
+                    }
+                    if visited.length == 0 {
+                        for _ in 0..(pattern.length + 1) * stride {
+                            visited.append(false)
+                        }
+                    }
+                    var k = next
+                    while k >= 0 {
+                        let pi = k + 1
+                        let key = pi * stride + j
+                        if !visited[key] {
+                            visited[key] = true
+                            stackP.append(pi)
+                            stackS.append(j)
+                        }
+                        k = braces.nextAlt[k]
+                    }
+                    let firstPi = i + 1
+                    let firstKey = firstPi * stride + j
+                    if visited[firstKey] {
+                        matched = false
+                        break
+                    }
+                    visited[firstKey] = true
+                    i = firstPi
+                    continue
+                }
+                if c == ',' {
+                    i = braces.groupEnd[i] + 1
+                    if visited.length > 0 {
+                        let key = i * stride + j
+                        if visited[key] {
+                            matched = false
+                            break
+                        }
+                        visited[key] = true
+                    }
+                    continue
+                }
+                if c == '}' {
+                    i += 1
+                    if visited.length > 0 {
+                        let key = i * stride + j
+                        if visited[key] {
+                            matched = false
+                            break
+                        }
+                        visited[key] = true
+                    }
+                    continue
+                }
             }
-            if i + 1 < pattern.length && pattern.bytes[i + 1] == '*' && (i == 0 || pattern.bytes[i - 1] == '/') {
-                let k = i + 2
-                if k == pattern.length { return true }
-                if pattern.bytes[k] == '/' {
-                    if matchFrom(pattern, from: k + 1, for: path, at: j, through: ref failed) { return true }
+            if c == '*' {
+                if i + 1 < pattern.length && pattern.bytes[i + 1] == '*'
+                        && atDoubleStarStart(pattern, by: braces, from: i, for: path, at: j) {
+                    let next = doubleStarNext(pattern, by: braces, from: i + 2)
+                    if next == pattern.length {
+                        return true
+                    }
+                    if next >= 0 {
+                        if visited.length == 0 {
+                            for _ in 0..(pattern.length + 1) * stride {
+                                visited.append(false)
+                            }
+                        }
+                        let k0 = next * stride + j
+                        if !visited[k0] {
+                            visited[k0] = true
+                            stackP.append(next)
+                            stackS.append(j)
+                        }
+                        var m = j
+                        while m < path.length {
+                            if path.bytes[m] == '/' {
+                                let km = next * stride + (m + 1)
+                                if !visited[km] {
+                                    visited[km] = true
+                                    stackP.append(next)
+                                    stackS.append(m + 1)
+                                }
+                            }
+                            m += 1
+                        }
+                        matched = false
+                        break
+                    }
+                }
+                var next = i + 1
+                while next < pattern.length && pattern.bytes[next] == '*' {
+                    next += 1
+                }
+                if next == pattern.length {
                     var m = j
                     while m < path.length {
-                        if path.bytes[m] == '/'
-                                && matchFrom(pattern, from: k + 1, for: path, at: m + 1, through: ref failed) {
-                            return true
+                        if path.bytes[m] == '/' {
+                            matched = false
+                            break
                         }
                         m += 1
                     }
-                    return false
+                    return true if matched
+                    break
                 }
+                if visited.length == 0 {
+                    for _ in 0..(pattern.length + 1) * stride {
+                        visited.append(false)
+                    }
+                }
+                var m = j
+                while m <= path.length {
+                    let km = next * stride + m
+                    if !visited[km] {
+                        visited[km] = true
+                        stackP.append(next)
+                        stackS.append(m)
+                    }
+                    break if m == path.length || path.bytes[m] == '/'
+                    m += charLength(charAt(path, at: m))
+                }
+                matched = false
+                break
             }
-            var m = j
-            while m <= path.length {
-                if matchFrom(pattern, from: i + 1, for: path, at: m, through: ref failed) { return true }
-                if m == path.length || path.bytes[m] == '/' { return false }
-                m += charLength(charAt(path, at: m))
+            if c == '?' {
+                if j >= path.length || path.bytes[j] == '/' {
+                    matched = false
+                    break
+                }
+                i += 1
+                j += charLength(charAt(path, at: j))
+            } else if c == '[' {
+                let end = classEndAt(pattern, at: i, by: nextClose)
+                if end > 0 {
+                    if j >= path.length || path.bytes[j] == '/' {
+                        matched = false
+                        break
+                    }
+                    let ch = charAt(path, at: j)
+                    if !inClass(pattern, from: i, to: end, for: ch) {
+                        matched = false
+                        break
+                    }
+                    i = end
+                    j += charLength(ch)
+                } else {
+                    if j >= path.length || path.bytes[j] != c {
+                        matched = false
+                        break
+                    }
+                    i += 1
+                    j += 1
+                }
+            } else {
+                if j >= path.length || path.bytes[j] != c {
+                    matched = false
+                    break
+                }
+                i += 1
+                j += 1
             }
-            return false
         }
-        if c == '?' {
-            if j >= path.length || path.bytes[j] == '/' { return false }
-            i += 1
-            j += charLength(charAt(path, at: j))
-        } else if c == '[' && classEnd(pattern, at: i) > 0 {
-            let end = classEnd(pattern, at: i)
-            if j >= path.length || path.bytes[j] == '/' { return false }
-            let ch = charAt(path, at: j)
-            if !inClass(pattern, from: i, to: end, for: ch) { return false }
-            i = end
-            j += charLength(ch)
-        } else {
-            if j >= path.length || path.bytes[j] != c { return false }
-            i += 1
-            j += 1
-        }
+        return true if matched && j == path.length
+        return false if stackP.length == 0
+        i = stackP.removeLast()
+        j = stackS.removeLast()
     }
-    return j == path.length
 }
 
-/// The index just past the `]` closing the class that opens at `open`, or -1.
-i64 classEnd(string pattern, at i64 open) {
+/// For each byte index `i` of `pattern`, the smallest index `>= i` holding `]`, or -1 when none lies at or after `i`.
+/// Empty when `pattern` contains no `]` at all, so `classEndAt` returns -1 in O(1) without allocating a table.
+List<i64> buildNextClose(string pattern) uses alloc {
+    var last = -1
+    var k = pattern.length - 1
+    while k >= 0 {
+        if pattern.bytes[k] == ']' {
+            last = k
+            break
+        }
+        k -= 1
+    }
+    var next = List<i64>()
+    return next if last < 0
+    for _ in 0..pattern.length {
+        next.append(-1)
+    }
+    var i = pattern.length - 1
+    var close = -1
+    while i >= 0 {
+        if pattern.bytes[i] == ']' {
+            close = i
+        }
+        next[i] = close
+        i -= 1
+    }
+    return next
+}
+
+/// The index just past the `]` closing the class that opens at `open`, or -1, in O(1) using `nextClose`.
+i64 classEndAt(string pattern, at i64 open, by List<i64> nextClose) {
+    return -1 if nextClose.length == 0
     var i = open + 1
-    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') { i += 1 }
-    if i < pattern.length && pattern.bytes[i] == ']' { i += 1 }
-    while i < pattern.length {
-        if pattern.bytes[i] == ']' { return i + 1 }
+    if i < pattern.length && (pattern.bytes[i] == '!' || pattern.bytes[i] == '^') {
         i += 1
     }
-    return -1
+    if i < pattern.length && pattern.bytes[i] == ']' {
+        i += 1
+    }
+    return -1 if i >= pattern.length
+    let close = nextClose[i]
+    return close < 0 ? -1 : close + 1
 }
 
 /// Whether the character `ch` (as `charAt` gives it) is in the class `pattern[open..end]`.
@@ -2101,10 +2312,14 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
         let next = i + charLength(low)
         if next + 1 < close && pattern.bytes[next] == '-' {
             let high = charAt(pattern, at: next + 1)
-            if ch >= low && ch <= high { hit = true }
+            if ch >= low && ch <= high {
+                hit = true
+            }
             i = next + 1 + charLength(high)
         } else {
-            if ch == low { hit = true }
+            if ch == low {
+                hit = true
+            }
             i = next
         }
     }
@@ -2115,7 +2330,9 @@ bool inClass(string pattern, from i64 open, to i64 end, for i64 ch) {
 /// well-formed UTF-8 (truncated, overlong, a surrogate or past U+10FFFF).
 i64 charAt(string text, at i64 i) {
     let b = i64(text.bytes[i])
-    if b < 0x80 { return b }
+    if b < 0x80 {
+        return b
+    }
     var more = 0
     var cp = 0
     var least = 0
@@ -2132,22 +2349,32 @@ i64 charAt(string text, at i64 i) {
         cp = b & 0x07
         least = 0x10000
     }
-    if more == 0 || i + more >= text.length { return 0x110000 + b }
+    if more == 0 || i + more >= text.length {
+        return 0x110000 + b
+    }
     var k = 1
     while k <= more {
         let t = i64(text.bytes[i + k])
-        if t < 0x80 || t > 0xBF { return 0x110000 + b }
+        if t < 0x80 || t > 0xBF {
+            return 0x110000 + b
+        }
         cp = cp * 0x40 + (t & 0x3F)
         k += 1
     }
-    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) { return 0x110000 + b }
+    if cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF) {
+        return 0x110000 + b
+    }
     return cp
 }
 
 /// The number of bytes the character `ch` (as `charAt` gives it) takes.
 i64 charLength(i64 ch) {
-    if ch < 0x80 || ch >= 0x110000 { return 1 }
-    if ch < 0x800 { return 2 }
+    if ch < 0x80 || ch >= 0x110000 {
+        return 1
+    }
+    if ch < 0x800 {
+        return 2
+    }
     return ch < 0x10000 ? 3 : 4
 }
 """
@@ -2239,6 +2466,16 @@ test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minute
     assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
 }
 
+test "a run of unclosed `[` is matched in linear time, not quadratic (RS-8)" {
+    let n = 100000
+    let brackets = "[".repeated(n)
+    assert Glob.matches(brackets, for: brackets)
+    assert !Glob.matches(brackets, for: $"{brackets}x")
+    let afterClosed = $"[a]{brackets}"
+    assert Glob.matches(afterClosed, for: $"a{brackets}")
+    assert !Glob.matches(afterClosed, for: $"b{brackets}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))
@@ -2246,12 +2483,60 @@ test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert Glob.matches($"{"{a,b}".repeated(4)}*", for: "abababab")
 }
 
+bool matchStarsOnFiber(i64 n, string suffix, string path) uses alloc =>
+    Glob.matches($"{"*".repeated(n)}{suffix}", for: path)
+
+bool matchStarPairsOnFiber(i64 n) uses alloc => Glob.matches("*a".repeated(n), for: "a".repeated(n))
+
+bool matchDoubleStarOnFiber(i64 n) uses alloc => Glob.matches($"{"**/".repeated(n)}b", for: $"{"a/".repeated(n)}b")
+
+test "long runs of `*` and `**/` do not overflow a spawn fiber stack (RS-1)" {
+    scope {
+        let t1 = spawn matchStarsOnFiber(20000, suffix: "", path: "a")
+        let t2 = spawn matchStarsOnFiber(20000, suffix: "b", path: "a")
+        let t3 = spawn matchStarsOnFiber(20000, suffix: "a", path: "a")
+        let t4 = spawn matchStarPairsOnFiber(1000)
+        let t5 = spawn matchDoubleStarOnFiber(500)
+        assert t1.join()
+        assert !t2.join()
+        assert t3.join()
+        assert t4.join()
+        assert t5.join()
+    }
+}
+
+test "repeated and single-option `{…}` groups match in polynomial time, not exponential or quadratic (RS-2)" {
+    // 2^30 combinations without memoization.
+    assert !Glob.matches($"{"{a,a}".repeated(30)}x", for: "a".repeated(30))
+    assert Glob.matches("{a,a}".repeated(30), for: "a".repeated(30))
+    // Single-option `{a}` repeated 25,000 times took ~23 s when rebuilt per group.
+    assert Glob.matches("{a}".repeated(25000), for: "a".repeated(25000))
+    assert !Glob.matches($"{"{a}".repeated(25000)}b", for: "a".repeated(25000))
+    // `**` interacting with brace boundaries and unclosed braces.
+    assert Glob.matches("a/{**,b}/c", for: "a/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/x/y/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/b/c")
+    assert Glob.matches("{a/,b}**/c", for: "a/x/y/c")
+    assert !Glob.matches("{a/,b}**/c", for: "b/x/y/c")
+    assert Glob.matches("{a/**,b}", for: "a/x/y")
+    assert Glob.matches("{**,a}/b", for: "b")
+    assert Glob.matches("{**,a}/b", for: "x/y/b")
+    assert !Glob.matches("*{**,a}", for: "x/y")
+    assert Glob.matches("{a,}", for: "")
+    assert Glob.matches("{a,}", for: "a")
+    assert Glob.matches("{,}", for: "")
+    assert Glob.matches("{a,{b,c}", for: "{a,b")
+    assert Glob.matches("{a,[b}c]", for: "{a,b")
+}
+
 /// The live memory of this process in KB (`ps -o rss`; on macOS `vmmap`'s physical footprint, as the LSP bounds test reads it).
 i64 globResidentKb() uses alloc, process {
     var args = List<string>()
     args.append("-c")
     if Target.os is .macos {
-        args.append("vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'")
+        args.append(
+            "vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'",
+        )
     } else {
         args.append("ps -o rss= -p $PPID")
     }
@@ -2275,7 +2560,9 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
         assert !Glob.matches(pattern, for: path)
     }
     let grown = globResidentKb() - before
-    print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
+    print(
+        $"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB",
+    ) if grown >= 40 * 1024
     assert grown < 40 * 1024
 }
 
@@ -2381,7 +2668,7 @@ public struct Regex {
     public bool matches(string text) uses alloc {
         var vm = makeScratch()
         // Held in a local so its block is freed: a call result tested and dropped in place is never freed.
-        let found = search(text, from: 0, whole: true, through: ref vm)
+        let found = search(text, from: 0, whole: true, trackDead: false, through: ref vm)
         return found is not null
     }
 
@@ -2395,7 +2682,7 @@ public struct Regex {
             start += 1
         }
         var vm = makeScratch()
-        let slots = search(text, from: start, whole: false, through: ref vm) ?? return null
+        let slots = search(text, from: start, whole: false, trackDead: false, through: ref vm) ?? return null
         return Match { text: text, slots: move slots }
     }
 
@@ -2407,7 +2694,7 @@ public struct Regex {
         var previousEnd = -1
         var vm = makeScratch()
         while pos <= text.length {
-            let slots = search(text, from: pos, whole: false, through: ref vm) ?? break
+            let slots = search(text, from: pos, whole: false, trackDead: true, through: ref vm) ?? break
             let start = slots[0]
             let end = slots[1]
             var accept = true
@@ -2460,9 +2747,12 @@ public struct Regex {
     /// The slots of the first match at or after `from` (start and end of the match, then of each group, -1 when a
     /// group took no part), or `null`. `whole` anchors the match at `from` and accepts it only when it ends at the
     /// text's end. `vm` is a `makeScratch` of this pattern, reused across searches: its marks stay below the
-    /// generations this search uses, so they are not zeroed again.
-    List<i64>? search(string text, from i64 from, bool whole, through ref Vm vm) uses alloc {
+    /// generations this search uses, so they are not zeroed again. When `trackDead` is true (`findAll`), every
+    /// `(pc, pos)` state executed past the winning match's end is recorded in `vm.dead` so later searches skip it and
+    /// `findAll` stays linear in `text.length`.
+    List<i64>? search(string text, from i64 from, bool whole, bool trackDead, through ref Vm vm) uses alloc {
         let slotCount = vm.slotCount
+        let progLen = program.length
         var now = Threads { pcs: List<i64>(), slots: List<i64>() }
         var next = Threads { pcs: List<i64>(), slots: List<i64>() }
         var best = List<i64>()
@@ -2470,6 +2760,8 @@ public struct Regex {
         var generation = vm.generation + 1
         var nowGeneration = generation
         var pos = from
+        vm.tried.clear()
+        var failedFrom = 0
         while true {
             if !matched && (!whole || pos == from) {
                 for k in 0..slotCount {
@@ -2498,9 +2790,13 @@ public struct Regex {
                         best.append(now.slots[i * slotCount + k])
                     }
                     matched = true
+                    failedFrom = vm.tried.length
                     break
                 }
                 continue if pos >= text.length
+                if trackDead && matched {
+                    vm.tried.append(pos * progLen + pc)
+                }
                 var hit = false
                 if inst.op == .rune {
                     hit = i64(value) == inst.x
@@ -2526,6 +2822,11 @@ public struct Regex {
             break if pos >= text.length
             pos += width
         }
+        if matched && trackDead && failedFrom < vm.tried.length {
+            for k in failedFrom..vm.tried.length {
+                vm.dead[vm.tried[k]] = true
+            }
+        }
         return null if !matched
         return best
     }
@@ -2533,7 +2834,15 @@ public struct Regex {
     /// A `Vm` for `search` over this pattern, its marks zeroed; `findAll` makes one for all its searches.
     Vm makeScratch() uses alloc {
         let slotCount = 2 * (groups + 1)
-        var vm = Vm { marks: List<i64>(), stack: List<Frame>(), current: List<i64>(), slotCount: slotCount }
+        let Map<i64, bool> dead = []
+        var vm = Vm {
+            marks: List<i64>(),
+            stack: List<Frame>(),
+            current: List<i64>(),
+            slotCount: slotCount,
+            dead: move dead,
+            tried: List<i64>(),
+        }
         for _ in 0..program.length {
             vm.marks.append(0)
         }
@@ -2592,9 +2901,9 @@ public struct Match {
 /// A recursive-descent parser that emits program fragments.
 struct Parser {
     string    pattern
-    i64       pos    = 0
-    i64       groups = 0
-    i64       depth  = 0
+    i64       pos       = 0
+    i64       groups    = 0
+    i64       depth     = 0
     List<u32> ranges
     /// `(?i)`: literals and classes match either case.
     bool      fold      = false
@@ -2849,7 +3158,8 @@ struct Parser {
                 return Inst { op: .set, x: from, y: ranges.length, flags: flags }
             }
             first = false
-            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:") && pattern[pos + 2..].contains(":]")
+            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:")
+                && pattern[pos + 2..].contains(":]")
             let at = pos
             let lo = try classRune()
             if lo < 0 {
@@ -3045,14 +3355,18 @@ struct Frame {
 /// The work space of `Regex.search`.
 struct Vm {
     /// The generation that last added each pc to a list, so a pc joins a list once.
-    List<i64>   marks
-    List<Frame> stack
+    List<i64>      marks
+    List<Frame>    stack
     /// The slots of the thread being added.
-    List<i64>   current
-    i64         slotCount
+    List<i64>      current
+    i64            slotCount
     /// The text position and list generation of the threads being added.
-    i64         pos        = 0
-    i64         generation = 0
+    i64            pos        = 0
+    i64            generation = 0
+    /// Packed `pos * program.length + pc` states already proved unable to reach `.done` during `findAll`.
+    Map<i64, bool> dead
+    /// Scratch buffer of states executed after a match in the current `search`, committed to `dead` on return.
+    List<i64>      tried
 
     /// Adds the thread at `pc` (with `current` slots) to `list` at text position `pos`, marking with `generation`,
     /// following jumps, splits, saves and assertions in priority order with an explicit stack.
@@ -3087,6 +3401,7 @@ struct Vm {
                 case .notWordBoundary:
                     stack.append(Frame { pc: f.pc + 1 }) if !isBoundary(text, at: pos)
                 default:
+                    continue if inst.op != .done && dead.length > 0 && dead.contains(pos * program.length + f.pc)
                     list.pcs.append(f.pc)
                     for k in 0..slotCount {
                         list.slots.append(current[k])
@@ -3098,11 +3413,12 @@ struct Vm {
 
 /// The blocks holding every cased letter of Unicode 16, as inclusive `lo, hi` pairs: `(?i)` walks a class range
 /// only inside them.
-const u32[46] casedBlocks = [
+const u32[50] casedBlocks = [
     0x0041, 0x024F, 0x0250, 0x02AF, 0x0345, 0x0345, 0x0370, 0x03FF, 0x0400, 0x052F, 0x0531, 0x0586,
-    0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1E00, 0x1FFF, 0x2126, 0x2184, 0x24B6, 0x24E9,
-    0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB70, 0xABBF, 0xFF21, 0xFF5A, 0x10400, 0x104FF, 0x10570, 0x105BF,
-    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x10D50, 0x10D8F, 0x16E40, 0x16E7F, 0x1E900, 0x1E94B,
+    0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1D79, 0x1D8E, 0x1E00, 0x1FFF, 0x2126, 0x2184,
+    0x24B6, 0x24E9, 0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB53, 0xAB53, 0xAB70, 0xABBF, 0xFF21, 0xFF5A,
+    0x10400, 0x104FF, 0x10570, 0x105BF, 0x10C80, 0x10CFF, 0x10D50, 0x10D8F, 0x118A0, 0x118DF, 0x16E40, 0x16E7F,
+    0x1E900, 0x1E94B,
 ]
 
 /// Appends to `found` the simple case mappings of `r` not already there and other than `r` itself: its lowercase, its
@@ -3548,13 +3864,83 @@ test "(?i)/(?m) directives are allowed only before every other atom, a scoped gr
     ("(?m)a$", "a\r\na", "3:4|-|-|-"),
     ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
 )
-test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (
+    string pattern,
+    string text,
+    string expected
+) {
     assert allOf(pattern, for: text) == expected
 }
 
 test "find from a byte inside a rune starts at the next rune" {
     let m = compiled("\\w").find("éa", from: 1) ?? panic("no match")
     assert m.span.start == 2 && m.span.end == 3
+}
+
+test "findAll and replaced stay linear when an earlier branch scans to the end and falls back (RS-3)" {
+    assert allOf("a[^z]*z|a", for: "aaaa") == "0:1|-|-|- 1:2|-|-|- 2:3|-|-|- 3:4|-|-|-"
+    assert allOf("a[^z]*z|a", for: "aaaz") == "0:4|-|-|-"
+    assert allOf("a[^z]*z|a", for: "aaazaaa") == "0:4|-|-|- 4:5|-|-|- 5:6|-|-|- 6:7|-|-|-"
+    assert allOf("a[^z]*z|b", for: "abbbz") == "0:5|-|-|-"
+    assert allOf("a[^z]*z|b", for: "abbb") == "1:2|-|-|- 2:3|-|-|- 3:4|-|-|-"
+    assert allOf("a[^z]*z|", for: "aaa") == "0:0|-|-|- 1:1|-|-|- 2:2|-|-|- 3:3|-|-|-"
+    let re = compiled("a[^z]*z|a")
+    let n = 16000
+    let text = "a".repeated(n)
+    let all = re.findAll(text)
+    assert all.length == n
+    assert all[0].span.start == 0 && all[0].span.end == 1
+    assert all[n - 1].span.start == n - 1 && all[n - 1].span.end == n
+    assert re.replaced("a".repeated(4000), by: "x") == "x".repeated(4000)
+    // Deterministic mutation guard: the first search populates `vm.dead` and the second prunes the tail immediately.
+    var vm = re.makeScratch()
+    let s1 = re.search("aaaaaaaa", from: 0, whole: false, trackDead: true, through: ref vm) ?? panic("no match")
+    assert s1[0] == 0 && s1[1] == 1
+    let deadAfterFirst = vm.dead.length
+    assert deadAfterFirst > 0
+    let s2 = re.search("aaaaaaaa", from: 1, whole: false, trackDead: true, through: ref vm) ?? panic("no match")
+    assert s2[0] == 1 && s2[1] == 2
+    assert vm.tried.length == 0
+    assert vm.dead.length == deadAfterFirst
+}
+
+bool inCasedBlocks(u32 cp) {
+    var k = 0
+    while k < casedBlocks.length {
+        return true if cp >= casedBlocks[k] && cp <= casedBlocks[k + 1]
+        k += 2
+    }
+    return false
+}
+
+test "casedBlocks covers every rune with a simple case mapping and (?i) classes match all four Latin pairs (RS-6)" {
+    assert compiled("(?i)[\u{1D79}]").matches("\u{A77D}")
+    assert compiled("(?i)[\u{A77D}]").matches("\u{1D79}")
+    assert compiled("(?i)[\u{1D7D}]").matches("\u{2C63}")
+    assert compiled("(?i)[\u{2C63}]").matches("\u{1D7D}")
+    assert compiled("(?i)[\u{1D8E}]").matches("\u{A7C6}")
+    assert compiled("(?i)[\u{A7C6}]").matches("\u{1D8E}")
+    assert compiled("(?i)[\u{AB53}]").matches("\u{A7B3}")
+    assert compiled("(?i)[\u{A7B3}]").matches("\u{AB53}")
+    // Every non-surrogate Unicode scalar value outside `casedBlocks` must map to itself under simple case mapping.
+    var u32 cp = 0
+    while cp <= 0x10FFFF {
+        using let arena = Arena()
+        provide allocator: arena {
+            var sb = StrBuf()
+            var count = 0
+            while cp <= 0x10FFFF && count < 4096 {
+                if (cp < 0xD800 || cp > 0xDFFF) && !inCasedBlocks(cp) {
+                    sb.append(runeText(cp))
+                    count += 1
+                }
+                cp += 1
+            }
+            let chunk = sb.view
+            assert chunk.lowercased() == chunk
+            assert chunk.uppercased() == chunk
+        }
+    }
 }
 """
 

@@ -316,11 +316,81 @@ test "(?i)/(?m) directives are allowed only before every other atom, a scoped gr
     ("(?m)a$", "a\r\na", "3:4|-|-|-"),
     ("(?m)^b", "a\r\nb", "3:4|-|-|-"),
 )
-test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (string pattern, string text, string expected) {
+test "folding blocks, ß/ẞ, \\B and negated classes on Unicode, (?m) with CRLF" (
+    string pattern,
+    string text,
+    string expected
+) {
     assert allOf(pattern, for: text) == expected
 }
 
 test "find from a byte inside a rune starts at the next rune" {
     let m = compiled("\\w").find("éa", from: 1) ?? panic("no match")
     assert m.span.start == 2 && m.span.end == 3
+}
+
+test "findAll and replaced stay linear when an earlier branch scans to the end and falls back (RS-3)" {
+    assert allOf("a[^z]*z|a", for: "aaaa") == "0:1|-|-|- 1:2|-|-|- 2:3|-|-|- 3:4|-|-|-"
+    assert allOf("a[^z]*z|a", for: "aaaz") == "0:4|-|-|-"
+    assert allOf("a[^z]*z|a", for: "aaazaaa") == "0:4|-|-|- 4:5|-|-|- 5:6|-|-|- 6:7|-|-|-"
+    assert allOf("a[^z]*z|b", for: "abbbz") == "0:5|-|-|-"
+    assert allOf("a[^z]*z|b", for: "abbb") == "1:2|-|-|- 2:3|-|-|- 3:4|-|-|-"
+    assert allOf("a[^z]*z|", for: "aaa") == "0:0|-|-|- 1:1|-|-|- 2:2|-|-|- 3:3|-|-|-"
+    let re = compiled("a[^z]*z|a")
+    let n = 16000
+    let text = "a".repeated(n)
+    let all = re.findAll(text)
+    assert all.length == n
+    assert all[0].span.start == 0 && all[0].span.end == 1
+    assert all[n - 1].span.start == n - 1 && all[n - 1].span.end == n
+    assert re.replaced("a".repeated(4000), by: "x") == "x".repeated(4000)
+    // Deterministic mutation guard: the first search populates `vm.dead` and the second prunes the tail immediately.
+    var vm = re.makeScratch()
+    let s1 = re.search("aaaaaaaa", from: 0, whole: false, trackDead: true, through: ref vm) ?? panic("no match")
+    assert s1[0] == 0 && s1[1] == 1
+    let deadAfterFirst = vm.dead.length
+    assert deadAfterFirst > 0
+    let s2 = re.search("aaaaaaaa", from: 1, whole: false, trackDead: true, through: ref vm) ?? panic("no match")
+    assert s2[0] == 1 && s2[1] == 2
+    assert vm.tried.length == 0
+    assert vm.dead.length == deadAfterFirst
+}
+
+bool inCasedBlocks(u32 cp) {
+    var k = 0
+    while k < casedBlocks.length {
+        return true if cp >= casedBlocks[k] && cp <= casedBlocks[k + 1]
+        k += 2
+    }
+    return false
+}
+
+test "casedBlocks covers every rune with a simple case mapping and (?i) classes match all four Latin pairs (RS-6)" {
+    assert compiled("(?i)[\u{1D79}]").matches("\u{A77D}")
+    assert compiled("(?i)[\u{A77D}]").matches("\u{1D79}")
+    assert compiled("(?i)[\u{1D7D}]").matches("\u{2C63}")
+    assert compiled("(?i)[\u{2C63}]").matches("\u{1D7D}")
+    assert compiled("(?i)[\u{1D8E}]").matches("\u{A7C6}")
+    assert compiled("(?i)[\u{A7C6}]").matches("\u{1D8E}")
+    assert compiled("(?i)[\u{AB53}]").matches("\u{A7B3}")
+    assert compiled("(?i)[\u{A7B3}]").matches("\u{AB53}")
+    // Every non-surrogate Unicode scalar value outside `casedBlocks` must map to itself under simple case mapping.
+    var u32 cp = 0
+    while cp <= 0x10FFFF {
+        using let arena = Arena()
+        provide allocator: arena {
+            var sb = StrBuf()
+            var count = 0
+            while cp <= 0x10FFFF && count < 4096 {
+                if (cp < 0xD800 || cp > 0xDFFF) && !inCasedBlocks(cp) {
+                    sb.append(runeText(cp))
+                    count += 1
+                }
+                cp += 1
+            }
+            let chunk = sb.view
+            assert chunk.lowercased() == chunk
+            assert chunk.uppercased() == chunk
+        }
+    }
 }

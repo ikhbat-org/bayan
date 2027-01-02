@@ -85,6 +85,16 @@ test "a run of unclosed `{` is scanned once, not once per `{` (quadratic: minute
     assert Glob.matches($"{open}{"[}]"}", for: $"{open}{"}"}")
 }
 
+test "a run of unclosed `[` is matched in linear time, not quadratic (RS-8)" {
+    let n = 100000
+    let brackets = "[".repeated(n)
+    assert Glob.matches(brackets, for: brackets)
+    assert !Glob.matches(brackets, for: $"{brackets}x")
+    let afterClosed = $"[a]{brackets}"
+    assert Glob.matches(afterClosed, for: $"a{brackets}")
+    assert !Glob.matches(afterClosed, for: $"b{brackets}")
+}
+
 test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert !Glob.matches("{a,b}".repeated(40), for: "x")
     assert Glob.matches("{a,b}".repeated(40), for: "ab".repeated(20))
@@ -92,12 +102,60 @@ test "{a,b} groups are tried one alternative at a time, not all built first" {
     assert Glob.matches($"{"{a,b}".repeated(4)}*", for: "abababab")
 }
 
+bool matchStarsOnFiber(i64 n, string suffix, string path) uses alloc =>
+    Glob.matches($"{"*".repeated(n)}{suffix}", for: path)
+
+bool matchStarPairsOnFiber(i64 n) uses alloc => Glob.matches("*a".repeated(n), for: "a".repeated(n))
+
+bool matchDoubleStarOnFiber(i64 n) uses alloc => Glob.matches($"{"**/".repeated(n)}b", for: $"{"a/".repeated(n)}b")
+
+test "long runs of `*` and `**/` do not overflow a spawn fiber stack (RS-1)" {
+    scope {
+        let t1 = spawn matchStarsOnFiber(20000, suffix: "", path: "a")
+        let t2 = spawn matchStarsOnFiber(20000, suffix: "b", path: "a")
+        let t3 = spawn matchStarsOnFiber(20000, suffix: "a", path: "a")
+        let t4 = spawn matchStarPairsOnFiber(1000)
+        let t5 = spawn matchDoubleStarOnFiber(500)
+        assert t1.join()
+        assert !t2.join()
+        assert t3.join()
+        assert t4.join()
+        assert t5.join()
+    }
+}
+
+test "repeated and single-option `{…}` groups match in polynomial time, not exponential or quadratic (RS-2)" {
+    // 2^30 combinations without memoization.
+    assert !Glob.matches($"{"{a,a}".repeated(30)}x", for: "a".repeated(30))
+    assert Glob.matches("{a,a}".repeated(30), for: "a".repeated(30))
+    // Single-option `{a}` repeated 25,000 times took ~23 s when rebuilt per group.
+    assert Glob.matches("{a}".repeated(25000), for: "a".repeated(25000))
+    assert !Glob.matches($"{"{a}".repeated(25000)}b", for: "a".repeated(25000))
+    // `**` interacting with brace boundaries and unclosed braces.
+    assert Glob.matches("a/{**,b}/c", for: "a/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/x/y/c")
+    assert Glob.matches("a/{**,b}/c", for: "a/b/c")
+    assert Glob.matches("{a/,b}**/c", for: "a/x/y/c")
+    assert !Glob.matches("{a/,b}**/c", for: "b/x/y/c")
+    assert Glob.matches("{a/**,b}", for: "a/x/y")
+    assert Glob.matches("{**,a}/b", for: "b")
+    assert Glob.matches("{**,a}/b", for: "x/y/b")
+    assert !Glob.matches("*{**,a}", for: "x/y")
+    assert Glob.matches("{a,}", for: "")
+    assert Glob.matches("{a,}", for: "a")
+    assert Glob.matches("{,}", for: "")
+    assert Glob.matches("{a,{b,c}", for: "{a,b")
+    assert Glob.matches("{a,[b}c]", for: "{a,b")
+}
+
 /// The live memory of this process in KB (`ps -o rss`; on macOS `vmmap`'s physical footprint, as the LSP bounds test reads it).
 i64 globResidentKb() uses alloc, process {
     var args = List<string>()
     args.append("-c")
     if Target.os is .macos {
-        args.append("vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'")
+        args.append(
+            "vmmap --summary $PPID | awk '/^Physical footprint:/{s=$3;u=substr(s,length(s),1);v=substr(s,1,length(s)-1)+0;if(u==\"K\")v=v;else if(u==\"M\")v=v*1024;else if(u==\"G\")v=v*1048576;else v=v/1024;printf \"%d\\n\",v}'",
+        )
     } else {
         args.append("ps -o rss= -p $PPID")
     }
@@ -121,7 +179,9 @@ test "matching many paths keeps nothing per call (audit 0.4.0 mediums review: th
         assert !Glob.matches(pattern, for: path)
     }
     let grown = globResidentKb() - before
-    print($"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB") if grown >= 40 * 1024
+    print(
+        $"2000 matches of a 301-byte pattern over a 400-byte path grew the resident set by {grown} KB",
+    ) if grown >= 40 * 1024
     assert grown < 40 * 1024
 }
 

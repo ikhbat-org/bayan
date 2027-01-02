@@ -85,7 +85,7 @@ public struct Regex {
     public bool matches(string text) uses alloc {
         var vm = makeScratch()
         // Held in a local so its block is freed: a call result tested and dropped in place is never freed.
-        let found = search(text, from: 0, whole: true, through: ref vm)
+        let found = search(text, from: 0, whole: true, trackDead: false, through: ref vm)
         return found is not null
     }
 
@@ -99,7 +99,7 @@ public struct Regex {
             start += 1
         }
         var vm = makeScratch()
-        let slots = search(text, from: start, whole: false, through: ref vm) ?? return null
+        let slots = search(text, from: start, whole: false, trackDead: false, through: ref vm) ?? return null
         return Match { text: text, slots: move slots }
     }
 
@@ -111,7 +111,7 @@ public struct Regex {
         var previousEnd = -1
         var vm = makeScratch()
         while pos <= text.length {
-            let slots = search(text, from: pos, whole: false, through: ref vm) ?? break
+            let slots = search(text, from: pos, whole: false, trackDead: true, through: ref vm) ?? break
             let start = slots[0]
             let end = slots[1]
             var accept = true
@@ -164,9 +164,12 @@ public struct Regex {
     /// The slots of the first match at or after `from` (start and end of the match, then of each group, -1 when a
     /// group took no part), or `null`. `whole` anchors the match at `from` and accepts it only when it ends at the
     /// text's end. `vm` is a `makeScratch` of this pattern, reused across searches: its marks stay below the
-    /// generations this search uses, so they are not zeroed again.
-    List<i64>? search(string text, from i64 from, bool whole, through ref Vm vm) uses alloc {
+    /// generations this search uses, so they are not zeroed again. When `trackDead` is true (`findAll`), every
+    /// `(pc, pos)` state executed past the winning match's end is recorded in `vm.dead` so later searches skip it and
+    /// `findAll` stays linear in `text.length`.
+    List<i64>? search(string text, from i64 from, bool whole, bool trackDead, through ref Vm vm) uses alloc {
         let slotCount = vm.slotCount
+        let progLen = program.length
         var now = Threads { pcs: List<i64>(), slots: List<i64>() }
         var next = Threads { pcs: List<i64>(), slots: List<i64>() }
         var best = List<i64>()
@@ -174,6 +177,8 @@ public struct Regex {
         var generation = vm.generation + 1
         var nowGeneration = generation
         var pos = from
+        vm.tried.clear()
+        var failedFrom = 0
         while true {
             if !matched && (!whole || pos == from) {
                 for k in 0..slotCount {
@@ -202,9 +207,13 @@ public struct Regex {
                         best.append(now.slots[i * slotCount + k])
                     }
                     matched = true
+                    failedFrom = vm.tried.length
                     break
                 }
                 continue if pos >= text.length
+                if trackDead && matched {
+                    vm.tried.append(pos * progLen + pc)
+                }
                 var hit = false
                 if inst.op == .rune {
                     hit = i64(value) == inst.x
@@ -230,6 +239,11 @@ public struct Regex {
             break if pos >= text.length
             pos += width
         }
+        if matched && trackDead && failedFrom < vm.tried.length {
+            for k in failedFrom..vm.tried.length {
+                vm.dead[vm.tried[k]] = true
+            }
+        }
         return null if !matched
         return best
     }
@@ -237,7 +251,15 @@ public struct Regex {
     /// A `Vm` for `search` over this pattern, its marks zeroed; `findAll` makes one for all its searches.
     Vm makeScratch() uses alloc {
         let slotCount = 2 * (groups + 1)
-        var vm = Vm { marks: List<i64>(), stack: List<Frame>(), current: List<i64>(), slotCount: slotCount }
+        let Map<i64, bool> dead = []
+        var vm = Vm {
+            marks: List<i64>(),
+            stack: List<Frame>(),
+            current: List<i64>(),
+            slotCount: slotCount,
+            dead: move dead,
+            tried: List<i64>(),
+        }
         for _ in 0..program.length {
             vm.marks.append(0)
         }
@@ -296,9 +318,9 @@ public struct Match {
 /// A recursive-descent parser that emits program fragments.
 struct Parser {
     string    pattern
-    i64       pos    = 0
-    i64       groups = 0
-    i64       depth  = 0
+    i64       pos       = 0
+    i64       groups    = 0
+    i64       depth     = 0
     List<u32> ranges
     /// `(?i)`: literals and classes match either case.
     bool      fold      = false
@@ -553,7 +575,8 @@ struct Parser {
                 return Inst { op: .set, x: from, y: ranges.length, flags: flags }
             }
             first = false
-            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:") && pattern[pos + 2..].contains(":]")
+            fail .unsupported(message: "POSIX class", offset: pos) if pattern[pos..].startsWith("[:")
+                && pattern[pos + 2..].contains(":]")
             let at = pos
             let lo = try classRune()
             if lo < 0 {
@@ -749,14 +772,18 @@ struct Frame {
 /// The work space of `Regex.search`.
 struct Vm {
     /// The generation that last added each pc to a list, so a pc joins a list once.
-    List<i64>   marks
-    List<Frame> stack
+    List<i64>      marks
+    List<Frame>    stack
     /// The slots of the thread being added.
-    List<i64>   current
-    i64         slotCount
+    List<i64>      current
+    i64            slotCount
     /// The text position and list generation of the threads being added.
-    i64         pos        = 0
-    i64         generation = 0
+    i64            pos        = 0
+    i64            generation = 0
+    /// Packed `pos * program.length + pc` states already proved unable to reach `.done` during `findAll`.
+    Map<i64, bool> dead
+    /// Scratch buffer of states executed after a match in the current `search`, committed to `dead` on return.
+    List<i64>      tried
 
     /// Adds the thread at `pc` (with `current` slots) to `list` at text position `pos`, marking with `generation`,
     /// following jumps, splits, saves and assertions in priority order with an explicit stack.
@@ -791,6 +818,7 @@ struct Vm {
                 case .notWordBoundary:
                     stack.append(Frame { pc: f.pc + 1 }) if !isBoundary(text, at: pos)
                 default:
+                    continue if inst.op != .done && dead.length > 0 && dead.contains(pos * program.length + f.pc)
                     list.pcs.append(f.pc)
                     for k in 0..slotCount {
                         list.slots.append(current[k])
@@ -802,11 +830,12 @@ struct Vm {
 
 /// The blocks holding every cased letter of Unicode 16, as inclusive `lo, hi` pairs: `(?i)` walks a class range
 /// only inside them.
-const u32[46] casedBlocks = [
+const u32[50] casedBlocks = [
     0x0041, 0x024F, 0x0250, 0x02AF, 0x0345, 0x0345, 0x0370, 0x03FF, 0x0400, 0x052F, 0x0531, 0x0586,
-    0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1E00, 0x1FFF, 0x2126, 0x2184, 0x24B6, 0x24E9,
-    0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB70, 0xABBF, 0xFF21, 0xFF5A, 0x10400, 0x104FF, 0x10570, 0x105BF,
-    0x10C80, 0x10CFF, 0x118A0, 0x118DF, 0x10D50, 0x10D8F, 0x16E40, 0x16E7F, 0x1E900, 0x1E94B,
+    0x10A0, 0x10FF, 0x13A0, 0x13FD, 0x1C80, 0x1CBF, 0x1D79, 0x1D8E, 0x1E00, 0x1FFF, 0x2126, 0x2184,
+    0x24B6, 0x24E9, 0x2C00, 0x2D2D, 0xA640, 0xA7FF, 0xAB53, 0xAB53, 0xAB70, 0xABBF, 0xFF21, 0xFF5A,
+    0x10400, 0x104FF, 0x10570, 0x105BF, 0x10C80, 0x10CFF, 0x10D50, 0x10D8F, 0x118A0, 0x118DF, 0x16E40, 0x16E7F,
+    0x1E900, 0x1E94B,
 ]
 
 /// Appends to `found` the simple case mappings of `r` not already there and other than `r` itself: its lowercase, its
