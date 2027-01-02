@@ -162,6 +162,7 @@ while IFS= read -r doc; do
     docs/design/assets/*) ;;   # raw inputs (research reports) cited by a design snapshot
     docs/diagnostics/*) ;;   # embedded in `bayan explain` and bootstrap/bayan.c; no header until decided (plan 016)
     docs/roadmap/*) ;;   # per-minor-release roadmap breakdowns linked from docs/bayan-roadmap.md
+    docs/manifesto/axiom-to-test.md) ;;   # manifesto axiom-to-test index, checked by manifesto-examples.sh
     *) fail "$doc is not a release, record or snapshot doc; add it to bayan_release_docs (scripts/release/version.sh) or to a kind in check.sh (h)" ;;
   esac
 done < <(cd "$root" && find docs -name '*.md' -type f | LC_ALL=C sort)
@@ -173,6 +174,23 @@ fi
 
 # (i) the feature history
 while IFS= read -r line; do fail "$line"; done < <(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/check-history.sh" 2>&1 || true)
+
+# (o) roadmap dependencies and series-file parity
+if [ -f "$root/docs/bayan-roadmap.md" ] && [ -f "$here/scripts/docs/roadmap-check.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/roadmap-check.sh" 2>&1)" || fail "$out"
+fi
+
+# (p) manifesto axiom-to-test paths and fenced examples
+if [ -f "$root/docs/manifesto/bayan-manifesto.md" ] && [ -f "$root/docs/manifesto/axiom-to-test.md" ] \
+  && [ -f "$here/scripts/docs/manifesto-examples.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/manifesto-examples.sh" 2>&1)" || fail "$out"
+fi
+
+# (q) spec-tag probes and generated STATUS blocks
+if [ -f "$root/docs/bayan-spec.md" ] && [ -f "$root/docs/STATUS.md" ] \
+  && [ -f "$here/scripts/docs/spec-tag-probes.sh" ]; then
+  out="$(BAYAN_DOCS_ROOT="$root" bash "$here/scripts/docs/spec-tag-probes.sh" 2>&1)" || fail "$out"
+fi
 
 # (j) the writing rules, warn-only
 if [ -f "$here/scripts/docs/prose-check.sh" ]; then
