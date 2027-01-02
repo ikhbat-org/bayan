@@ -1,7 +1,7 @@
 tag	v0.3.2	9383244cd08a153e87d53683a60b6acf820ce74d
 export	chore/019-export	e0cf66ea9ebbd67ec455c8e2d5b0a3666592cf85
 cases	cli	4575
-cases	diag	1682
+cases	diag	1683
 cases	diag-json	4
 cases	emit	3
 cases	emit-c	7800
@@ -15571,6 +15571,7 @@ file	98ad577aa755f929e466abf47b464b0a0a5bf22a	tests/cases/diag/region-copy-span.
 file	5de83b36dcff2bed163c832e98999df8dc9461b5	tests/cases/diag/region-copy-to-arena.diag
 file	19dccb6caed2af7e1e38365d25ccbc48ea673df8	tests/cases/diag/region-copy-uncopied.diag
 file	7418a6d1821c0fb757ec992bef60f2effde559bb	tests/cases/diag/region-defer-errdefer.diag
+file	8b7696b9195cc1bfdfc81a545af0254f4ef811d8	tests/cases/diag/region-defer-escape.diag
 file	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	tests/cases/diag/region-defer-inner-block-control.diag
 file	a6eb4f85429f274113bd04e16683895f5127cd10	tests/cases/diag/region-defer-later-mutation.diag
 file	4cc278290dc2139e24f836485579bedc9725d8b4	tests/cases/diag/region-defer-lifo.diag

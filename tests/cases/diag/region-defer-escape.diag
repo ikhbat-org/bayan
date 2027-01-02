@@ -1,0 +1,62 @@
+error BYN3323: `xs` is modified while the returned value still borrows it
+
+  10 │         xs.append(99)
+     │         ^^^^^^^^^^^^^ the returned value leaves on line 12 before this `defer` runs
+     │
+  help: finish using the returned value first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while the returned value still borrows it
+
+  19 │         defer this.xs.clear()
+     │               ^^^^^^^^^^^^^^^ the returned value leaves on line 20 before this `defer` runs
+     │
+  help: finish using the returned value first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while the returned value still borrows it
+
+  26 │         xs.append(99)
+     │         ^^^^^^^^^^^^^ the returned value leaves on line 29 before this `defer` runs
+     │
+  help: finish using the returned value first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while `s` still borrows it
+
+  34 │     defer xs.append(1)
+     │           ^^^^^^^^^^^^ `s` is used again on line 35
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while `s` still borrows it
+
+  40 │         xs.append(99)
+     │         ^^^^^^^^^^^^^ `s` borrows `xs` on line 42 and outlives this `defer`
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while the error still borrows it
+
+  47 │         xs.append(99)
+     │         ^^^^^^^^^^^^^ the error leaves on line 49 before this `defer` runs
+     │
+  help: finish using the error first, or copy what it needs before changing `xs`
+
+error BYN3323: `xs` is modified while the error still borrows it
+
+  54 │         xs.append(99)
+     │         ^^^^^^^^^^^^^ the error leaves on line 56 before this `defer` runs
+     │
+  help: finish using the error first, or copy what it needs before changing `xs`
+
+error BYN3323: `a` is modified while the returned value still borrows it
+
+  60 │     defer a.reset()
+     │           ^^^^^^^^^ the returned value leaves on line 62 before this `defer` runs
+     │
+  help: finish using the returned value first, or copy what it needs before changing `a`
+
+error BYN3323: `xs` is modified while `s` still borrows it
+
+  69 │         defer xs.append(99)
+     │               ^^^^^^^^^^^^^ `s` is used again on line 72
+     │
+  help: finish using `s` first, or copy what it needs before changing `xs`
