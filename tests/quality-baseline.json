@@ -6,10 +6,20 @@
       "coverage": 1.0,
       "branches": 0.9844
     },
+    "src/driver/bounds.byn": {
+      "mutation": null,
+      "coverage": 0.9064,
+      "branches": 0.7714
+    },
     "src/driver/build.byn": {
       "mutation": null,
       "coverage": 0.9842,
       "branches": 0.9937
+    },
+    "src/driver/bundle.byn": {
+      "mutation": null,
+      "coverage": 0.4733,
+      "branches": 0.5405
     },
     "src/driver/cache.byn": {
       "mutation": null,
@@ -21,15 +31,25 @@
       "coverage": 1.0,
       "branches": 1.0
     },
+    "src/driver/cinventory.byn": {
+      "mutation": null,
+      "coverage": 0.9391,
+      "branches": 0.8796
+    },
     "src/driver/commands.byn": {
       "mutation": null,
-      "coverage": 0.9683,
+      "coverage": 0.9748,
       "branches": 1.0
     },
     "src/driver/dctx.byn": {
       "mutation": null,
       "coverage": 1.0,
       "branches": null
+    },
+    "src/driver/deps.byn": {
+      "mutation": null,
+      "coverage": 0.8237,
+      "branches": 0.6616
     },
     "src/driver/diagdocs.byn": {
       "mutation": null,
@@ -59,27 +79,72 @@
     "src/driver/fix.byn": {
       "mutation": null,
       "coverage": 0.8951,
-      "branches": 0.7258
+      "branches": 0.7321
     },
     "src/driver/format.byn": {
       "mutation": null,
       "coverage": 0.9877,
       "branches": 0.94
     },
+    "src/driver/golden.byn": {
+      "mutation": null,
+      "coverage": 0.8205,
+      "branches": 0.7016
+    },
+    "src/driver/goldencache.byn": {
+      "mutation": null,
+      "coverage": 0.8025,
+      "branches": 0.5833
+    },
+    "src/driver/goldenexport.byn": {
+      "mutation": null,
+      "coverage": 0.8098,
+      "branches": 0.715
+    },
+    "src/driver/goldenprograms.byn": {
+      "mutation": null,
+      "coverage": 0.7089,
+      "branches": 0.6005
+    },
     "src/driver/layout.byn": {
       "mutation": null,
-      "coverage": 0.6496,
-      "branches": 0.4711
+      "coverage": 0.8797,
+      "branches": 0.6897
+    },
+    "src/driver/lsp.byn": {
+      "mutation": null,
+      "coverage": 0.7429,
+      "branches": 0.4909
     },
     "src/driver/main.byn": {
       "mutation": null,
       "coverage": 0.9918,
       "branches": 1.0
     },
+    "src/driver/mapmodel.byn": {
+      "mutation": null,
+      "coverage": 0.9946,
+      "branches": 0.8958
+    },
+    "src/driver/mcp.byn": {
+      "mutation": null,
+      "coverage": 0.12,
+      "branches": 0.2188
+    },
     "src/driver/mutate.byn": {
       "mutation": null,
       "coverage": 0.9777,
       "branches": 0.9845
+    },
+    "src/driver/oldcodes.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": null
+    },
+    "src/driver/perf.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 0.9375
     },
     "src/driver/progress.byn": {
       "mutation": null,
@@ -90,6 +155,11 @@
       "mutation": null,
       "coverage": 1.0,
       "branches": 1.0
+    },
+    "src/driver/query.byn": {
+      "mutation": null,
+      "coverage": 0.8925,
+      "branches": 0.6463
     },
     "src/driver/runtime.byn": {
       "mutation": null,
@@ -116,6 +186,11 @@
       "coverage": 1.0,
       "branches": 1.0
     },
+    "src/driver/timings.byn": {
+      "mutation": null,
+      "coverage": 0.2407,
+      "branches": 0.1429
+    },
     "src/driver/walk.byn": {
       "mutation": null,
       "coverage": 0.9726,
@@ -123,18 +198,33 @@
     },
     "src/emitter/coverage.byn": {
       "mutation": null,
-      "coverage": 0.9728,
-      "branches": 0.9297
+      "coverage": 0.9882,
+      "branches": 0.9344
     },
     "src/emitter/cprint/builtin.byn": {
       "mutation": null,
       "coverage": 0.9892,
       "branches": 1.0
     },
+    "src/emitter/cprint/callbacks.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 1.0
+    },
     "src/emitter/cprint/cctx.byn": {
       "mutation": null,
       "coverage": 1.0,
       "branches": null
+    },
+    "src/emitter/cprint/channel.byn": {
+      "mutation": null,
+      "coverage": 0.9939,
+      "branches": 0.9659
+    },
+    "src/emitter/cprint/child.byn": {
+      "mutation": null,
+      "coverage": 0.9844,
+      "branches": 1.0
     },
     "src/emitter/cprint/common.byn": {
       "mutation": null,
@@ -146,7 +236,22 @@
       "coverage": 1.0,
       "branches": 1.0
     },
+    "src/emitter/cprint/drop.byn": {
+      "mutation": null,
+      "coverage": 0.9873,
+      "branches": 0.9375
+    },
     "src/emitter/cprint/expr.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 1.0
+    },
+    "src/emitter/cprint/fiber.byn": {
+      "mutation": null,
+      "coverage": 0.9048,
+      "branches": 0.8444
+    },
+    "src/emitter/cprint/file.byn": {
       "mutation": null,
       "coverage": 1.0,
       "branches": 1.0
@@ -161,6 +266,16 @@
       "coverage": 1.0,
       "branches": 0.9904
     },
+    "src/emitter/cprint/listquery.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 0.7
+    },
+    "src/emitter/cprint/lock.byn": {
+      "mutation": null,
+      "coverage": 0.8789,
+      "branches": 0.8564
+    },
     "src/emitter/cprint/own.byn": {
       "mutation": null,
       "coverage": 1.0,
@@ -170,6 +285,16 @@
       "mutation": null,
       "coverage": 1.0,
       "branches": 0.9912
+    },
+    "src/emitter/cprint/signals.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 1.0
+    },
+    "src/emitter/cprint/split.byn": {
+      "mutation": null,
+      "coverage": 0.3609,
+      "branches": 0.119
     },
     "src/emitter/cprint/types.byn": {
       "mutation": null,
@@ -191,25 +316,55 @@
       "coverage": 0.9977,
       "branches": 0.9685
     },
+    "src/emitter/lowerchannel.byn": {
+      "mutation": null,
+      "coverage": 0.9831,
+      "branches": 0.8621
+    },
+    "src/emitter/lowerdrop.byn": {
+      "mutation": null,
+      "coverage": 0.9461,
+      "branches": 0.7771
+    },
+    "src/emitter/lowererror.byn": {
+      "mutation": null,
+      "coverage": 0.9439,
+      "branches": 0.7597
+    },
     "src/emitter/lowerexpr.byn": {
       "mutation": null,
-      "coverage": 0.9622,
+      "coverage": 0.9932,
       "branches": 0.953
+    },
+    "src/emitter/lowerfiber.byn": {
+      "mutation": null,
+      "coverage": 0.9918,
+      "branches": 0.7988
+    },
+    "src/emitter/lowergen.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 0.7273
+    },
+    "src/emitter/lowerkeep.byn": {
+      "mutation": null,
+      "coverage": 0.9635,
+      "branches": 0.8868
     },
     "src/emitter/lowerpat.byn": {
       "mutation": null,
-      "coverage": 0.9926,
-      "branches": 0.9706
+      "coverage": 0.9929,
+      "branches": 0.9737
     },
     "src/emitter/lowerstmt.byn": {
       "mutation": null,
-      "coverage": 0.9929,
-      "branches": 0.9398
+      "coverage": 0.9957,
+      "branches": 0.9405
     },
     "src/emitter/ltree/ltree.byn": {
       "mutation": null,
-      "coverage": 0.9537,
-      "branches": 0.875
+      "coverage": 0.9745,
+      "branches": 0.9286
     },
     "src/emitter/main.byn": {
       "mutation": null,
@@ -223,38 +378,38 @@
     },
     "src/emitter/schemata.byn": {
       "mutation": null,
-      "coverage": 0.9848,
+      "coverage": 0.9886,
       "branches": 0.9237
     },
     "src/lexer/diagnostics.byn": {
       "mutation": null,
-      "coverage": 0.9833,
-      "branches": 0.9365
+      "coverage": 1.0,
+      "branches": 0.994
     },
     "src/lexer/dump.byn": {
       "mutation": null,
-      "coverage": 0.3736,
-      "branches": 0.375
+      "coverage": 1.0,
+      "branches": 1.0
     },
     "src/lexer/lexer.byn": {
       "mutation": null,
-      "coverage": 0.9811,
-      "branches": 0.9471
+      "coverage": 0.9913,
+      "branches": 0.9788
     },
     "src/lexer/main.byn": {
       "mutation": null,
-      "coverage": 0.0678,
-      "branches": 0.0172
+      "coverage": 0.5556,
+      "branches": 0.4306
     },
     "src/lexer/source.byn": {
       "mutation": 0.5046,
-      "coverage": 0.954,
-      "branches": 0.9583
+      "coverage": 0.9886,
+      "branches": 0.9625
     },
     "src/lexer/tokens.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.875
+      "branches": 0.9231
     },
     "src/lexer/unicode-tables.byn": {
       "mutation": null,
@@ -264,7 +419,17 @@
     "src/parser/codes.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.8636
+      "branches": 0.875
+    },
+    "src/parser/comptime.byn": {
+      "mutation": null,
+      "coverage": 0.9149,
+      "branches": 0.7373
+    },
+    "src/parser/contracts.byn": {
+      "mutation": null,
+      "coverage": 0.8302,
+      "branches": 0.8333
     },
     "src/parser/decls.byn": {
       "mutation": null,
@@ -274,11 +439,11 @@
     "src/parser/decls2.byn": {
       "mutation": null,
       "coverage": 0.9826,
-      "branches": 0.8462
+      "branches": 0.9427
     },
     "src/parser/dump.byn": {
       "mutation": null,
-      "coverage": 0.9877,
+      "coverage": 0.9889,
       "branches": 0.962
     },
     "src/parser/dump2.byn": {
@@ -293,23 +458,23 @@
     },
     "src/parser/exprs2.byn": {
       "mutation": null,
-      "coverage": 0.9579,
-      "branches": 0.875
+      "coverage": 0.9855,
+      "branches": 0.9294
     },
     "src/parser/lints.byn": {
       "mutation": null,
-      "coverage": 0.9016,
-      "branches": 0.7151
+      "coverage": 0.9109,
+      "branches": 0.7581
     },
     "src/parser/literals.byn": {
       "mutation": null,
-      "coverage": 0.994,
-      "branches": 0.8976
+      "coverage": 1.0,
+      "branches": 0.9412
     },
     "src/parser/main.byn": {
       "mutation": null,
-      "coverage": 0.8814,
-      "branches": 0.8462
+      "coverage": 0.9333,
+      "branches": 0.8824
     },
     "src/parser/nodes.byn": {
       "mutation": null,
@@ -318,52 +483,92 @@
     },
     "src/parser/parser.byn": {
       "mutation": null,
-      "coverage": 0.9474,
+      "coverage": 0.9919,
       "branches": 0.9348
     },
     "src/parser/patterns.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.9444
+      "branches": 0.9593
     },
     "src/parser/recover.byn": {
       "mutation": null,
-      "coverage": 0.9709,
+      "coverage": 0.9863,
       "branches": 0.9291
     },
     "src/parser/spans.byn": {
       "mutation": null,
       "coverage": 0.9402,
-      "branches": 0.9194
+      "branches": 0.9375
     },
     "src/parser/stmts.byn": {
       "mutation": null,
-      "coverage": 0.983,
-      "branches": 0.8493
+      "coverage": 0.9872,
+      "branches": 0.9025
     },
     "src/parser/stmts2.byn": {
       "mutation": null,
-      "coverage": 0.9795,
-      "branches": 0.9248
+      "coverage": 0.9925,
+      "branches": 0.9429
     },
     "src/parser/types.byn": {
       "mutation": null,
-      "coverage": 0.9321,
-      "branches": 0.7973
+      "coverage": 0.9969,
+      "branches": 0.9201
+    },
+    "src/sabk/check/sound.byn": {
+      "mutation": null,
+      "coverage": 0.9776,
+      "branches": 0.88
+    },
+    "src/sabk/enc/encode.byn": {
+      "mutation": null,
+      "coverage": 0.9833,
+      "branches": 0.9773
+    },
+    "src/sabk/enc/labels.byn": {
+      "mutation": null,
+      "coverage": 0.8734,
+      "branches": 0.6667
+    },
+    "src/sabk/macho/writer.byn": {
+      "mutation": null,
+      "coverage": 0.9836,
+      "branches": 0.8864
+    },
+    "src/sabk/ra/linear.byn": {
+      "mutation": null,
+      "coverage": 1.0,
+      "branches": 0.9342
+    },
+    "src/sabk/ra/liveness.byn": {
+      "mutation": null,
+      "coverage": 0.9735,
+      "branches": 0.9375
+    },
+    "src/sabk/ra/lower.byn": {
+      "mutation": null,
+      "coverage": 0.8896,
+      "branches": 0.9074
+    },
+    "src/sabk/sir/sir.byn": {
+      "mutation": null,
+      "coverage": 0.925,
+      "branches": 1.0
     },
     "src/semantics/bigint.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.9824
+      "branches": 1.0
     },
     "src/semantics/binder.byn": {
       "mutation": null,
-      "coverage": 0.9341,
+      "coverage": 0.9447,
       "branches": 0.8885
     },
     "src/semantics/binder2.byn": {
       "mutation": null,
-      "coverage": 0.9489,
+      "coverage": 0.9677,
       "branches": 0.9567
     },
     "src/semantics/binder3.byn": {
@@ -381,19 +586,24 @@
       "coverage": 0.9811,
       "branches": 0.9697
     },
+    "src/semantics/callbacks.byn": {
+      "mutation": null,
+      "coverage": 0.9333,
+      "branches": 0.7308
+    },
     "src/semantics/calls.byn": {
       "mutation": null,
-      "coverage": 0.9226,
-      "branches": 0.8606
+      "coverage": 0.9648,
+      "branches": 0.8683
     },
     "src/semantics/calls2.byn": {
       "mutation": null,
-      "coverage": 0.9835,
-      "branches": 0.8811
+      "coverage": 0.9922,
+      "branches": 0.9249
     },
     "src/semantics/calls3.byn": {
       "mutation": null,
-      "coverage": 0.9112,
+      "coverage": 0.9499,
       "branches": 0.8349
     },
     "src/semantics/calls4.byn": {
@@ -403,18 +613,23 @@
     },
     "src/semantics/cli.byn": {
       "mutation": null,
-      "coverage": 0.9477,
-      "branches": 0.875
+      "coverage": 0.9716,
+      "branches": 0.9494
     },
     "src/semantics/codes.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.8571
+      "branches": 0.8667
     },
     "src/semantics/compile.byn": {
       "mutation": null,
       "coverage": 0.9691,
       "branches": 0.9545
+    },
+    "src/semantics/comptime.byn": {
+      "mutation": null,
+      "coverage": 0.9735,
+      "branches": 0.8
     },
     "src/semantics/conformance.byn": {
       "mutation": null,
@@ -429,26 +644,36 @@
     "src/semantics/ctx.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.9167
+      "branches": 0.9412
     },
     "src/semantics/declare.byn": {
       "mutation": null,
-      "coverage": 0.9636,
-      "branches": 0.9609
+      "coverage": 0.9714,
+      "branches": 0.9685
     },
     "src/semantics/declare2.byn": {
       "mutation": null,
       "coverage": 0.9687,
       "branches": 0.9304
     },
+    "src/semantics/deps.byn": {
+      "mutation": null,
+      "coverage": 0.9654,
+      "branches": 0.8962
+    },
     "src/semantics/diag.byn": {
       "mutation": null,
       "coverage": 0.9801,
       "branches": 0.9464
     },
+    "src/semantics/doctest.byn": {
+      "mutation": null,
+      "coverage": 0.4335,
+      "branches": 0.3841
+    },
     "src/semantics/effects.byn": {
       "mutation": null,
-      "coverage": 0.9591,
+      "coverage": 0.9806,
       "branches": 0.8735
     },
     "src/semantics/errorcases.byn": {
@@ -458,7 +683,7 @@
     },
     "src/semantics/express.byn": {
       "mutation": null,
-      "coverage": 0.9331,
+      "coverage": 0.9413,
       "branches": 0.9228
     },
     "src/semantics/express2.byn": {
@@ -479,31 +704,51 @@
     "src/semantics/flow.byn": {
       "mutation": null,
       "coverage": 1.0,
-      "branches": 0.8578
+      "branches": 0.8769
     },
     "src/semantics/fold.byn": {
       "mutation": null,
       "coverage": 1.0,
       "branches": 0.9627
     },
+    "src/semantics/generators.byn": {
+      "mutation": null,
+      "coverage": 0.8976,
+      "branches": 0.7869
+    },
     "src/semantics/generics.byn": {
       "mutation": null,
-      "coverage": 0.9372,
-      "branches": 0.8835
+      "coverage": 0.9527,
+      "branches": 0.893
+    },
+    "src/semantics/grammardict.byn": {
+      "mutation": null,
+      "coverage": 0.9701,
+      "branches": 0.9167
+    },
+    "src/semantics/heldacross.byn": {
+      "mutation": null,
+      "coverage": 0.9485,
+      "branches": 0.7552
     },
     "src/semantics/json.byn": {
       "mutation": null,
       "coverage": 1.0,
       "branches": 0.8929
     },
+    "src/semantics/listquery.byn": {
+      "mutation": null,
+      "coverage": 0.961,
+      "branches": 0.8788
+    },
     "src/semantics/main.byn": {
       "mutation": null,
-      "coverage": 0.9196,
-      "branches": 0.8571
+      "coverage": 0.9732,
+      "branches": 0.9595
     },
     "src/semantics/manifest.byn": {
       "mutation": null,
-      "coverage": 0.9007,
+      "coverage": 0.9222,
       "branches": 0.8879
     },
     "src/semantics/naming.byn": {
@@ -513,7 +758,7 @@
     },
     "src/semantics/ownership.byn": {
       "mutation": null,
-      "coverage": 0.9507,
+      "coverage": 0.9565,
       "branches": 0.8229
     },
     "src/semantics/region.byn": {
@@ -526,9 +771,19 @@
       "coverage": 0.9844,
       "branches": 0.9234
     },
+    "src/semantics/regionshare.byn": {
+      "mutation": null,
+      "coverage": 0.8922,
+      "branches": 0.7308
+    },
+    "src/semantics/sendable.byn": {
+      "mutation": null,
+      "coverage": 0.9457,
+      "branches": 0.8333
+    },
     "src/semantics/states.byn": {
       "mutation": null,
-      "coverage": 0.8786,
+      "coverage": 0.9039,
       "branches": 0.8298
     },
     "src/semantics/stdsource.byn": {
@@ -538,23 +793,23 @@
     },
     "src/semantics/symbols.byn": {
       "mutation": null,
-      "coverage": 0.8991,
-      "branches": 0.8621
+      "coverage": 0.9482,
+      "branches": 0.9038
     },
     "src/semantics/typed.byn": {
       "mutation": null,
       "coverage": 0.9859,
-      "branches": 0.9324
+      "branches": 0.939
     },
     "src/semantics/typeresolve.byn": {
       "mutation": null,
-      "coverage": 0.9354,
+      "coverage": 0.9472,
       "branches": 0.8684
     },
     "src/semantics/types.byn": {
       "mutation": null,
       "coverage": 0.9923,
-      "branches": 0.9416
+      "branches": 0.9423
     }
   }
 }

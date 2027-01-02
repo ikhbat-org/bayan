@@ -194,7 +194,8 @@ test "driver t29: query definition, references, callees and unused" {
         assert t29Query(["references", file, name], to: ref code) != "" && code == exitOk
     }
     for op in ["definition", "references", "callees"] {
-        assert t29Query([op, file, "noSuchName"], to: ref code) == "" && code == exitUsage
+        let missing = t29Query([op, file, "noSuchName"], to: ref code)
+        assert code == exitOk && missing.contains("\"total\":0")
     }
     for op in ["references", "callees"] {
         assert t29Query([op, file, "leaf", "--max-bytes", "256"], to: ref code) != "" && code == exitOk
@@ -238,7 +239,10 @@ test "driver t29: an index survives its text form, and a malformed one is refuse
         displayRoot: "/tmp/x",
         hasCompileErrors: true,
         symbols: [symbol],
-        funcNodes: [],
+        funcNodes: [
+            QFuncNode { symIdx: 0, ownerSym: -1, qualified: "main.a", kind: "function", file: "a b.byn", line: 3, endLine: 9 },
+            QFuncNode { symIdx: -1, ownerSym: -1, qualified: "main.b", kind: "function", file: "a b.byn", line: 10, endLine: 12 },
+        ],
         edges: [QIndexEdge { callerNode: 0, calleeNode: 1, file: "a b.byn", line: 4, col: 5, kind: "call" }],
         staticRefs: [],
     }
