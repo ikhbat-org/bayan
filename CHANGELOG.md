@@ -12,15 +12,18 @@ Bayān 0.6.0 introduces the owned `Text` type alongside borrowed `string` views 
 - **New diagnostics (`BYN2308`, `BYN3308`):** `BYN2308` flags storing a borrowed `string` where `Text` is required with a `.copy()` fix-it; `BYN3308` rejects holding a `string` view of a temporary `Text` dropped at statement end.
 
 ### Before you upgrade
-Nothing. Existing `string` code continues to compile and run unchanged; `std.text.Text` takes precedence when `import std.text` is in scope (use `core.Text` for the owned type in those modules).
+- **`std.text` struct renamed from `Text` to `Unicode` (clean break, no alias).** Core `0.6.0` adds the owned UTF-8 string type `Text`, so `std.text`'s static Unicode utility struct is now `Unicode` (module name stays `std.text`). Calling the old `Text.<member>` (e.g. `Text.graphemes(s)`, `Text.normalized(s, as: .nfc)`) reports `BYN2801` with an automatic fix — run `bayan fix` to rewrite call sites to `Unicode.<member>`. Existing `string` code continues to compile and run unchanged.
 
 ### Known limits
 Existing `string`-returning producers (`lowercased()`, `replaced()`, interpolation `$"…"`, etc.) remain `string` in 0.6.0 to preserve compatibility; computed `Map<string, _>` key frees (`Q1400`) and `StrBuf` backing frees (`Q1380`) follow in 0.6.1.
 
 ### Added
-- Added `Text`, an owned, immutable text type (spec 033, first stage). `Text(x)` makes one, as does `s.copy()` where a `Text` is expected. It moves, is freed once when it is assigned over or its owner is dropped, and is accepted wherever a `string` is expected, as a borrow. Operations that return a new `string` are unchanged. In a file that imports `std.text`, `Text` is still that module's struct and `core.Text` is the owned type.
+- Added `Text`, an owned, immutable text type (spec 033, first stage). `Text(x)` makes one, as does `s.copy()` where a `Text` is expected. It moves, is freed once when it is assigned over or its owner is dropped, and is accepted wherever a `string` is expected, as a borrow. Operations that return a new `string` are unchanged.
 - Added `BYN2308`: a `string` where a `Text` is expected; `bayan fix` appends `.copy()`.
 - Added `BYN3308`: a `string` that keeps a view of a `Text` dropped at the end of its statement.
+
+### Changed
+- Renamed `std.text`'s static Unicode utility struct from `Text` to `Unicode` (module name stays `std.text`) to avoid clashing with core `Text`; old `Text.<member>` calls report `BYN2801` with a `bayan fix` rewrite to `Unicode.<member>`.
 
 ### Revisions
 - none
