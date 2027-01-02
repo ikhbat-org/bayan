@@ -641,6 +641,9 @@ jobs:
           d="$RUNNER_TEMP/bayan"; tar -xzf "$d"/bayan-*-linux-x64.tar.gz -C "$d"
           set -- "$d"/bayan-*-linux-x64/bayan; [ -x "$1" ] || { echo "docs: no bayan in the bayan-linux-x64 artifact" >&2; exit 1; }
           echo "BAYAN_EXE=$1" >> "$GITHUB_ENV"
+      - name: Check manifesto examples
+        shell: bash
+        run: BAYAN_EXE="$BAYAN_EXE" bash scripts/docs/manifesto-examples.sh --compile
       - name: Build the site and the PDFs
         shell: bash
         run: BAYAN="$BAYAN_EXE" bash scripts/release/docs-pdf.sh

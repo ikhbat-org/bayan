@@ -706,6 +706,11 @@ jobs:
         if: needs.changes.outputs.docs_only != 'true'
         shell: bash
         run: bash scripts/ci/bootstrap-check.sh
+      # Manifesto examples and axiom-to-test table verified against the built stage-1 compiler.
+      - name: Check manifesto examples
+        if: needs.changes.outputs.docs_only != 'true'
+        shell: bash
+        run: BAYAN_EXE="$BAYAN_EXE" bash scripts/docs/manifesto-examples.sh --compile
       # The 12 dev tasks of evals/llm/smoke.txt and every task the push changed must score all four results on the commit under
       # test (spec 025, R29, T31); the whole set took 5 min 39 s here at 40 tasks (run 44477075278), so it runs nightly on `dev`
       # in llm-eval-nightly.yml. The previous commit (the push's `before`, or the pull request's base) is fetched at depth 1 for
