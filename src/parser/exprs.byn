@@ -237,6 +237,36 @@ bool canStartRangeEnd(ref Parser p) {
     return canStartExpression(kind) && kind != .openBrace && kind != .dotDot && kind != .dotDotEquals
 }
 
+bool isCatchVariantTarget(Expr e) {
+    switch e {
+        case .nameExpr(let n): return n.value.typeArgs.length == 0
+        case .memberExpr(let m):
+            return !m.value.nullConditional && m.value.typeArgs.length == 0
+                && isCatchVariantTarget(m.value.target)
+        default: return false
+    }
+}
+
+/// Whether `e` has the shape of an error variant selector inside `catch (…)`: `.variant` or `Set.variant`.
+bool isCatchVariantShape(Expr e) {
+    switch e {
+        case .targetMemberExpr(_): return true
+        case .memberExpr(let m):
+            return !m.value.nullConditional && m.value.typeArgs.length == 0
+                && isCatchVariantTarget(m.value.target)
+        default: return false
+    }
+}
+
+/// Whether a catch handler starts on the same line after `catch (Set.variant)`.
+bool canStartCatchHandler(ref Parser p) {
+    return false if breaksLine(ref p, at: p.pos)
+    let kind = p.kind()
+    return true if kind is .switchKeyword or .openBrace
+    return false if (kind is .dot or .openParen or .openBracket) && !p.current().hasTriviaBefore
+    return canStartExpression(kind)
+}
+
 Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
     let _ = p.advance()
     var TextSpan? binding = null
@@ -269,13 +299,14 @@ Expr parseCatch(ref Parser p, from i64 start, by move Expr operand) {
         let openStart = p.advance().start
         var inner = parseExpression(ref p)
         let _ = p.expect(.closeParen)
-        // `(Set.variant)` picks what to handle; an operator inside makes it a parenthesized fallback (Q1314).
-        if inner is .binaryExpr(_) {
+        // `(Set.variant)` or `(.variant)` picks what to handle only when a handler follows on the same line;
+        // anything else is a parenthesized fallback expression (Q1314).
+        if isCatchVariantShape(inner) && canStartCatchHandler(ref p) {
+            variant = move inner
+        } else {
             let paren = Expr.parenExpr(Owned(ParenExpr { span: p.spanFrom(openStart), inner: move inner }))
             let postfix = parsePostfix(ref p, by: move paren)
             grouped = parseBinaryRest(ref p, from: openStart, by: move postfix, at: precLogicalOr)
-        } else {
-            variant = move inner
         }
     }
 

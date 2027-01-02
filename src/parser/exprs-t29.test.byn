@@ -242,3 +242,54 @@ test "parser t29: rare binary, unary and postfix forms" {
             """
     assert sb.finish() == expected
 }
+
+test "parser fe1: parenthesized catch fallback does not swallow the next statement" {
+    let bodies = [
+        "let x = f() catch (0)\nreturn x",
+        "f() catch (h())\nprint(\"after\")",
+        "let y = f() catch (a ? b : c)\nprint(\"after\")",
+        "let z = f() catch (cfg.fallback)\nprint(\"after\")",
+        "let w = f() catch (E.boom) 0\nprint(\"after\")",
+        "let v = f() catch (.boom) 0\nprint(\"after\")",
+        "let u = f() catch (a.b).foo()\nprint(\"after\")",
+    ]
+    let expected = """
+            == 0
+            Function f() -> void
+              Block
+                Let x = (catch (call f) (paren 0))
+                Return x
+            == 1
+            Function f() -> void
+              Block
+                Expr (catch (call f) (paren (call h)))
+                Expr (call print "after")
+            == 2
+            Function f() -> void
+              Block
+                Let y = (catch (call f) (paren (? a b c)))
+                Expr (call print "after")
+            == 3
+            Function f() -> void
+              Block
+                Let z = (catch (call f) (paren (. cfg fallback)))
+                Expr (call print "after")
+            == 4
+            Function f() -> void
+              Block
+                Let w = (catch (call f) (variant (. E boom)) 0)
+                Expr (call print "after")
+            == 5
+            Function f() -> void
+              Block
+                Let v = (catch (call f) (variant .boom) 0)
+                Expr (call print "after")
+            == 6
+            Function f() -> void
+              Block
+                Let u = (catch (call f) (call (. (paren (. a b)) foo)))
+                Expr (call print "after")
+
+            """
+    assert t29Bodies(bodies) == expected
+}
