@@ -66,7 +66,7 @@ public CoverageMap instrument(ref Ctx c, for in List<string> skipFiles) uses all
     }
     // Function entry counters are appended after line/branch/error counters so existing counter indices are unchanged.
     for fn in fnTargets {
-        coverageFunctionEntry(in c, through: ref w, for: fn, at: c.functions[fn].file)
+        coverageFunctionEntry(in c, into: ref w, for: fn, at: c.functions[fn].file)
     }
     let count = w.counters.length
     return CoverageMap {
@@ -164,7 +164,7 @@ struct CoverageWalker {
 }
 
 /// Ensures `w.source` is loaded for `file`.
-void coverageLoadSource(in Ctx c, through ref CoverageWalker w, at FileId file) uses alloc {
+void coverageLoadSource(in Ctx c, into ref CoverageWalker w, at FileId file) uses alloc {
     if w.file != file {
         var bytes = List<u8>()
         for b in c.files[file].text {
@@ -178,7 +178,7 @@ void coverageLoadSource(in Ctx c, through ref CoverageWalker w, at FileId file) 
 /// CoverageInstrumenter.cs:105 `Function`.
 void coverageFunction(in Ctx c, through ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
     w.fn = fn
-    coverageLoadSource(in c, through: ref w, at: file)
+    coverageLoadSource(in c, into: ref w, at: file)
     w.root = c.functions[fn].body
     coverageVisit(in c, through: ref w, for: c.functions[fn].body)
 }
@@ -199,8 +199,8 @@ string coverageFunctionName(in Ctx c, for FuncId fn) uses alloc {
 }
 
 /// Records one entry counter per user function/method (generic instantiations share their template's counter).
-void coverageFunctionEntry(in Ctx c, through ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
-    coverageLoadSource(in c, through: ref w, at: file)
+void coverageFunctionEntry(in Ctx c, into ref CoverageWalker w, for FuncId fn, at FileId file) uses alloc {
+    coverageLoadSource(in c, into: ref w, at: file)
     let template = c.functions[fn].template
     let orig = template != -1 ? template : fn
     let span = c.functions[orig].span.length > 0 ? c.functions[orig].span : c.functions[orig].nameSpan
