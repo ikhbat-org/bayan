@@ -724,8 +724,10 @@ Expr parsePostfix(ref Parser p, by move Expr first) {
             let args = parseArguments(ref p)
             var call = CallExpr { span: p.spanFrom(start), callee: move expr, args: move args }
             reportTrustInput(ref p, for: in call)
-            let construct = $"{p.lexed.source.getText(exprSpan(in call.callee))}()"
-            call.becauseKeyword = parseBecause(ref p, for: construct, at: call.span)
+            if p.kind() == .becauseKeyword && !breaksLine(ref p, at: p.pos) {
+                let construct = $"{p.lexed.source.getText(exprSpan(in call.callee))}()"
+                call.becauseKeyword = parseBecause(ref p, for: construct, at: call.span)
+            }
             expr = Expr.callExpr(Owned(move call))
         } else if kind == .openBracket {
             return expr if !p.enterDepth()

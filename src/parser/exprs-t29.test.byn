@@ -293,3 +293,15 @@ test "parser fe1: parenthesized catch fallback does not swallow the next stateme
             """
     assert t29Bodies(bodies) == expected
 }
+
+test "parser fe3: call chains skip construct formatting unless because follows" {
+    var p = t3ParserOf($"void f() {{ let x = g{"()".repeated(400)} }}\n")
+    let _ = parseCompilationUnit(ref p)
+    assert p.syntaxErrors == 0 && !p.depthExceeded
+
+    var q = t3ParserOf("void f() { let x = a.b() because \"\" }\n")
+    let _ = parseCompilationUnit(ref q)
+    assert q.lexed.diagnostics.length == 1
+        && q.lexed.diagnostics[0].code == "BYN8003"
+        && q.lexed.diagnostics[0].message.contains("a.b()")
+}
