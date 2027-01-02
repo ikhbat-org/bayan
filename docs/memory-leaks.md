@@ -202,7 +202,7 @@ bash scripts/pinned-bayan.test.sh                                  # pinned buil
 "$BAYAN_EXE" test tools/selfhost/result-cache.byn --only '(R22)'  # test result store: size cap, per-part cap, staging sweep
 bash tests/tooling/mcp/bound.sh                                  # bayan-mcp: 2,000 requests under its peak RSS bound
 bash scripts/hardening/sanitize.sh --leak-shapes                 # leak shapes: ASan + LSan over run/leak-shape-* (plus --also for changed run/ cases), 0 bytes but the known gaps
-env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 30 min
+env BAYAN_GOLDEN_BOUND_SHARD="$bound_shard" BAYAN_TEST_TIMEOUT_MS="$bound_ms" "$BAYAN_EXE" test --package src src/driver --only 'a run over tests/cases keeps the runner and each worker under 15 MB and leaves no scratch directory'  # golden runner bound: shard 1/12, 45 min
 ```
 
 The `leak-check` job of `release.yml` (Linux, beside the gate, not one of its commands) runs `bash scripts/hardening/sanitize.sh --lsan`:
@@ -272,7 +272,7 @@ with the pinned bayan at `HEAD` into `tmp/memory-gate/`.
 
 `BAYAN_GOLDEN_BOUND_SHARD` (`i/n`) has the block sample one shard: the sampled run gets it as `BAYAN_TEST_SHARD`; empty or
 unset, the full tree; another form fails the block, naming the variable. The gate sets `bound_shard=1/12` and
-`bound_ms=1800000` (30 minutes); `memory-gate.sh --full` samples the full tree with the caller's `BAYAN_TEST_TIMEOUT_MS`.
+`bound_ms=2700000` (45 minutes); `memory-gate.sh --full` samples the full tree with the caller's `BAYAN_TEST_TIMEOUT_MS`.
 2026-11-20 (spec 019 T43): release dry run 44688158908 gave the full tree 10 minutes and the block failed on both hosts
 after 590 s ("the sampled run did not end"); a hosted runner took 889 s for shard 11/12 at `--jobs 3` (ci.yml, osx-arm64),
 so the full tree needs about 3 hours there. Decision 2026-11-20 (Fable for the owner): the release gate samples shard 1/12,
