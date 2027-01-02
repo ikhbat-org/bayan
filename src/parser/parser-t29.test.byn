@@ -20,6 +20,14 @@ test "parser: deeply nested expressions, blocks, unary ops, types and patterns r
         $"void f() {{\n    if let x = a {{ }}{" else if let x = a { }".repeated(520)}\n}}\n",
         $"void f() {{\n    comptime if Target.os is .linux {{ }}{" else if Target.os is .macos { }".repeated(520)}\n}}\n",
         $"{"comptime if Target.os is .linux { ".repeated(520)}void f() {{ }}{" }".repeated(520)}\n",
+        $"void f() {{ let x = 1{" + 1".repeated(600)} }}\n",
+        $"void f() {{ let x = a{".b".repeated(600)} }}\n",
+        $"void f() {{ let x = f{"()".repeated(600)} }}\n",
+        $"void f() {{ let x = a{"[0]".repeated(600)} }}\n",
+        $"void f() {{ let ok = y is .a{" or .a".repeated(600)} }}\n",
+        $"void f() {{ let ok = y is .a{" and .a".repeated(600)} }}\n",
+        $"void f(i64{"[1]".repeated(600)} x) {{ }}\n",
+        $"void f(i64{"? ".repeated(600)} x) {{ }}\n",
     ]
     for i in 0..cases.length {
         var p = t3ParserOf(cases[i])
