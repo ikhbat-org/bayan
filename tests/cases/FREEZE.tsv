@@ -10,7 +10,7 @@ cases	manifest	43
 cases	new	3
 cases	out	3
 cases	parse	951
-cases	run	1048
+cases	run	1052
 cases	sem	6349
 cases	style	22
 cases	typed	18
@@ -28205,7 +28205,7 @@ file	ca7477ba324e6700e65d2909abdc95961c690a8d	tests/cases/emit/exit/expected.typ
 file	529aa41685db69912fc86b8555bdba90469be384	tests/cases/emit/modes/expected.debug.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.fast.sha256
 file	5a5fad7016020032de2848130e8f43be6ec0462c	tests/cases/emit/modes/expected.safe.sha256
-file	e1b9284d8b577e855c59fa3b693361c2b4f8dd04	tests/cases/emit/run-c.sha256
+file	ccba3504bc12dd94454970150d16d252a69d2016	tests/cases/emit/run-c.sha256
 file	5632f257bed073221ea48c32c421b3d2d3dec760	tests/cases/lex/SelfhostLexerCaseTests/FirstScalarCaseMatchesCSharpCharIsUpperAndIsLower/expected.stdout
 file	8b6aef7042b6694802718d15bd5aabe01d9c479e	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-10/expected.json
 file	7e04739c3d84e3750bfe6bd39a6966da3ed8d0ec	tests/cases/lex/SelfhostLexerTests/BayanLexJsonEqualsTheReferenceLexerOnEveryInput-100/expected.json
@@ -49695,6 +49695,7 @@ file	a6ac6808789aedd594dcadc3dfec5c017eec5869	tests/cases/run/arc-shared-read.st
 file	a13a77f9dd431e90b0da7ff3f54df5a7286e93c1	tests/cases/run/arena-scope-child.stdout
 file	f5be8fd1d688e6cb085c4c5f7ec48894aece1db1	tests/cases/run/arena-unique-drop.stdout
 file	95a0957d7513bd0f8da87315ea1a717f3441b1f8	tests/cases/run/arithmetic.stdout
+file	738ca595b3073e4d50109de3a715be5a3bfe4b9f	tests/cases/run/array-literal-temp-release.stdout
 file	6a20ce40185dafa35c4d98aac2146e34a448c546	tests/cases/run/array-zero-length-owning.stdout
 file	915ad6c051e867e1fadcbebdc1b07c10a76166a7	tests/cases/run/array-zero-length.stdout
 file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/assert-and-right.exitcode
@@ -50359,6 +50360,7 @@ file	6db0a47502ff26124fc65b04ade9917010b65d9f	tests/cases/run/l072-order-ref-ind
 file	005b6af07f7bf3a305b68c33b226df322628d124	tests/cases/run/l072-order-ref-slot-rehash.stdout
 file	5c91fc456a55f62b231b0bb99a48540e5320a73b	tests/cases/run/l072-order-take.stdout
 file	c36db5645dd1b6cfe9f717b7620e1cbe2e974f1b	tests/cases/run/l072-order-this-field.stdout
+file	20268e13feb780cec7ddb08d8c706bfd77e6d9e8	tests/cases/run/l072-order-this-read-before-write.stdout
 file	f599e28b8ab0d8c9c57a486c89c4a5132dcbd3b2	tests/cases/run/l072-order-value-index-key.stdout
 file	4270eaa678b51bcbef8d16bac7ee3afcf30000c3	tests/cases/run/l072-order-view.stdout
 file	38be87836f4a88d08cb20ae5c4fbe4394ae467da	tests/cases/run/l072-read-before-take.stdout
@@ -50745,6 +50747,8 @@ file	405e2afe8e26c0f1f1c1b56fa35510b423f54547	tests/cases/run/requires.exitcode
 file	ba8fd92887eacb3efa931efbf957ae83f9060f94	tests/cases/run/requires.stderr
 file	8eb2b089bcedbed5a7015aade2e8ce550f86df20	tests/cases/run/requires.stdout
 file	6588a50057fa4488ad7e0f7795fa046f7d4895ad	tests/cases/run/rest.stdout
+file	fa8f08cb6ff8a30dd34a3b442009bdfc798a7316	tests/cases/run/result-container-release-distinct-errors.stdout
+file	717c3719dff2511696ebbf1ea4ba35a7b91d7ca2	tests/cases/run/result-container-release-shared.stdout
 file	461889418601f1d03ec79d2f9e8e2443cc7dcdab	tests/cases/run/result-release-shared-vs-owned.stdout
 file	9e2ba7ec87377ea993f7cfe008c0d8c1a5a04924	tests/cases/run/result-switch-err-bind.stdout
 file	15ad70fcc59c1f122ec75aa61fc655006386f1fc	tests/cases/run/round2-names.stdout

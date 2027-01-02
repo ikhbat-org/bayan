@@ -1,0 +1,87 @@
+// EM-5: containers holding `Result` values with distinct error types get distinct release, clear, and
+// remove helpers so payloads of the second error type are released without leaking.
+
+union error E1 {
+    first(List<i64> payload)
+}
+
+union error E2 {
+    second(List<i64> payload)
+}
+
+struct Box<T> {
+    T item
+}
+
+List<i64> makePayload(i64 base) {
+    var xs = List<i64>()
+    for i in 0..16 {
+        xs.append(base + i)
+    }
+    return xs
+}
+
+Result<List<i64>, E1> failFirst(i64 n) => E1.first(makePayload(n))
+Result<List<i64>, E2> failSecond(i64 n) => E2.second(makePayload(n))
+
+i64 checkLists(i64 n) {
+    var a = List<Result<List<i64>, E1>>()
+    a.append(failFirst(n))
+    a.append(failFirst(n + 1))
+    a.remove(at: 0)
+    a.clear()
+    a.append(failFirst(n + 2))
+
+    var b = List<Result<List<i64>, E2>>()
+    b.append(failSecond(n))
+    b.append(failSecond(n + 1))
+    b.remove(at: 0)
+    b.clear()
+    b.append(failSecond(n + 2))
+
+    return (a[0].isOk ? 0 : 1) + (b[0].isOk ? 0 : 2)
+}
+
+i64 checkMaps(i64 n) {
+    var a = Map<string, Result<List<i64>, E1>>()
+    a["x"] = failFirst(n)
+    a["y"] = failFirst(n + 1)
+    let _ = a.remove("x")
+    a.clear()
+    a["z"] = failFirst(n + 2)
+
+    var b = Map<string, Result<List<i64>, E2>>()
+    b["x"] = failSecond(n)
+    b["y"] = failSecond(n + 1)
+    let _ = b.remove("x")
+    b.clear()
+    b["z"] = failSecond(n + 2)
+
+    return (a["z"].isOk ? 0 : 1) + (b["z"].isOk ? 0 : 2)
+}
+
+i64 checkOptionals(i64 n) {
+    let Result<List<i64>, E1>? a = failFirst(n)
+    let Result<List<i64>, E2>? b = failSecond(n)
+    return (a is not null ? 1 : 0) + (b is not null ? 2 : 0)
+}
+
+i64 checkTuples(i64 n) {
+    let a = (res: failFirst(n), tag: 1)
+    let b = (res: failSecond(n), tag: 2)
+    return (a.res.isOk ? 0 : a.tag) + (b.res.isOk ? 0 : b.tag)
+}
+
+i64 checkBoxes(i64 n) {
+    let a = Box<Result<List<i64>, E1>> { item: failFirst(n) }
+    let b = Box<Result<List<i64>, E2>> { item: failSecond(n) }
+    return (a.item.isOk ? 0 : 1) + (b.item.isOk ? 0 : 2)
+}
+
+void main() {
+    var total = 0
+    for i in 0..10 {
+        total += checkLists(i) + checkMaps(i) + checkOptionals(i) + checkTuples(i) + checkBoxes(i)
+    }
+    print($"{total}")
+}

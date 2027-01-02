@@ -313,7 +313,7 @@ public string mapMethod(
             )
             return $"{name}({map}, {args[0]})"
         default:
-            let name = $"bynh_remove_{key(ref c, for: t)}"
+            let name = $"bynh_remove_{ldReleaseKey(cc, from: ref c, for: t)}"
             var body = $"{{\n    return byn_map_remove(&m->h, m->keys, (int64_t)sizeof({kt}), &k, {hash}(k), {eq});\n}}\n"
             let keys = ltree.ownsHeap(c, for: c.mapTypes[i].key)
             let values = ltree.ownsHeap(c, for: c.mapTypes[i].value)

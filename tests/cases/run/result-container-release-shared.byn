@@ -1,0 +1,206 @@
+// mode: debug
+// EM-4: container release helpers disambiguate `Untrusted` and shared (`_s`) vs non-shared `Result` error types
+// in both emission orders across List, Map, Optional, Tuple, and generic struct containers.
+
+union error E1 {
+    bad(List<i64> payload)
+    plain
+}
+
+unit Meter : i64
+
+struct Box<T> {
+    T item
+}
+
+List<i64> makePayload(i64 base) {
+    var xs = List<i64>()
+    xs.append(base)
+    xs.append(base + 1)
+    return xs
+}
+
+Result<List<i64>, E1> failPlain(i64 n) => E1.bad(makePayload(n))
+Result<Untrusted<List<i64>>, E1> failUntrusted(i64 n) => E1.bad(makePayload(n))
+Result<List<Meter>, E1> failUnit(i64 n) => E1.bad(makePayload(n))
+
+Result<Untrusted<List<string>>, E1> failUntrustedStr(i64 n) => E1.bad(makePayload(n))
+Result<List<string>, E1> failPlainStr(i64 n) => E1.bad(makePayload(n))
+
+i64 readError(E1 err) {
+    switch err {
+        case E1.bad(let xs):
+            return xs[0] + xs[1]
+        case E1.plain:
+            return 0
+    }
+}
+
+// 1. List with Untrusted: non-shared first, shared second.
+i64 listNonSharedFirst(i64 n) {
+    var rs = List<Result<List<i64>, E1>>()
+    rs.append(failPlain(n))
+    return rs[0].isOk ? 0 : 1
+}
+
+i64 listSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        var rs = List<Result<Untrusted<List<i64>>, E1>>()
+        rs.append(failUntrusted(n))
+        saved = rs[0].err
+    }
+    return readError(saved)
+}
+
+// 2. List with same C key & owning value (`List<i64>` vs `List<Meter>`): non-shared first, shared `_s` second.
+i64 listUnitSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        var rs = List<Result<List<Meter>, E1>>()
+        rs.append(failUnit(n))
+        saved = rs[0].err
+    }
+    return readError(saved)
+}
+
+// 3. List reverse order: shared first, non-shared second.
+i64 listSharedFirst(i64 n) {
+    var saved = E1.plain
+    {
+        var rs = List<Result<Untrusted<List<string>>, E1>>()
+        rs.append(failUntrustedStr(n))
+        saved = rs[0].err
+    }
+    return readError(saved)
+}
+
+i64 listNonSharedSecond(i64 n) {
+    var rs = List<Result<List<string>, E1>>()
+    rs.append(failPlainStr(n))
+    return rs[0].isOk ? 0 : 1
+}
+
+// 4. Map: non-shared first, Untrusted and shared `_s` second.
+i64 mapNonSharedFirst(i64 n) {
+    var m = Map<string, Result<List<i64>, E1>>()
+    m["a"] = failPlain(n)
+    return m["a"].isOk ? 0 : 1
+}
+
+i64 mapSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        var m = Map<string, Result<Untrusted<List<i64>>, E1>>()
+        m["a"] = failUntrusted(n)
+        saved = m["a"].err
+    }
+    return readError(saved)
+}
+
+i64 mapUnitSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        var m = Map<string, Result<List<Meter>, E1>>()
+        m["a"] = failUnit(n)
+        saved = m["a"].err
+    }
+    return readError(saved)
+}
+
+// 5. Optional: non-shared first, Untrusted and shared `_s` second.
+i64 cellNonSharedFirst(i64 n) {
+    let Result<List<i64>, E1>? cell = failPlain(n)
+    return cell is not null ? 1 : 0
+}
+
+i64 cellSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let Result<Untrusted<List<i64>>, E1>? cell = failUntrusted(n)
+        if let r = cell {
+            saved = r.err
+        }
+    }
+    return readError(saved)
+}
+
+i64 cellUnitSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let Result<List<Meter>, E1>? cell = failUnit(n)
+        if let r = cell {
+            saved = r.err
+        }
+    }
+    return readError(saved)
+}
+
+// 6. Tuple: non-shared first, Untrusted and shared `_s` second.
+i64 tupleNonSharedFirst(i64 n) {
+    let pair = (res: failPlain(n), tag: 1)
+    return pair.res.isOk ? 0 : pair.tag
+}
+
+i64 tupleSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let pair = (res: failUntrusted(n), tag: 1)
+        saved = pair.res.err
+    }
+    return readError(saved)
+}
+
+i64 tupleUnitSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let pair = (res: failUnit(n), tag: 1)
+        saved = pair.res.err
+    }
+    return readError(saved)
+}
+
+// 7. Generic struct: non-shared first, Untrusted and shared `_s` second.
+i64 boxNonSharedFirst(i64 n) {
+    let b = Box<Result<List<i64>, E1>> { item: failPlain(n) }
+    return b.item.isOk ? 0 : 1
+}
+
+i64 boxSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let b = Box<Result<Untrusted<List<i64>>, E1>> { item: failUntrusted(n) }
+        saved = b.item.err
+    }
+    return readError(saved)
+}
+
+i64 boxUnitSharedSecond(i64 n) {
+    var saved = E1.plain
+    {
+        let b = Box<Result<List<Meter>, E1>> { item: failUnit(n) }
+        saved = b.item.err
+    }
+    return readError(saved)
+}
+
+void main() {
+    let a = listNonSharedFirst(10)
+    let b = listSharedSecond(20)
+    let u = listUnitSharedSecond(25)
+    let c = listSharedFirst(30)
+    let d = listNonSharedSecond(40)
+    let e = mapNonSharedFirst(50)
+    let f = mapSharedSecond(60)
+    let fm = mapUnitSharedSecond(65)
+    let g = cellNonSharedFirst(70)
+    let h = cellSharedSecond(80)
+    let hm = cellUnitSharedSecond(85)
+    let i = tupleNonSharedFirst(90)
+    let j = tupleSharedSecond(100)
+    let jm = tupleUnitSharedSecond(105)
+    let k = boxNonSharedFirst(110)
+    let l = boxSharedSecond(120)
+    let lm = boxUnitSharedSecond(125)
+    print($"{a} {b} {u} {c} {d} {e} {f} {fm} {g} {h} {hm} {i} {j} {jm} {k} {l} {lm}")
+}
