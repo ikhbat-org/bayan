@@ -1,0 +1,15 @@
+public struct Box {
+    public i64 width
+    public string name
+}
+
+public union error BoxFailure {
+    tooWide
+    unnamed
+}
+
+public i64 area(Box b) fails BoxFailure {
+    fail .tooWide if b.width > 100
+    fail .unnamed if b.name == ""
+    return b.width * b.width
+}
