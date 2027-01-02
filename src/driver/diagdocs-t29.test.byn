@@ -5,3 +5,17 @@ test "driver t29: diagDoc returns the BYN2037 page" {
     let doc = diagDoc("BYN2037") ?? ""
     assert doc.startsWith("# BYN2037: generic type needs itself with a larger type argument, without end\n")
 }
+
+test "driver t29: diagDoc returns every page of docs/diagnostics byte for byte" {
+    var i64 pages = 0
+    let names = Io.listDir("docs/diagnostics") catch { panic("cannot list docs/diagnostics") }
+    for name in names {
+        continue if !name.startsWith("BYN") || !name.endsWith(".md")
+        let code = name[0..name.length - 3]
+        let page = Io.readText(Path.combine("docs/diagnostics", name)) catch { panic($"cannot read {name}") }
+        t29Same(diagDoc(code) ?? "", as: page)
+        pages += 1
+    }
+    assert pages > 400
+    assert diagDoc("BYN9999") is null
+}

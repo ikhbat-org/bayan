@@ -123,3 +123,40 @@ test "bundle: no identifier, and a library, are refused" {
     deleteWorkDir(dir)
     deleteWorkDir(lib)
 }
+
+test "bundle: a staged app takes an empty place or ours, and never another app's" {
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "bundle"), "staged")
+    deleteWorkDir(dir)
+    let plan = BundlePlan { name: "mine", id: "a.b", version: "1.0.0", root: dir, dir: dir, build: [] }
+    let stage = Path.combine(dir, "stage")
+    for text in ["one", "two"] {
+        goldenWrite(stage, for: "Contents/Info.plist", as: bundlePlist("mine", by: "a.b", for: "1.0.0"))
+        goldenWrite(stage, for: "Contents/text", as: text)
+        let placed = bundlePlace(stage, by: plan) catch { panic("cannot place the app") }
+        assert placed
+        assert (Io.readText(Path.combine(dir, "mine.app/Contents/text")) catch "missing") == text
+        assert bundleTestNames(dir) == "mine.app"
+    }
+    goldenWrite(dir, for: "mine.app/Contents/Info.plist", as: "<plist></plist>\n")
+    goldenWrite(stage, for: "Contents/text", as: "three")
+    let refused = bundlePlace(stage, by: plan) catch { panic("cannot place the app") }
+    assert !refused
+    assert (Io.readText(Path.combine(dir, "mine.app/Contents/text")) catch "missing") == "two"
+    deleteWorkDir(dir)
+}
+
+test "bundle: the refusals of the command line" {
+    let dir = bundleTestDir("refused", by: "")
+    var d = newDCtx()
+    assert bundleCommand(["bundle", dir], by: ref d) == exitUsage
+    assert bundleCommand(["bundle", "--dev", dir, "second"], by: ref d) == exitUsage
+    assert bundleCommand(["bundle", "--dev", "--id", "not an id", dir], by: ref d) == exitUsage
+    let missing = Path.combine(dir, "none")
+    let args = ["bundle", "--dev", "--all", "--mode", "debug", "--id", "org.example.tally", missing]
+    var kept = List<string>()
+    for a in args {
+        kept.append(a)
+    }
+    assert bundleCommand(kept, by: ref d) == exitUsage
+    deleteWorkDir(dir)
+}

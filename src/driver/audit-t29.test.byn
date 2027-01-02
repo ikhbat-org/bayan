@@ -80,3 +80,31 @@ test "audit t230: --sendable fails with the diagnostics of a package that does n
     assert(r.stderr.contains("error BYN2300: expected `i32`, found `string`"))
     assert(r.stdout == "")
 }
+
+test "driver t29: audit lists the bypasses of a file and a directory, and refuses a wrong path" {
+    let dir = t29CacheDir("audit-command")
+    goldenWrite(dir, for: "package.byn", as: "Package {\n    name: \"local/audited\",\n    version: \"0.1.0\",\n}\n")
+    goldenWrite(dir, for: "src/app/main.byn", as: "unsafe because \"a reason\" {\n}\nunsafe {\n}\n")
+    let d = newDCtx()
+    assert auditCommand(["audit"], by: d) == exitUsage
+    assert auditCommand(["audit", "--nope"], by: d) == exitUsage
+    assert auditCommand(["audit", Path.combine(dir, "none")], by: d) == exitUsage
+    assert auditCommand(["audit", dir], by: d) == exitOk
+    assert auditCommand(["audit", Path.combine(dir, "src/app/main.byn")], by: d) == exitOk
+    deleteWorkDir(dir)
+}
+
+test "driver t29: audit --sendable lists public types, and fails where check does" {
+    let dir = t29CacheDir("audit-sendable")
+    goldenWrite(
+        dir,
+        for: "good/main.byn",
+        as: "public struct Plain {\n    public i64 n\n}\n\nvoid main() {\n    print(\"one\")\n}\n",
+    )
+    goldenWrite(dir, for: "bad/main.byn", as: "void main() {\n    let x = unknownName\n}\n")
+    let d = newDCtx()
+    assert auditCommand(["audit", "--sendable", Path.combine(dir, "good/main.byn")], by: d) == exitOk
+    assert auditCommand(["audit", "--sendable", Path.combine(dir, "bad/main.byn")], by: d) == exitFailure
+    assert auditCommand(["audit", "--sendable", Path.combine(dir, "none.byn")], by: d) == exitUsage
+    deleteWorkDir(dir)
+}

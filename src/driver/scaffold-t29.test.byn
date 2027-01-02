@@ -1,0 +1,73 @@
+// 019 T29 (coverage ratchet): `bayan new` and `bayan init` in process: every layout and option, and every refusal.
+
+/// scaffold/<name> under the test's own directory, absent.
+string t29ScaffoldDir(string name) uses alloc, fs {
+    let dir = Path.combine(Path.combine(Path.fullPath(Test.tempDir()), "scaffold"), name)
+    deleteWorkDir(dir)
+    return dir
+}
+
+i32 t29New(List<string> args) uses alloc, console, env, fs, process => scaffoldNew(args.span)
+
+i32 t29Init(List<string> args) uses alloc, console, env, fs, process => scaffoldInit(args.span)
+
+string t29Text(string dir, for string rel) uses alloc, fs => Io.readText(Path.combine(dir, rel)) catch "missing"
+
+test "driver t29: new writes an app" {
+    let dir = t29ScaffoldDir("myApp")
+    assert t29New([dir, "--vcs", "git", "--ci", "github"]) == exitOk
+    assert t29Text(dir, for: "package.byn").contains("name: \"local/my-app\"")
+    assert t29Text(dir, for: "src/app/main.byn").contains("print(greeting())")
+    assert t29Text(dir, for: "tests/app.test.byn").startsWith("test \"greets the world\"")
+    assert t29Text(dir, for: ".github/workflows/bayan.yml").contains("run: bayan build\n")
+    // a directory with files in it is refused
+    assert t29New([dir]) == exitUsage
+    deleteWorkDir(dir)
+}
+
+test "driver t29: new writes a library" {
+    let dir = t29ScaffoldDir("my-lib")
+    assert t29New([dir, "--lib", "--vcs", "none", "--ci", "github"]) == exitOk
+    assert t29Text(dir, for: "package.byn").contains("kind: .lib")
+    assert t29Text(dir, for: "src/myLib/myLib.byn").contains("public i64 twice(i64 x)")
+    assert t29Text(dir, for: ".github/workflows/bayan.yml").contains("run: bayan check\n")
+    assert !t5DirectoryExists(Path.combine(dir, ".git"))
+    deleteWorkDir(dir)
+}
+
+test "driver t29: new writes a script once" {
+    let dir = t29ScaffoldDir("scripts")
+    Io.createDirectory(dir) catch { panic($"cannot create {dir}") }
+    let script = Path.combine(dir, "hello")
+    assert t29New([script, "--script"]) == exitOk
+    assert t29Text(dir, for: "hello.byn").startsWith("#!/usr/bin/env bayan\n")
+    assert t29New([script, "--script"]) == exitUsage
+    deleteWorkDir(dir)
+}
+
+test "driver t29: new refuses a missing, second or bad name" {
+    assert t29New([]) == exitUsage
+    assert t29New(["--nope"]) == exitUsage
+    assert t29New(["a", "b"]) == exitUsage
+    assert t29New(["a", "--vcs", "hg"]) == exitUsage
+    assert t29New(["a", "--ci", "x"]) == exitUsage
+    assert t29New([t29ScaffoldDir("9x")]) == exitUsage
+    assert t29New([t29ScaffoldDir("bayan")]) == exitUsage
+    assert t29New([t29ScaffoldDir("struct"), "--lib"]) == exitUsage
+}
+
+test "driver t29: init adds the missing files and keeps the others" {
+    let dir = t29ScaffoldDir("kept")
+    assert t29Init([dir]) == exitUsage
+    goldenWrite(dir, for: "README.md", as: "mine\n")
+    assert t29Init([dir, "--nope"]) == exitUsage
+    assert t29Init([dir, "--vcs", "none"]) == exitOk
+    assert t29Text(dir, for: "README.md") == "mine\n"
+    assert t29Text(dir, for: "package.byn").contains("name: \"local/kept\"")
+    assert t29Init([dir]) == exitUsage
+    deleteWorkDir(dir)
+    let bad = t29ScaffoldDir("Bad_Name")
+    goldenWrite(bad, for: "README.md", as: "mine\n")
+    assert t29Init([bad]) == exitUsage
+    deleteWorkDir(bad)
+}
